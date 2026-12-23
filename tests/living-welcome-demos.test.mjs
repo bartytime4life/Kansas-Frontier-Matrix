@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { componentHarness, findNode } from './component-harness.mjs';
 import { MAP_DEMOS, mapDemos, demoDuration } from '../app/living-welcome/map-demos.mjs';
-import { CATEGORY_IDS } from '../app/living-welcome/catalog.mjs';
+const CATEGORY_IDS = ['weather', 'rivers', 'science', 'underground', 'history', 'transport', 'farming', 'government'];
 import { bindPlayback } from '../app/living-welcome/motion-playback.mjs';
 import { categoryGlimpse, capabilityPreviews } from '../app/living-welcome/capability-catalog.mjs';
 
@@ -73,6 +73,7 @@ test('requested tours stop at the end, honor hidden/global pause, and can recove
 });
 test('each topic has two uniquely identified recordings with an existing tool destination', () => {
   const ids = new Set();
+  assert.deepEqual(Object.keys(MAP_DEMOS).sort(), [...CATEGORY_IDS].sort(), 'every welcome category has recordings');
   for (const category of CATEGORY_IDS) {
     const demos = MAP_DEMOS[category]; assert.equal(demos.length, 2);
     demos.forEach((demo, index) => {

@@ -1,0 +1,146 @@
+{
+  "receipt_id": "genrec-knowledge-request-recovery-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/public-core-repair.yml",
+    "app/kansas-knowledge-server.ts",
+    "app/knowledge/page.tsx",
+    "app/knowledge/record/page.tsx",
+    "docs/people-history-research.md",
+    "tests/explorer-startup.browser.mjs",
+    "tests/kansas-knowledge.test.mjs"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/public-core-repair.yml": "sha256:b8528922fc96a3da43ef1205acc7d5a28f51b989510472385d57904e4f366718",
+    "app/kansas-knowledge-server.ts": "sha256:6c2882ed3324a6dcedb4004b4c80fcbb0ced6aa3e7d520b9c63d6ffa6c658c15",
+    "app/knowledge/page.tsx": "sha256:4206132c0e42ba690094958bcbaa3ae617a8fe1494bce5f3ddc5d2842d353b4b",
+    "app/knowledge/record/page.tsx": "sha256:aac59ad3b804547ae1f134bf329fe84a6a666c28c164f53450cabce2bf02ab3a",
+    "docs/people-history-research.md": "sha256:26b6a83dbcb67d1724dbc0f4d5264935a120da950d4df899f0e9c482a6f46345",
+    "tests/explorer-startup.browser.mjs": "sha256:0a3b40ceffc92b4af9d4f770648824455b5c6e03a9b210344c661e77a63541aa",
+    "tests/kansas-knowledge.test.mjs": "sha256:f3c7adc708e7b065121f08edb37a9793408cfe21840b09c60cdfefa79f1d6697"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build unavailable"
+  },
+  "prompt_or_contract": "sha256:7730b0baa0f4774ebd50fcd65e09b50d2f0f62510eaf5d40577a69e8371550a9",
+  "parameters": {
+    "tools_enabled": [
+      "Git",
+      "GitHub",
+      "Node and locked npm",
+      "Chrome DevTools",
+      "repository validators"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:a0-hosted-ai-web-20261017@ce4c7257e85a6297452b9c1b3053b3613e138458",
+      "local:knowledge-recovery-20261128/public-build.json",
+      "local:knowledge-recovery-20261128/public-available.json",
+      "local:knowledge-recovery-20261128/public-invalid.json",
+      "local:knowledge-recovery-20261128/baseline-build.json",
+      "local:knowledge-recovery-20261128/baseline-unit.log",
+      "local:knowledge-recovery-20261128/baseline-browser.log",
+      "local:knowledge-recovery-20261128/candidate-build.json",
+      "local:knowledge-recovery-20261128/candidate-build.log",
+      "local:knowledge-recovery-20261128/candidate-unit.log",
+      "local:knowledge-recovery-20261128/candidate-browser.log",
+      "local:knowledge-recovery-20261128/loopback-correlation.json",
+      "local:knowledge-recovery-20261128/docs-links.json",
+      "local:knowledge-recovery-20261128/docs-structure.json",
+      "local:knowledge-recovery-20261128/typecheck.log",
+      "local:knowledge-recovery-20261128/typecheck.exit"
+    ],
+    "evidence_hashes": [
+      "sha256:d115f31c5252c45dc65791d80147f49ae142f2aff791aafec5b099fb8c2ce6b3",
+      "sha256:86b923e7c80de46799d5dc9b337e0141724a000394b7df10c2a52a0f5e2271d5",
+      "sha256:cd2e50deabfbfbc49853868d6228f967e703a5a6062b9e29cfff84ae5869759d",
+      "sha256:db58fe90b9cdd5827bc672c68603e5598469df5da1224f634f2c036c59a2f4f9",
+      "sha256:07c8fd64d29fb7a0d3d01ce6e35d8976542a5bb5215fa7eec7343a5e4810fa34",
+      "sha256:c14bdb9b712a852589a4e780b08be809cfb87f1db5dadc2f70c2a9216d486827",
+      "sha256:c24ddcce412dd80a7a38dcc2c5bb5f24b94ff61aa4283b431a4182796d20db0d",
+      "sha256:d1bc5fce6eac33b1f2d914c8939d3fb5cb88d6c0d8deecfe6ae3a580e87cc4b2",
+      "sha256:d7c9501b4669e6c788e658173061e6cea1130782e133cd9df796e9a83f6ebc6f",
+      "sha256:c9485753862fd98ee1cf17db178a70a98de3c87e4f46a99c27e7b36f54ef2683",
+      "sha256:f92482bd10d8f0beb6b882e89bee9dd69e34d94c90873d5a37b95448ef579ee0",
+      "sha256:b66576d59c512127758f0a8be700868c52a68e84fd9ac5f6057f8069d8b28621",
+      "sha256:a93409186c993c9841a93d2db42cfbeb6c92546296167851de6181ce5274dbd0",
+      "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256:9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/public-core-repair.yml": "CONFIRMED",
+    "app/kansas-knowledge-server.ts": "CONFIRMED",
+    "app/knowledge/page.tsx": "CONFIRMED",
+    "app/knowledge/record/page.tsx": "CONFIRMED",
+    "docs/people-history-research.md": "CONFIRMED",
+    "tests/explorer-startup.browser.mjs": "CONFIRMED",
+    "tests/kansas-knowledge.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "published_observation",
+      "outcome": "PASS",
+      "reason": "The published source digest matched the baseline and both reads returned HTTP 503 with STORAGE_UNAVAILABLE and no correlation header."
+    },
+    {
+      "gate": "same_test_before_and_after",
+      "outcome": "PASS",
+      "reason": "The transport case failed at the status distinction and the browser case failed at the search retry focus assertion on the baseline. Both passed on the candidate."
+    },
+    {
+      "gate": "loopback_request_and_event_binding",
+      "outcome": "PASS",
+      "reason": "Separate 400 and 503 responses each matched their corresponding bounded server event by opaque correlation ID. The events contained no request values."
+    },
+    {
+      "gate": "browser_recovery",
+      "outcome": "PASS",
+      "reason": "Search and record retries retained their context and visible keyboard destination after real local 503 responses. The retry fixtures returned 200 abstentions. An invalid record received HTTP 400 and the full saved report remained identical."
+    },
+    {
+      "gate": "build_and_focused_tests",
+      "outcome": "PASS",
+      "reason": "The production build, 51 focused tests and two browser journeys passed."
+    },
+    {
+      "gate": "documentation_validators",
+      "outcome": "PASS",
+      "reason": "Documentation link and critical structure checks passed without findings."
+    },
+    {
+      "gate": "hosted_and_human_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Pending at authoring. The controlled retry demonstrates handling of an available-store outcome. Production store recovery and independent acceptance remain open."
+    },
+    {
+      "gate": "typescript",
+      "outcome": "PASS",
+      "reason": "TypeScript exited successfully with no diagnostics."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "cross-surface-recovery-issue",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    },
+    {
+      "id": "observed-published-build",
+      "validated": true,
+      "evidence_ref": "https://kansasfrontiermatrix.com/api/build"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-11-28T23:46:11.363774+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "The production runtime observed unavailable storage and preserved bounded outcomes. The retry responses were synthetic HTTP 200 abstentions. This evidence concerns the reviewed Kansas knowledge route and its two views."
+}

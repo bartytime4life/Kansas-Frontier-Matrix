@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
+import list from "../app/historical-topo-sheets.generated.json" with { type: "json" };
 
 async function compile(path, imports = {}) {
   const source = await readFile(new URL(`../app/${path}.ts`, import.meta.url), "utf8");
@@ -12,18 +13,47 @@ async function compile(path, imports = {}) {
 }
 
 const topo = await compile("historical-topo");
+const catalog = await compile("historical-topo-catalog", { "./historical-topo": topo, "./historical-topo-sheets.generated.json": { default: list } });
+const find = query => catalog.searchTopoSheets(topo.parseTopoSearch(`https://site.example/api/historical-topo?${query}`));
 const request = "https://site.example/api/historical-topo?lng=-95.68&lat=39.05&from=1880&through=1960&scale=125000&name=Topeka&offset=0";
-const record = { attributes: { OBJECTID: 4628, map_scale: 125000, map_name: "Topeka", primary_state: "KS", date_on_map: 1889, imprint_year: 1891, scan_id: 122705, series: "HTMC", datum: "NAD27" }, geometry: { rings: [[[-95.8, 39], [-95.8, 39.2], [-95.6, 39.2], [-95.6, 39], [-95.8, 39]]] } };
 
-test("historical sheet search binds the official catalog to a bounded place, edition range, and scale", () => {
-  const search = topo.parseTopoSearch(request);
-  const url = new URL(topo.topoProviderUrl(search));
-  assert.equal(url.origin, "https://ngmdb.usgs.gov");
-  assert.equal(url.searchParams.get("resultRecordCount"), "24");
-  assert.equal(url.searchParams.get("returnGeometry"), "true");
-  assert.match(url.searchParams.get("where"), /^primary_state = 'KS' AND date_on_map >= 1880 AND date_on_map <= 1960 AND map_scale = 125000 AND map_name LIKE '%Topeka%'$/);
-  const bounds = url.searchParams.get("geometry").split(",").map(Number);
-  assert.deepEqual(bounds.map(value => Number(value.toFixed(2))), [-96.33, 38.6, -95.03, 39.5]);
+test("the stored USGS list holds every Kansas map with a usable date, scale and footprint", () => {
+  assert.match(list.source.updated, /^\d{4}-\d{2}-\d{2}$/); assert.match(list.source.sha256, /^[0-9a-f]{64}$/);
+  assert.equal(list.sheets.length, 2933);
+  assert.equal(new Set(list.sheets.map(row => row[0])).size, list.sheets.length);
+  for (const [scanId, name, year, imprint, scale, series, datum, west, south, east, north] of list.sheets) {
+    assert.ok(Number.isInteger(scanId) && name && series && datum, String(scanId));
+    assert.ok(year >= 1880 && year <= 2010 && (imprint === null || imprint >= 1880) && scale >= 20_000 && scale <= 250_000, String(scanId));
+    assert.ok(west < east && south < north && west > -104 && east < -93 && south > 35 && north < 42, `${scanId} footprint`);
+  }
+});
+
+test("a search keeps to its place, years, scale and name", () => {
+  const { sheets, more } = find("lng=-95.68&lat=39.05&from=1880&through=1960&scale=125000&name=topeka");
+  assert.equal(more, false); assert.ok(sheets.length >= 2);
+  for (const sheet of sheets) assert.deepEqual([sheet.name, sheet.state, sheet.scale, sheet.year <= 1960], ["Topeka", "KS", 125000, true]);
+  const old = sheets.find(sheet => sheet.scanId === 122705);
+  assert.equal(old.year, 1889);
+  assert.deepEqual(old.footprint.geometry.coordinates[0][0], [-96, 39]);
+  assert.equal(old.viewerHref, "https://ngmdb.usgs.gov/topoview/viewer/#12/39.25000/-95.75000");
+  assert.deepEqual(find("lng=-80&lat=30&from=1880&through=2000").sheets, [], "nothing far from Kansas");
+});
+
+test("pages follow on without gaps or repeats, newest first", () => {
+  const query = "lng=-95.68&lat=39.05&from=1880&through=2010", seen = [];
+  for (let offset = 0; ; offset += topo.TOPO_PAGE_SIZE) {
+    const page = find(`${query}&offset=${offset}`); seen.push(...page.sheets);
+    if (!page.more || offset === 240) break;
+    assert.equal(page.sheets.length, topo.TOPO_PAGE_SIZE);
+  }
+  assert.ok(seen.length > topo.TOPO_PAGE_SIZE);
+  assert.equal(new Set(seen.map(sheet => sheet.id)).size, seen.length);
+  assert.ok(seen.every((sheet, i) => !i || seen[i - 1].year >= sheet.year));
+});
+
+test("one sheet can be found by its scan number", () => {
+  assert.equal(catalog.topoSheetById(122705).name, "Topeka");
+  assert.equal(catalog.topoSheetById(1), null);
 });
 
 test("historical sheet query rejects extra keys, unsafe names, and out-of-region searches", () => {
@@ -33,48 +63,19 @@ test("historical sheet query rejects extra keys, unsafe names, and out-of-region
   assert.throws(() => topo.parseTopoSearch(request.replace("from=1880", "from=1970")));
 });
 
-test("catalog parsing preserves actual footprint, scan identity, and distinct edition and imprint years", () => {
-  const parsed = topo.parseTopoCatalog({ features: [record], exceededTransferLimit: false });
-  assert.equal(parsed.more, false);
-  assert.equal(parsed.sheets[0].year, 1889);
-  assert.equal(parsed.sheets[0].imprintYear, 1891);
-  assert.equal(parsed.sheets[0].scanId, 122705);
-  assert.deepEqual(parsed.sheets[0].footprint.geometry.coordinates, record.geometry.rings);
-  assert.equal(parsed.sheets[0].viewerHref, "https://ngmdb.usgs.gov/topoview/viewer/#12/39.10000/-95.70000");
-  assert.deepEqual(topo.parseTopoCatalog({ features: [{ ...record, geometry: { rings: [[[999, 0], [1, 1], [2, 2], [999, 0]]] } }] }).sheets, []);
-});
-
-test("Oklahoma and unlabeled sheets cannot enter Kansas results even if the provider ignores its state filter", () => {
-  const oklahoma = { ...record, attributes: { ...record.attributes, OBJECTID: 4629, map_name: "Enid", primary_state: "OK" } };
-  const unlabeled = { ...record, attributes: { ...record.attributes, OBJECTID: 4630, primary_state: null } };
-  const mixed = topo.parseTopoCatalog({ features: [oklahoma, record, unlabeled], exceededTransferLimit: false });
-  assert.deepEqual(mixed.sheets.map(sheet => [sheet.name, sheet.state]), [["Topeka", "KS"]]);
-  assert.deepEqual(topo.parseTopoCatalog({ features: [oklahoma], exceededTransferLimit: false }).sheets, []);
-});
-
-test("the route returns external context and fails closed when USGS is unavailable", async () => {
-  const foreign = { ...record, attributes: { ...record.attributes, OBJECTID: 4629, map_name: "Enid", primary_state: "OK" } };
-  let providerUrl = "";
-  const route = await compile("api/historical-topo/route", {
-    "../event-atlas/upstream": { boundedFetch: async (url) => { providerUrl = url; return { text: () => JSON.stringify({ features: [foreign, record], exceededTransferLimit: false }) }; } },
-    "../../historical-topo": topo,
-  });
+test("the route returns external context with the date of the USGS list, and refuses a bad query", async () => {
+  const route = await compile("api/historical-topo/route", { "../../historical-topo": topo, "../../historical-topo-catalog": catalog });
   const response = await route.GET(new Request(request));
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.role, "EXTERNAL_CONTEXT_ONLY");
-  assert.equal(body.sheets.length, 1);
-  assert.equal(body.sheets[0].state, "KS");
-  assert.match(new URL(providerUrl).searchParams.get("where"), /primary_state = 'KS'/);
+  assert.ok(body.sheets.length > 0);
+  assert.equal(body.catalogDate, list.source.updated);
   assert.match(body.note, /No scanned raster/);
-  const invalid = await route.GET(new Request(`${request}&bad=1`));
-  assert.equal(invalid.status, 400);
+  assert.equal((await route.GET(new Request(`${request}&bad=1`))).status, 400);
+});
 
-  const unavailable = await compile("api/historical-topo/route", {
-    "../event-atlas/upstream": { boundedFetch: async () => { throw new Error("provider down"); } },
-    "../../historical-topo": topo,
-  });
-  const failure = await unavailable.GET(new Request(request));
-  assert.equal(failure.status, 502);
-  assert.deepEqual((await failure.json()).sheets, []);
+test("the browser control does not pull the whole list into the page", async () => {
+  const control = await readFile(new URL("../app/historical-topo-control.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(control, /historical-topo-catalog|sheets\.generated/);
 });

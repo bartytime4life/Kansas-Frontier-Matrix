@@ -1,0 +1,88 @@
+{
+  "receipt_id": "kfm-announcement-lifecycle-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/page.tsx",
+    "tests/announcement-lifecycle.test.mjs"
+  ],
+  "artifact_hashes": {
+    "app/page.tsx": "sha256:2dc59c7ad61be8ef488866c69920e4d92c305d6814d04c90edf01c6b8aaf6abf",
+    "tests/announcement-lifecycle.test.mjs": "sha256:c1f606a2f2253ccf31e080d55f1da3068d319159cbac7665cd66f874772bda2d"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6 family)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:87d29f548560a9621d7f931e6f9fd0fd28ae2d3fdeee9ee5499de022ea98b81a",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "exec_command",
+      "collaboration",
+      "view_image"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:87d29f548560a9621d7f931e6f9fd0fd28ae2d3fdeee9ee5499de022ea98b81a",
+      "sha256:f978011e6e02bbd72c240bec621bcee63efe684c42c9649314b53a6bd49220c5",
+      "sha256:c06719c35a3bdbd247cbd21bec8305573015c40e56940319f5d690cbe28c5e2d",
+      "sha256:ca3692f29b469f8bb250e4e04e88f7db985f49fc1d9500038a7ab10ce45d938f",
+      "sha256:a84ab21ba665412906a0fc32c1267347e1347c86fa2bc728a7f3373f8658b7e4",
+      "sha256:24dd5beccd489836ba20f72f6c66d9aa58b3fa8b0d65df34642b73c564953da7",
+      "sha256:15b22b99eecb2151a63c9829cca4f5f82f36aeb5e773ce36f7ae4a4d58dde6b1",
+      "sha256:822f84eece47ab3691887fd77793a2fbe30a38fb66465fe8904ecf06c6e6aac0",
+      "sha256:c3d011d56b2d10a87796d7b7ebd0e3bfcffac90e6d1dc83139f84c540fa47666"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46112285749/job/140878293493",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/1daa98323b6094be80d2fdcc1e89f899d456fc60/app/page.tsx"
+    ]
+  },
+  "truth_labels": {
+    "app/page.tsx": "CONFIRMED",
+    "tests/announcement-lifecycle.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Four deterministic tests of actual page callback/effect fail on baseline and pass patched",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Full Node suite after final source/build freeze:3995 passed,25 existing skips,zero failures",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Production build,TypeScript,scoped ESLint and whitespace checks; lint0errors42pre-existing page warnings",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Independent timer-ownership and cleanup review bound to final source/test hashes",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Unchanged original solid terrain browser cases at1280and390",
+      "outcome": "SKIPPED",
+      "reason": "Initial local attempt failed both cases during base-map startup before Finish.Unchanged serial repeat still running at receipt creation;its final result is read separately."
+    },
+    {
+      "gate": "Generated receipt schema/path/hash integrity",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "New exact-head hosted CI,human review and deployment",
+      "outcome": "SKIPPED",
+      "reason": "Receipt precedes draft PR creation; hosted results are read separately.Human review pending.No deployment included."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T16:30:51.053788+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "Fixes a latent ownership defect in the shared announcement callback:each new message cancels the old timeout and owns a distinct object token;only its current callback clears it.Unmount invalidates ownership before cancellation.Zero and reused timer IDs and already-queued callbacks are covered.Existing3600ms,message text,layout,ARIA,geometry assertions and CI deadlines are retained.The defect reproduces in identical parent and combined page source;parent CI was green,so NBI causation is unproven.Initial local browser run failed both cases during base-map startup before Finish;the subsequent unchanged serial repeat was still running at receipt creation and its result is read separately.This does not identify the cause of the initial startup failures.Source records,metadata,Qwen,data-review credits,services,backup and deployment are outside this patch.Receipt records AI code authorship and integrity;independent AI review is not human approval."
+}

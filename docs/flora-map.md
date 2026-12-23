@@ -31,8 +31,14 @@ Source IDs include year and retry generation. Changing year removes the prior
 image before loading the replacement. A tile error hides the whole plant layer
 until retry or a new year; late events cannot mark another generation loaded.
 A source-confirmed empty image stays transparent. Neither empty nor unavailable
-imagery establishes absence. The status reports tile requests settling, not a
-complete inventory or evidence validation. Record-density colors retain GBIF's
+imagery establishes absence. Outside the Kansas source envelope, the year remains
+enabled and receives no failure deadline. In coverage, metadata-only completion
+is waiting, not a settled image; a loaded tile intersecting the view and renderer
+source completion are required for settled status. A 20-second deadline covers
+outstanding renderer tile requests in coverage, and is canceled on departure,
+settlement/abort or source replacement. Returning to coverage resumes tile
+observation. A genuine stalled generation is hidden until retry or year change.
+Status is tile-request evidence, not complete rendering, an inventory or evidence validation. Record-density colors retain GBIF's
 provider scale and are not a numeric abundance legend or effort-adjusted trend.
 
 Sources and interpretation:

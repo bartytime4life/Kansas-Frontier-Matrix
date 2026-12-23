@@ -1,17 +1,19 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createAviationSession, aviationQuestion } from "./aviation-session.mjs";
 
 /** Bounded held control inside the existing map. No competing Explorer surface. */
 export function AviationControl({ contextKey }: { contextKey: string }) {
   const [open, setOpen] = useState(false), [county, setCounty] = useState("ELLSWORTH"), [edition, setEdition] = useState("present");
-  const [status, setStatus] = useState("HELD · No reviewed aviation release is available."), [busy, setBusy] = useState(false);
-  const session = useRef(createAviationSession());
-  const retire = () => { session.current.retire(); setBusy(false); setStatus("HELD · Selection changed. No released aviation features."); };
-  useEffect(() => { const current = session.current; return () => current.retire(); }, []);
-  useEffect(() => { session.current.retire(); setBusy(false); setStatus("HELD · Map context changed. No released aviation features."); }, [contextKey]);
+  const session = useMemo(() => ({ contextKey, ...createAviationSession() }), [contextKey]);
+  const [availability, setAvailability] = useState(() => ({ session, busy: false, status: "HELD · No reviewed aviation release is available." }));
+  const busy = availability.session === session && availability.busy;
+  const status = availability.session === session ? availability.status : "HELD · Map context changed. No released aviation features.";
+  const setStatus = (status: string) => setAvailability(previous => previous.session === session ? { ...previous, status } : previous);
+  const retire = () => { session.retire(); setAvailability({ session, busy: false, status: "HELD · Selection changed. No released aviation features." }); };
+  useEffect(() => () => session.retire(), [session]);
   const check = async () => {
-    const token = session.current.begin(); setBusy(true); setStatus("Checking released aviation availability…");
+    const token = session.begin(); setAvailability({ session, busy: true, status: "Checking released aviation availability…" });
     try {
       const query = new URLSearchParams({ county: county.trim().toUpperCase(), edition });
       const response = await fetch(`/api/aviation/airports?${query}`, { signal: token.signal, cache: "no-store" });
@@ -20,7 +22,7 @@ export function AviationControl({ contextKey }: { contextKey: string }) {
         ? "HELD · No reviewed FAA aviation release is available."
         : "Unavailable · aviation query could not be completed.");
     } catch { if (token.current()) setStatus("Unavailable · aviation service could not be reached."); }
-    finally { if (token.current()) setBusy(false); }
+    finally { if (token.current()) setAvailability(previous => previous.session === session ? { ...previous, busy: false } : previous); }
   };
   return <details open={open} className="aviation-control" onToggle={e => { const visible = e.currentTarget.open; setOpen(visible); if (!visible) retire(); }}>
     <summary>Aviation research · held</summary>

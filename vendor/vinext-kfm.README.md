@@ -9,6 +9,9 @@ this Site.
 Fork SHA-256:
 `853832fbe391cf1c33c8d3d47447ccf441ed5cb83beffdc8cb97b806db4b244c`
 
+The kfm.1 tarball was removed on 2026-12-06 because `package.json` installs
+kfm.2, which contains every kfm.1 change. Recover it from Git history if needed.
+
 
 ## Standalone compressed data-file repair candidate
 

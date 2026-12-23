@@ -159,29 +159,29 @@ export function effectiveSceneLight(map: Pick<MapLibreMap, "getCenter">, preset:
 
 /** Globe atmosphere fades out as the camera approaches the study area. */
 // Kept below full strength so the planet surface and Kansas glow stay legible.
-export const GLOBE_ATMOSPHERE_BLEND = ["interpolate", ["linear"], ["zoom"], 0, 0.62, 4, 0.55, 7, 0.2] as const;
+export const GLOBE_ATMOSPHERE_BLEND = ["interpolate", ["linear"], ["zoom"], 0, 0.62, 3, 0.58, 5, 0.40, 7, 0.2, 11, 0.06] as const;
 
 /** Deeper zenith, warmer horizons and ground fog for aerial perspective. */
 export const CINEMATIC_SKIES = Object.freeze({
   night: Object.freeze({
-    "sky-color": "#030b1a",
-    "horizon-color": "#1d4a63",
+    "sky-color": "#030919",
+    "horizon-color": "#235071",
     "fog-color": "#0b2033",
     "fog-ground-blend": 0.55,
     "horizon-fog-blend": 0.82,
     "sky-horizon-blend": 0.62,
   }),
   dusk: Object.freeze({
-    "sky-color": "#1a2550",
-    "horizon-color": "#f2a46a",
-    "fog-color": "#b4857a",
+    "sky-color": "#202348",
+    "horizon-color": "#ffb676",
+    "fog-color": "#ad858a",
     "fog-ground-blend": 0.5,
     "horizon-fog-blend": 0.6,
     "sky-horizon-blend": 0.72,
   }),
   clear: Object.freeze({
-    "sky-color": "#2f78bd",
-    "horizon-color": "#d7ecf5",
+    "sky-color": "#276bb0",
+    "horizon-color": "#f2eee1",
     "fog-color": "#8fb3cc",
     "fog-ground-blend": 0.3,
     "horizon-fog-blend": 0.45,
@@ -208,10 +208,53 @@ const RELIEF_PALETTES: Record<SceneLightPreset, ReliefPalette> = {
   clear: { highlight: "#fff4dc", shadow: "#0b2136", accent: "#587d94" },
 };
 
+// Art direction in degrees of solar elevation. These ramps are display
+// choices, independent of the existing classification and observation time.
+function twilightRamp(scene: SceneLight): readonly [SceneLightPreset, SceneLightPreset, number] {
+  const e = scene.solarElevation;
+  if (scene.source === "manual" || e === undefined || !Number.isFinite(e)) return [scene.preset, scene.preset, 0];
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  if (e <= -10) return ["night", "night", 0];
+  if (e < -2) return ["night", "dusk", smooth((e + 10) / 8)];
+  if (e <= 6) return ["dusk", "dusk", 0];
+  if (e < 18) return ["dusk", "clear", smooth((e - 6) / 12)];
+  return ["clear", "clear", 0];
+}
+
+// Interpolate the fixed #rrggbb palettes in linear light to avoid a dark
+// midpoint between blue and amber. Return exact manual values unchanged.
+function mixLight(a: string, b: string, t: number): string {
+  if (a === b || t === 0) return a;
+  const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  return "#" + [1, 3, 5].map((i) => {
+    const channel = (hex: string) => linear(parseInt(hex.slice(i, i + 2), 16) / 255);
+    const v = (1 - t) * channel(a) + t * channel(b);
+    const srgb = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+    return Math.round(srgb * 255).toString(16).padStart(2, "0");
+  }).join("");
+}
+
+export function cinematicEnvironment(scene: SceneLight) {
+  const [from, to, t] = twilightRamp(scene);
+  const a = CINEMATIC_SKIES[from], b = CINEMATIC_SKIES[to];
+  const mix = (x: number, y: number) => x + (y - x) * t;
+  return {
+    sky: {
+      "sky-color": mixLight(a["sky-color"], b["sky-color"], t),
+      "horizon-color": mixLight(a["horizon-color"], b["horizon-color"], t),
+      "fog-color": mixLight(a["fog-color"], b["fog-color"], t),
+      "fog-ground-blend": mix(a["fog-ground-blend"], b["fog-ground-blend"]),
+      "horizon-fog-blend": mix(a["horizon-fog-blend"], b["horizon-fog-blend"]),
+      "sky-horizon-blend": mix(a["sky-horizon-blend"], b["sky-horizon-blend"]),
+    },
+    color: mixLight(CINEMATIC_LIGHT_COLOR[from], CINEMATIC_LIGHT_COLOR[to], t),
+    intensity: mix(CINEMATIC_LIGHT_INTENSITY[from], CINEMATIC_LIGHT_INTENSITY[to]),
+  };
+}
+
 export type ReliefLook = "general" | "topographic";
 
-export function cinematicHillshadePaint(look: ReliefLook, preset: SceneLightPreset, azimuth: number, altitude = 45) {
-  const palette = RELIEF_PALETTES[preset];
+export function cinematicHillshadePaint(look: ReliefLook, preset: SceneLightPreset, azimuth: number, altitude = 45, palette = RELIEF_PALETTES[preset]) {
   return {
     "hillshade-method": "standard" as const,
     "hillshade-illumination-direction": normalizeDegrees(azimuth, 235),
@@ -234,8 +277,16 @@ export const reliefPaintFor = (
   const scene = effectiveSceneLight(map, light, azimuth);
   if (sceneEffectsFor(map).cinematic) {
     // Grazing light separates valley floors and ridges on the 3D surface.
-    const altitude = map.getTerrain?.() ? scene.source === "sun" ? clamp(scene.altitude, 12, 60) : scene.preset === "dusk" ? 24 : 30 : 45;
-    return cinematicHillshadePaint(look, scene.preset, scene.azimuth, altitude);
+    const [from, to, t] = twilightRamp(scene);
+    const a = RELIEF_PALETTES[from], b = RELIEF_PALETTES[to];
+    const fill = (preset: SceneLightPreset) => preset === "dusk" ? 24 : 30;
+    const fillAltitude = fill(from) + (fill(to) - fill(from)) * t;
+    const altitude = map.getTerrain?.() ? scene.source === "sun" ? clamp(scene.altitude, 12, 60) : fillAltitude : 45;
+    return cinematicHillshadePaint(look, scene.preset, scene.azimuth, altitude, {
+      highlight: mixLight(a.highlight, b.highlight, t),
+      shadow: mixLight(a.shadow, b.shadow, t),
+      accent: mixLight(a.accent, b.accent, t),
+    });
   }
   return { ...terrainHillshadePaint(look, scene.preset, scene.azimuth), "hillshade-method": "standard", "hillshade-illumination-altitude": 45 };
 };
@@ -351,7 +402,7 @@ export function selectionPulseFrame(elapsedMs: number): { radius: number; opacit
   if (!(elapsedMs >= 0) || elapsedMs >= SELECTION_PULSE_DURATION_MS) return { radius: 12, opacity: 0, running: false };
   const progress = (elapsedMs % SELECTION_PULSE_PERIOD_MS) / SELECTION_PULSE_PERIOD_MS;
   const eased = 1 - (1 - progress) ** 3;
-  return { radius: 12 + eased * 30, opacity: 0.9 * (1 - progress), running: true };
+  return { radius: 12 + eased * 30, opacity: 0.9 * (1 - progress) ** 2, running: true };
 }
 
 export function applySelectionPulse(map: MapLibreMap, elapsedMs: number): boolean {
@@ -365,6 +416,12 @@ export function applySelectionPulse(map: MapLibreMap, elapsedMs: number): boolea
 // ---------------------------------------------------------------------------
 // Flyover
 // ---------------------------------------------------------------------------
+
+/** Minimum-jerk timing. Both speed and acceleration settle at each cut. */
+export function flyoverEase(progress: number): number {
+  const t = Number.isFinite(progress) ? clamp(progress, 0, 1) : 0;
+  return t * t * t * (10 + t * (6 * t - 15));
+}
 
 export type FlyoverStop = Readonly<{
   id: string;

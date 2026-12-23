@@ -17,12 +17,22 @@ visit(ast);
 function evaluate(code,scope){scope={markExplorerNavigation(){},...scope};const js=ts.transpileModule(`return ${code};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(scope),js)(...Object.values(scope));}
 test('Skip to map dismisses welcome before focusing the uncovered map without changing saved preferences',()=>{
   const state={workspace:'map',guide:true,sources:true},timers=[],focused=[];
-  evaluate(callbacks.get('returnToPrimaryMap'),{
+  const skipLink={},body={},document={body,activeElement:skipLink};
+  evaluate(callbacks.get('returnToPrimaryMap'),{headerOverflowReturnRef:{current:0},
     setPrimaryWorkspace:value=>state.workspace=value,setGuideOpen:value=>state.guide=value,setWelcomeSourcesOpen:value=>state.sources=value,
-    window:{setTimeout:fn=>timers.push(fn)},mapContainerRef:{current:{focus:()=>focused.push({...state})}},
+    document,window:{setTimeout:fn=>timers.push(fn)},mapContainerRef:{current:{focus:()=>focused.push({...state})}},
   })();
   assert.deepEqual(state,{workspace:'map',guide:false,sources:false});assert.deepEqual(focused,[]);
   timers[0]();assert.deepEqual(focused,[state]);
+});
+test('returning to the map focuses it only when nothing else has taken focus since',()=>{
+  for(const [then,expected] of [['button',1],['body',1],['menu',0]]){
+    const nodes={button:{},body:{},menu:{}},document={body:nodes.body,activeElement:nodes.button},timers=[],headerOverflowReturnRef={current:4};let focused=0;
+    evaluate(callbacks.get('returnToPrimaryMap'),{setPrimaryWorkspace(){},setGuideOpen(){},setWelcomeSourcesOpen(){},document,headerOverflowReturnRef,
+      window:{setTimeout:fn=>timers.push(fn)},mapContainerRef:{current:{focus:()=>focused++}}})();
+    document.activeElement=nodes[then];timers[0]();
+    assert.equal(focused,expected,then);assert.equal(headerOverflowReturnRef.current,5,'a waiting header menu gives way');
+  }
 });
 test('Quick start reveals the map and reopens retained help from either draft workspace',()=>{
   for(const primaryWorkspace of ['reports','stories','map'])for(const initial of [false,true]){
@@ -45,7 +55,7 @@ test('the retained guide stays unmounted and cannot autofocus in Reports or Stor
 });
 test('source status reveals the map before frame focus and retains the supplied return target',()=>{
   const state={primary:'reports',guide:true,status:false},frames=[],focus=[],returnTarget={closest:()=>null},sourceStatusReturnRef={current:null};
-  const scope={setPrimaryWorkspace:v=>state.primary=v,setGuideOpen:v=>state.guide=v,setSourceStatusOpen:v=>state.status=v,setLeftOpen:()=>{},leftPanelReturnRef:{current:null},setMapUtilityOpen:()=>{},setRightOpen:()=>{},setScenePanelOpen:()=>{},setLeftPanelMode:()=>{},sourceStatusReturnRef,sourceStatusPanelRef:{current:{querySelector:()=>({focus:()=>focus.push(state.primary)})}},window:{requestAnimationFrame:fn=>frames.push(fn)}};
+  const scope={setPrimaryWorkspace:v=>state.primary=v,setGuideOpen:v=>state.guide=v,setSourceStatusOpen:v=>state.status=v,setLeftOpen:()=>{},leftPanelReturnRef:{current:null},setMapUtilityOpen:()=>{},setRightOpen:()=>{},setScenePanelOpen:()=>{},setLeftPanelMode:()=>{},sourceStatusReturnRef,sourceStatusReturnPendingRef:{current:false},sourceStatusPanelRef:{current:{querySelector:()=>({focus:()=>focus.push(state.primary)})}},window:{requestAnimationFrame:fn=>frames.push(fn)}};
   evaluate(callbacks.get('openSourceStatus'),scope)(returnTarget);
   assert.equal(state.primary,'map');assert.equal(state.guide,false);assert.equal(state.status,true);assert.equal(sourceStatusReturnRef.current,returnTarget);
   assert.deepEqual(focus,[]);frames[0]();assert.deepEqual(focus,['map']);
@@ -69,7 +79,7 @@ effectVisit(ast);
 test('guide Layers and Time enter committed destinations after dismissal, even when the panel was retained',()=>{
   for(const action of ['layers','time'])for(const retained of [false,true]){
     const frames=[],focus=[],state={open:true,time:retained,status:true,starter:false};
-    const body={},document={body,activeElement:{closest:()=>({})},querySelector:selector=>selector==='.living-welcome'?(state.open?{}:null):{focus(){document.activeElement={closest:()=>null};focus.push('guide-trigger');}}};
+    const body={},document={body,activeElement:{closest:()=>({})},querySelector:selector=>selector==='.living-welcome'?(state.open?{}:null):{focus(){document.activeElement={closest:()=>null,matches:selector=>selector==='.guide-trigger'};focus.push('guide-trigger');}}};
     const target={focus(){document.activeElement={closest:()=>null};focus.push(action);}};
     const leftPanelRef={current:retained?{}:null},timelineRef={current:retained?{}:null};
     const route=evaluate(callbacks.get('runExplorerGuideAction'),{
@@ -82,6 +92,7 @@ test('guide Layers and Time enter committed destinations after dismissal, even w
     });
     const close=evaluate(callbacks.get('closeExplorerGuide'),{
       setGuideOpen:v=>state.open=v,setWelcomeSourcesOpen:v=>state.sources=v,writeExplorerGuideDismissed:()=>{},
+      categoryToolFocusRequestRef:{current:0},
       document,window:{requestAnimationFrame:fn=>frames.push(fn)},
     });
     assert.ok(guideActionClick,'the graphical welcome owns the action and dismissal callback');
@@ -102,7 +113,7 @@ test('guide Layers and Time enter committed destinations after dismissal, even w
 });
 test('obsolete Layers focus frames are revoked before they can steal a newer welcome opening',()=>{
   const frames=new Map(),focused=[];let id=0;
-  const scope={primaryWorkspace:'map',guideOpen:false,leftOpen:true,leftPanelFocusRequest:1,leftPanelFocusSelectorRef:{current:null},sourceSearchFocusPendingRef:{current:false},leftPanelRef:{current:{}},
+  const scope={primaryWorkspace:'map',guideOpen:false,leftOpen:true,leftPanelFocusRequest:1,leftPanelFocusSelectorRef:{current:null},sourceSearchFocusPendingRef:{current:false},leftPanelRef:{current:{}},document:{activeElement:null},
     window:{requestAnimationFrame:fn=>{frames.set(++id,fn);return id;},cancelAnimationFrame:key=>frames.delete(key)},visibleFocusableElements:()=>[{focus:()=>focused.push('layers')}]};
   const cleanup=evaluate(leftPanelFocusEffect,scope)();
   const first=[...frames.values()][0];frames.clear();first();assert.equal(frames.size,1);
@@ -153,5 +164,30 @@ test('detailed-help Diagnostics waits through the opening paint and re-enters re
     assert.equal(state.help,false);assert.deepEqual(focus,[]);assert.equal(frames.length,1);
     frames[0]();assert.deepEqual(focus,[]);assert.equal(frames.length,2);
     painted=true;frames[1]();assert.deepEqual(focus,['diagnostics-close']);
+  }
+});
+
+// The Effects keyboard journey exposed an opening frame that could take focus
+// back from a newer toolbar choice before its Enter key arrived. Execute the
+// real two-frame handoff with the choice moving between either frame.
+test('deferred Layers focus respects a newer toolbar choice',()=>{
+  for(const phase of [0,1])for(const inspecting of [false,true]){
+    const frames=[],focused=[],origin={},body={},toolbar={matches:()=>false};
+    const document={body,activeElement:origin};
+    const target={focus:()=>focused.push('layers'),scrollIntoView(){}};
+    const panel={contains:()=>false,querySelector:()=>target};
+    const selector={current:inspecting?'[data-inspection]':null};
+    evaluate(leftPanelFocusEffect,{
+      primaryWorkspace:'map',guideOpen:false,leftOpen:true,leftPanelFocusRequest:1,
+      leftPanelFocusSelectorRef:selector,sourceSearchFocusPendingRef:{current:false},leftPanelRef:{current:panel},
+      document,window:{requestAnimationFrame:fn=>frames.push(fn),cancelAnimationFrame(){}},
+      visibleFocusableElements:()=>[target],
+    })();
+    if(phase===1)frames.shift()();
+    document.activeElement=toolbar;
+    while(frames.length)frames.shift()();
+    assert.deepEqual(focused,[],'a later Effects/search control retains focus');
+    assert.equal(document.activeElement,toolbar);
+    assert.equal(selector.current,null,'the obsolete inspection focus request is consumed');
   }
 });

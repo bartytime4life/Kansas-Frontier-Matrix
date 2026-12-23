@@ -41,7 +41,8 @@ test("impossible release and package dates are rejected rather than normalized",
   }
   const snapshot = await fixture("snapshot");
   snapshot.manifest.end = "2026-09-31T18:00:00Z";
-  const { package_id, ...unsignedManifest } = snapshot.manifest;
+  const unsignedManifest = { ...snapshot.manifest };
+  delete unsignedManifest.package_id;
   snapshot.manifest.package_id = await water.digest(water.canonical(unsignedManifest));
   await assert.rejects(water.parseWaterPackage(JSON.stringify(snapshot)), /TIME_INVALID/);
 });

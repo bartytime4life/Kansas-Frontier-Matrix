@@ -1,5 +1,186 @@
 # Capability welcome · 2026-10-21 candidate
 
+## Compact homepage chooser — December 6, 2026 candidate
+
+The owner requested more visible views and less homepage card space. The
+desktop atlas and tablet map cards retain one saved map thumbnail, the full
+title, catalogue status, and the existing Open, Preview, Sources and Add
+actions. Detailed descriptions remain available through Sources and the chosen
+map panel instead of being repeated in every atlas/tablet card. On phones the
+centered carousel remains swipeable, retains a concise description, and reduces
+the deck from 342 to 270 CSS pixels (card height from 276 to 204); short viewports
+retain their scrollable fallback. The research entry retains all five links and
+the browser-local saved-investigation notice. Image size hints follow the smaller
+thumbnails; existing saved frames, source clocks, provenance, keyboard paths,
+focus restoration, selection and network admission are unchanged.
+
+The existing hydrated browser composition matrix now adds per-card height
+budgets, visible action counts, card-local containment, overflow and 44px
+native-action geometry. It includes desktop, tablet, short laptop, landscape,
+320px phone and zoom-equivalent dimensions. The existing swipe, focus,
+attribution and scroll journeys remain intact. Run:
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test \
+  --test-name-pattern='welcome content stays composed|welcome categories scroll|welcome cards open directly' \
+  tests/explorer-startup.browser.mjs
+```
+
+Rendered browser acceptance remains pending. Local Chromium launch was
+attempted but the configured executable was missing; no browser assertion
+completed. Verify exact-head CI and physical iPhone Safari separately from
+source review. Placement reuses the existing welcome implementation, browser
+test and human documentation (Directory Rules / accepted ADR-0029); the
+hosted composition remains separate. Revert the candidate commit to restore
+the previous sizes. No publication, hosting configuration, data or release
+gate change is included.
+
+## Browser regression checks for chooser scrolling and notices
+
+The hydrated Explorer suite exercises the chosen-map disclosure at 1280 × 800, 1363 × 936 and 1440 × 720. At 1440 × 720 it also sends wheel input in both directions at the panel's left edge, beside it and directly below it. The assertions track both scroll positions and check that the same explanation remains reachable in its existing expanded or collapsed state. The expanded panel consumes its own available scroll range and passes wheel input to the chooser at its boundaries.
+
+A separate check opens Engineering & infrastructure at 681 × 468 and 390 × 844 and records the live notice and mobile action row bounds as soon as the notice appears. The notice must be readable immediately and clear the action row. The 681 × 468 test reproduces the effective CSS viewport of the November 15 observation. Native browser zoom and physical iPhone Safari still require their own runs.
+
+Run against the built loopback application with the suite's provider isolation.
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test \
+  --test-name-pattern='welcome categories scroll through the chosen-map panel|category notice clears the mobile map actions' \
+  tests/explorer-startup.browser.mjs
+```
+
+Record the exact tested commit, Chromium version, viewport and case diagnostics. When `KFM_WORKSPACE_SCREENSHOTS` is set, the scroll journey saves the disclosure at both states and on exit. For a failed case, retain the measured target and scroll or overlap geometry. Keep hosted observations and release decisions in the browser acceptance record.
+
+## Keep the newer desktop atlas — November 19, 2026
+
+The owner requested retaining the newer atlas presentation after a 1280 × 720
+live screenshot showed the older-looking card grid. Desktop atlas eligibility
+now follows width only: at least 1101 CSS pixels, outside the full-window
+preview. Shorter laptop windows keep the map, left topic rail, record search
+and chosen-map panel. The existing scroll containers keep their own bounded
+viewport geometry; no theme, typography, map content or data boundary changes.
+
+The existing narrow/tablet and phone/short-landscape carousel rules are unchanged.
+Selections, topic filters and record-search drafts survive height changes and
+round trips through narrow layouts. Component regressions exercise initial
+dimensions, media changes and listener cleanup. The real browser composition
+matrix explicitly requires the atlas at 1280 × 720, 1280 × 600 and 1101 × 500,
+retaining content, hit-target, credit, scrolling and focus assertions. Local
+rendered evidence and exact-head CI must be reported separately from these
+regression definitions; this document alone is not browser acceptance.
+
+Placement reuses the existing `app/living-welcome`, `tests` and `docs`
+responsibility roots under Directory Rules / accepted ADR-0029. Rollback is a
+revert of the component, style comment, paired tests and this guidance. No
+stored-preference migration, provider capture, service installation, hosting
+change or publication follows from the source change. The older dated 761-pixel
+height requirement below describes history and is superseded by this section.
+
+## Expanded-panel geometry follow-up — November 15, 2026 candidate
+
+Exact-head focused-welcome job 132975734999 in run 43767480914 tested
+`ce5e646d07a094c909bc60d91323f061e2a95762`, whose tree matches merged source
+`1b61903fe5fc6196ddd2cc03104807abd2fc9fb5`. It reported 29 passes and one
+failure. The complete 1363 × 936 hovered-panel wheel case and 390 × 844
+touch-carousel case passed. The 1280 × 800 case failed at
+`real expanded explanation has no inner overflow`: the expanded content
+naturally overflows there. That invalid test premise must not be reported as
+a demonstrated failure of wheel forwarding. Full Explorer job 132975735129
+also reported this same premise failure alongside the two short-window Status
+wheel failures: 157 passes, three failures, no cancellations and five opt-in
+performance/diagnostic skips. It found no additional failure.
+
+The revised test retains real closed-panel no-overflow assertions at both
+sizes and the real expanded no-overflow assertion at 1363 × 936. At 1280 × 800
+it instead requires measured inner range, starts native wheel input within
+that range in both directions and requires the outer chooser to stay still.
+It then checks downward handoff at the real bottom boundary and upward handoff
+at the real top boundary. Inner wheel distance is bounded from the measured
+range; the natural panel's height is not constrained. Pointer hit-testing,
+fixed-panel geometry, viewport containment and unchanged document position
+remain asserted throughout.
+
+The separate 220px synthetic fixture and horizontal/modifier checks remain
+unchanged. No welcome runtime handler, timeout, skip, source permission or
+touch listener changes. At candidate authoring, the combined follow-up passed
+129 focused tests, the production build and TypeScript verification. Its complete
+standalone Node rerun passed 2,993 tests with zero failures and 25 explicit skips.
+The first local attempt had 2,982 passes, five failures and 23 skips because a
+tracked hosting-metadata fixture was omitted by the sparse checkout. Restoring
+the exact base bytes in the isolated checkout corrected that setup omission;
+no hosting value or candidate source changed. Both attempts are retained in
+`KFM-STATUS-SCROLL-FOLLOWUP-EXECUTION-20261115`.
+
+The revised rendered assertions are pending exact-head CI at authoring.
+Existing CI supplies the failing comparison, not a result for this candidate.
+
+The earlier local Chromium socket failure never created a page. It remains
+separate from completed GitHub browser assertions. Viewport emulation and
+synthetic modifier events do not prove physical-device behavior or native
+zoom/pinch. The retained intercepted-API case passed in the identical-tree
+merge navigation run after its PR-run timeout; its root cause is unresolved.
+The separate mobile notice overlapping a return label is also outside this
+correction. Neither observation is claimed fixed by these changes.
+
+Placement retains the current tests/docs ownership and generated-work receipt
+lane under accepted ADR-0029 and Directory Rules. Rollback reverts this bounded
+test/guidance change with its paired Status correction, retaining evidence.
+Neither the previous merge nor this candidate establishes public deployment.
+
+## Desktop explanation wheel handoff — November 15, 2026 candidate
+
+Independent public-UI verification, alongside inspection of hosted source
+`0dc7bb6d8a34ee6ced5ee061bdba80d65bf662b7`, reproduced a wheel dead zone over
+`.welcome-focus` at 1363 × 936. Public build metadata did not establish an exact
+deployed commit or built-byte identity. The explanation
+had no internal scroll range; outer scrollTop stayed 187 over the panel and
+changed from 187 to 667 over surrounding space with the same requested gesture.
+The explanation remained visible. This is distinct from the historical removed
+`.welcome-preview-brief` card and does not establish a disappearing-panel failure.
+
+This candidate preserves the fixed atlas layout and installs a native wheel
+listener only on its current chosen-map panel. Inner scrollable content keeps
+native wheel handling while it has range. At an inner boundary, an unmodified
+vertical gesture moves the welcome scroller only when that scroller has room.
+The handler respects deliberate overscroll boundaries and does not intercept
+horizontal-dominant input, Ctrl/Meta/Alt/Shift gestures, editable controls or
+already-canceled/noncancelable events. Cleanup follows topic/layout changes and
+unmount. No touch listener, permission change or data admission is introduced.
+
+This is a bounded candidate, not a demonstrated browser-engine root-cause repair.
+A non-passive listener has input-path cost; line-mode conversion approximates
+text metrics. A gesture still consumed by inner content is left native; later
+boundary gestures are forwarded rather than dividing residual distance. A native
+layout solution would be preferable if separately shown to preserve positioning,
+credit clearance and scrolling across input methods.
+
+The 1280 × 800 and 1363 × 936 browser cases assert a hit inside the panel,
+both wheel directions, fixed visibility and unchanged document position.
+Closed panels and the expanded 1363 × 936 panel use real no-overflow geometry;
+the expanded 1280 × 800 correction checks natural inner consumption
+and boundary handoff as described above. A separately labeled 220px fixture
+checks constrained inner consumption and handoff. Native horizontal input and
+synthetic modifier events check noninterception; synthetic events do not
+establish browser zoom. The existing touch-carousel matrix includes 390 × 844.
+All cases retain the `welcome categories scroll` focused CI prefix.
+
+Keyboard focus inside the chosen-map panel keeps that topic selected when the
+pointer passes over another card. This keeps the open map notes and their focus
+in place. Pointer previews resume on the next card entry after focus leaves the
+panel. Clicking a card still opens its map.
+
+For PR #5867, local validation passed the 119-test focused suite, production
+build and TypeScript verification. Local Chromium aborted before page creation
+because socket creation was denied. Later GitHub results are recorded above:
+the 1363 × 936 full wheel case passed; the expanded 1280 × 800 test premise
+failed. This follow-up's local results and pending rendered acceptance are
+recorded above. Native zoom/pinch,
+physical trackpad/touch, additional expanded-credit combinations and public
+behavior retain their own boundaries. No public deployment is asserted.
+Placement reuses the existing hosted application, tests and docs under AGENTS
+and accepted ADR-0029 / Directory Rules §§5, 7.2, 10.1 and 14. Rollback reverts
+the bounded candidate change without changing source permissions or stored data.
+
 ## Desktop atlas · 2026-11-05 candidate
 
 On wide, tall screens (at least 1101 px wide and 761 px tall, outside the
@@ -144,10 +325,12 @@ The removed floating glimpse card remains absent.
 | Places | County and watershed reference boundaries |
 | Science | A current dated NOAA satellite frame, when available |
 | Sky | Current calculated daylight and twilight on the globe |
-| Flora / Fauna | NLCD 2021 classified landscape context at 30 m |
+| Flora | NLCD 2021 classified landscape context at 30 m |
+| Fauna | Annual GBIF Animalia records in coarse hexagons and KDWP provider management areas on the opened map; source periods remain separate |
 | Evidence / Public Safety | 2020 Census county source geography |
 
-Wildlife context does not imply animal observations or habitat suitability.
+Animal-record density reflects published records and collecting effort;
+management boundaries and vegetation do not establish animal presence or habitat suitability.
 Public-safety geography does not imply crime, court or live incident coverage.
 River Pulse remains an opened-map operation; hover does not start the managed
 gauge network. Dates, calculated solar time, loading, empty and unavailable
@@ -415,6 +598,10 @@ placement and rollback are recorded in [Category maps](category-maps.md#fauna-an
 These entries change navigation and presentation; governed Fauna evidence,
 source admission and publication require their existing separate checks.
 
+The later [Fauna data and metadata update](fauna-map.md) connects the opened
+map to existing GBIF Animalia aggregates and KDWP management polygons. The
+historical October29 description above does not describe those later defaults.
+
 ## Start-page rendering repair · 2026-10-28
 
 This follow-up starts from public composition
@@ -536,6 +723,10 @@ responsibilities under adopted Directory Rules / ADR-0029.
 No new source, release/proof home, storage format, dependency or host setting is
 introduced. Rollback reverts this follow-up commit. Review and exact-head CI are
 separate from merge, deployment and publication authority.
+
+## Matched performance network accounting — 2026-12-05
+
+The existing `kfm-welcome-performance/v1` report's legacy `network.requests` counts same-origin request starts with a session, whereas `network.transferredBytes` sums loading-finished events across scopes. Keep those historical fields unchanged; they are not a matched numerator and denominator. The additional `networkMatched` receipt pairs same-origin request attempts with the final completion event using both CDP session and request identity, and reports bounded aggregate counts/bytes by client assets, card images, welcome media, map runtime, API and other. It stores no URL, query or filename. Redirected/superseded, failed, pending, dropped and invalid-byte observations are explicit; redirect, failed and pending transfer bytes are excluded. Incomplete tracking cannot establish a complete transfer total. Compare the new matching scope only with same-scope future runs, never reinterpret legacy totals. The fixture retains its software WebGL, isolated providers, emulated CPU/network and no-live-acceptance limitations.
 
 ## Category layer glimpses · 2026-10-27 candidate
 
@@ -837,11 +1028,16 @@ Aviation, Sky and Evidence have no verified capture: they show that limitation a
 working destination instead of invented animation. Capturing those three actual
 workflows remains open work.
 
-Use `python3 scripts/welcome-demos/build-animations.py /path/to/ffmpeg` to rebuild
-WebPs from the original local recordings. The output manifest binds source and
-derivative hashes. No remote source is fetched. At runtime only a selected
-capture is requested; the largest animation is about 5.3 MB. This trades video
-compression efficiency for the requested image-animation presentation.
+**Removed 2026-12-06.** `CapabilityPreview.jsx` now plays the selected
+`public/welcome/demos/*.webm` recording and its poster; no component read the
+animated WebPs. The 16 WebPs under `public/welcome/animations/`, their
+`build-animations.py` generator and provenance manifest were deleted, together
+with the 111 earlier stock and historical motion clips under
+`public/welcome/motion/` (their `catalog.mjs`, `motion-catalog.mjs`,
+`motion-clips.json`, `kansas-history.json`, `prepare-kansas-history.py` and
+`scripts/welcome-history/` inputs), the unmounted `TimeEmblem` hourglass sprite
+and the unreferenced `public/og.png`. All of it was still deployed and publicly
+served (about 168 MB). Recover any of it from Git history if a later design needs it.
 
 ### Live map behind the categories
 
@@ -1136,3 +1332,195 @@ has no established cause and is not claimed fixed by this change.
 Placement remains within the existing `app/`, `tests/` and `docs/` responsibility
 roots described above. Rollback is a revert; no data, stored preferences,
 provider settings, hosting configuration or publication state changes.
+
+### Escape ownership across expanded previews (November 11, 2026)
+
+An expanded category preview owns Escape before preferences or topic-filter
+disclosures left open behind it. Source notes still close first and restore
+their trigger; the next Escape returns to the original preview card. Once the
+categories are visible again, an open disclosure keeps its normal close and
+summary-focus action before a further Escape dismisses the chooser. Active
+disclosures containing the focused control retain their own priority.
+
+The repair preserves the current cards, category order, responsive layout,
+preview content and water-animation defaults. Component tests cover retained
+background preferences and filters; the existing browser journey retains its
+close-button geometry, native input, modal isolation and focus assertions,
+and now explicitly checks the restored preferences close step. Original
+failing CI and local reproduction remain separate from candidate validation.
+
+Implementation, tests and this document stay in their existing ownership
+roots under Directory Rules / ADR-0029. No new source, schema, data release or
+runtime authority is introduced. Revert this focused source/test/document
+change to roll back; deployment and publication remain separate.
+
+## Card pictures and the chosen-map showcase — 2026-12-05
+
+The owner reported on 2026-12-04 that the main page had "lost its neat preview
+of what each card will do visually", asked for it to be fixed and made "even
+better", and then asked for "a truly enticing and dazzling experience, just
+like pulling up all the information and showing it in amazing visuals", "even
+fancier and informative visually". That request supersedes, for this panel, the
+2026-11-06 preference for the smallest possible chosen-map panel; the live map
+remains the page, and every earlier control, hook and source boundary is kept.
+
+What had gone missing: the cards themselves showed no picture, the recorded
+Explorer tours were reachable only through Preview → Source notes &
+demonstrations, and eight topics had no visual at all outside the live map.
+
+What each card now shows:
+
+- **A picture of its own map.** `scripts/welcome-demos/capture-card-stills.mjs`
+  opens each card's full-window preview in the production build, waits for the
+  map and its starter layers, and saves that frame (640 × 360 WebP, plus a 160 px
+  reduction) under `public/welcome/cards/`. `app/living-welcome/card-stills.json`
+  records each frame's capture time, map name, the layer line the preview showed
+  and the file's size and SHA-256. Cards load the picture lazily; the three-colour
+  sketch stays behind it, so a picture that fails to load leaves the sketch.
+- **Desktop atlas rail:** the picture stands beside the card's text at the card's
+  full height, with the number of recorded tours on it. The card whose map is on
+  screen keeps a quiet marker after the pointer moves on, because the panel and
+  the map otherwise had no visible tie to a card.
+- **Tablet grid:** the picture is the card's banner, with the number of recorded
+  tours on it. The card's own text carries its count of catalogued collections.
+- **Phone carousel:** a picture at the head of each card; card height is unchanged.
+- The Research workspace card is a set of tools, not a map, and has no picture.
+- **Full-window preview:** each "choose your next story" card carries a faded
+  picture of its map. It is a CSS background; the rail's layout is unchanged.
+
+The chosen-map panel (`app/living-welcome/FocusShowcase.jsx`) now:
+
+- opens on the chosen card's picture, labelled "Sample · <capture date> ·
+  <capture time, Central>", with the panel's existing heading on it; pressing
+  the picture opens the same full-window live preview as the Preview action. A
+  picture saved while one of its sources did not answer reads "source missing"
+  in place of the time;
+- lists the topic's recorded tours as picture tiles. A tour's video is still
+  requested only when its tile is pressed (`CapabilityPreview` gained an
+  `autoPlay` prop used only for that press), it plays in the picture's frame with
+  its source clock and limitation, and reused captures are labelled "Related
+  tour". With motion paused or reduced, a pressed tile shows the captured still
+  and its disabled control, as the Source notes dialog already did;
+- sums the topic up from what is actually there (`FocusFacts`), in two parts.
+  *In the catalogue*: one mark for every collection the data library files
+  under the topic, lit where the collection has map geometry, on a scale set by
+  the fullest topic, with the count beside it and, where any have geometry,
+  that count too — the wording the panel's record list already uses. A topic
+  with nothing filed shows no catalogue line rather than a row of zeroes. *On the map now*: one row
+  for each layer the preview map is showing, in the stage caption's own words —
+  a dated frame's source clock ("scan 10:35 AM CST", "GeoColor 9:40 AM CST"),
+  the calculation time of a calculated layer, the number of records the provider
+  returned, or the plain reason nothing is drawn ("no records returned",
+  "closer zoom needed", "loading…", "unavailable"). The rows read the same
+  `onPreviewState` report as the map caption, are shown only for the chosen
+  topic once its preview map is ready, say "map preview unavailable" when that
+  map failed, and name the view when a map has no starter layers. The airspace
+  preview reports its FAA edition there; an edition that is not current is
+  drawn, counted and marked as aged, never shown as current.
+
+Truthfulness. A card picture is a dated sample of provider context, never a
+current observation: the manifest carries `authority: "NONE"` and `live: false`,
+the large picture carries its capture date and time where it is shown, and Map
+notes explains it. The live map behind the cards is unchanged and remains the
+current view; the "On the map now" rows report that live map, not the picture,
+and every value in them is one the map engine reported — nothing is estimated,
+and a count is the number of records the provider returned, not a claim about
+how many exist. Record counts are the counts of the links the panel already
+listed; the welcome still admits no data. No tour bytes are requested by
+opening, hovering or choosing a card.
+
+Room. The panel is taller than before on tall windows. It gives the room back
+in steps so nothing that fitted before now scrolls: opening "About this map &
+its records" turns the picture into a banner and sets the tour tiles and the
+glance aside until it closes; below 880 px of window height the picture is shorter;
+below 781 px it is a banner and the glance is hidden; below 661 px the panel is
+the heading-only panel it was. At 1500 × 900 and larger the panel is 384 px wide.
+Measured closed and expanded heights for all 22 topics fit without inner
+scrolling at 1363 × 936; every closed panel fits at 1280 × 800.
+
+Bytes. 22 pictures (8–75 kB each), 22 reductions (1–6 kB) and 16 tour tiles
+(1–5 kB): about 0.7 MB in total, of which a desktop visit loads the 22
+reductions and one large picture per chosen card.
+
+Refreshing the pictures: `npm run build`, then
+`node scripts/welcome-demos/capture-card-stills.mjs [topic ...]`. The tool
+refuses a frame whose layers are still loading or unavailable and keeps the
+previous picture. `tests/welcome-card-stills.test.mjs` fails if a file and the
+manifest disagree.
+
+Accuracy pass, 2026-12-05. The owner asked that the preview carry "the most
+accurate data along with imagination". Findings and what was done:
+
+- The first set of pictures was saved shortly after midnight. Twenty were saved
+  again in daylight the same morning with current provider data (fuller radar
+  and alert areas, a daylight GeoColor frame, the day side of the sky globe).
+  Geology keeps its 12:19 AM frame: the morning frame caught its record card
+  cut by the top edge. Crime & justice keeps its earlier frame (below).
+- The three-meter row reported a calculated layer (the sky globe's daylight
+  band) as "nothing to draw", and reduced every layer to a dot. It is replaced
+  by the per-layer rows above, so the panel states the live map's own values.
+- The airspace reference pinned in this build is NASR cycle 2026-10-29, which
+  the app's own edition check reports as expired on 2026-12-05. The panel now
+  shows that as "expired edition · NASR 2026-10-29". Replacing the pinned FAA
+  reference is outside this change.
+- NOAA's newest GeoColor frame was older than the app's 90-minute freshness
+  limit for part of the morning; the preview correctly reported the layer as
+  unavailable then, and the picture was saved once a fresh frame arrived.
+
+Two pictures carry a known qualification, both recorded in the manifest:
+
+- **Terrain & elevation** keeps the upper middle of its preview (`frame` in its
+  manifest entry). In the capture browser one USGS 3DEP elevation tile request
+  returned 503 on each attempt and left a flat gap in the steeply pitched
+  foreground; the kept part is the same view where the relief was fully drawn.
+- **Crime & justice** (`public-safety`) shows its Wichita basemap without report cells.
+  The DeFlock / OpenStreetMap Overpass source answered "unavailable" on every
+  attempt on 2026-12-04 and 2026-12-05 (the public Overpass server answered
+  "at capacity" when asked directly), and its layer line says so. The panel
+  labels that picture "source missing", and its live row reads "unavailable"
+  while the source is down. Re-run the tool for `public-safety` when that
+  source answers; nothing else depends on it.
+
+Verification on 2026-12-05 (local production build, headless Chrome):
+`tests/welcome-card-stills.test.mjs` (new) and `tests/living-welcome.test.mjs`
+pass, as do the capability, playback, demo-asset and other `welcome-*` unit
+suites. Browser journeys and their results are listed in the pull request. No
+deployment or publication was made.
+
+Placement stays within `app/living-welcome/`, `public/welcome/`,
+`scripts/welcome-demos/`, `tests/` and `docs/`. Rollback is a revert of this
+change; no data, stored preference, provider setting, hosting configuration or
+publication state is touched.
+
+## Stable native topic input at startup — 2026-12-05
+
+The grouped welcome is already a usable input surface when hydration completes. Its native card buttons must not inherit the former constellation's moving, fading or decorative transitions, including a change from inactive to centered/focused. Keep the button at its layout position with opacity 1 and no entrance animation or transition; decorative motion may remain on noninteractive previews and wrappers. Do not weaken the existing first-frame input assertion.
+
+The 390×844 delayed-startup test failed at the unchanged #6391 base, PR head and merged hosted head (runs 47489920053, 47555721709 and 47565662894). The same test samples the first hydrated card with the animation clock slowed, checks hit ownership and computed transition/transform, then dispatches native touch or mouse input and verifies the map handoff and saved state. Exact candidate CI and physical-device acceptance are separate requirements; a repair is not proof of publication.
+
+### Research card height budget — December 6, 2026
+
+The compact chooser's research card measured 260 px (atlas) and 308 px (tablet
+grid) against its 252 px budget in CI, where the page falls back from Inter to
+the runner's default sans-serif. Atlas now uses 2 px row gaps; the full-width
+tablet card puts **Compare counties** on the same row as its three links. Every
+44 px action, the kicker, description, collection count and browser-local
+notice remain. Measured with CI's fallback font: 248 px atlas, 242.5 px grid.
+
+
+### Terrain preview loading repair — 2026-12-07
+
+The Mapzen source omits an explicit minimum zoom. The welcome style now supplies
+MapLibre's default of zero instead of passing `minzoom: undefined`, which the
+renderer rejects before `style.load`. Tests validate the actual object supplied
+to MapLibre; JSON serialization would remove the invalid property and conceal
+this failure. USGS 3DEP keeps its explicit minimum zoom of six.
+
+A source-free asynchronous style error now reports the preview unavailable and
+allows a later selection to retry. Optional source errors remain separate from
+renderer availability. While terrain loads, or if its renderer is unavailable,
+the welcome retains the existing saved terrain frame with its capture date,
+provider and display-scale label. This sample is removed on the first rendered
+frame and is never described as live. The live caption describes the Flint Hills
+camera and the actual 1× Mapzen display scale. Pause and reduced-motion behavior
+continue to control the real map camera.

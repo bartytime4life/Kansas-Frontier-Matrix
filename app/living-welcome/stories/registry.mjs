@@ -8,16 +8,20 @@
 //   title, kicker, summary (one sentence), try (what to do in the lab), limit (what the data does not show)
 //   palette   three hex colours: ground, light, accent
 //   sources   source names shown while the card waits for its data
+//   keywords  optional additional catalogue search terms
 //   tables    the feed tables the builder reads; feeds lists the feeds that fill them
 //   db        the story's main database, 'observations' or 'bulk'; its builder reads tables in the other one as other.<table>
-//   status    'ready' has a lazy visual module; actual data availability is verified by the bundle hook.
+//   status    'ready' has a lazy visual module; 'guided' links to a dedicated source-backed lab.
 //
 // Ready means an instrument exists, not that source admission or publication has occurred.
 // The shared record lab supports bounded source snapshots; dataset gates remain independent.
+import { TOPIC_COMPARISONS } from '../../labs/newspaper-pulse/cohort.mjs';
+
 export const STORY_GROUPS = Object.freeze(['Deep time', 'Frontier & settlement', 'People', 'Living record', 'Data to come']);
 
 const planned = entry => Object.freeze({ db: 'observations', ...entry, status: 'planned', load: null });
 const ready = entry => Object.freeze({ db: 'observations', ...entry, status: 'ready' });
+const guided = entry => Object.freeze({ db: 'observations', ...entry, status: 'guided', load: null });
 
 export const STORIES = Object.freeze([
   ready({
@@ -62,11 +66,12 @@ export const STORIES = Object.freeze([
     tables: ['kfm_atack_railroads'], feeds: ['railroads-history'],
     load: () => import('./iron-horse.jsx'),
   }),
-  planned({
+  guided({
     id: 'boom-and-ghost-towns', group: 'Frontier & settlement', title: 'Boom & Ghost Towns', kicker: 'POST OFFICES',
-    summary: 'Post offices light up where towns were founded and fade when they closed, 1828 to 2000.',
-    try: 'Scrub the years, watch births against closures, and filter by county.',
-    limit: 'A post office is a proxy for a town, and offices without coordinates cannot be mapped.',
+    href: '/labs/ghost-towns',
+    summary: 'Follow documented post-office openings and closures in Douglas County.',
+    try: 'Move through the years and inspect the location and source behind each event.',
+    limit: 'Postal records describe office events. Some offices lack a reliable mapped location or had interruptions in service.',
     palette: ['#161210', '#f4a261', '#7b6d8d'],
     sources: ['Blevins & Helbock post offices', 'USGS GNIS'],
     tables: ['kfm_blevins_post_offices', 'kfm_gnis_names_2021', 'kfm_gnis_historical_features'],
@@ -93,11 +98,12 @@ export const STORIES = Object.freeze([
     tables: ['kfm_usfs_ceded_lands', 'kfm_usfs_ceded_land_cessions'],
     feeds: ['ceded-lands'],
   }),
-  planned({
-    id: 'historic-places', group: 'Frontier & settlement', title: 'Historic Places', kicker: 'NATIONAL REGISTER & LOC',
-    summary: 'National Register listings in listing order, with Library of Congress photos, maps and newspapers through time.',
-    try: 'Map listings by resource type and follow newspaper issues per year.',
-    limit: 'Listing dates are not building dates, restricted addresses stay unlocated, and the LOC index is metadata only.',
+  guided({
+    id: 'historic-places', group: 'Frontier & settlement', title: 'Historic Places · Fort Larned', kicker: 'PAWNEE COUNTY · ARCHIVAL PHOTOGRAPHS',
+    href: '/labs/fort-larned',
+    summary: 'Read three buildings around Fort Larned’s parade ground through July 1965 survey photographs.',
+    try: 'Choose a building and follow its Library of Congress photograph and National Park Service history.',
+    limit: 'The photographs record the buildings in 1965. The plan shows three selected locations.',
     palette: ['#14141c', '#e8c76a', '#9d7fc4'],
     sources: ['National Register of Historic Places', 'Library of Congress'],
     tables: ['kfm_nrhp_properties', 'kfm_nrhp_locations', 'kfm_loc_items', 'kfm_loc_newspaper_titles'],
@@ -125,6 +131,16 @@ export const STORIES = Object.freeze([
     load: () => import('./record-lab.jsx'),
   }),
   ready({
+    id: 'county-conditions', group: 'People', title: 'County Conditions', kicker: 'LIFE ACROSS 105 COUNTIES',
+    summary: 'Income, poverty, education, housing and age across three nonoverlapping ACS five-year periods.',
+    try: 'Compare counties and periods, inspect 90% margins of error, and connect measures in the County Observatory.',
+    limit: 'Five-year survey estimates describe periods, not single years. Dollar values use each vintage’s dollars; uncertainty matters.',
+    palette: ['#0c1b29', '#e7bd68', '#68c9bb'],
+    sources: ['U.S. Census Bureau American Community Survey'],
+    tables: ['kfm_census_acs_values'], feeds: ['census-acs'],
+    load: () => import('./record-lab.jsx'),
+  }),
+  ready({
     id: 'climate-stripes', group: 'Living record', title: 'Climate Stripes', kicker: 'TEMPERATURE & DROUGHT',
     summary: 'Every year since 1895 as a stripe, for Kansas and each of its nine climate divisions.',
     try: 'Switch temperature, precipitation and drought index, change the baseline, and read a month in the calendar.',
@@ -143,7 +159,17 @@ export const STORIES = Object.freeze([
     sources: ["USGS daily mean discharge"],
     tables: ['kfm_usgs_daily_values', 'kfm_usgs_series', 'kfm_usgs_sites', 'kfm_usgs_peaks'],
     feeds: ['usgs-daily', 'usgs-peaks'],
+    relatedLab: { href: '/labs/river-flow', label: 'Compare how often flows were reached in River Flow Lab ↗' },
     load: () => import('./record-lab.jsx'),
+  }),
+  guided({
+    id: 'river-flow', group: 'Living record', title: 'River Flow Lab', kicker: 'DAILY STREAMFLOW',
+    summary: 'Find how often two Kansas gauges reached high or low flows on dates when both reported.',
+    try: 'Select two gauges, compare high and low flows, count days above a threshold, and open the watershed map.',
+    limit: 'Daily mean discharge at three selected gauges. Coverage and drainage area differ by site.',
+    href: '/labs/river-flow',
+    palette: ['#071b26', '#70d5db', '#f4c577'],
+    sources: ['USGS daily mean discharge'], tables: ['kfm_usgs_daily_values'], feeds: ['usgs-daily'],
   }),
   ready({
     id: 'tornado-tracks', group: 'Living record', title: 'Tornado Tracks', kicker: 'SINCE 1950',
@@ -153,7 +179,17 @@ export const STORIES = Object.freeze([
     palette: ['#10131c', '#c9d6df', '#e4572e'],
     sources: ['NOAA Storm Prediction Center'],
     tables: ['kfm_spc_tornadoes'], feeds: ['tornadoes'],
+    relatedLab: { href: '/labs/tornado-season', label: 'Compare months in Tornado Season Lab ↗' },
     load: () => import('./record-lab.jsx'),
+  }),
+  guided({
+    id: 'tornado-season', group: 'Living record', title: 'Tornado Season Lab', kicker: 'SEASONALITY · TORNADO DAYS',
+    summary: 'Compare months by reported tracks and dates with tornadoes in the NOAA record for Kansas.',
+    try: 'Select a month, map reported starts or endpoints, and download the underlying records.',
+    limit: 'Earlier reports missed more events. Records without mapped paths still contribute to the counts.',
+    href: '/labs/tornado-season',
+    palette: ['#101f27', '#ffbd81', '#8ad5d4'],
+    sources: ['NOAA Storm Prediction Center'], tables: ['kfm_spc_tornadoes'], feeds: ['tornadoes'],
   }),
   ready({
     id: 'shaking-ground', group: 'Living record', title: 'Shaking Ground', kicker: 'EARTHQUAKES',
@@ -163,7 +199,17 @@ export const STORIES = Object.freeze([
     palette: ['#14121a', '#ff9f68', '#a78bfa'],
     sources: ["USGS ComCat"],
     tables: ['kfm_usgs_earthquakes', 'kfm_kgs_wells'], feeds: ['earthquakes', 'kgs-oil-gas'],
+    relatedLab: { href: '/labs/earthquakes', label: 'Compare magnitude thresholds in Earthquake Catalog Lab ↗' },
     load: () => import('./record-lab.jsx'),
+  }),
+  guided({
+    id: 'earthquake-catalog', group: 'Living record', title: 'Earthquake Catalog Lab', kicker: 'SEISMICITY · MAGNITUDE · EPICENTERS',
+    summary: 'Find how the comparison between two periods changes as you raise the magnitude threshold for recorded earthquakes around Kansas.',
+    try: 'Compare rates across four-year periods, layer epicenters and inspect the underlying USGS records.',
+    limit: 'The search box includes parts of neighboring states. Catalog detection varies, especially for smaller earthquakes.',
+    href: '/labs/earthquakes',
+    palette: ['#0d1f2d', '#eeb477', '#a5d9dc'],
+    sources: ['USGS ComCat'], tables: ['kfm_usgs_earthquakes'], feeds: ['earthquakes'],
   }),
   planned({
     id: 'black-gold', group: 'Living record', title: 'Black Gold', kicker: 'OIL & GAS',
@@ -184,59 +230,138 @@ export const STORIES = Object.freeze([
     sources: ['USDA NASS Quick Stats'],
     tables: ['kfm_nass_quickstats'], feeds: ['nass'],
   }),
-  planned({
+  guided({
+    id: 'heat-and-rain', group: 'Living record', title: 'Heat & Rain Lab', kicker: '2020–2025 · 3 WEATHER STATIONS',
+    href: '/labs/heat-and-rain',
+    summary: 'Explore daily heat, frost and rain at Dodge City, Wichita and Topeka, 2020–2025.',
+    try: 'Choose a station and season, set a threshold, inspect daily flags and download the observations.',
+    limit: 'Station observation days are not county estimates or a climate normal. Missing values and traces stay explicit; provider-context review and dataset admission remain pending.',
+    palette: ['#081d25', '#efbd72', '#75d4c8'],
+    sources: ['NOAA NCEI GHCN-Daily'], tables: [], feeds: [],
+  }),
+  guided({
+    id: 'county-drought', group: 'Living record', title: 'County Drought Lab', kicker: '2020–2025 · 105 COUNTIES · 313 WEEKS',
+    href: '/labs/county-drought',
+    summary: 'Compare 313 weekly county-area assessments across all 105 Kansas counties, 2020–2025.',
+    try: 'Put two counties side by side, choose a severity and area threshold, and inspect observed assessment runs.',
+    limit: 'Percentages describe county area, not residents or physical drought days. Missing weeks break runs; provider-context review and dataset admission remain pending.',
+    palette: ['#081d25', '#75d4c8', '#efbd72'],
+    sources: ['U.S. Drought Monitor'], tables: [], feeds: [],
+  }),
+  guided({
+    id: 'soil-profile', group: 'Living record', title: 'Soil Profile Lab', kicker: '2020–2025 · 2 STATIONS · 5 MEASURED DEPTHS',
+    href: '/labs/soil-profile',
+    summary: 'Read daily soil moisture and temperature at two Kansas stations and five measured depths, 2020–2025.',
+    try: 'Choose a station, date and sensor depth, compare the daily record, and keep its real gaps visible.',
+    limit: 'Five sensor depths do not reconstruct a continuous soil column or plant-available water. Provider-context review and dataset admission remain pending.',
+    palette: ['#081d25', '#bed3a1', '#75d4c8'],
+    sources: ['NOAA U.S. Climate Reference Network'], tables: [], feeds: [],
+  }),
+  guided({
+    id: 'daily-air-quality', group: 'Living record', title: 'Daily Air Quality Lab', kicker: '2020–2025 · 12 REPORTING COUNTIES',
+    href: '/labs/daily-air-quality',
+    summary: 'Inspect daily EPA county AQI, reported categories and defining pollutants for 12 Kansas counties, 2020–2025.',
+    try: 'Choose a county and date, set an inclusive AQI threshold, inspect the original source row and download the daily calendar.',
+    limit: 'Highest reported monitor AQI is not individual exposure or statewide coverage. Missing dates remain missing; provider-context review and dataset admission remain pending.',
+    palette: ['#081d25', '#c7d8e7', '#75d4c8'],
+    sources: ['U.S. EPA AirData AQS'], tables: [], feeds: [],
+  }),
+  guided({
+    id: 'sunlight-and-sky', group: 'Living record', title: 'Sunlight & Sky Lab', kicker: '2020–2025 · 3 QUERY POINTS · MODELED ENERGY',
+    href: '/labs/sunlight-and-sky',
+    summary: 'Compare NASA POWER modeled daily horizontal sunlight energy at three Kansas query points, 2020–2025.',
+    try: 'Choose two places and a season, compare all-sky energy with a modeled clear-sky reference, and inspect the source values.',
+    limit: 'Satellite-derived model estimates on nominal 1° grids are not station readings or panel yield. Missing values remain unavailable; provider-context review and dataset admission remain pending.',
+    palette: ['#f5f1e7', '#a66012', '#255f83'],
+    sources: ['NASA POWER · CERES SYN1deg'], tables: [], feeds: [],
+  }),
+  guided({
+    id: 'neon-terrain', group: 'Living record', title: 'Terrain & vegetation', kicker: 'KONZA PRAIRIE · ONE SAMPLED TILE',
+    href: '/labs/terrain',
+    summary: 'Inspect one NEON tile and compare ground, surface and independent provider canopy samples.',
+    try: 'Probe the raster, explore distributions and relationships, and export source-linked selections.',
+    limit: 'Historical sampled preview; scientific review pending. Sampled heights do not establish vegetation area, species or change.',
+    palette: ['#061a26', '#78cbd2', '#ebca87'],
+    sources: ['National Ecological Observatory Network'], tables: [], feeds: [],
+  }),
+  guided({
+    id: 'kansas-then-and-now', group: 'Living record', title: 'Kansas Then & Now', kicker: 'GARDEN CITY · TWO AERIAL EDITIONS',
+    href: '/labs/then-now',
+    summary: 'Compare two aligned aerial views of the Arkansas River crossing at Garden City.',
+    try: 'Move the divider, compare both editions side by side, and read the bridge project record.',
+    limit: 'Edition labels identify the statewide collections. Exact flight dates at the crossing remain unconfirmed.',
+    palette: ['#f6f5ec', '#244c3b', '#867553'],
+    sources: ['Kansas Data Access and Support Center', 'Kansas Department of Transportation'],
+    tables: [], feeds: [],
+  }),
+  guided({
+    id: 'drought-replay-2012', group: 'Living record', title: '2012 Drought Replay', kicker: 'FINNEY COUNTY · ARKANSAS RIVER',
+    href: '/labs/drought-replay',
+    summary: 'Follow 17 Finney County drought assessments alongside 119 daily discharge values at Garden City.',
+    try: 'Move between assessment dates and open the matching historical map or daily records.',
+    limit: 'County drought categories and observations at one gauge describe different places, measures and times.',
+    palette: ['#211c18', '#e9914c', '#bb454a'],
+    sources: ['U.S. Drought Monitor', 'U.S. Geological Survey'],
+    tables: ['kfm_usgs_daily_values'], feeds: ['usgs-streamflow'],
+  }),
+  guided({
     id: 'water-chemistry', group: 'Living record', title: 'Water Chemistry', kicker: 'WHAT’S IN THE WATER',
-    summary: 'Sampling stations pulse by nitrate and other measures across a century of samples.',
-    try: 'Choose a characteristic and decade, and compare the distribution with a reference level.',
-    limit: 'Sampling targets concerns rather than the average, and a reference level is not a compliance finding.',
+    href: '/labs/water-chemistry',
+    summary: 'Compare two periods of dissolved nitrate samples from the Little Arkansas River near Sedgwick.',
+    try: 'Inspect recorded distributions, sample coverage, and the original results.',
+    limit: 'A historical station comparison describes sampled conditions, with its own method, timing, and reporting limits.',
     palette: ['#08181c', '#4fd1c5', '#f6ad55'],
     sources: ['Water Quality Portal', 'USGS Samples'],
     tables: ['kfm_wqp_results', 'kfm_wqp_stations', 'kfm_usgs_samples_results'],
     feeds: ['water-quality', 'usgs-samples'],
   }),
-  planned({
-    id: 'air-and-health', group: 'Living record', title: 'Air & Health', kicker: 'AQI & COMMUNITY HEALTH',
-    summary: 'A day-by-year air quality calendar beside model-based community health estimates.',
-    try: 'Open a county’s calendar, compare pollutant drivers, and map a health measure.',
-    limit: 'PLACES values are model-based estimates, and the two records together do not show cause.',
+  ready({
+    id: 'air-and-health', group: 'Living record', title: 'Air Quality', kicker: 'AQI & MONITOR COVERAGE',
+    relatedLab: { href: '/labs/daily-air-quality', label: 'Inspect daily AQI and defining pollutants in Daily Air Quality Lab ↗' },
+    summary: '26 years of EPA county air-quality observations, with extremes, pollutant drivers and monitoring coverage.',
+    try: 'Compare monitored counties, inspect coverage and explore relationships between annual AQI measures.',
+    limit: 'Unmonitored counties are missing, not clean air. AQI does not measure individual exposure or health outcomes.',
     palette: ['#10141c', '#9ad1a0', '#e36f6f'],
-    sources: ['EPA AQS', 'CDC PLACES'],
-    tables: ['kfm_aqs_daily_aqi_county', 'kfm_aqs_daily', 'kfm_cdc_places_county', 'kfm_cdc_places_tract'],
-    feeds: ['air-quality', 'cdc-places'],
+    sources: ['EPA AirData', 'U.S. Census Bureau county boundaries'],
+    tables: ['kfm_aqs_daily_aqi_county', 'kfm_aqs_daily'], feeds: ['air-quality'],
+    load: () => import('./record-lab.jsx'),
   }),
-  planned({
-    id: 'energy-shift', group: 'Living record', title: 'Energy Shift', kicker: 'SOURCES & SECTORS',
-    summary: 'A flowing stream of Kansas energy since 1960, as wind rises beside coal.',
-    try: 'Scrub the years through a source-to-sector flow, and compare production with consumption.',
-    limit: 'SEDS values are state estimates in the source’s own units.',
+  ready({
+    id: 'energy-shift', group: 'Living record', title: 'Energy Shift', kicker: '65 YEARS OF ENERGY',
+    summary: '26 EIA series trace Kansas energy production and consumption from 1960 through 2024.',
+    try: 'Follow wind, coal and other energy series, compare periods and inspect annual values in billion Btu.',
+    limit: 'Production, fuel totals and sector totals are overlapping accounting views; do not add them together.',
     palette: ['#0f1518', '#7bdcb5', '#f78da7'],
     sources: ['EIA State Energy Data System'],
     tables: ['kfm_eia_seds_values', 'kfm_eia_seds_series'], feeds: ['eia-seds'],
+    load: () => import('./record-lab.jsx'),
   }),
-  planned({
-    id: 'newspaper-pulse', group: 'Data to come', title: 'Newspaper Pulse', kicker: 'WORD TRENDS',
-    summary: 'How often words appear in Kansas newspapers, 1854 to 1922.',
-    try: 'Choose up to six terms and compare normalized frequency by year and title.',
-    limit: 'OCR errors and uneven title coverage shape every line, and frequency is not sentiment.',
+  guided({
+    id: 'newspaper-pulse', group: 'Frontier & settlement', title: 'Newspaper Pulse', kicker: 'DIGITIZED KANSAS PRESS',
+    href: '/labs/newspaper-pulse',
+    summary: 'Explore schools, elections, medicine and everyday life in the January 1890 and January 1900 issues of the Abilene Weekly Reflector.',
+    try: 'Choose a topic or your own two words, compare their page matches and open the original scans.',
+    keywords: TOPIC_COMPARISONS.flatMap(({ label, terms }) => [label, ...terms]).join(' '),
+    limit: 'OCR quality and digitized issue coverage affect both sides of the comparison.',
     palette: ['#151310', '#e8dcc0', '#c96f4a'],
     sources: ['Chronicling America'],
     tables: ['kfm_newspaper_pages', 'kfm_newspaper_pages_fts'], feeds: ['newspaper-text'], db: 'bulk',
   }),
-  planned({
-    id: 'built-kansas', group: 'Data to come', title: 'Built Kansas', kicker: 'BY YEAR BUILT',
-    summary: 'Bridges, dams, mines, towers and airports rising across Kansas in construction order.',
-    try: 'Compare classes by decade, map bridge condition, and scrub the years.',
-    limit: 'Build years are missing for many old structures, and tower records have no working source yet.',
+  ready({
+    id: 'built-kansas', group: 'Frontier & settlement', title: 'Built Kansas', kicker: 'THE BRIDGE INVENTORY',
+    summary: 'Explore the complete returned KDOT state and local bridge inventories by built year, length, traffic and network.',
+    try: 'Map bridge records, compare state and local roads and test length–traffic relationships.',
+    limit: 'A present inventory is not a complete history. Records can repeat structures; source scores are not current safety findings.',
     palette: ['#11151a', '#9fb8c8', '#f2a65a'],
-    sources: ['FHWA National Bridge Inventory', 'National Inventory of Dams', 'USGS USMIN & MRDS', 'MSHA', 'FAA NASR', 'FCC ASR'],
-    tables: ['kfm_nbi_bridges', 'kfm_nid_dams', 'kfm_usmin_features', 'kfm_mrds_sites', 'kfm_msha_mines', 'kfm_asr_registrations', 'kfm_nasr_airports'],
-    feeds: ['bridges', 'dams', 'mines', 'towers', 'airports'], db: 'bulk',
+    sources: ['Kansas Department of Transportation bridge inventories'],
+    tables: ['kfm_nbi_bridges'], feeds: ['bridges'], db: 'bulk',
+    load: () => import('./record-lab.jsx'),
   }),
   planned({
-    id: 'species', group: 'Data to come', title: 'Species', kicker: 'THE LIVING RECORD',
-    summary: 'Points of life bloom across Kansas by kingdom, with fossils for deep-time context.',
-    try: 'Follow observations by year, read top taxa and the county map, and turn the seasonal clock.',
-    limit: 'Records follow observers, so the recent surge is mostly more watching, not more life.',
+    id: 'species', group: 'Data to come', title: 'Species', kicker: 'BIODIVERSITY RECORDS · 2020–2025',
+    summary: 'Explore indexed GBIF plant and animal occurrence-record counts, with separate bird, mammal and insect groups.',
+    try: 'Choose a biodiversity group, inspect annual counts and source receipts, and build a report from independent figures.',
+    limit: 'Counts use US and the provider’s literal Kansas stateProvince filter, 2020–2025. Recording effort and index changes are not organism counts, abundance, absence or population trends. No occurrence locations or taxon drill-downs are retrieved; provider context is not admitted evidence.',
     palette: ['#0e1712', '#8bd17c', '#d9a7e0'],
     sources: ['GBIF', 'iDigBio', 'Paleobiology Database'],
     tables: ['kfm_gbif_occurrences', 'kfm_idigbio_fossils', 'kfm_pbdb_occurrences'],

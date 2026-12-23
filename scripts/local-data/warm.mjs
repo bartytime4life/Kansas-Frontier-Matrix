@@ -28,15 +28,19 @@ const near=database=>(NEAR_COLLECTIONS.find(c=>c.database===database&&c.id.inclu
  * but a missing one still warms the index the question seeks through.
  */
 export const WARM_QUESTIONS=Object.freeze({
- 'storm-events':{county:'Sedgwick',type:'Tornado',limit:5},
+ 'storm-events':[
+  {county:'Sedgwick',type:'Tornado',limit:5},
+  {county:'Riley',limit:2},
+ ],
  'ghcn-stations':{name:'WICHITA',limit:5},
  'ghcn-daily':{station:'USW00003928',from:'2024-01-01',to:'2024-01-31',limit:50},
  'ghcndex-indices':{},
  'ghcndex':{station:'USW00003928',index:'TXx',limit:50},
- 'asos-5min':{station:'KICT',limit:50},
+ // Each reader counts its full date range before applying the page limit.
+ 'asos-5min':['KICT','KTOP'].map(station=>({station,from:'2000-12-25',to:'2000-12-25',limit:50})),
  'wind-stations':{name:'Wichita',limit:5},
- 'wind-observations':{station:'ICT',limit:50},
- 'wind-daily':{station:'ICT',limit:50},
+ 'wind-observations':{station:'ICT',from:'2025-06-01T00:00',to:'2025-06-02T00:00',limit:50},
+ 'wind-daily':{station:'ICT',from:'2025-06-01',to:'2025-06-30',limit:50},
  'prism-county':{variable:'ppt',county:'173'},
  'tiger-features':{layer:TIGER_LAYERS[0],name:'Wichita',limit:5},
  'nwm-reaches':{feature:744181},
@@ -49,7 +53,11 @@ export const WARM_QUESTIONS=Object.freeze({
  'recovered-bulk':{collection:'bulk-census-decennial-geographies',limit:5},
  'archive-search':[{q:'tornado',source:'newspapers',facets:1,limit:5},{q:'kansas',source:'texts',facets:1,limit:5}],
  'near-observations':{collection:near('observations'),bbox:WICHITA_BOX,limit:5},
- 'near-bulk':{collection:near('bulk'),bbox:WICHITA_BOX,limit:5},
+ 'near-bulk':[
+  {collection:near('bulk'),bbox:WICHITA_BOX,limit:5},
+  {collection:'bulk-nbi-bridges',bbox:'-97.5,37.5,-97,38',limit:2},
+ ],
+ 'nass-wheat':{county:'20009',year:'2023'},
 });
 
 /** The questions for one dataset, always as a list. */
@@ -76,7 +84,8 @@ export function warm({databases,questions=WARM_QUESTIONS,open=path=>new Database
      const {db,cache}=database(dataset.db);
      if(missingIndexes(db,dataset).length)throw fail('DATASET_NOT_READY');
      const answer=dataset.run(db,dataset.parse(question),{cache});
-     rows=(answer[dataset.rowsKey??'rows']??[]).length;
+     // Readers return rows before the gateway maps them to the public key (e.g. events).
+     rows=(answer.rows??answer[dataset.rowsKey]??[]).length;
     }catch(error){status=typeof error?.code==='string'?error.code:'FAILED';}
     report.push({id:dataset.id,question:index,status,ms:clock()-at,rows});
    });

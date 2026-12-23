@@ -1,0 +1,58 @@
+/* Treaty Lands, Black Gold and Kansas in Congress. Dark surface #101923, as on /kansas-through-time. */
+.stage { max-width: 1180px; margin: 24px auto 0; display: grid; gap: 14px; }
+.stage > * { min-width: 0; }
+.controls { display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 4; padding: 8px 0; background: rgba(16, 25, 35, 0.94); }
+.play { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: #e5c887; color: #101923; font-size: 1rem; cursor: pointer; }
+.readout { font-size: 1.7rem; font-weight: 700; color: #e6edf5; font-variant-numeric: tabular-nums; min-width: 4.2ch; }
+.slider { flex: 1; min-width: 90px; accent-color: #e5c887; min-height: 44px; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
+.segmented { display: inline-flex; padding: 3px; border-radius: 999px; background: #172330; border: 1px solid #2c3b4c; }
+.segmented button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: #c8d4df; font: inherit; cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: #e5c887; color: #101923; font-weight: 700; }
+.field { max-width: 100%; min-width: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #c8d4df; font-size: 0.92rem; }
+.field select, .field input { min-width: 0; min-height: 44px; max-width: 100%; padding: 0 10px; border-radius: 8px; border: 1px solid #4a5f75; background: #131e2a; color: #e6edf5; font: inherit; }
+.status { margin: 0; color: #c8d4df; line-height: 1.5; }
+.status strong { color: #e5c887; }
+.map, .chart { display: block; width: 100%; height: auto; }
+.wrap { position: relative; }
+.scroll { overflow-x: auto; }
+.scroll .chart { min-width: 900px; }
+.outline { fill: #16212d; stroke: none; }
+.countyLine { fill: none; stroke: rgba(230, 237, 245, 0.2); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.area { stroke: #101923; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 250ms ease; }
+.county { stroke: #101923; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 250ms ease; }
+.picked { fill: none; stroke: #ffffff; stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.tip { position: absolute; transform: translate(12px, -110%); pointer-events: none; z-index: 3; display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: #172330; border: 1px solid #3a4b5e; font-size: 0.84rem; color: #c8d4df; max-width: 240px; }
+.tipLeft { transform: translate(calc(-100% - 12px), -110%); }
+.tip strong { color: #e6edf5; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; list-style: none; font-size: 0.86rem; color: #c8d4df; }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 16px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.25); }
+.axis { fill: #aebdcb; font-size: 12px; }
+.seat { fill: #e6edf5; font-size: 13px; }
+.grid { stroke: rgba(230, 237, 245, 0.12); stroke-width: 1; }
+.cursor { stroke: #e5c887; stroke-width: 2; pointer-events: none; }
+.line { fill: none; stroke: #519ced; stroke-width: 2; }
+.dot { fill: #e5c887; stroke: #101923; stroke-width: 2; }
+.stem { stroke: #519ced; stroke-width: 4; stroke-linecap: round; }
+.stemOn { stroke: #e5c887; }
+.hit { fill: transparent; cursor: pointer; }
+.bar { cursor: pointer; }
+.dim { opacity: 0.18; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.card { padding: 14px 16px; border-radius: 10px; border: 1px solid #2c3b4c; background: #131e2a; color: #c8d4df; line-height: 1.5; min-width: 0; }
+.card h3 { margin: 0 0 6px; font-size: 1.05rem; color: #e6edf5; }
+.card p { margin: 0 0 8px; font-size: 0.9rem; }
+.card ul { margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.card li { padding: 5px 0; border-top: 1px solid #22303f; }
+.card a { color: #9ac7f7; }
+.card summary { min-height: 32px; cursor: pointer; font-size: 0.9rem; }
+.show { min-height: 44px; padding: 0 14px; margin-top: 8px; border-radius: 8px; border: 1px solid #4a5f75; background: transparent; color: #e6edf5; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.heading { margin: 10px 0 0; font-size: 1.2rem; color: #e6edf5; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; color: #c8d4df; }
+.table th, .table td { padding: 8px 10px; border-bottom: 1px solid #22303f; text-align: left; }
+.table .number { text-align: right; font-variant-numeric: tabular-nums; }
+.table a { color: #9ac7f7; }
+.note { margin: 0; font-size: 0.88rem; color: #aebdcb; line-height: 1.55; }
+@media (max-width: 640px) { .controls { flex-wrap: wrap; gap: 4px 12px; } .readout { font-size: 1.3rem; } .slider { flex: 1 0 100%; } .chart .axis { font-size: 22px; } .scroll .chart .axis { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .area, .county { transition: none; } }

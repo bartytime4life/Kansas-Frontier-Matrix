@@ -88,12 +88,68 @@ export async function loadHistoryResearchCatalog(signal: AbortSignal): Promise<H
   return readHistoryResearchCatalog(response, signal);
 }
 
-export function filterHistoryResearch(catalog: HistoryResearchCatalog, query: string, sourceId: string, kind: string): HistoryResearchRecord[] {
+/**
+ * Source tiers order what readers see first: archives and oral history, then published history
+ * and journalism, then popular lists. A source not named here is treated as a popular list.
+ */
+export const HISTORY_SOURCE_TIERS = ["archive", "published", "popular"] as const;
+export type HistorySourceTier = typeof HISTORY_SOURCE_TIERS[number];
+export const HISTORY_SOURCE_TIER_LABELS: Record<HistorySourceTier, string> = {
+  archive: "Archive & oral history", published: "Published history & journalism", popular: "Popular list",
+};
+const SOURCE_TIER: Record<string, HistorySourceTier> = {
+  kshistory: "archive", ksohp: "archive",
+  reflector: "published", history: "published", ebsco: "published", kansashistory: "published",
+  ffa: "published", travelks: "published", indigenous: "published",
+};
+export const historySourceTier = (sourceId: string): HistorySourceTier => SOURCE_TIER[sourceId] ?? "popular";
+/** Hidden until a reader asks for them: Ranker's crowd-ranked list and fictional characters. */
+export const HISTORY_HIDDEN_BY_DEFAULT = { sources: ["ranker"], kinds: ["fictional"] } as const;
+export const hiddenByDefault = (record: HistoryResearchRecord) =>
+  (HISTORY_HIDDEN_BY_DEFAULT.sources as readonly string[]).includes(record.sourceId) || (HISTORY_HIDDEN_BY_DEFAULT.kinds as readonly string[]).includes(record.kind);
+
+/**
+ * Perspective facets describe how a source was written; they never hide or reorder an entry.
+ * Rules mirror data/registry/heritage/source_perspectives.yaml in the governance repository.
+ */
+export const HISTORY_PERSPECTIVES = {
+  settler_booster: {
+    label: "Settler or booster account",
+    note: "Written by or for settlers in the period of settlement, often to promote a town, county or the state. It usually leaves out or misrepresents Native nations, and counts and claims can be inflated. Check facts against other records before relying on them.",
+  },
+} as const;
+export type HistoryPerspective = keyof typeof HISTORY_PERSPECTIVES;
+const BOOSTER_URL_PREFIXES = ["kancoll.org/books/cutler/", "kancoll.org/books/blackmar/", "kancoll.org/books/connelley/"];
+const BOOSTER_TITLES = ["history of the state of kansas", "andreas' history of the state of kansas", "kansas: a cyclopedia of state history",
+  "standard history of kansas and kansans", "portrait and biographical record", "portrait and biographical album", "biographical history of", "biographical and historical"];
+const urlKey = (value: string) => { try { const url = new URL(value); return url.hostname.toLowerCase().replace(/^www\./, "") + (url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`); } catch { return ""; } };
+export function historyPerspective(record: Pick<HistoryResearchRecord, "title" | "sourceUrl" | "targetUrl">): HistoryPerspective | null {
+  const keys = [record.targetUrl, record.sourceUrl].map(urlKey);
+  const title = record.title.toLowerCase();
+  if (keys.some(key => BOOSTER_URL_PREFIXES.some(prefix => key.startsWith(prefix))) || BOOSTER_TITLES.some(text => title.includes(text))) return "settler_booster";
+  return null;
+}
+
+/** Sort sources by tier, keeping the catalogue's order within a tier. */
+export function sourcesByTier(catalog: HistoryResearchCatalog): HistoryResearchSource[] {
+  const rank = (source: HistoryResearchSource) => HISTORY_SOURCE_TIERS.indexOf(historySourceTier(source.id));
+  return catalog.sources.map((source, index) => ({ source, index }))
+    .sort((a, b) => rank(a.source) - rank(b.source) || a.index - b.index).map(item => item.source);
+}
+
+/**
+ * Archive entries come first. Ranker and fictional entries stay out unless `includeHidden` is set
+ * or the reader picks Ranker or the fictional kind directly. Picking any other source or kind keeps them hidden.
+ */
+export function filterHistoryResearch(catalog: HistoryResearchCatalog, query: string, sourceId: string, kind: string, includeHidden = false): HistoryResearchRecord[] {
   const words = query.toLocaleLowerCase("en-US").trim().split(/\s+/).filter(Boolean);
   const sources = new Map(catalog.sources.map(source => [source.id, `${source.title} ${source.publisher}`]));
-  return catalog.records.filter(record => (sourceId === "all" || record.sourceId === sourceId)
+  const rank = (record: HistoryResearchRecord) => HISTORY_SOURCE_TIERS.indexOf(historySourceTier(record.sourceId));
+  return catalog.records.map((record, index) => ({ record, index })).filter(({ record }) => (sourceId === "all" || record.sourceId === sourceId)
     && (kind === "all" || record.kind === kind)
-    && words.every(word => `${record.title} ${record.category} ${record.date ?? ""} ${record.place ?? ""} ${record.relation} ${record.reviewNote} ${record.themes.join(" ")} ${sources.get(record.sourceId)}`.toLocaleLowerCase("en-US").includes(word)));
+    && (includeHidden || !hiddenByDefault(record) || (HISTORY_HIDDEN_BY_DEFAULT.sources as readonly string[]).includes(sourceId) || (HISTORY_HIDDEN_BY_DEFAULT.kinds as readonly string[]).includes(kind))
+    && words.every(word => `${record.title} ${record.category} ${record.date ?? ""} ${record.place ?? ""} ${record.relation} ${record.reviewNote} ${record.themes.join(" ")} ${sources.get(record.sourceId)}`.toLocaleLowerCase("en-US").includes(word)))
+    .sort((a, b) => rank(a.record) - rank(b.record) || a.index - b.index).map(item => item.record);
 }
 
 export function historyResearchKnowledgeLink(title: string): string {

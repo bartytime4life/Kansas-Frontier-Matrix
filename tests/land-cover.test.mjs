@@ -115,6 +115,10 @@ test('the dock offers land cover on Landscape imagery and the Field view; the pa
  assert.match(page,/void fetch\(landCoverPointApiPath\(lon, lat\), \{ signal: controller\.signal \}\)/);
  assert.match(page,/landCoverRequestRef\.current\?\.abort\(\);\s*if \(!inLandCoverRegion\(lon, lat\)\)/,'a new click replaces the last');
  assert.match(page,/syncLandCover\(map, landCoverOn\)/);
- assert.match(page,/showLandCover\(combined.topics.some\(id => \["flora", "ecology", "fauna"\].includes\(id\)\)\);/,'land cover follows the selected habitat topics and clears when none remain');
+ const ast=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);let coverDefault;
+ function visit(node){if(ts.isCallExpression(node)&&node.expression.getText(ast)==='showLandCover'&&node.arguments[0]?.getText(ast).startsWith('combined.topics.some'))coverDefault=node.arguments[0].getText(ast);ts.forEachChild(node,visit);}visit(ast);
+ assert.ok(coverDefault,'category setup explicitly computes the vegetation default');
+ const wantsCover=new Function('combined',`return ${coverDefault};`);
+ for(const [topics,expected]of [[['flora'],true],[['ecology'],true],[['fauna'],false],[['fauna','flora'],true],[['fauna','ecology'],true],[['water'],false]])assert.equal(wantsCover({topics}),expected,`${topics.join('+')}: vegetation is explicit optional Fauna context, while Flora/ecology retain their default`);
  assert.match(page,/\.\.\.\(landCoverOn \? \[landCoverKey\(\)\] : \[\]\)/);
 });

@@ -4,6 +4,37 @@ This change improves the Explorer on `a0-hosted-ai-web-20261017`, integrated
 with `06be94e26d9a3c9bde18c2fae1a851a8cc1560d2` (merged draft-saving PR #5802).
 It uses the existing map-state serializer and browser-history ownership rules.
 
+## Header focus recovery — December 1, 2026
+
+The header's delayed close callback now yields to a reopened menu and any newer
+header action, including a destination that owns its own entry focus. Previously,
+closing More to open Reports could leave a queued callback that moved focus from
+a newly selected Share action back to More. The next Enter could then toggle More
+instead of opening Share. Each header close now owns a sequence token; an older
+callback cannot restore focus after a newer action, while a still-current close
+retains the existing visible-summary fallback. A disconnected menu is ignored.
+
+Four deterministic interleavings fail on public base
+`1142119d60d370e8de2c787f31d962398721293b`: reopened More with Share selected,
+reopened More before focus settles, a newer panel handoff, and two rapid closes.
+The original heading/dialog/canvas return assertions and zero-delay callback are
+retained. These tests execute the page's actual callback using controlled tasks.
+
+Existing authored CI on Labs recovery head `86114fb` failed its 1280×800 sharing
+journey while waiting for Share above Reports and recorded focus on More; its
+390×844 and 568×320 sharing journeys passed. That historical browser failure and
+deadline remain intact. The reproduced callback defect is consistent with the
+diagnostic, but the original browser failure's initiating cause and rendered
+recovery are not independently established by these source/task tests. The
+unchanged native browser journey remains a separate exact-head CI check.
+
+The change stays in existing application, test and documentation responsibility
+roots under canonical Directory Rules / accepted ADR-0029. It does not change the
+captured link, redaction, clipboard attempt, saved reports, source access, layouts
+or release state. Rollback reverts the header sequence/guard and its tests/docs;
+no store or draft-schema migration is required. Local checks and current CI are
+recorded with the PR; the earlier acceptance results below remain historical.
+
 ## Flow audit and changes
 
 1. **Open Share current view — clear entry.** The existing More menu exposes

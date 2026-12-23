@@ -140,10 +140,10 @@ test('entries expose source attribution and assertion context, safe external lin
   const input = catalog(); input.records[0].title = '<script>A & B?</script>';
   const p = await harness(async () => new Response(JSON.stringify(input))); p.render(); await settle(); const tree = p.render(); const entry = entries(tree)[0];
   assert.match(content(entry), /Source: Kansas source 0.*Publisher 0/); assert.match(content(entry), /1900 — collection date/); assert.match(content(entry), /Topeka — collection context/);
-  assert.match(content(entries(tree)[1]), /Not specified in this entry/); assert.match(content(tree), /matching released record may be absent/);
+  assert.match(content(entries(tree)[1]), /Not specified in this entry/); assert.match(content(tree), /There may be no match/);
   assert.equal(nodes(tree, node => ['script', 'iframe', 'img'].includes(node.type) || node.props?.dangerouslySetInnerHTML).length, 0);
   const links = nodes(entry, node => node.type === 'a');
-  assert.equal(links.find(link => content(link).startsWith('Search reviewed KFM')).props.href, `/knowledge?term=${encodeURIComponent(input.records[0].title)}`);
+  assert.equal(links.find(link => content(link).startsWith('Search KFM datasets')).props.href, `/knowledge?term=${encodeURIComponent(input.records[0].title)}`);
   for (const link of links.filter(link => link.props.href.startsWith('http'))) { assert.equal(link.props.target, '_blank'); assert.equal(link.props.rel, 'noopener noreferrer'); }
   assert.deepEqual(nodes(tree, node => node.type === 'a' && node.props.download).map(link => link.props.href), ['/history/people-events.json', '/history/people-events.csv']);
   assert.match(content(tree), /source admission: not admitted.*review: pending.*map activation: none/); p.dispose();
@@ -179,4 +179,42 @@ test('visual report scopes the current filtered page and Back preserves navigati
  button(entries(tree)[0],'Build entry report').props.onClick();tree=p.render();
  assert.match(findNode(tree,n=>n.props?.dangerouslySetInnerHTML).props.dangerouslySetInnerHTML.__html,/1<\/strong><span>Source entries in report/);
  p.dispose();
+});
+
+test('archives lead, popular lists are labelled, and Ranker and fictional entries wait to be asked for', async () => {
+  const parsed = await model.readHistoryResearchCatalog(new Response(await readFile('public/history/people-events.json')));
+  const all = model.filterHistoryResearch(parsed, '', 'all', 'all', true);
+  const shown = model.filterHistoryResearch(parsed, '', 'all', 'all');
+  const hidden = parsed.records.filter(model.hiddenByDefault);
+  assert.equal(all.length, parsed.records.length);
+  assert.equal(shown.length, parsed.records.length - hidden.length);
+  assert.ok(shown.every(record => record.sourceId !== 'ranker' && record.kind !== 'fictional'));
+  assert.equal(model.historySourceTier(shown[0].sourceId), 'archive');
+  const ranks = shown.map(record => model.HISTORY_SOURCE_TIERS.indexOf(model.historySourceTier(record.sourceId)));
+  assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), 'archive, then published, then popular');
+  assert.equal(model.historySourceTier('kshistory'), 'archive');
+  assert.equal(model.historySourceTier('wikipedia-kansas-people'), 'popular');
+  assert.equal(model.historySourceTier('a-new-source'), 'popular', 'unknown sources are not promoted');
+  assert.equal(model.filterHistoryResearch(parsed, '', 'ranker', 'all').length, 583, 'choosing Ranker directly shows it');
+  assert.equal(model.filterHistoryResearch(parsed, '', 'all', 'fictional').length, parsed.records.filter(record => record.kind === 'fictional').length);
+  assert.ok(model.filterHistoryResearch(parsed, '', 'all', 'person').every(record => record.sourceId !== 'ranker'), 'choosing Person does not bring Ranker back');
+  assert.ok(model.filterHistoryResearch(parsed, '', 'wikipedia-kansas-people', 'all').every(record => record.kind !== 'fictional'), 'choosing a source does not bring fiction back');
+  assert.deepEqual(model.sourcesByTier(parsed).slice(0, 2).map(source => source.id).sort(), ['kshistory', 'ksohp']);
+});
+
+test('settler and booster texts carry a perspective note and stay listed', async () => {
+  assert.equal(model.historyPerspective({ title: 'Kansas Collection', sourceUrl: 'https://www.history.com/articles/kansas', targetUrl: 'https://www.kancoll.org/books/cutler/deschist/earlyexp-p2.html' }), 'settler_booster');
+  assert.equal(model.historyPerspective({ title: 'Cutler, William G. "History of the State of Kansas" (1883)', sourceUrl: 'http://www.kansashistory.us/', targetUrl: 'http://www.kancoll.org/books/cutler' }), 'settler_booster');
+  assert.equal(model.historyPerspective({ title: 'Portrait and Biographical Record of Dickinson County', sourceUrl: 'https://history.org/a', targetUrl: 'https://history.org/b' }), 'settler_booster');
+  assert.equal(model.historyPerspective({ title: 'Buffalo Bill', sourceUrl: 'http://www.kancoll.org/books/cody/', targetUrl: 'http://www.kancoll.org/books/cody/' }), null);
+  const input = catalog();
+  input.records[0] = { ...input.records[0], title: 'History of the State of Kansas', targetUrl: 'https://www.kancoll.org/books/cutler/' };
+  const { h, render, dispose } = await harness(async () => new Response(JSON.stringify(input)));
+  try {
+    render(); await settle(h); const tree = render();
+    const notes = nodes(tree, node => node.props?.['data-perspective'] === 'settler_booster');
+    assert.equal(notes.length, 1);
+    assert.match(content(notes[0]), /Settler or booster account ?\. .*Check facts against other records/);
+    assert.equal(entries(tree).length, 30);
+  } finally { dispose(); }
 });

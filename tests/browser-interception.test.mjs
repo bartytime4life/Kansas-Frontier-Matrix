@@ -32,7 +32,7 @@ function trackerHarness() {
   return { tracker, expire() { for (const fn of [...timers.values()]) fn(); }, timers };
 }
 const invalidId = () => new Error(JSON.stringify({ code: -32602, message: 'Invalid InterceptionId.' }));
-const mediaRequest = () => ({ networkId: '7294.925', requestNavigation: 25, navigation: 25, url: '/welcome/motion/clouds-preview.webm' });
+const mediaRequest = () => ({ networkId: '7294.925', requestNavigation: 25, navigation: 25, url: '/welcome/demos/weather-1.webm' });
 
 test('same-navigation media cancellation is confirmed before or after its Fetch error', async () => {
   for (const eventFirst of [true, false]) {
@@ -58,7 +58,7 @@ test('missing, mismatched and non-canceled events remain fatal after the bounded
     const { tracker, expire, timers } = trackerHarness();
     tracker.failed(invalidId(), mediaRequest());
     if (event) tracker.loadingFailed(event);
-    const checked = assert.rejects(tracker.assertHealthy(), /Invalid InterceptionId.*clouds-preview.webm.*navigation=25\/25/);
+    const checked = assert.rejects(tracker.assertHealthy(), /Invalid InterceptionId.*weather-1.webm.*navigation=25\/25/);
     expire(); await checked;
     tracker.loadingFailed({requestId:'7294.925',canceled:true});
     await assert.rejects(tracker.assertHealthy(), /Invalid InterceptionId/, 'late confirmation cannot erase a recorded failure');

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
@@ -7,13 +6,14 @@ import * as carouselGeometry from '../app/living-welcome/card-carousel.mjs';
 import * as recordLinks from '../app/living-welcome/record-links.mjs';
 import * as topicSearch from '../app/living-welcome/topic-search.mjs';
 import { componentHarness, findNode, settle } from './component-harness.mjs';
-import { SCENES, CATEGORY_IDS, HISTORY_ERAS, sceneArt } from '../app/living-welcome/catalog.mjs';
-import { MOTION_CLIPS, motionClip } from '../app/living-welcome/motion-catalog.mjs';
 
 import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/living-welcome/capability-catalog.mjs';
+import * as cardStills from '../app/living-welcome/card-stills.mjs';
 const topicModule={};
 new Function('exports',ts.transpileModule(await readFile('app/layer-workspaces.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(topicModule);
 const {TOPIC_STRUCTURE,TOPIC_GROUPS}=topicModule;
+const homeMapTopics=TOPIC_STRUCTURE.filter(topic=>topic.id!=='evidence');
+const welcomeTopicTitle=topic=>topic.id==='science'?'Satellite observations':topic.title;
 const categoryModule={};
 new Function('exports',ts.transpileModule(await readFile('app/category-maps.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(categoryModule);
 const welcomeViewModule={};
@@ -27,8 +27,9 @@ function environment(reduced=false){
 async function welcome(reduced=false,globals={}){
  const env={...environment(reduced),...globals},calls=[];
  const harness=await componentHarness('app/living-welcome/welcome.jsx',{
+  'next/link':{default:'a'},'../satellite-product-control':{SatelliteProductControl:'satellite-product-control'},
   './topic-search.mjs':topicSearch,
-  './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,'./catalog.mjs':{SCENES,HISTORY_ERAS,sceneArt},'./motion-catalog.mjs':{MOTION_CLIPS,motionClip},
+  './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./FocusShowcase.jsx':{FocusShowcase:'focus-showcase',FocusFacts:'focus-facts'},'./card-stills.mjs':cardStills,'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,
   './FeatureGuide.jsx':{WelcomeFeatureGuide:'feature-guide'},'../modal-background':{isolateModalBackground:()=>{env.isolated=true;return()=>{env.isolated=false;};},modalFocusableElements:panel=>env.focusCandidates?.(panel)||[]},
  },env);
  const props={onClose:value=>calls.push(['close',value]),onAction:value=>calls.push(['action',value]),onMore:()=>calls.push(['help']),onSearch:value=>calls.push(['search',value]),onTopic:value=>calls.push(['topic',value]),onMap:value=>calls.push(['map',value])};
@@ -70,6 +71,14 @@ test('opening a map from source notes releases modal isolation before navigation
 });
 
 function openDetails(h,tree){byText(tree,'Source notes & demonstrations').props.onClick();return h.render();}
+function previewAnyCategory(h,tree,id){
+ const card=previewCard(tree,id);
+ if(card){card.props.onClick();return h.render();}
+ assert.equal(id,'evidence','only source inspection moves out of the primary chooser');
+ previewCard(tree,'weather').props.onClick();tree=h.render();
+ findNode(tree,node=>node.props?.className==='welcome-rail-card'&&node.props['data-topic']===id).props.onClick();
+ return h.render();
+}
 const expandedStatus=tree=>findNode(tree,node=>node.props?.className==='welcome-layer-demo-state');
 function expandCategory(h,id){
  let tree=h.render();
@@ -85,7 +94,7 @@ test('scientific-only previews can compare their overlays and still open the sam
   const h=await welcome();
   try{
    let tree=h.render();previewCard(tree,id).props.onClick();tree=h.render();
-   assert.equal(welcomeViewModule.welcomeView(id).starters.length,0);
+   assert.deepEqual([...welcomeViewModule.welcomeView(id).starters],id==='fauna'?['kdwp-wildlife-areas']:[],'Fauna retains its real animal preview and the KDWP management-area starter');
    const toggle=byText(tree,'Hide starter layers');assert.ok(toggle,`${id} exposes comparison`);
    toggle.props.onClick();tree=h.render();
    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.layersVisible,false);
@@ -153,7 +162,7 @@ test('DomainStage reports callback and rejected initialization failures to its w
  for(const failure of ['callback','reject']){
   let boot;const reports=[];
   const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
-   '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+   './card-stills.mjs':cardStills, '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
    '../welcome-map-view':{welcomeView:topic=>({topic,name:'Map',basemap:'standard',detail:'Context'})},
    './map-engine.mjs':{createWelcomeMap:async(_host,{onError})=>{if(failure==='reject')throw new Error('Initialization failed');onError();return null;}},
   },{window:{requestIdleCallback:fn=>{boot=fn;return 1;},cancelIdleCallback(){}}});
@@ -170,7 +179,7 @@ test('DomainStage reports callback and rejected initialization failures to its w
 test('DomainStage supplies its document source strip to the preview without an Explorer map',async()=>{
  let boot,received,disposed=0;const strip={};
  const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
-  '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+  './card-stills.mjs':cardStills, '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
   '../welcome-map-view':{welcomeView:()=>({topic:null,name:'Kansas',basemap:'standard',detail:'Context'})},
   './map-engine.mjs':{createWelcomeMap:async(_host,options)=>{received=options.attributionHost;return {setAviationMode(){},setReduced(){},setPaused(){},setLayersVisible(){},show(){},dispose(){disposed++;}};}},
  },{window:{requestIdleCallback:fn=>{boot=fn;return 1;},cancelIdleCallback(){}}});
@@ -182,11 +191,32 @@ test('DomainStage supplies its document source strip to the preview without an E
  assert.equal(disposed,1);
 });
 
+test('terrain retains its dated saved view during loading and failure, then hands off to the rendered map',async()=>{
+ let boot,callbacks;
+ const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
+  './card-stills.mjs':cardStills,'../map-runtime':{BASEMAPS:{relief:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+  '../welcome-map-view':{welcomeView:topic=>({topic,name:'Relief model',basemap:'relief',detail:'Mapzen · 1×'})},
+  './map-engine.mjs':{createWelcomeMap:async(_host,options)=>{callbacks=options;return {setAviationMode(){},setReduced(){},setPaused(){},setLayersVisible(){},show(){},dispose(){}};}},
+ },{window:{requestIdleCallback:fn=>{boot=fn;return 1;},cancelIdleCallback(){}}});
+ const props={topic:'terrain'};
+ try{
+  let tree=h.render(h.exports.DomainStage,props);
+  findNode(tree,node=>node.props?.className==='domain-stage-map').props.ref.current={};h.commit();
+  const fallback=()=>findNode(tree,node=>node.props?.className==='domain-stage-still');
+  assert.ok(fallback());assert.match(JSON.stringify(fallback()),/Saved view/);
+  assert.match(JSON.stringify(fallback()),/Dec 5, 2026/,'the source capture date stays visible');
+  boot();await settle();callbacks.onError();tree=h.render(h.exports.DomainStage,props);h.commit();
+  assert.ok(fallback());assert.match(JSON.stringify(fallback()),/3D preview unavailable/);
+  callbacks.onReady();tree=h.render(h.exports.DomainStage,props);h.commit();
+  assert.equal(fallback(),undefined,'the still never covers a rendered map');
+ }finally{h.dispose();}
+});
+
 test('a hidden welcome defers its renderer, cancels queued boot and starts only once when visible',async()=>{
  const listeners=new Map(),queued=new Map();let id=0,starts=0,disposals=0;
  const document={hidden:true,addEventListener:(event,fn)=>listeners.set(event,fn),removeEventListener:event=>listeners.delete(event)};
  const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
-  '../map-runtime':{BASEMAPS:{standard:{note:'Credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+  './card-stills.mjs':cardStills, '../map-runtime':{BASEMAPS:{standard:{note:'Credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
   '../welcome-map-view':{welcomeView:()=>({topic:null,name:'Kansas',basemap:'standard',detail:'Context'})},
   './map-engine.mjs':{createWelcomeMap:async()=>{starts++;return {setAviationMode(){},setReduced(){},setPaused(){},setLayersVisible(){},show(){},dispose(){disposals++;}};}},
  },{document,window:{requestIdleCallback:fn=>{queued.set(++id,fn);return id;},cancelIdleCallback:key=>queued.delete(key)}});
@@ -252,10 +282,15 @@ test('every category advertises its own glimpse and the expanded guide opens tha
   const h=await welcome();let tree=h.render();
   try{
    const card=findNode(tree,n=>n.type==='button'&&n.props.className?.includes('topic-callout')&&n.props.className?.includes('topic-'+topic.id));
-   assert.equal(addCard(tree,topic.id).props['aria-pressed'],false);
-   assert.equal(card.props['aria-pressed'],undefined,'primary action opens rather than toggles');
-   assert.match(card.props['aria-label'],new RegExp(topic.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
-   previewCard(tree,topic.id).props.onClick();tree=h.render();tree=openDetails(h,tree);
+   if(topic.id==='evidence'){
+    assert.equal(card,undefined,'source inspection is available through the shared rail, without another homepage entry card');
+    assert.equal(addCard(tree,topic.id),undefined);
+   }else{
+    assert.equal(addCard(tree,topic.id).props['aria-pressed'],false);
+    assert.equal(card.props['aria-pressed'],undefined,'primary action opens rather than toggles');
+    assert.match(card.props['aria-label'],new RegExp(welcomeTopicTitle(topic).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+   }
+   tree=previewAnyCategory(h,tree,topic.id);tree=openDetails(h,tree);
    findNode(tree,n=>n.type==='button'&&n.props.className==='welcome-text-action welcome-preview-action').props.onClick();tree=h.render();
    const guide=findNode(tree,n=>n.props?.['aria-label']==='Category demonstration');
    assert.ok(guide,topic.id);
@@ -268,7 +303,7 @@ test('every category advertises its own glimpse and the expanded guide opens tha
     findNode(tree,n=>n.props?.['aria-label']==='Close exploration details').props.onClick();tree=h.render();
     assert.equal(rootOf(tree).props['data-fullscreen'],true);
    }
-   findNode(guide,n=>n.type==='button'&&n.props.children==='Open this category’s map →').props.onClick();
+   findNode(guide,n=>n.type==='button'&&n.props.children===(topic.id==='terrain'?'Open Kansas terrain & layers →':'Open this category’s map →')).props.onClick();
    assert.deepEqual(h.calls,[['map',topic.id],['close',false]]);
   }finally{h.harness.dispose();}
  }
@@ -537,25 +572,6 @@ test('production welcome handlers filter existing source UI and preserve URL/dis
  assert.deepEqual(calls,[['open',false],['status']]);
 });
 
-test('every accepted motion asset is packaged with its provenance and Kansas history remains complete',async()=>{
- assert.equal(CATEGORY_IDS.length,8);let count=0;
- for(const category of CATEGORY_IDS){
-  assert.equal(MOTION_CLIPS[category].length,SCENES[category].length);
-  for(const clip of MOTION_CLIPS[category]){
-   for(const key of ['src','preview','poster']){assert.match(clip[key],/^\/welcome\/motion\/[a-z0-9-]+\.(?:webm|jpg)$/);assert.ok((await readFile('public'+clip[key])).length>0);}
-   assert.ok(clip.artist&&clip.sourceUrl&&clip.license);count++;
-  }
- }
- assert.equal(count,30);
- const manifest=JSON.parse(await readFile('scripts/welcome-history/runtime-assets.json','utf8'));
- assert.equal(manifest.files.length,90);
- for(const file of manifest.files){const bytes=await readFile('public'+file.path);assert.equal(bytes.length,file.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);}
- assert.equal(manifest.files.reduce((total,file)=>total+file.bytes,0),manifest.usedBytes);
- assert.equal(MOTION_CLIPS.history.length,6);
- assert.ok(MOTION_CLIPS.history.every(clip=>clip.historicalSourceUrl&&clip.mediaKind==='historical-map'));
- for(const clip of [MOTION_CLIPS.transport[1],MOTION_CLIPS.underground[1]]){assert.equal(clip.width,1920);assert.equal(clip.height,1080);assert.equal(clip.fps,30);}
-});
-
 test('hover focus isolates one topic and restores the scene after pointer focus leaves', async()=>{
  const h=await welcome(); let tree=h.render();
  const root=findNode(tree,node=>node.props?.className==='explorer-guide living-welcome');
@@ -577,11 +593,11 @@ test('hover focus isolates one topic and restores the scene after pointer focus 
 test('all shared domains expose their facets and actual destination without mounting a video',async()=>{
  for(const topic of TOPIC_STRUCTURE){
   const h=await welcome();let tree=h.render();
-  previewCard(tree,topic.id).props.onClick();tree=h.render();tree=openDetails(h,tree);
+  tree=previewAnyCategory(h,tree,topic.id);tree=openDetails(h,tree);
   const facets=findNode(tree,node=>node.props?.className==='capability-facets');
   assert.equal(facets.props.children.length,topic.facets.length);
   assert.equal(findNode(tree,node=>node.type==='video'),undefined);
-  findNode(tree,node=>node.type==='button'&&[node.props.children].flat(Infinity).filter(x=>typeof x==='string').join('')===`Explore ${topic.title.toLowerCase()} sources →`).props.onClick();
+  findNode(tree,node=>node.type==='button'&&[node.props.children].flat(Infinity).filter(x=>typeof x==='string').join('')===`Explore ${welcomeTopicTitle(topic).toLowerCase()} sources →`).props.onClick();
   assert.deepEqual(h.calls.splice(0),[['topic',topic.id],['close',false]]);
   h.harness.dispose();
  }
@@ -605,7 +621,8 @@ test('full-window preview returns to the same categories and uncaptured domains 
  previewCard(tree,'weather').props.onClick();tree=h.render();assert.equal(rootOf(tree).props['data-fullscreen'],true);
  byText(tree,'Return to categories').props.onClick();tree=h.render();assert.equal(rootOf(tree).props['data-fullscreen'],false);
  for(const id of ['sky','evidence']){
-  findNode(tree,node=>node.type==='button'&&node.props.className?.includes(`topic-${id} `)).props.onPointerEnter({pointerType:'mouse'});tree=h.render();
+  if(id==='evidence')tree=previewAnyCategory(h,tree,id);
+  else{findNode(tree,node=>node.type==='button'&&node.props.className?.includes(`topic-${id} `)).props.onPointerEnter({pointerType:'mouse'});tree=h.render();}
   assert.equal(findNode(tree,node=>node.type==='domain-stage').props.topic,id);
   assert.match(capabilityNote(id),/No verified/,'no recorded capture is claimed for this domain');
  }
@@ -855,7 +872,7 @@ test('keyboard interest cancels a pending pointer takeover and selecting the cur
 
 
 test('every primary card opens its working map immediately and only once', async()=>{
- for(const reduced of [false,true]) for(const topic of TOPIC_STRUCTURE){
+ for(const reduced of [false,true]) for(const topic of homeMapTopics){
   const clock=intentClock(),h=await welcome(reduced,clock);
   try{
    let tree=h.render();
@@ -907,9 +924,45 @@ test('topic filtering keeps desktop preview and matching cards in agreement',asy
   assert.equal(gridCard(tree,'weather'),undefined);
   assert.equal(findNode(tree,n=>n.props?.className==='topic-result-count').props.children.join(''),'1 / 22');
   assert.deepEqual(h.calls,[],'filtering only previews; it never opens a map');
+  filter(tree).props.onChange({target:{value:'notebook'}});tree=h.render();
+  assert.ok(findNode(tree,node=>node.type==='a'&&node.props.href==='/labs/notebook#saved-title'),'a research-only result opens its existing saved workspace');
+  assert.equal(findNode(tree,node=>node.props?.className==='welcome-focus'),undefined,'workspace-only results do not advertise an unrelated chosen map');
+  assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,null,'workspace-only results do not retain the previous map backdrop');
+  assert.equal(gridCard(tree,'water'),undefined);
+  assert.deepEqual(h.calls,[],'finding a workspace does not activate a map or create research');
   filter(tree).props.onChange({target:{value:'no matching topic'}});tree=h.render();
   assert.equal(findNode(tree,n=>n.props?.className==='welcome-focus'),undefined,'no unrelated chosen-map action beside empty results');
+  assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,null,'empty results do not retain a map outside the filter');
  }finally{h.harness.dispose();}
+});
+
+test('research filters choose a matching map after Weather or source inspection and preserve combined selections',async()=>{
+ for(const previous of ['weather','evidence']) for(const chosen of ['science','sky']){
+  const h=await welcome(false,{window:wideWindow});h.props.initialTopics=['water','evidence'];
+  try{
+   let tree=h.render();
+   if(previous==='evidence'){
+    tree=previewAnyCategory(h,tree,'evidence');
+    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'evidence','the full-screen rail retains source inspection');
+    byText(tree,'Return to categories').props.onClick();tree=h.render();
+   }
+   findNode(tree,n=>n.type==='select'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'Research & reference'}});tree=h.render();
+   assert.equal(findNode(tree,n=>n.props?.className==='topic-result-count').props.children.join(''),'3 / 22');
+   assert.ok(findNode(tree,n=>n.type==='a'&&n.props.href==='/labs/observatory'),'research remains a direct workspace link');
+   assert.ok(gridCard(tree,'science'));assert.ok(gridCard(tree,'sky'));assert.equal(gridCard(tree,'weather'),undefined);
+   assert.equal(focusPanel(tree).props['data-topic'],'science','the chosen map belongs to the visible research results');
+   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'science','the backdrop agrees with the chosen map');
+   assert.equal(rootOf(tree).props['data-selected-count'],2,'filtering preserves the separate combined-map selection');
+   assert.deepEqual(h.calls,[],'filtering does not open a map');
+   if(chosen==='sky'){
+    gridCard(tree,'sky').props.onFocus({currentTarget:{matches:()=>true}});tree=h.render();
+   }
+   assert.equal(focusPanel(tree).props['data-topic'],chosen);
+   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,chosen);
+   findNode(focusPanel(tree),n=>n.props?.className==='welcome-primary').props.onClick();
+   assert.deepEqual(h.calls,[['map',chosen],['close',false]],'the chosen-map action opens the matching visible map');
+  }finally{h.harness.dispose();}
+ }
 });
 
 test('clearing topic filters restores the group, preserves selection and returns focus',async()=>{
@@ -958,22 +1011,30 @@ test('opening a primary card replaces the combined choice with that category alo
 
 test('mobile carousel previews the settled center, supports arrows, and does not navigate on a swipe',async()=>{
  const clock=intentClock(),h=await welcome(false,{...clock,window:{matchMedia:query=>({matches:query.includes('max-width'),addEventListener(){},removeEventListener(){}})}});
- let left=0;
+ h.props.initialTopics=['engineering'];
+ let left=0;const scrolls=[];
  const cards=['engineering','transport','aviation'].map((id,index)=>({dataset:{carouselTopic:id},getBoundingClientRect:()=>({left:39+index*324-left,width:312}),focus(){}}));
- const list={get scrollLeft(){return left;},set scrollLeft(value){left=value;},scrollWidth:1038,clientWidth:390,getBoundingClientRect:()=>({left:0,width:390}),querySelectorAll:()=>cards,querySelector:selector=>cards.find(c=>selector.includes(c.dataset.carouselTopic)),scrollTo:options=>{left=options.left;}};
+ const list={get scrollLeft(){return left;},set scrollLeft(value){left=value;},scrollWidth:1038,clientWidth:390,getBoundingClientRect:()=>({left:0,width:390}),querySelectorAll:()=>cards,querySelector:selector=>cards.find(c=>selector.includes(c.dataset.carouselTopic)),scrollTo:options=>{left=options.left;scrolls.push(options);}};
  const track=tree=>findNode(tree,n=>n.props?.className==='discovery-field discovery-field--grouped');
  try{
   let tree=h.render();track(tree).props.ref.current=list;tree=h.render();
   assert.equal(rootOf(tree).props['data-carousel'],true);
   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'engineering');
-  assert.equal(findNode(tree,n=>n.props?.['aria-label']==='Previous map preview').props.disabled,true);
+  assert.equal(findNode(tree,n=>n.props?.['aria-label']==='Previous card').props.disabled,false,'the workspace remains available before the restored engineering card');
+  const initialScrolls=scrolls.length;
   left=324;track(tree).props.onScroll();tree=h.render();
   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'engineering','a moving track does not cycle providers');
   clock.fire(120);tree=h.render();
   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'transport');
+  assert.equal(scrolls.length,initialScrolls,'settling the new center must not restart the scroll');
   assert.deepEqual(h.calls,[],'centering a card only previews');
-  findNode(tree,n=>n.props?.['aria-label']==='Next map preview').props.onClick();tree=h.render();
+  findNode(tree,n=>n.props?.['aria-label']==='Next card').props.onClick();tree=h.render();
   assert.equal(left,648);assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'aviation');
+  assert.equal(scrolls.length,initialScrolls+1);assert.equal(scrolls.at(-1).behavior,'smooth','selection renders must not replace a smooth move with an instant jump');
+  findNode(tree,n=>n.type==='domain-stage').props.onPreviewState({topic:'aviation',mapState:'ready'});tree=h.render();
+  assert.equal(scrolls.length,initialScrolls+1,'background preview updates leave the carousel in place');
+  findNode(tree,n=>n.type==='input'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'aviation'}});tree=h.render();
+  assert.equal(scrolls.length,initialScrolls+2);assert.equal(scrolls.at(-1).behavior,'instant');assert.equal(left,648,'a layout change uses the latest settled topic');
   let prevented=0;
   track(tree).props.onPointerDown({clientX:250,clientY:550});
   track(tree).props.onPointerMove({clientX:90,clientY:552});
@@ -987,7 +1048,7 @@ test('mobile carousel previews the settled center, supports arrows, and does not
  }finally{h.harness.dispose();}
 });
 
-// Wide, tall screens: the live map is the page, the topics a rail, one focus panel for the chosen map.
+// Wide screens: the live map is the page, the topics a rail, one focus panel for the chosen map.
 const wideWindow={matchMedia:query=>({matches:query.includes('min-width:1101px'),addEventListener(){},removeEventListener(){}})};
 const focusPanel=tree=>findNode(tree,node=>node.props?.className==='welcome-focus');
 test('the desktop atlas shows the chosen map from the start and describes it in one panel that follows hover and focus',async()=>{
@@ -1044,7 +1105,7 @@ test('the desktop atlas has no selection tray; its toolbar opens the chosen topi
   assert.deepEqual(h.calls,[['maps',['water','weather']],['close',false]],'the toolbar opens the combined map once');
  }finally{h.harness.dispose();}
 });
-test('narrow or short screens keep the card layout and the static default map',async()=>{
+test('narrow non-carousel screens keep the card layout and the static default map',async()=>{
  const h=await welcome();let tree=h.render();tree=h.render();
  assert.equal(rootOf(tree).props['data-layout'],undefined);
  assert.equal(focusPanel(tree),undefined);
@@ -1056,6 +1117,60 @@ test('narrow or short screens keep the card layout and the static default map',a
  assert.ok(findNode(toolbar,n=>n.props?.className==='welcome-primary selection-open'),'the toolbar opens the ticked topics');
  assert.ok(findNode(toolbar,n=>n.props?.className==='welcome-primary'&&n.props.children?.[0]==='Explore freely '),'tablets keep Explore freely beside it');
  h.harness.dispose();
+});
+
+// Evaluate the component's actual media queries against dimensions, including
+// changes to either axis. Geometry and native input remain browser checks.
+function viewportWindow(initialWidth,initialHeight){
+ let width=initialWidth,height=initialHeight;const queries=new Map();
+ const matches=query=>query.split(',').some(part=>{
+  const bounds=[...part.matchAll(/\((min|max)-(width|height):\s*(\d+)px\)/g)];
+  return bounds.length>0&&bounds.every(([,kind,axis,value])=>kind==='min'?(axis==='width'?width:height)>=Number(value):(axis==='width'?width:height)<=Number(value));
+ });
+ const window={matchMedia(query){
+  if(!queries.has(query))queries.set(query,{query,listeners:new Set(),get matches(){return matches(query);},addEventListener(_type,fn){this.listeners.add(fn);},removeEventListener(_type,fn){this.listeners.delete(fn);}});
+  return queries.get(query);
+ }};
+ return {window,resize(nextWidth,nextHeight){const before=new Map([...queries].map(([query])=>[query,matches(query)]));width=nextWidth;height=nextHeight;for(const [query,media]of queries)if(before.get(query)!==matches(query))for(const listener of media.listeners)listener({matches:media.matches,media:query});},listenerCount:()=>[...queries.values()].reduce((sum,media)=>sum+media.listeners.size,0)};
+}
+for(const [width,height,atlas,carousel]of [[1440,900,true,false],[1280,760,true,false],[1280,720,true,false],[1366,600,true,false],[1101,500,true,false],[1280,360,true,false],[1100,900,false,false],[1024,600,false,false],[390,844,false,true],[844,390,false,true],[640,360,false,true]]){
+ test(`viewport modes preserve the atlas on wide desktops at ${width}x${height}`,async()=>{
+  const viewport=viewportWindow(width,height),h=await welcome(false,{window:viewport.window});
+  try{
+   h.render();const tree=h.render();
+   assert.equal(rootOf(tree).props['data-layout']==='atlas',atlas);
+   assert.equal(rootOf(tree).props['data-carousel'],carousel);
+   assert.equal(Boolean(focusPanel(tree)),atlas,'one chosen-map panel belongs to the atlas');
+   assert.equal(Boolean(findNode(tree,node=>node.props?.className==='welcome-record-search')),atlas,'the newer desktop keeps its record search');
+   assert.equal(rootOf(tree).props['data-selected-count'],0);
+   assert.deepEqual(h.calls,[],'choosing a responsive presentation never opens a map');
+  }finally{h.harness.dispose();}
+  assert.equal(viewport.listenerCount(),0,'unmount releases media listeners');
+ });
+}
+test('height-only atlas resize retains selection, topic filter and the record-search draft',async()=>{
+ const viewport=viewportWindow(1280,900),h=await welcome(false,{window:viewport.window});
+ const filter=tree=>findNode(tree,node=>node.type==='input'&&node.props['aria-describedby']==='topic-search-results');
+ const recordInput=tree=>findNode(findNode(tree,node=>node.props?.className==='welcome-record-search'),node=>node.type==='input');
+ try{
+  let tree=h.render();addCard(tree,'water').props.onClick();tree=h.render();
+  recordInput(tree).props.onChange({target:{value:'Kansas river'}});tree=h.render();
+  filter(tree).props.onChange({target:{value:'network river'}});tree=h.render();
+  for(const [width,height]of [[1280,760],[1280,720],[1366,600],[1101,500],[1280,360],[1280,900]]){
+   viewport.resize(width,height);h.render();tree=h.render();
+   assert.equal(rootOf(tree).props['data-layout'],'atlas',`${width}x${height}: no return to the card grid`);
+   assert.equal(rootOf(tree).props['data-selected-count'],1);
+   assert.equal(addCard(tree,'water').props['aria-pressed'],true);
+   assert.equal(filter(tree).props.value,'network river');
+   assert.equal(recordInput(tree).props.value,'Kansas river');
+   assert.equal(focusPanel(tree).props['data-topic'],'water');
+   assert.deepEqual(h.calls,[]);
+  }
+  for(const [width,height]of [[1100,900],[390,844],[844,390],[1280,720]]){viewport.resize(width,height);h.render();tree=h.render();assert.equal(rootOf(tree).props['data-selected-count'],1);assert.equal(filter(tree).props.value,'network river');}
+  assert.equal(rootOf(tree).props['data-layout'],'atlas');
+  assert.equal(recordInput(tree).props.value,'Kansas river','narrow-layout round trips preserve the record-search draft');
+ }finally{h.harness.dispose();}
+ assert.equal(viewport.listenerCount(),0);
 });
 
 test('phones have no tray: Open my map stands in for Explore freely while topics are ticked',async()=>{
@@ -1081,7 +1196,7 @@ test('the record search routes a place to the map and words to the data library,
  const form=findNode(tree,node=>node.props?.className==='welcome-record-search');
  findNode(form,node=>node.type==='input').props.onChange({target:{value:'dust storm'}});tree=h.render();
  findNode(findNode(tree,node=>node.props?.className==='welcome-record-search'),node=>node.type==='form'||node.props?.onSubmit).props.onSubmit({preventDefault(){}});
- assert.deepEqual(visited,['/data-library?q=dust%20storm&source=newspapers']);
+ assert.deepEqual(visited,['/data-library?q=dust%20storm&source=newspapers#archive-text-search']);
  assert.deepEqual(h.calls,[['close',false]]);
  h.harness.dispose();
  const g=await welcome(false,{window:{...wideWindow,location:{assign:url=>visited.push(url)}}});tree=g.render();tree=g.render();
@@ -1092,9 +1207,9 @@ test('the record search routes a place to the map and words to the data library,
  assert.deepEqual(g.calls,[['search','Abilene'],['close',false]]);
  assert.equal(visited.length,1,'a place never leaves the Explorer');
  g.harness.dispose();
- assert.equal(recordLinks.RECORD_COUNTS.collections,189);assert.equal(recordLinks.RECORD_COUNTS.mapped,56);
+ assert.equal(recordLinks.RECORD_COUNTS.collections,183);assert.equal(recordLinks.RECORD_COUNTS.mapped,55);
  for(const topic of TOPIC_STRUCTURE.map(t=>t.id)){const links=recordLinks.recordLinksFor(topic);assert.ok(links.terms.length>=1,topic);assert.ok(links.collections.length<=4);}
- assert.equal(recordLinks.newspaperSearchUrl('"dust storm"','texts'),'/data-library?q=%22dust%20storm%22&source=texts');
+ assert.equal(recordLinks.newspaperSearchUrl('"dust storm"','texts'),'/data-library?q=%22dust%20storm%22&source=texts#archive-text-search');
 });
 
 
@@ -1108,4 +1223,315 @@ test('preview and source-note map actions open only their named category with ot
    assert.deepEqual(h.calls,[['maps',['aviation']],['close',false]],surface);
   }finally{h.harness.dispose();}
  }
+});
+
+test('expanded preview Escape ignores background disclosures but retains their later close action',async()=>{
+ for(const selector of ['.topic-filters','.welcome-preferences']){
+  const h=await welcome();let tree=h.render();
+  const summary={focus(){h.env.document.activeElement=this;}},card={focus(){h.env.document.activeElement=this;}},back={focus(){h.env.document.activeElement=this;}};
+  const disclosure={open:true,querySelector:()=>summary};
+  const root={contains:()=>true,querySelector:query=>query.includes(selector)&&disclosure.open?disclosure:query==='.topic-preview-weather'?card:query==='.welcome-preview-expand'?back:null};
+  rootOf(tree).props.ref.current=root;
+  const escape=()=>h.env.listeners.get('keydown')({key:'Escape',target:h.env.document.activeElement,preventDefault(){},stopImmediatePropagation(){}});
+  try{
+   previewCard(tree,'weather').props.onClick();tree=h.render();
+   assert.equal(rootOf(tree).props['data-fullscreen'],true);
+   escape();tree=h.render();
+   assert.equal(rootOf(tree).props['data-fullscreen'],false,'the visible expanded preview owns Escape');
+   assert.equal(disclosure.open,true,'background choice is preserved while hidden');
+   assert.equal(h.env.document.activeElement,card);
+   escape();tree=h.render();assert.equal(disclosure.open,false);assert.equal(h.env.document.activeElement,summary);assert.deepEqual(h.calls,[]);
+   escape();assert.deepEqual(h.calls,[['close',false]]);
+  }finally{h.harness.dispose();}
+ }
+});
+
+
+const topicChoice=(tree,id)=>findNode(tree,n=>n.props?.className==='topic-choice'&&n.props['data-carousel-topic']===id);
+const visibleCopy=node=>typeof node==='string'||typeof node==='number'?String(node):[node?.props?.children].flat(Infinity).filter(v=>v!=null).map(visibleCopy).join(' ').replace(/\s+/g,' ');
+const pilotDestination=tree=>findNode(tree,n=>n.type==='a'&&['/terrain','/labs/terrain'].includes(n.props.href));
+const hasClass=(node,name)=>typeof node?.props?.className==='string'&&node.props.className.split(/\s+/).includes(name);
+function matchingNodes(node,predicate){
+ if(!node||typeof node!=='object')return [];
+ return [...(predicate(node)?[node]:[]),...[node.props?.children].flat(Infinity).flatMap(child=>matchingNodes(child,predicate))];
+}
+
+test('one Research workspace opens existing work directly on phone, tablet and desktop without fetching or saving',async()=>{
+ for(const [width,height]of [[390,844],[1024,768],[1440,900]]){
+  let reads=0,writes=0;
+  const viewport=viewportWindow(width,height),h=await welcome(false,{
+   window:{...viewport.window,localStorage:{setItem(){writes++;throw Error('Opening the homepage must not save research');}}},
+   fetch(){reads++;throw Error('Opening the homepage must not acquire lab records');},
+  });
+  try{
+   h.render();const tree=h.render();
+   const cards=matchingNodes(tree,node=>hasClass(node,'welcome-research-card'));
+   assert.equal(cards.length,1,`${width}px has a single research entry`);
+   const card=cards[0],primary=findNode(card,node=>node.type==='a'&&hasClass(node,'topic-workspace'));
+   assert.equal(card.props['data-carousel-topic'],'workspace','the workspace participates in the same touch deck');
+   assert.equal(primary.props.href,'/labs/observatory');assert.match(visibleCopy(primary),/Compare counties/);
+   for(const [href,label]of [['/science/compare','Compare years'],['/data-library','Source data'],['/labs/notebook#saved-title','Saved investigations']]){
+    const link=findNode(card,node=>node.type==='a'&&node.props.href===href);
+    assert.ok(link,`${width}px exposes ${label} directly`);assert.match(visibleCopy(link),new RegExp(label));
+   }
+   assert.match(visibleCopy(card),/Saved investigations stay in this browser\./);
+   assert.equal(findNode(card,node=>node.type==='a'&&['/science','/labs','/research'].includes(node.props.href)),undefined,'primary choices lead to work, not another directory');
+   assert.equal(findNode(tree,node=>hasClass(node,'topic-evidence')),undefined,'source inspection has no duplicate primary card');
+   assert.ok(gridCard(tree,'science'),'the unique satellite map remains available');
+   assert.match(visibleCopy(gridCard(tree,'science')),/Satellite observations/);
+   for(const child of [primary.props.children].flat(Infinity))assert.equal(findNode(child,node=>node.type==='a'||node.type==='button'),undefined,'links and buttons are not nested in the primary link');
+   assert.equal(reads,0);assert.equal(writes,0);assert.deepEqual(h.calls,[],'rendering never changes the map or creates an investigation');
+  }finally{h.harness.dispose();}
+ }
+});
+
+test('phone Sources actions expose actual records and working tools without entering a map preview',async()=>{
+ for(const id of ['weather','agriculture','groundwater']){
+  const topic=TOPIC_STRUCTURE.find(item=>item.id===id),viewport=viewportWindow(390,844),h=await welcome(false,{window:viewport.window});
+  try{
+   h.render();let tree=h.render();
+   const sources=findNode(tree,node=>node.type==='button'&&node.props['aria-label']===`Sources for ${welcomeTopicTitle(topic)}`);
+   assert.ok(sources,`${id} has a visible phone source action`);sources.props.onClick();tree=h.render();
+   const dialog=findNode(tree,node=>node.props?.className==='welcome-dialog');
+   assert.ok(dialog,`${id} opens source details`);assert.equal(rootOf(tree).props['data-fullscreen'],false);
+   assert.equal(findNode(dialog,node=>node.props?.id==='welcome-detail-title').props.children,welcomeTopicTitle(topic));
+   const records=recordLinks.recordLinksFor(id),collectionLinks=matchingNodes(dialog,node=>node.type==='a'&&node.props.href?.startsWith('/data-library?collection='));
+   if(records.total){
+    assert.ok(collectionLinks.length>0,`${id} exposes actual collection records`);
+    for(const link of collectionLinks)assert.ok(records.collections.some(collection=>collection.url===link.props.href),`${id} uses a relevant registered collection`);
+    assert.ok(findNode(dialog,node=>node.type==='a'&&node.props.href===records.libraryUrl),`${id} preserves the topic context when finding more collections`);
+   }
+   for(const resource of topic.resources)assert.ok(findNode(dialog,node=>node.type==='a'&&node.props.href===resource.href),`${id} retains its working tool ${resource.href}`);
+   assert.match(visibleCopy(dialog),new RegExp(categoryGlimpse(id).title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),'map data remains explained even without a recovered table');
+   assert.deepEqual(h.calls,[],'source inspection does not navigate or select a county');
+  }finally{h.harness.dispose();}
+ }
+});
+
+test('existing combined selections retain evidence and satellite ids after homepage consolidation',async()=>{
+ const viewport=viewportWindow(390,844),h=await welcome(false,{window:viewport.window});
+ h.props.initialTopics=['evidence','science'];h.props.onMaps=value=>h.calls.push(['maps',Array.from(value)]);
+ try{
+  h.render();const tree=h.render();
+  assert.equal(rootOf(tree).props['data-selected-count'],2);
+  assert.equal(addCard(tree,'science').props['aria-pressed'],true);
+  assert.equal(categoryModule.CATEGORY_MAPS.science.starters.includes('noaa-goes-geocolor'),true);
+  const open=findNode(tree,node=>node.props?.className==='welcome-primary selection-open');
+  open.props.onClick();open.props.onClick();
+  assert.deepEqual(h.calls,[['maps',['evidence','science']],['close',false]],'presentation changes preserve a saved selection and single departure');
+ }finally{h.harness.dispose();}
+});
+
+test('a restored source-inspection selection can be cleared after its visible satellite companion is removed',async()=>{
+ const viewport=viewportWindow(390,844),h=await welcome(false,{window:viewport.window});
+ h.props.initialTopics=['evidence','science'];h.props.onMaps=value=>h.calls.push(['maps',Array.from(value)]);
+ try{
+  h.render();let tree=h.render();
+  assert.equal(rootOf(tree).props['data-selected-count'],2);
+  addCard(tree,'science').props.onClick();tree=h.render();
+  assert.equal(addCard(tree,'science').props['aria-pressed'],false);
+  assert.equal(rootOf(tree).props['data-selected-count'],1,'the saved evidence selection is preserved until explicitly cleared');
+  assert.equal(addCard(tree,'evidence'),undefined,'source inspection does not require restoring a duplicate homepage card');
+  const open=findNode(tree,node=>node.props?.className==='welcome-primary selection-open');
+  assert.equal(open.props['aria-label'],'Open my map with 1 selected topic');
+  const options=findNode(tree,node=>node.type==='details'&&node.props.className==='welcome-preferences');
+  const clear=findNode(options,node=>node.type==='button'&&node.props['aria-label']==='Clear selected maps');
+  assert.ok(clear,'Options provides an explicit escape from any restored selection');
+  let summaryFocus=0;
+  const summary={focus:options=>{summaryFocus++;assert.equal(options.preventScroll,true);}};
+  clear.props.onClick({currentTarget:{closest:selector=>selector==='details'?{querySelector:selector=>selector==='summary'?summary:null}:null}});
+  assert.equal(summaryFocus,1,'keyboard focus moves to the persistent Options summary before the clearing control disappears');
+  tree=h.render();
+  assert.equal(rootOf(tree).props['data-selected-count'],0);
+  assert.equal(findNode(tree,node=>node.props?.className==='welcome-primary selection-open'),undefined);
+  assert.equal(findNode(tree,node=>node.props?.['aria-label']==='Clear selected maps'),undefined,'an empty selection has no stale clearing action');
+  assert.deepEqual(h.calls,[],'removing and clearing choices never opens a map or dismisses the welcome');
+ }finally{h.harness.dispose();}
+});
+
+test('Satellite observations identify dated imagery and expose satellite sources without a broad science collection claim',async()=>{
+ const viewport=viewportWindow(390,844),h=await welcome(false,{window:viewport.window});
+ try{
+  h.render();let tree=h.render();
+  const card=topicChoice(tree,'science'),primary=gridCard(tree,'science');
+  assert.equal(findNode(card,node=>hasClass(node,'topic-data')).props.children,'NOAA · four imagery products');
+  assert.equal(primary.props['aria-label'],'Open Satellite observations map: GeoColor · Infrared · Water vapor · True color');
+  assert.doesNotMatch(visibleCopy(card),/catalogued collections?|Models & methods/);
+  findNode(card,node=>node.type==='button'&&node.props['aria-label']==='Sources for Satellite observations').props.onClick();tree=h.render();
+  const dialog=findNode(tree,node=>node.props?.className==='welcome-dialog');
+  assert.ok(findNode(dialog,node=>node.type==='a'&&node.props.href==='/observatory/sources'));
+  assert.ok(findNode(dialog,node=>node.type==='a'&&node.props.href==='/earth-engine'));
+  assert.equal(findNode(dialog,node=>node.type==='a'&&node.props.href?.startsWith('/data-library?collection=')),undefined,'unrelated science collections do not masquerade as satellite records');
+  assert.doesNotMatch(visibleCopy(dialog),/catalogued collections?/);
+  assert.match(visibleCopy(dialog),/scan time|product label/);
+  assert.deepEqual(h.calls,[],'inspecting satellite sources does not activate a map');
+ }finally{h.harness.dispose();}
+});
+
+test('the phone starts with research and swiping to a map does not activate a workspace link',async()=>{
+ const clock=intentClock(),viewport=viewportWindow(390,844),h=await welcome(false,{...clock,window:viewport.window});
+ let left=0;
+ const cards=['workspace','engineering','transport'].map((id,index)=>({dataset:{carouselTopic:id},getBoundingClientRect:()=>({left:39+index*324-left,width:312}),focus(){}}));
+ const track=tree=>findNode(tree,node=>node.props?.className==='discovery-field discovery-field--grouped');
+ const list={get scrollLeft(){return left;},scrollWidth:1038,clientWidth:390,getBoundingClientRect:()=>({left:0,width:390}),querySelectorAll:()=>cards,querySelector:selector=>cards.find(card=>selector.includes(card.dataset.carouselTopic)),scrollTo:options=>{left=options.left;}};
+ try{
+  let tree=h.render();track(tree).props.ref.current=list;tree=h.render();
+  assert.equal(rootOf(tree).props['data-centered-topic'],'workspace');
+  assert.notEqual(findNode(tree,node=>node.type==='domain-stage').props.topic,'workspace','the workspace is not an invented map provider');
+  let prevented=0;
+  track(tree).props.onPointerDown({clientX:250,clientY:550});track(tree).props.onPointerMove({clientX:90,clientY:552});track(tree).props.onPointerUp();
+  track(tree).props.onClickCapture({detail:1,preventDefault(){prevented++;},stopPropagation(){prevented++;}});
+  assert.equal(prevented,2,'swipe release cannot activate any of the workspace anchors');
+  left=324;track(tree).props.onScroll();clock.fire(120);tree=h.render();
+  assert.equal(rootOf(tree).props['data-centered-topic'],'engineering');
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.topic,'engineering');
+  assert.deepEqual(h.calls,[],'settling on a map only previews it');
+ }finally{h.harness.dispose();}
+});
+
+test('the Terrain card opens generic Kansas layers without sample links or acquisition, preserving preview/plus/other categories',async()=>{
+ let requests=0;const h=await welcome(false,{fetch:()=>{requests++;throw Error('Welcome navigation must not acquire native data');}});h.props.onMaps=ids=>h.calls.push(['maps',Array.from(ids)]);
+ try{
+  let tree=h.render(),card=topicChoice(tree,'terrain');for(const layer of [/ground/i,/surface/i,/canopy height/i,/LiDAR/])assert.match(visibleCopy(card),layer);assert.match(visibleCopy(card),/Open Kansas terrain & layers/);assert.equal(pilotDestination(tree),undefined);assert.doesNotMatch(visibleCopy(card),/NEON|Konza|Historical|Terrain Science/);
+  for(const topic of homeMapTopics.filter(t=>t.id!=='terrain'&&t.id!=='science')){const other=topicChoice(tree,topic.id);assert.equal(findNode(other,n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props['aria-label'],`Open ${welcomeTopicTitle(topic)} map: ${topic.facets.join(' · ')}`);}
+  addCard(tree,'water').props.onClick();addCard(tree,'terrain').props.onClick();tree=h.render();assert.equal(addCard(tree,'terrain').props['aria-pressed'],true);assert.deepEqual(h.calls,[],'plus still changes combined selection only');
+  previewCard(tree,'terrain').props.onClick();tree=h.render();assert.equal(rootOf(tree).props['data-fullscreen'],true);assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'terrain');assert.deepEqual(h.calls,[],'arrow still previews continuous ground');
+  byText(tree,'Return to categories').props.onClick();tree=h.render();assert.equal(addCard(tree,'terrain').props['aria-pressed'],true);
+  findNode(topicChoice(tree,'terrain'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onClick();assert.deepEqual(h.calls,[['maps',['terrain']],['close',false]]);
+  assert.equal(requests,0,'render, combine, preview and map entry introduce no native layer acquisition');
+ }finally{h.harness.dispose();}
+});
+
+test('Terrain chosen-map and full-screen primary actions reach the same generic map, without historical sample calls to action',async()=>{
+ for(const surface of ['chosen','fullscreen']){
+  const h=await welcome(false,{window:wideWindow});h.props.onMaps=ids=>h.calls.push(['maps',Array.from(ids)]);
+  try{
+   let tree=h.render();assert.equal(pilotDestination(tree),undefined);
+   findNode(topicChoice(tree,'terrain'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onPointerEnter({pointerType:'mouse',currentTarget:{}});tree=h.render();
+   if(surface==='fullscreen'){previewCard(tree,'terrain').props.onClick();tree=h.render();}
+   const panel=surface==='chosen'?focusPanel(tree):findNode(tree,n=>n.props?.className==='welcome-layer-demo');
+   assert.match(visibleCopy(panel),/Ground, Surface, Canopy height and LiDAR points open in the map controls/);assert.match(visibleCopy(panel),/Native layers load only when you select them/);assert.equal(pilotDestination(panel),undefined);assert.doesNotMatch(visibleCopy(panel),/Konza|NEON|Historical/);
+   const open=findNode(panel,n=>n.type==='button'&&n.props.className===(surface==='chosen'?'welcome-primary':'welcome-open-category'));assert.match(visibleCopy(open),/Open Kansas terrain & layers/);open.props.onClick();open.props.onClick();assert.deepEqual(h.calls,[['maps',['terrain']],['close',false]],surface+' uses one ordinary category handoff');
+  }finally{h.harness.dispose();}
+ }
+});
+
+test('phone Terrain uses the normal card deck and map action without hidden pilot focus targets or changing other topics',async()=>{
+ const viewport=viewportWindow(390,844),h=await welcome(false,{window:viewport.window});h.props.onMaps=ids=>h.calls.push(['maps',Array.from(ids)]);
+ try{
+  h.render();let tree=h.render();assert.equal(rootOf(tree).props['data-carousel'],true);assert.equal(rootOf(tree).props['data-terrain-entry'],undefined);
+  let left=0;const cards=TOPIC_STRUCTURE.map((topic,index)=>({dataset:{carouselTopic:topic.id},getBoundingClientRect:()=>({left:50+index*300-left,width:280}),focus(){}}));
+  findNode(tree,n=>n.props?.className==='discovery-field discovery-field--grouped').props.ref.current={get scrollLeft(){return left;},scrollWidth:cards.length*300,clientWidth:390,getBoundingClientRect:()=>({left:0,width:390}),querySelector:selector=>cards.find(card=>selector.includes(card.dataset.carouselTopic)),querySelectorAll:()=>cards,scrollTo:options=>{left=options.left;}};
+  findNode(topicChoice(tree,'terrain'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onFocus({currentTarget:{matches:()=>true}});tree=h.render();
+  assert.equal(rootOf(tree).props['data-terrain-entry'],undefined,'Terrain no longer reserves a separate pilot deck');assert.equal(pilotDestination(tree),undefined);assert.ok(previewCard(tree,'terrain')&&addCard(tree,'terrain'),'original touch controls remain');
+  findNode(topicChoice(tree,'water'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onFocus({currentTarget:{matches:()=>true}});tree=h.render();assert.equal(rootOf(tree).props['data-terrain-entry'],undefined);
+  findNode(tree,n=>n.type==='input'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'water'}});tree=h.render();assert.equal(topicChoice(tree,'terrain'),undefined);assert.equal(pilotDestination(tree),undefined);assert.deepEqual(h.calls,[]);
+ }finally{h.harness.dispose();}
+});
+
+// Card pictures: every card shows its own map, and the chosen-map panel opens on the same picture.
+const allNodes=(node,predicate,found=[])=>{if(!node||typeof node!=='object')return found;if(predicate(node))found.push(node);for(const child of [node.props?.children].flat(Infinity))allNodes(child,predicate,found);return found;};
+test('every card carries a lazy picture of its own map and mounts no player',async()=>{
+ const h=await welcome(false,{window:wideWindow});
+ try{
+  const tree=h.render();
+  // The gallery is the Research workspace card, which is tools and has no map, and one card for every map but Evidence.
+  const maps=TOPIC_STRUCTURE.filter(topic=>topic.id!=='evidence');
+  const thumbs=allNodes(tree,node=>node.props?.className==='topic-thumb');
+  assert.equal(thumbs.length,maps.length,'one picture frame per map card');
+  assert.ok(thumbs.every(thumb=>thumb.props['aria-hidden']==='true'),'pictures are decoration; the card keeps its own name');
+  assert.equal(findNode(findNode(tree,node=>node.props?.['data-carousel-topic']==='workspace'),node=>node.type==='img'),undefined,'the workspace card shows no map picture');
+  for(const topic of maps){
+   const card=topicChoice(tree,topic.id),picture=findNode(card,node=>node.type==='img');
+   assert.equal(picture.props.src,`/welcome/cards/${topic.id}-160.webp`,topic.id);
+   assert.equal(picture.props.srcSet,`/welcome/cards/${topic.id}-160.webp 160w, /welcome/cards/${topic.id}.webp 640w`);
+   assert.equal(picture.props.loading,'lazy');assert.equal(picture.props.alt,'');
+   const button=findNode(card,node=>node.type==='button'&&node.props.className?.includes('topic-callout'));
+   assert.ok(findNode(button,node=>node.props?.className==='topic-thumb'),'the picture is part of the card that opens the map');
+   const tours=capabilityPreviews(topic.id).length,badge=findNode(card,node=>node.type==='b');
+   assert.equal(badge?[badge.props.children].flat().join(''):undefined,tours?`▶ ${tours} ${tours===1?'tour':'tours'}`:undefined,`${topic.id}: the tour badge states only recorded tours`);
+   // The card's own text states its catalogue count, so the picture does not repeat it.
+   assert.equal(findNode(findNode(card,node=>node.props?.className==='topic-thumb'),node=>node.type==='i'),undefined);
+   assert.equal(picture.props.sizes,'(min-width:1234px) 76px, 64px');
+  }
+  assert.equal(allNodes(tree,node=>node.type==='video'||node.type==='capability-preview').length,0,'choosing a card requests no tour');
+  // A picture that fails to load hides itself and leaves the colour sketch behind it.
+  const target={hidden:false};findNode(topicChoice(tree,'water'),node=>node.type==='img').props.onError({currentTarget:target});assert.equal(target.hidden,true);
+ }finally{h.harness.dispose();}
+});
+test('the chosen-map panel shows the chosen card\'s picture, tours and meters, and marks its row',async()=>{
+ const h=await welcome(false,{window:wideWindow});
+ try{
+  let tree=h.render(),panel=focusPanel(tree);
+  const show=()=>findNode(panel,node=>node.type==='focus-showcase'),facts=()=>findNode(panel,node=>node.type==='focus-facts');
+  assert.equal(show().props.still.src,'/welcome/cards/weather.webp');
+  assert.deepEqual(show().props.tours.map(tour=>tour.id),capabilityPreviews('weather').map(tour=>tour.id));
+  assert.equal(show().props.title,TOPIC_STRUCTURE.find(t=>t.id==='weather').title);
+  assert.ok(findNode(show(),node=>node.type==='h2')&&findNode(show(),node=>node.props?.className==='welcome-kicker')&&findNode(show(),node=>node.props?.className==='welcome-focus-map'),'the heading rides on the picture');
+  assert.deepEqual(facts().props.record,recordLinks.recordLinksFor('weather'));
+  assert.equal(facts().props.most,Math.max(...TOPIC_STRUCTURE.map(t=>recordLinks.recordLinksFor(t.id).total)));
+  assert.equal(facts().props.layers,null,'layers are not reported before the preview map answers');
+  assert.equal(facts().props.state,'loading');assert.equal(facts().props.aviation,null);
+  // The room for the topic's declared preview layers is held before the map answers, so the panel does not move.
+  {const view=welcomeViewModule.welcomeView('weather');assert.equal(facts().props.expect,view.starters.length+view.scientificLayers.length);assert.ok(facts().props.expect>0);}
+  assert.equal(topicChoice(tree,'weather').props['data-shown'],true,'the row whose map is on screen is marked');
+  assert.equal(allNodes(tree,node=>node.props?.['data-shown']===true).length,1);
+  // The preview map reports its layers for the chosen topic only.
+  const stage=findNode(tree,node=>node.type==='domain-stage'),sources=[{id:'nws-radar',label:'NOAA radar loop',state:'dated-frame'}];
+  stage.props.onPreviewState({topic:'weather',mapState:'ready',sources});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.layers,sources);
+  assert.equal(facts().props.state,'ready');
+  stage.props.onPreviewState({topic:'water',mapState:'ready',sources});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.layers,null,'another topic\'s layers are never shown for this one');
+  stage.props.onPreviewState({topic:'weather',mapState:'loading',sources:[]});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.layers,null);
+  // A preview map that failed is passed on as failed, and the airspace edition only for its own topic.
+  stage.props.onPreviewState({topic:'weather',mapState:'unavailable',sources:[],aviation:{state:'ready'}});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.state,'unavailable');assert.equal(facts().props.layers,null);assert.deepEqual(facts().props.aviation,{state:'ready'});
+  stage.props.onPreviewState({topic:'aviation',mapState:'ready',sources:[],aviation:{state:'ready'}});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.state,'loading');assert.equal(facts().props.aviation,null,'another topic\'s airspace status is never shown for this one');
+  // The picture opens the same full-window preview as the Preview action.
+  show().props.onPreview();tree=h.render();
+  assert.equal(rootOf(tree).props['data-fullscreen'],true);
+  assert.equal(railCard(tree,'water').props.style['--thumb'],'url(/welcome/cards/water-160.webp)','each next-story card carries its picture');
+  assert.equal(allNodes(tree,node=>node.props?.['data-shown']===true).length,0,'the marker belongs to the atlas only');
+ }finally{h.harness.dispose();}
+});
+test('a tall or narrow window keeps the pictures on the cards without the desktop panel',async()=>{
+ const h=await welcome();
+ try{
+  const tree=h.render();
+  assert.equal(focusPanel(tree),undefined);assert.equal(findNode(tree,node=>node.type==='focus-showcase'),undefined);
+  assert.equal(allNodes(tree,node=>node.props?.className==='topic-thumb').length,TOPIC_STRUCTURE.length-1,'every map card; the workspace card has none');
+  assert.equal(allNodes(tree,node=>node.props?.['data-shown']!==undefined).length,0);
+ }finally{h.harness.dispose();}
+});
+
+test('satellite product choice drives the welcome map without replacing the selected topic',async()=>{
+ const h=await welcome();h.props.satelliteProduct='geocolor';h.props.onSatelliteProductChange=product=>{h.props.satelliteProduct=product;};
+ try{
+  let tree=h.render();previewCard(tree,'science').props.onClick();tree=h.render();
+  let choice=findNode(tree,node=>node.type==='satellite-product-control');
+  assert.ok(choice,'full-screen satellite preview exposes product selection');
+  choice.props.onChange('water-vapor');tree=h.render();
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.satelliteProduct,'water-vapor');
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.topic,'science');
+  assert.equal(findNode(tree,node=>node.type==='satellite-product-control').props.product,'water-vapor');
+  byText(tree,'Open this category’s map →').props.onClick();
+  assert.equal(h.props.satelliteProduct,'water-vapor','the parent keeps the chosen product on map entry');
+  assert.deepEqual(h.calls,[['map','science'],['close',false]]);
+ }finally{h.harness.dispose();}
+});
+
+test('phone product selector follows the actual preview rather than the last satellite topic',async()=>{
+ const h=await welcome(false,{window:{matchMedia:query=>({matches:query.includes('max-width:700px'),addEventListener(){},removeEventListener(){}})}});
+ h.props.satelliteProduct='true-color';h.props.onSatelliteProductChange=()=>{};
+ try{
+  h.render();let tree=h.render();
+  previewCard(tree,'science').props.onClick();tree=h.render();
+  assert.ok(findNode(tree,node=>node.type==='satellite-product-control'));
+  findNode(tree,node=>node.props?.className==='welcome-preview-expand').props.onClick();tree=h.render();
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.topic,null,'workspace has no satellite preview');
+  assert.equal(findNode(tree,node=>node.type==='satellite-product-control'),undefined,'last science choice does not cover an unrelated preview');
+ }finally{h.harness.dispose();}
 });

@@ -1,10 +1,13 @@
 import Lerc from "lerc";
 import { boundedFetch } from "./api/event-atlas/upstream";
 import { TERRAIN_TILE_BOUNDS, TERRAIN_TILE_TTL } from "./terrain-tiles";
+import { USGS_DEM_TILE_TIMEOUT_MS } from "./terrain-sources";
 
 const ORIGIN = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";
 const MIN_ZOOM = 6;
-const MAX_ZOOM = 15;
+// At Kansas latitudes z17 samples the display at about one metre per pixel.
+// This does not assert one-metre native coverage or survey accuracy.
+const MAX_ZOOM = 17;
 const TILE_SIZE = 256;
 const MAX_LERC_BYTES = 1_048_576;
 const FAILURE_PAUSE_MS = 5_000;
@@ -98,14 +101,18 @@ type Failure = { until: number; status: number; message: string };
 type Options = { fetchBytes?: (url: string) => Promise<Uint8Array>; now?: () => number; edgeCache?: () => Cache | undefined; convert?: typeof lercToTerrarium };
 export function create3DepDemTileService(options: Options = {}) {
   const now = options.now ?? Date.now;
-  const fetchBytes = options.fetchBytes ?? (async (url: string) => (await boundedFetch(url, MAX_LERC_BYTES, { timeoutMs: 40_000 })).bytes);
+  const fetchBytes = options.fetchBytes ?? (async (url: string) => (await boundedFetch(url, MAX_LERC_BYTES, { timeoutMs: USGS_DEM_TILE_TIMEOUT_MS })).bytes);
   const convert = options.convert ?? lercToTerrarium;
   const memory = new Map<string, Entry>();
   const pending = new Map<string, Promise<Entry>>();
   const recentFailures = new Map<string, Failure>();
   let memoryBytes = 0;
+  const cacheControl = (expires: number) => {
+    const remaining = Math.max(0, Math.floor((expires - now()) / 1000));
+    return `public, max-age=${Math.min(900, remaining)}, s-maxage=${remaining}`;
+  };
   const response = (entry: Entry, state: string) => new Response(new Uint8Array(entry.bytes), { headers: {
-    "Content-Type": "image/png", "Cache-Control": `public, max-age=900, s-maxage=${Math.max(0, Math.floor((entry.expires - now()) / 1000))}`,
+    "Content-Type": "image/png", "Cache-Control": cacheControl(entry.expires),
     "X-Content-Type-Options": "nosniff", "X-KFM-Tile-Cache": state,
     "X-KFM-Source": "USGS 3DEP bare-earth dynamic DEM; mixed source resolution", "X-KFM-Retrieved-At": entry.retrievedAt,
   } });
@@ -124,6 +131,7 @@ export function create3DepDemTileService(options: Options = {}) {
       if (hit?.ok && hit.headers.get("Content-Type") === "image/png" && expires > now()) {
         const result = new Response(hit.body, hit);
         result.headers.set("X-KFM-Tile-Cache", "EDGE");
+        result.headers.set("Cache-Control", cacheControl(expires));
         return result;
       }
     } catch { /* Memory cache is still available. */ }

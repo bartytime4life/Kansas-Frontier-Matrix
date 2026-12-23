@@ -438,19 +438,27 @@ const newerObservation = (candidate: ParsedObservation, current: ParsedObservati
 const dedupeObservations = (observations: readonly ParsedObservation[]): Observation[] => {
   const deduped = new Map<string, ParsedObservation>();
   const seriesByStation = new Map<string, string>();
+  const disputed = new Set<string>();
   for (const candidate of observations) {
     // The public projection has one hydrograph per station, not a series selector.
     // Refuse ambiguous source series before their identities are projected away.
-    const series = JSON.stringify([candidate.timeSeriesId, candidate.observation.statisticId]);
+    const series = JSON.stringify([candidate.timeSeriesId, candidate.observation.statisticId, candidate.observation.unit]);
     const priorSeries = seriesByStation.get(candidate.observation.stationId);
     if (priorSeries !== undefined && priorSeries !== series) {
-      throw new UsgsUpstreamError("USGS returned multiple time series or statistics for one station; explicit series selection is required.");
+      throw new UsgsUpstreamError("USGS returned multiple time series, statistics or units for one station; explicit series selection is required.");
     }
     seriesByStation.set(candidate.observation.stationId, series);
     const key = `${candidate.observation.stationId}\u0000${candidate.observation.observedAt}`;
     const current = deduped.get(key);
-    if (!current || newerObservation(candidate, current)) deduped.set(key, candidate);
+    if (!current || candidate.revisionTime > current.revisionTime) {
+      disputed.delete(key);
+      deduped.set(key, candidate);
+    } else if (candidate.revisionTime === current.revisionTime
+      && JSON.stringify(candidate.observation) !== JSON.stringify(current.observation)) {
+      disputed.add(key);
+    }
   }
+  if (disputed.size) throw new UsgsUpstreamError("Conflicting USGS observations share the newest revision time.");
   return [...deduped.values()]
     .map(({ observation }) => observation)
     .sort((left, right) => (

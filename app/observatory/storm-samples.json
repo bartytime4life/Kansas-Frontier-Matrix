@@ -1,0 +1,182 @@
+[
+  {
+    "sha": "e019b24f6e5ab9a234745e893d2be40f06d222f38c774a19d7123b74f4c2eaa8",
+    "start": "2016-05-24T23:15:18.768Z",
+    "elapsed": 407320,
+    "sweeps": 23,
+    "gates": 1151466,
+    "bytes": 17621907,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2016/05/24/KDDC/KDDC20160524_231518_V06.gz"
+  },
+  {
+    "sha": "841fcbfa28257b3346af4d4ccefd96e0bee66a6d0ae6668ee4563b975622fade",
+    "start": "2016-05-24T23:22:15.279Z",
+    "elapsed": 377365,
+    "sweeps": 23,
+    "gates": 1191833,
+    "bytes": 17498844,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2016/05/24/KDDC/KDDC20160524_232215_V06.gz"
+  },
+  {
+    "sha": "9db5dc20aaea00bf5d8fd93cc462559dd33da9fa25504799644c40bc1206acaa",
+    "start": "2016-05-24T23:28:40.504Z",
+    "elapsed": 377408,
+    "sweeps": 23,
+    "gates": 1190951,
+    "bytes": 17346390,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2016/05/24/KDDC/KDDC20160524_232840_V06.gz"
+  },
+  {
+    "sha": "7bb0cd2ac8d63c26229fb03aaa01d4c08ad47361ea02f0001e804b690a1cfc72",
+    "start": "2016-05-24T23:35:06.012Z",
+    "elapsed": 376766,
+    "sweeps": 23,
+    "gates": 1221050,
+    "bytes": 17616113,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2016/05/24/KDDC/KDDC20160524_233506_V06.gz"
+  },
+  {
+    "sha": "0cb9900cba58a4ef1e6920cc99253d70acf1485c7cb040b3ed5599bcfff5d27a",
+    "start": "2021-10-13T00:22:14.405Z",
+    "elapsed": 361015,
+    "sweeps": 21,
+    "gates": 1392480,
+    "bytes": 12122730,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2021/10/13/KGLD/KGLD20211013_002214_V06"
+  },
+  {
+    "sha": "6adc4cabcae9c8b9803ac8726e273f1b000bcd24421f3707793c9424a71a09ac",
+    "start": "2021-10-13T00:28:23.227Z",
+    "elapsed": 360309,
+    "sweeps": 21,
+    "gates": 1512855,
+    "bytes": 12383329,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2021/10/13/KGLD/KGLD20211013_002823_V06"
+  },
+  {
+    "sha": "ea42e780faca7b4b9ee6938bda7d43bde214b7406485ad59e938d4d9573cf152",
+    "start": "2021-10-13T00:34:31.892Z",
+    "elapsed": 361351,
+    "sweeps": 21,
+    "gates": 1545199,
+    "bytes": 12721084,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2021/10/13/KGLD/KGLD20211013_003431_V06"
+  },
+  {
+    "sha": "cf699d1ad69d2e5c17d3f811a5d861e882a219e8680b6f5db31dae3564e7fd5c",
+    "start": "2022-04-30T01:10:40.282Z",
+    "elapsed": 406195,
+    "sweeps": 23,
+    "gates": 269757,
+    "bytes": 14595951,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2022/04/30/KICT/KICT20220430_011040_V06"
+  },
+  {
+    "sha": "4d6340d5e593b04003cede2836a04941891ae3f0b23246855fb7efe0b57f6958",
+    "start": "2022-04-30T01:17:35.024Z",
+    "elapsed": 405960,
+    "sweeps": 23,
+    "gates": 313422,
+    "bytes": 14467363,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2022/04/30/KICT/KICT20220430_011735_V06"
+  },
+  {
+    "sha": "03d97f88c911405a99a637989e454264f5003f3f3702ae3a14c9326cd25ebe84",
+    "start": "2022-04-30T01:24:28.889Z",
+    "elapsed": 405857,
+    "sweeps": 23,
+    "gates": 350406,
+    "bytes": 14335729,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2022/04/30/KICT/KICT20220430_012428_V06"
+  },
+  {
+    "sha": "f976c9741cfe76b706806ce14fc022f0145e3f7a7ee1bbe8322e41cd7858658c",
+    "start": "2019-05-28T22:59:41.285Z",
+    "elapsed": 370762,
+    "sweeps": 23,
+    "gates": 373789,
+    "bytes": 13297351,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_225941_V06"
+  },
+  {
+    "sha": "da41afd659243b5fe7b3a12f201a942ff5e9fe7ef56d77beec4e2701c9a6ac0d",
+    "start": "2019-05-28T23:06:01.251Z",
+    "elapsed": 387627,
+    "sweeps": 22,
+    "gates": 339013,
+    "bytes": 13241563,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_230601_V06"
+  },
+  {
+    "sha": "fd2749fd9048006023ab596a1deda7c8c735f85e3af02bd621e4742dfe003a39",
+    "start": "2019-05-28T23:12:37.640Z",
+    "elapsed": 386313,
+    "sweeps": 22,
+    "gates": 318033,
+    "bytes": 13238607,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_231237_V06"
+  },
+  {
+    "sha": "56fac80c639ec638d160ce741706ef05df178caac8bfea616a8a283b7cb1b9ca",
+    "start": "2019-05-28T23:19:12.155Z",
+    "elapsed": 370133,
+    "sweeps": 23,
+    "gates": 275424,
+    "bytes": 13272064,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_231912_V06"
+  },
+  {
+    "sha": "e1a7233efcf286e691ed7792a4c4d5537c28abb358baaa39fb9bc0df9e33ce30",
+    "start": "2019-05-28T23:25:31.189Z",
+    "elapsed": 371519,
+    "sweeps": 23,
+    "gates": 231473,
+    "bytes": 13245985,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_232531_V06"
+  },
+  {
+    "sha": "1f36a3dd53d3ad195072569be80deb1898cc3660f49fe8acbabea14627c6eac9",
+    "start": "2019-05-28T23:31:52.035Z",
+    "elapsed": 343611,
+    "sweeps": 21,
+    "gates": 203122,
+    "bytes": 12897473,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_233152_V06"
+  },
+  {
+    "sha": "2146b04d787c69ce0c5f9f48361206198fb3e08bd976766d8c85c08fdf566daa",
+    "start": "2019-05-28T23:37:44.126Z",
+    "elapsed": 342246,
+    "sweeps": 21,
+    "gates": 176195,
+    "bytes": 12881030,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_233744_V06"
+  },
+  {
+    "sha": "b004e23a795475d7a51182ec94a574bc7def2f29bc1764a5604b5bcfad48251d",
+    "start": "2019-05-28T23:43:34.654Z",
+    "elapsed": 338931,
+    "sweeps": 20,
+    "gates": 157053,
+    "bytes": 12756057,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_234334_V06"
+  },
+  {
+    "sha": "2f3387601f44530e413273c62fa165d6f110ae01b9eb11cff9c34eff1026fddc",
+    "start": "2019-05-28T23:49:21.310Z",
+    "elapsed": 337935,
+    "sweeps": 20,
+    "gates": 140110,
+    "bytes": 12790313,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_234921_V06"
+  },
+  {
+    "sha": "7ffe99c999d9b969617d5ebe48c2dfcfcb3bb54edd7be4ade12be0f35238aa68",
+    "start": "2019-05-28T23:55:07.452Z",
+    "elapsed": 371680,
+    "sweeps": 20,
+    "gates": 124612,
+    "bytes": 12945912,
+    "url": "https://unidata-nexrad-level2.s3.amazonaws.com/2019/05/28/KTWX/KTWX20190528_235507_V06"
+  }
+]

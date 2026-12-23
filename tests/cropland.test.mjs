@@ -16,14 +16,20 @@ const cdlUrl=await esm('app/cropland.ts');
 const route=async path=>import(await esm(path,s=>s.replace('from "../../event-atlas/upstream"',`from "${upstreamUrl}"`).replace('from "../../../cropland"',`from "${cdlUrl}"`)));
 const tile=await route('app/api/cropland/tile/route.ts');
 const point=await route('app/api/cropland/point/route.ts');
+const history=await route('app/api/cropland/history/route.ts');
 const near=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: ${a} vs ${b}`);
 
-test('years run from 2008 to the newest released, newest first; the main Kansas crops keep CropScape colours',()=>{
+test('available years run from 2008, newest first; the main Kansas crops keep CropScape colours',()=>{
  assert.equal(cdl.CDL_YEARS[0],cdl.CDL_LATEST_YEAR);assert.equal(cdl.CDL_YEARS.at(-1),2008);assert.equal(cdl.CDL_YEARS.length,cdl.CDL_LATEST_YEAR-2007);
  assert.ok(cdl.isCdlYear(2008));assert.ok(!cdl.isCdlYear(2007));assert.ok(!cdl.isCdlYear(cdl.CDL_LATEST_YEAR+1));assert.ok(!cdl.isCdlYear('2020'));
- assert.deepEqual(plain(cdl.CDL_MAIN_CLASSES.filter(c=>[1,5,24].includes(c.value)).map(c=>[c.name,c.color])),[['Corn','#ffd300'],['Soybeans','#267000'],['Winter wheat','#a87000']]);
+ const publisherColors = [
+  [1, '#ffd400'], [4, '#ff9e0f'], [5, '#267300'], [6, '#ffff00'], [24, '#a87000'],
+  [26, '#737300'], [36, '#ffa8e3'], [61, '#bfbf7a'], [176, '#e9ffbe'],
+ ];
+ assert.deepEqual(plain(cdl.CDL_MAIN_CLASSES.map(c=>[c.value,c.color])),publisherColors);
  const key=cdl.cdlKey(2024);
- assert.equal(key.title,'USDA Cropland Data Layer 2024 · 30 m');assert.equal(key.items.length,9);assert.match(key.note,/over a hundred/);
+ assert.equal(key.title,'USDA Cropland Data Layer 2024 · CropScape');assert.equal(key.items.length,9);assert.match(key.note,/over a hundred/);
+ assert.deepEqual(plain(key.items.map(item=>item.color)),publisherColors.map(([,color])=>color));
 });
 
 test('a Web Mercator tile is asked for by its corners in longitude and latitude, from zoom 8',()=>{
@@ -51,13 +57,41 @@ test('points go to CropScape in NAD83 Conus Albers (EPSG:5070), matching PROJ to
  assert.equal(cdl.cdlPointApiPath(2024,-100.871234,37.98),'/api/cropland/point?year=2024&lon=-100.87123&lat=37.98000');
  const xml='<?xml version="1.0"?><ns1:GetCDLValueResponse xmlns:ns1="http://cdlservice"><Result>{x: -423528.427, y: 1671437.397, value: "24", category: "Winter Wheat", color: "#A87000"}</Result></ns1:GetCDLValueResponse>';
  assert.deepEqual(plain(cdl.parseCdlValue(xml)),{value:24,category:'Winter Wheat',color:'#a87000'});
+ const observed='<ns1:GetCDLValueResponse xmlns:ns1="http://cropscape.csiss.gmu.edu/CDLService/"><Result>{x: -423528.427, y: 1671437.397, value: 122, category: "Developed/Low Intensity", color: "#9C9C9C"}</Result></ns1:GetCDLValueResponse>';
+ assert.deepEqual(plain(cdl.parseCdlValue(observed)),{value:122,category:'Developed/Low Intensity',color:'#9c9c9c'});
  assert.deepEqual(plain(cdl.parseCdlValue('{value: 1, category: "Corn"}')),{value:1,category:'Corn',color:null});
  assert.equal(cdl.parseCdlValue('{value: "0", category: "Background"}'),null,'0 is no data');
- assert.equal(cdl.parseCdlValue('<html>error</html>'),null);
+ for (const malformed of [
+   '<html>upstream error {value: 0, category: "Background"}</html>',
+   '{value: 0, category: "Corn"}',
+   '{value: 0, category: "Background", value: 1}',
+   '{value: 0, category: "Background", unknown}',
+   '{value: 1.5, category: "Corn"}',
+   '{value: -1, category: "Corn"}',
+   '{value: 256, category: "Corn"}',
+   '{value: 1, category: "   "}',
+ ]) assert.throws(() => cdl.parseCdlValue(malformed), /Invalid CropScape/);
+});
+
+test('point replies require the exact year and request coordinates and a bounded class or explicit null', () => {
+ const valid = {year:2024,lon:-100.87123,lat:37.98,crop:{value:24,category:'Winter Wheat',color:'#a87000'}};
+ const check = value => cdl.validCdlPointReply(value,2024,-100.871234,37.98);
+ assert.ok(check(valid));
+ assert.ok(check({...valid,crop:null}));
+ assert.ok(check({...valid,crop:{...valid.crop,color:null}}));
+ for (const mismatch of [
+   null, [], {...valid,year:2023}, {...valid,lon:-100.871234}, {...valid,lat:'37.98'},
+   {...valid,crop:undefined}, {...valid,crop:[]},
+ ]) assert.equal(check(mismatch),false);
+ for (const invalidClass of [
+   {value:0}, {value:1.1}, {value:256}, {value:NaN}, {value:'24'},
+   {category:''}, {category:'   '}, {category:'<html>'}, {category:'Corn\nSorghum'}, {category:'C'.repeat(81)},
+   {color:'red'}, {color:'#070'}, {color:undefined},
+ ]) assert.equal(check({...valid,crop:{...valid.crop,...invalidClass}}),false);
 });
 
 test('the readings name the year, the zoom it draws at, and the crop at the point clicked',()=>{
- assert.equal(cdl.cdlReading(2024,null,10),'USDA Cropland Data Layer 2024: what was planted in each 30 m cell · click a field for its crop');
+ assert.equal(cdl.cdlReading(2024,null,10),'USDA Cropland Data Layer 2024 · click the map for a classified crop or land cover');
  assert.match(cdl.cdlReading(2024,null,6),/zoom in to field scale to draw it$/);
  const p={lon:-100.87,lat:37.98,year:2023};
  assert.equal(cdl.cdlReading(2024,{...p,state:'ready',crop:{value:24,category:'Winter Wheat',color:'#a87000'}},10),'At 37.980°N, 100.870°W, 2023: Winter Wheat (24)');
@@ -89,6 +123,31 @@ test('the tile route proxies CropScape PNGs for Kansas tiles only; the point rou
  }finally{globalThis.fetch=original;}
  assert.match(await readFile('app/api/event-atlas/upstream.ts','utf8'),/"https:\/\/nassgeodata\.gmu\.edu"/);
  assert.match(await readFile('app/map-performance.ts','utf8'),/"tool-usda-cdl",/,'a failed CDL tile does not fail the map');
+});
+
+test('only explicit provider background is cacheable as no crop class', async () => {
+ const original = globalThis.fetch;
+ const origin = 'http://x/api/cropland/';
+ try {
+   globalThis.fetch = async () => new Response('{value: 0, category: "Background"}');
+   const background = await point.GET(new Request(origin+'point?year=2024&lon=-100.87&lat=37.98'));
+   assert.equal(background.status,200);
+   assert.equal((await background.json()).crop,null);
+   assert.match(background.headers.get('cache-control'),/^public\b/);
+   globalThis.fetch = async input => {
+     const year = new URL(String(input)).searchParams.get('year');
+     return new Response(year === '2024' ? '<html>Provider error</html>' : '{value: 0, category: "Background"}');
+   };
+   const invalid = await point.GET(new Request(origin+'point?year=2024&lon=-100.87&lat=37.98'));
+   assert.equal(invalid.status,502);
+   assert.equal(invalid.headers.get('cache-control'),'no-store');
+   assert.equal((await invalid.json()).state,'unavailable');
+   const partial = await history.GET(new Request(origin+'history?lon=-100.87&lat=37.98'));
+   assert.equal(partial.headers.get('cache-control'),'no-store');
+   const {years} = await partial.json();
+   assert.deepEqual(years.at(-1),{year:2024,state:'failed',crop:null});
+   assert.deepEqual(years.at(-2),{year:2023,state:'none',crop:null});
+ } finally { globalThis.fetch = original; }
 });
 
 test('the crop raster is drawn from zoom 8 in Kansas, under the Drought Monitor, replaced with the year, and removed',()=>{
@@ -126,10 +185,33 @@ test('the dock offers crops on the Field view with a year and the crop clicked; 
  assert.deepEqual(calls,[['on',true],['year',2012]]);
  h.dispose?.();
  assert.ok(maps.CATEGORY_MAPS.agriculture.tools.includes('crops'));
- assert.match(page,/if \(cropsRef\.current !== null\) \{\s*readCropAtRef\.current\(cropsRef\.current, event\.lngLat\.lng, event\.lngLat\.lat\);\s*readCropHistoryRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);\s*readSurveySoilRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);\s*readDegreeDaysRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\);\s*readFrostRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\);\s*readSeasonRainRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\);\s*\}/);
+ assert.match(page,/if \(cropsRef\.current !== null\) inspectCropPointRef\.current\(cropsRef\.current, event\.lngLat\.lng, event\.lngLat\.lat\);/);
+ assert.match(page,/const inspectCropPoint = useCallback\(.*?=> \{\s*clearCropInspection\(\);\s*readCropAt\(year, lon, lat\);/);
  assert.match(page,/void fetch\(cdlPointApiPath\(year, lon, lat\), \{ signal: controller\.signal \}\)/);
- assert.match(page,/setCropsYear\(year\);\s*if \(cropPoint\) readCropAt\(year, cropPoint\.lon, cropPoint\.lat\);/,'a new year reads the last point again');
  assert.match(page,/syncCropland\(map, year\)/);
- assert.match(page,/setFloraOpacity\(0.75\);\s*setCropsOn\(combined.topics.includes\("agriculture"\)\);\s*setCropPoint\(null\);/,'crops follow Agriculture in the combined selection and clear the previous reading');
+ assert.match(page,/showCrops\(combined.topics.includes\("agriculture"\)\);/,'crops follow Agriculture in the combined selection');
+ assert.match(page,/const showCrops = \(on: boolean\) => \{\s*setCropsOn\(on\);\s*clearCropInspection\(\);/,'changing crop visibility cancels the previous reading');
  assert.match(page,/\.\.\.\(cropsOn \? \[cdlKey\(cropsYear\)\] : \[\]\)/);
+});
+
+test('changing the field map year reuses only matching annual classifications and cancels a stale point response',()=>{
+ const source=page.slice(page.indexOf('const chooseCropsYear ='),page.indexOf('  // NLCD 2021 land cover'));
+ const compileYear=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const choose=({cropHistory,cropPoint,year})=>{
+  const calls=[];
+  const select=new Function('CDL_YEARS','cropsYear','cropHistory','cropPoint','setCropsYear','setCropPoint','cropRequestRef','readCropAt','degreeDaysRequestRef','frostRequestRef','seasonRainRequestRef','setDegreeDays','setFrostDates','setSeasonRain',`${compileYear}\nreturn chooseCropsYear;`)(
+   cdl.CDL_YEARS,2024,cropHistory,cropPoint,year=>calls.push(['year',year]),point=>calls.push(['point',point]),
+   {current:{abort:()=>calls.push(['abort'])}},(...args)=>calls.push(['request',...args]),
+   ...['heat','frost','rain'].map(kind=>({current:{abort:()=>calls.push(['cancel',kind])}})),
+   ...['heat','frost','rain'].map(kind=>value=>calls.push(['clear',kind,value])));
+  select(year);return calls;
+ };
+ const cropPoint={lon:-100.9123461,lat:37.9812341,year:2024,state:'ready',crop:null};
+ const crop={value:24,category:'Winter Wheat',color:'#a87000'};
+ const annual={lon:-100.91235,lat:37.98123,years:[{year:2023,state:'ready',crop},{year:2022,state:'failed',crop:null}]};
+ const clearWeather=[['cancel','heat'],['cancel','frost'],['cancel','rain'],['clear','heat',null],['clear','frost',null],['clear','rain',null]];
+ assert.deepEqual(choose({cropHistory:{data:annual},cropPoint,year:2023}),[['year',2023],...clearWeather,['abort'],['point',{...cropPoint,year:2023,crop}]]);
+ assert.deepEqual(choose({cropHistory:{data:annual},cropPoint,year:2022}),[['year',2022],...clearWeather,['request',2022,cropPoint.lon,cropPoint.lat]]);
+ assert.deepEqual(choose({cropHistory:{data:{...annual,lat:38}},cropPoint,year:2023}),[['year',2023],...clearWeather,['request',2023,cropPoint.lon,cropPoint.lat]]);
+ assert.deepEqual(choose({cropHistory:{data:annual},cropPoint,year:2025}),[]);
 });

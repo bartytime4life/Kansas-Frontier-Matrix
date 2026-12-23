@@ -174,7 +174,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .map-guide h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
 
 /* Floating overlay panels share one glass surface. */
-.qwen-panel, .map-utility-panel, .map-context-card, .data-notices-panel, .timeline-detail {
+.qwen-panel, .map-utility-panel, .map-context-composer > .map-context-card, .data-notices-panel, .timeline-detail {
   border-color: var(--line-strong) !important;
   border-radius: var(--kfm-radius-l) !important;
   background: var(--kfm-glass) !important;
@@ -302,9 +302,9 @@ button:active:not(:disabled) { transform: translateY(1px); }
 }
 
 /* ---------- Not found ---------- */
+body:has(> .kfm-not-found) { min-width: 0; overflow: auto; }
 .kfm-not-found {
   min-height: 100dvh;
-  overflow: auto;
   display: grid;
   place-items: center;
   padding: 32px 16px;

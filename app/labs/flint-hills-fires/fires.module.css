@@ -1,0 +1,15 @@
+/* Flint Hills fires. The region is tall, so the map stands beside its chart on wide screens. */
+.columns { display: grid; gap: 24px; }
+.columns > * { min-width: 0; }
+.side { display: grid; gap: 14px; align-content: start; }
+.mapWrap { position: relative; max-width: 640px; }
+.map { display: block; width: 100%; height: auto; border-radius: 12px; background: #131e2a; }
+.county { fill: transparent; stroke: rgba(230, 237, 245, 0.28); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.burned { cursor: pointer; }
+.town { fill: #ffffff; stroke: #101923; stroke-width: 4; }
+.name { fill: #ffffff; font-size: 28px; font-weight: 600; paint-order: stroke; stroke: #101923; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
+.axis { fill: #aebdcb; font-size: 13px; }
+.barHit { fill: transparent; cursor: pointer; }
+.barHit:hover { fill: rgba(230, 237, 245, 0.08); }
+@media (min-width: 960px) { .columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+@media (max-width: 640px) { .name { font-size: 46px; stroke-width: 11px; } .minor { display: none; } .axis { font-size: 16px; } }

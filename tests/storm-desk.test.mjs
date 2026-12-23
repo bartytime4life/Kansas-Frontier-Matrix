@@ -211,6 +211,7 @@ test('an aborted GOES response cannot select an image after hide or deselection'
   const selected = {current: {'noaa-goes-geocolor': true}};
   const scope = {document, officialVisibilityRef: selected, buildYearCurrentRef: {current: true},
     noaaSatelliteRequestRef: request, temporalQueryRef: {current: {frame: 2026}}, OFFICIAL_CONTEXT_PRESENT_FRAME: 2026,
+    noaaSatelliteProductRef: {current: "geocolor"}, noaaSatelliteFramesPath: () => "/api/noaa-satellite/frames",
     AbortController, setOfficialStates() {}, setOfficialErrors() {}, NOAA_SATELLITE_FRAMES_PATH: '/api/noaa-satellite/frames',
     fetch: async () => {fetches++; return {ok: true};}, readBoundedJson: () => new Promise(resolve => {resolveBody = resolve;}),
     isNoaaSatelliteManifest: () => true, selectNoaaSatelliteFrame: () => {selections++;},

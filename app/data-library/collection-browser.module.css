@@ -12,5 +12,58 @@
 .heading{scroll-margin-block:24px}
 
 /* Keep selected-map actions in the document, leaving record controls uncovered. */
-.selectionTray.selectionTray{position:static;margin:0 0 24px;box-shadow:none}
+.selectionTray.selectionTray{position:static;margin:0 0 24px;box-shadow:none;flex-wrap:wrap;gap:8px 16px}
 .mapLink{display:inline-flex;align-items:center;min-height:44px;padding:10px 0}
+.fieldReader{min-width:0;display:grid;gap:8px}
+.longFieldValue.longFieldValue{max-height:none;overflow:visible;white-space:normal}
+.fieldReader p{margin:0}
+.fieldActions{display:flex;flex-wrap:wrap;gap:8px}
+.fieldText{max-height:20rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;border:1px solid #48636b;border-radius:8px;padding:12px;margin:0}
+
+.comparison{min-width:0;margin:28px 0;padding:clamp(16px,3vw,30px);background:#122b35;border:1px solid #35515a;border-radius:16px}
+.comparisonScroll{max-width:100%;max-height:min(65vh,640px);overflow:auto;overscroll-behavior-inline:contain;border:1px solid #48636b;border-radius:8px}
+.comparisonTable{border-collapse:collapse;table-layout:fixed;width:max-content;min-width:100%;font-size:13px}
+.comparisonTable caption{text-align:left;padding:12px;color:#bfd0d0}
+.comparisonTable th,.comparisonTable td{vertical-align:top;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #35515a;padding:12px;width:240px;max-width:240px}
+.comparisonTable th:first-child{width:140px;max-width:140px}
+.comparisonTable th{background:#17323d}
+.comparisonTable th small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:4px 0;color:#bfd0d0;font-weight:400}
+.comparisonTable p{margin:0 0 8px}
+.comparisonTable pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font:inherit}
+.comparisonTable summary{font-weight:400}
+@media(max-width:700px){.comparisonTable th,.comparisonTable td{width:210px;max-width:210px}.comparisonTable th:first-child{width:110px;max-width:110px}}
+
+.comparisonTable th:first-child{position:sticky;left:0;z-index:1;background:#17323d}
+.comparisonTable thead th{position:sticky;top:0;z-index:2;background:#17323d}
+.comparisonTable thead th:first-child{z-index:3}
+
+.comparisonScroll{container-type:inline-size}
+.comparisonTable{color:inherit;font-family:inherit}
+.comparisonTable .valueKind{display:block;color:#9dddc9;font-size:12px;font-weight:600;margin-bottom:2px}
+.comparisonTable td:is([data-kind=Absent],[data-kind=Null],[data-kind=Empty],[data-kind=Preview]) .valueKind{color:#eed39d}
+/* Fit the frozen field and one whole record inside the scroll region. */
+@container (max-width:330px){
+ .comparisonTable th:first-child{width:32cqi;max-width:32cqi}
+ .comparisonTable th:not(:first-child),.comparisonTable td{width:calc(68cqi - 2px);max-width:calc(68cqi - 2px)}
+ .comparisonTable th,.comparisonTable td{padding:8px}
+ .comparisonTable th button{padding-inline:6px}
+ .comparisonTable caption{width:calc(100cqi - 2px);padding:8px}
+}
+
+/* A short viewport needs room for the data even at increased text sizes. */
+@media(max-height:420px){
+ .comparisonTable thead th{top:auto}
+}
+
+.selectionTray>div{min-width:0;flex:1 1 340px}
+.selectionTray a{display:inline-flex;align-items:center;font-weight:650;flex:none;max-width:100%}
+@media(max-width:420px){.selectionTray.selectionTray{column-gap:8px}.selectionTray.selectionTray a{padding-inline:0;font-size:14px}.selectionTray.selectionTray>button{padding-inline:10px}}
+.selectionTray button{font-size:14px}
+.selectionTray :focus-visible{outline:3px solid #135c5b;outline-offset:2px}
+.mapReview{flex:1 0 100%;min-width:0;border-top:1px solid #a4c1bd;scroll-margin-top:12px}
+.mapReview summary{font-weight:650}
+.mapReview ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin:0;padding:6px;list-style:none;max-height: min(42dvh,320px);overflow:auto}
+.mapReview li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff9;border:1px solid #b5ceca;border-radius:10px;padding:6px 8px}
+.mapReview span{font-size:14px;font-weight:600;min-width:0}
+.mapReview li button{padding:6px 10px;flex:none}
+.mapBadge{justify-self:start;border-radius:4px;padding:2px 7px;background:#bde9dc;color:#123739;font-size:12px;font-weight:650}

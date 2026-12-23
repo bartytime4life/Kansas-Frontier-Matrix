@@ -1,5 +1,8 @@
 # Reviewed water delivery candidate
 
+For the separate anonymous Node/MySQL app, see the
+[hosted browser boundary and export checks](reviewed-water-browser.md).
+
 This documents the owner-private Site's reviewed-water boundary. Site v147 was
 deployed on 2026-10-04; a Site deployment alone does not establish whether a
 real water package is active. Existing DB/BUCKET bindings and audience remain

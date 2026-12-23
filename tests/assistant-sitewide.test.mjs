@@ -4,24 +4,45 @@ import ts from 'typescript';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {componentHarness,findNode,settle} from './component-harness.mjs';
-import {ASSISTANT_SURFACES,assistantSurfaceForPath} from '../app/assistant-surfaces.mjs';
+import {ASSISTANT_SURFACES,assistantSurfaceForPath,assistantSurfaceLabel} from '../app/assistant-surfaces.mjs';
 import {createAssistantContextResolver,validAssistantContext} from '../server/assistant-context.mjs';
 import {createPublicAiHandler} from '../server/public-ai-handler.mjs';
 
 test('only existing public surfaces get page help; private route/query values are not harvested',async()=>{
  for(const path of ['/stewards','/source-operations','/daily-archive','/acquisition','/unknown','/'])assert.equal(assistantSurfaceForPath(path),null);
  for(const surface of ASSISTANT_SURFACES.filter(s=>!['map','reports','stories'].includes(s.id)))assert.equal(assistantSurfaceForPath(surface.path).id,surface.id);
- let pathname='/downloads',id='released-record-one';
+ let pathname='/civic',id='released-record-one';
  const Panel=()=>null,h=await componentHarness(new URL('../app/site-assistant.tsx',import.meta.url),{
   'next/navigation':{usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({id,token:'DO_NOT_SEND',password:'DO_NOT_SEND',query:'DO_NOT_SEND'})},
-  './assistant-surfaces.mjs':{assistantSurfaceForPath},'./assistant-panel':{default:Panel},'./build-clock':{BUILD_UTC_YEAR:2026},'./assistant-panel.module.css':{default:{}}
+  './assistant-surfaces.mjs':{assistantSurfaceForPath,assistantSurfaceLabel},'./assistant-panel':{default:Panel},'./build-clock':{BUILD_UTC_YEAR:2026},'./assistant-panel.module.css':{default:{}}
  });
- const render=()=>{const tree=h.render(h.exports.PageAssistant,{});h.commit();return tree;};
+ const render=(props={})=>{const tree=h.render(h.exports.PageAssistant,props);h.commit();return tree;};
  try{
   let tree=render();findNode(tree,n=>n.type==='button').props.onClick();tree=render();
-  let focus=findNode(tree,n=>n.type===Panel).props.focus;assert.equal(focus.context.surface,'downloads');assert.doesNotMatch(JSON.stringify(focus),/DO_NOT_SEND/);
+  let focus=findNode(tree,n=>n.type===Panel).props.focus;assert.equal(focus.context.surface,'civic');assert.doesNotMatch(JSON.stringify(focus),/DO_NOT_SEND/);
   pathname='/knowledge/record';tree=render();focus=findNode(tree,n=>n.type===Panel).props.focus;assert.deepEqual(JSON.parse(JSON.stringify(focus.context.selection)),{kind:'knowledge',recordId:id});
   id='../private';tree=render();assert.equal(findNode(tree,n=>n.type===Panel).props.focus.context.selection,null);
+  findNode(tree,n=>n.type===Panel).props.onClose();
+  pathname='/observatory';
+  assert.equal(render(),null,'the floating trigger must not cover Observatory playback');
+  const toolbar={observatoryToolbar:true};
+  tree=render(toolbar);findNode(tree,n=>n.type==='button').props.onClick();
+  const help=findNode(render(toolbar),n=>n.type===Panel);
+  assert.equal(help.props.portal,true);
+  assert.equal(help.props.focus.context.surface,'observatory');
+  assert.equal(help.props.focus.context.selection,null);
+  assert.doesNotMatch(JSON.stringify(help.props.focus),/DO_NOT_SEND/);
+  help.props.onClose();
+  pathname='/observatory/sources';
+  assert.equal(render(toolbar),null);
+  assert.ok(findNode(render(),n=>n.type==='button'),'source catalogue retains floating help');
+  pathname='/data-library';assert.equal(render(),null,'archive help is next to the search form');
+  const draft='Suggest precise terms for “Barton County”.';
+  tree=render({inlineQuestion:draft});assert.equal(findNode(tree,n=>n.type===Panel),undefined);
+  findNode(tree,n=>n.type==='button').props.onClick();tree=render({inlineQuestion:'Edited after opening'});
+  const panel=findNode(tree,n=>n.type===Panel);assert.equal(panel.props.draftQuestion,draft);assert.equal(panel.props.portal,true);
+  assert.equal(panel.props.focus.context.surface,'archive-search');assert.equal(panel.props.focus.context.selection,null);
+  assert.doesNotMatch(JSON.stringify(panel.props.focus.context),/DO_NOT_SEND|Barton County/);
   pathname='/stewards';assert.equal(render(),null);
  }finally{h.dispose();}
 });

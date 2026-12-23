@@ -1,0 +1,55 @@
+/* Time explorer. Dark surface #101923; ramp and series colors validated against it (see app/counties/county-charts.tsx). */
+.stage { max-width: 1180px; margin: 24px auto 0; }
+.explorer { display: grid; gap: 12px; }
+.controls { display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 4; padding: 8px 0; background: rgba(16, 25, 35, 0.9); backdrop-filter: blur(8px); }
+.play { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: #e5c887; color: #101923; font-size: 1rem; cursor: pointer; }
+.year { font-size: 2.2rem; font-weight: 700; color: #e6edf5; font-variant-numeric: tabular-nums; min-width: 4.3ch; }
+.slider { flex: 1; accent-color: #e5c887; min-height: 32px; }
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { display: inline-flex; flex-direction: column; align-items: flex-start; min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #33475c; background: #131e2a; color: #c8d4df; font: inherit; font-size: 0.88rem; cursor: pointer; line-height: 1.2; }
+.chips small { font-size: 0.72rem; opacity: 0.7; }
+.chips button[aria-pressed="true"] { border-color: #84b9f3; background: #183252; color: #e6edf5; }
+.segmented { display: inline-flex; padding: 3px; border-radius: 999px; background: #172330; border: 1px solid #2c3b4c; }
+.segmented button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #c8d4df; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: #e5c887; color: #101923; font-weight: 700; }
+.status { margin: 0; min-height: 1.6em; color: #c8d4df; }
+.status strong { color: #e5c887; }
+.mapWrap { position: relative; }
+.map { display: block; width: 100%; height: auto; }
+.ghost { fill: none; stroke: rgba(230, 237, 245, 0.1); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.county, .countyActive { stroke: #101923; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 300ms ease; }
+.countyActive { stroke: #fff3d4; stroke-width: 2; }
+.storyCounty { fill: none; stroke: #e5c887; stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.map a:focus-visible path { stroke: #e5c887; stroke-width: 2.5; }
+.map a { outline: none; }
+.tip { position: absolute; transform: translate(12px, -110%); pointer-events: none; z-index: 3; display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; background: rgba(23, 35, 48, 0.96); border: 1px solid #3a4b5e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font-size: 0.82rem; color: #9caebf; max-width: 260px; }
+.tip strong { color: #e6edf5; }
+.tip b { color: #e6edf5; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.legendRow { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; align-items: start; }
+@media (max-width: 760px) { .legendRow { grid-template-columns: 1fr; } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; margin: 0; list-style: none; font-size: 0.82rem; color: #c8d4df; max-width: 620px; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 16px; height: 11px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.12); }
+.hatch { background: repeating-linear-gradient(45deg, #2a2420 0 3px, rgba(231, 102, 36, 0.6) 3px 5px); }
+.note { margin: 0; font-size: 0.84rem; color: #9caebf; line-height: 1.5; }
+.strip { margin: 6px 0 0; }
+.strip figcaption { font-size: 0.82rem; color: #9caebf; margin-bottom: 4px; }
+.strip svg { display: block; width: 100%; height: auto; }
+.axis { fill: #9caebf; font-size: 11px; }
+.baseline { stroke: rgba(230, 237, 245, 0.3); stroke-width: 1; }
+.bar { fill: #2b5d94; }
+.barOn { fill: #84b9f3; }
+.stripBar { cursor: pointer; }
+.stripBar:hover .bar { fill: #519ced; }
+.cursor { stroke: #e5c887; stroke-width: 2; }
+.scene { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid #22303f; }
+.sceneCanvas { width: 100%; min-height: 320px; touch-action: none; }
+.sceneCanvas canvas { display: block; }
+.sceneTip { position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(16, 25, 35, 0.85); font-size: 0.84rem; color: #c8d4df; pointer-events: none; }
+.sceneTip strong { color: #e6edf5; }
+.sceneFallback { min-height: 320px; display: grid; place-items: center; color: #9caebf; border: 1px dashed #33475c; border-radius: 12px; }
+.source { font-size: 0.9rem; opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { .county, .countyActive { transition: none; } }
+.noCounty { stroke: #4b5d70; stroke-dasharray: 4 3; }
+.noCountySwatch { background: #26313d; border: 1px dashed #6b829a !important; }

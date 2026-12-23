@@ -15,27 +15,34 @@ const officialIds=JSON.parse(`[${live.match(/export type OfficialContextId = ([^
 
 const focusPage=await readFile('app/page.tsx','utf8');
 const focusAst=ts.createSourceFile('page.tsx',focusPage,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);
-let revealToolSource,disposeToolFocusSource;
+let revealToolSource,closeDockSource,disposeToolFocusSource;
 function findToolFocus(node){
  if(ts.isVariableDeclaration(node)&&node.name.getText(focusAst)==='revealCategoryTool')revealToolSource=node.initializer.getText(focusAst);
+ if(ts.isVariableDeclaration(node)&&node.name.getText(focusAst)==='closeCategoryDock')closeDockSource=node.initializer.getText(focusAst);
  if(ts.isCallExpression(node)&&node.expression.getText(focusAst)==='useEffect'&&node.arguments[0]?.getText(focusAst).includes('categoryToolFocusRequestRef.current'))disposeToolFocusSource=node.arguments[0].getText(focusAst);
  ts.forEachChild(node,findToolFocus);
 }
 findToolFocus(focusAst);
 assert.ok(revealToolSource,'exercise the actual category-tool handoff');
 function toolFocusHarness(){
- const body={},trigger={},input={},other={},frames=[],focused=[],scrolled=[];
+ class FocusElement{
+  parentElement=null;
+  contains(node){for(;node;node=node.parentElement)if(node===this)return true;return false;}
+ }
+ const body=new FocusElement(),trigger=new FocusElement(),input=new FocusElement(),other=new FocusElement(),layers=new FocusElement(),layersOpener=new FocusElement(),frames=[],focused=[],scrolled=[];
  const document={body,activeElement:trigger,querySelector:()=>dock};
  const buttons=Object.fromEntries(['sunyear','flow'].map(tool=>[tool,{scrollIntoView(){scrolled.push(tool);},focus(){focused.push(tool);document.activeElement=buttons[tool];}}]));
  let dock={querySelector(selector){return buttons[selector.match(/data-category-tool="([^"]+)"/)[1]];}};
- const context={document,window:{requestAnimationFrame(callback){frames.push(callback);return frames.length;}},categoryToolFocusRequestRef:{current:0},categoryMap:()=>({tools:['sunyear','flow']})};
+ const categoryDockReturnRef={current:null};
+ const context={document,HTMLElement:FocusElement,window:{requestAnimationFrame(callback){frames.push(callback);return frames.length;}},
+  categoryToolFocusRequestRef:{current:0},categoryDockReturnRef,leftPanelRef:{current:layers},leftPanelReturnRef:{current:layersOpener},categoryMap:()=>({tools:['sunyear','flow']})};
  for(const name of ['markExplorerNavigation','setCategoryToolsOnCurrentMap','setPrimaryWorkspace','setGuideOpen','setUndergroundOpen','setOfficialWorkspace','setCategoryDockTopic','setCategoryDockHidden','setLeftOpen','setRightOpen','dismissMapUtilityWithoutFocus'])context[name]=()=>{};
  const run=source=>new Function(...Object.keys(context),ts.transpileModule(`return (${source});`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(...Object.values(context));
  const open=run(revealToolSource),dispose=disposeToolFocusSource?run(disposeToolFocusSource)():()=>{};
- return {body,trigger,input,other,document,focused,scrolled,open,dispose,removeDock(){dock=null;},flush(){while(frames.length)frames.shift()();}};
+ return {body,trigger,input,other,document,focused,scrolled,open,dispose,categoryDockReturnRef,removeDock(){dock=null;},flush(){while(frames.length)frames.shift()();}};
 }
 test('category tools receive initial focus from the trigger or an unfocused body',()=>{
- for(const fallback of [false,true]){const h=toolFocusHarness();h.open('sky','sunyear');if(fallback)h.document.activeElement=h.body;h.flush();assert.deepEqual(h.focused,['sunyear']);}
+ for(const fallback of [false,true]){const h=toolFocusHarness();h.open('sky','sunyear');assert.equal(h.categoryDockReturnRef.current,h.trigger,'the opener is retained before focus enters the tool');if(fallback)h.document.activeElement=h.body;h.flush();assert.deepEqual(h.focused,['sunyear']);}
 });
 test('delayed category-tool entry preserves a newer form or workspace focus choice',()=>{
  for(const owner of ['input','other']){const h=toolFocusHarness();h.open('sky','sunyear');h.document.activeElement=h[owner];h.flush();assert.equal(h.document.activeElement,h[owner]);assert.deepEqual(h.focused,[]);assert.deepEqual(h.scrolled,[]);}
@@ -57,7 +64,7 @@ test('every start-page category has exactly one map look with a real basemap, sc
   assert.ok(['2d','terrain','globe'].includes(look.scene),id);
   const {center:[lon,lat],zoom,pitch,bearing}=look.camera;
   assert.ok(lon>-106&&lon<-90&&lat>34&&lat<43,`${id}: camera is over Kansas`);
-  assert.ok(zoom>=2&&zoom<=12&&pitch>=0&&pitch<=65&&Math.abs(bearing)<=180,id);
+  assert.ok(zoom>=2&&zoom<=(id==='terrain'?14.3:12)&&pitch>=0&&pitch<=(id==='terrain'?68:65)&&Math.abs(bearing)<=180,id);
   if(look.scene!=='terrain')assert.equal(pitch,0,`${id}: only 3D looks start tilted`);
   for(const starter of look.starters)assert.ok(officialIds.includes(starter),`${id}: ${starter} is an official context id`);
   assert.equal(look.swatch.length,3);for(const color of look.swatch)assert.match(color,/^#[0-9a-f]{6}$/);
@@ -82,14 +89,16 @@ test('aviation and government are categories with their own specialized basemaps
  assert.equal(topics.restoreTopic('aviation'),'aviation');assert.equal(topics.restoreTopic('government'),'government');
 });
 
-test('Fauna and public safety open reference looks without enabling unreleased or unrelated records',()=>{
+test('Fauna opens existing animal context and KDWP areas while public safety keeps unrelated records off',()=>{
  for(const id of ['fauna','public-safety']){
   assert.equal(topics.restoreTopic(id),id);
-  assert.deepEqual([...maps.CATEGORY_MAPS[id].starters],[],'neither category starts an observation or incident feed');
+  assert.deepEqual([...maps.CATEGORY_MAPS[id].starters],id==='fauna'?['kdwp-wildlife-areas']:[],'Fauna starts only the existing KDWP context; public safety starts no incident feed');
   assert.equal(maps.CATEGORY_MAPS[id].scene,'2d');
   assert.equal(maps.CATEGORY_MAPS[id].overlays,undefined,'population prisms and aviation are unrelated');
  }
  assert.equal(topics.topicDefinition('fauna').group,'Earth & environment');
+ assert.deepEqual([...maps.CATEGORY_MAPS.fauna.tools],['animals','landcover']);
+ assert.equal(maps.CATEGORY_MAPS.fauna.basemap,'standard','animal records use a labelled base distinct from Flora cover');
  assert.equal(topics.topicDefinition('public-safety').group,'People & place');
  assert.match(topics.topicDefinition('fauna').limitation,/sensitive sites stay withheld/);
  assert.match(topics.topicDefinition('public-safety').limitation,/Crime and justice feeds are not connected/);
@@ -333,7 +342,7 @@ test('the field and survey maps start a polygon measurement from their dock',asy
  assert.match(page,/measuringArea=\{measureMode === "area"\} onMeasureArea=\{\(\) => beginMapMeasurement\("area"\)\}/,'the Map menu\'s own Polygon entry');
  const css=await readFile('app/category-map-dock.css','utf8');
  assert.match(css,/\.map-stage:has\(\.measurement-readout\) \.category-map-dock\{bottom:calc\(76px/,'the dock lifts above the readout along the bottom edge');
- assert.match(css,/@media\(max-width:760px\)\{\.map-stage:has\(\.measurement-readout\) \.category-map-dock\{display:none\}\}/,'on a phone it steps aside so the map can be tapped');
+ assert.match(css,/@media\(max-width:760px\)\{\.map-stage:has\(\.measurement-readout\) \.category-map-dock:not\(\[data-topic=terrain\]\)\{display:none\}\}/,'other phone docks step aside; Terrain keeps its source profile controls');
 });
 
 test('the storm desk opens and closes the live radar loop from its dock, clear of the loop panel',async()=>{
@@ -359,7 +368,7 @@ test('the storm desk opens and closes the live radar loop from its dock, clear o
  assert.match(css,/\.map-stage\[data-live-dock="true"\] \.category-map-dock\{bottom:calc\(var\(--live-dock-clearance\) \+ 6px\)/,'the dock sits above the radar and lightning panels');
  assert.match(css,/@media\(max-width:760px\)\{\.map-stage\[data-live-dock="true"\] \.category-map-dock\{display:none\}\}/,'on a phone the loop panel has the bottom of the map to itself');
  assert.match(page,/className="noaa-radar-close" onClick=\{closeLiveInstrument\} aria-label="Close radar loop controls"/,'so the radar panel closes itself, giving the dock back on a phone');
- assert.match(css,/@media\(max-width:760px\)\{\.category-map-dock\{[^}]*max-height:calc\(100% - 152px - env\(safe-area-inset-bottom,0px\)\)/,'a tall dock stops below the map information button');
+ assert.match(css,/@media\(max-width:760px\)\{\.category-map-dock\{[^}]*max-height:min\(var\(--category-dock-height-ceiling,100%\),calc\(100% - 152px - env\(safe-area-inset-bottom,0px\)\)\)/,'a tall dock stops below the map information button');
  assert.match(css,/\.category-map-dock-modes button\[aria-pressed=true\]:disabled\{color:#f1e6c2;/,'a requested but unavailable mode keeps a readable label');
 });
 
@@ -415,7 +424,15 @@ test('each look can open under its own light, applied as atmosphere and sun only
  assert.match(play,/if \(!sunPlaying \|\| !sunControlsShown \|\| !sceneEffects\.sunSync \|\| reducedMotion\) return;/,'playback only runs while its controls are shown, following the sun, with motion allowed');
  assert.match(play,/window\.setTimeout\([\s\S]*?if \(next === null\) setSunPlaying\(false\);\s*else setSunStudyAt\(instantAtIntervalFraction\(day, next\)\);[\s\S]*?SUN_PLAY_STEP_MS\);\s*return \(\) => window\.clearTimeout\(timer\);/,'one step per timer, cleared on every change, stopping at the last step');
  assert.match(page,/onSunTime=\{\(fraction\) => \{ setSunPlaying\(false\);/,'moving Time or pressing Now stops playback');
- assert.match(page,/onClose=\{\(\) => setCategoryDockHidden\(true\)\}/,'hiding the dock stops playback through sunControlsShown');
+ assert.match(page,/onClose=\{closeCategoryDock\}/,'the dock close uses the focus-restoring handler');
+ assert.ok(closeDockSource,'exercise the actual dock close handler');
+ const hidden=[],frames=[];
+ const closeContext={document:{querySelector:()=>null,activeElement:null},categoryToolFocusRequestRef:{current:0},categoryDockReturnRef:{current:null},
+  setCategoryDockHidden:value=>hidden.push(value),window:{requestAnimationFrame:callback=>frames.push(callback)}};
+ const close=new Function(...Object.keys(closeContext),ts.transpileModule(`return (${closeDockSource});`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(...Object.values(closeContext));
+ close();
+ assert.deepEqual(hidden,[true],'closing still hides the dock, which stops sun playback through sunControlsShown');
+ assert.equal(frames.length,1,'focus restoration waits until the close commits');
  assert.match(page,/motionAllowed=\{!reducedMotion\}/);
  assert.equal((page.match(/setSceneEffects\(/g)||[]).length,3,'only explicit controls, stored restore and the narrow river-flow navigation reset write settings');
  assert.match(page,/sceneEffectsForTopic\(sceneEffectsRef.current, officialWorkspace\)/,'navigation uses the water-only preference reset, not category lighting');
@@ -444,7 +461,7 @@ test('the review fixes: a hint per map, sun controls only where the light shows,
 });
 
 test('the Field view shows NASA soil moisture at a chosen depth, names the day drawn, and keeps it to the maps that offer it',async()=>{
- assert.deepEqual([...maps.CATEGORY_MAPS.agriculture.tools],['area','soil','drought','rainfall','landcover','crops']);
+ assert.deepEqual([...maps.CATEGORY_MAPS.agriculture.tools],['area','soil','drought','rainfall','landcover','crops','farm-planning','field-almanac']);
  const h=await componentHarness('app/category-map-dock.tsx',{});
  const calls=[];
  const base={look:maps.CATEGORY_MAPS.agriculture,mode:'2d',depth:2.5,azimuth:315,sun:null,sunAvailable:false,terrainAvailable:true,onMode(){},onDepth(){},onAzimuth(){},onRealSun(){},onSunTime(){},sunPlaying:false,motionAllowed:true,onSunPlay(){},onReset(){},onLayers(){},onClose(){},onSoil:v=>calls.push(['soil',v]),onSoilDepth:v=>calls.push(['depth',v])};
@@ -504,4 +521,29 @@ test('multiple cards produce an ordered, deduplicated union with one explicit ma
  const all=maps.combineCategoryMaps(Object.keys(maps.CATEGORY_MAPS));
  assert.equal(new Set(all.look.starters).size,all.look.starters.length);
  assert.ok(all.look.tools.includes('daylight'));assert.ok(all.look.overlays.includes('aviation'));
+});
+
+test('continuous terrain dock exposes the real provider, true scale, named ground cameras and retry through existing handlers',async()=>{
+ const h=await componentHarness('app/category-map-dock.tsx',{}),calls=[],places=await load('app/photoreal-landscapes.ts');
+ assert.deepEqual(maps.CATEGORY_MAPS.terrain.camera,{center:[-96.585,39.09],zoom:11,pitch:42,bearing:-20},'Terrain opens at a readable regional scale');
+ assert.equal(maps.CATEGORY_MAPS.terrain.terrainProvider,'mapzen');
+ const props={look:maps.CATEGORY_MAPS.terrain,mode:'terrain',depth:2.5,azimuth:315,sun:null,terrainAvailable:true,onMode(){},onDepth:v=>calls.push(['scale',v]),onAzimuth(){},onRealSun(){},onSunTime(){},sunPlaying:false,motionAllowed:true,onSunPlay(){},terrainSource:{provider:'usgs-3dep',state:'READY',landscapes:places.PHOTOREAL_LANDSCAPES.filter(place=>place.id!=='wichita')},onTerrainProvider:p=>calls.push(['provider',p]),onTerrainPlace:p=>calls.push(['place',p]),onTerrainRetry:()=>calls.push(['retry'])};
+ let tree=h.render(h.exports.CategoryMapDock,props);const box=findNode(tree,n=>n.props?.['aria-label']==='Continuous Kansas ground model');assert.ok(box);assert.match(JSON.stringify(box),/USGS 3DEP · mixed-date ground model/);
+ const model=findNode(box,n=>n.type==='details'&&n.props.className==='category-map-dock-ground');assert.equal(model.props.open,undefined,'advanced base/source tools stay available in a collapsed disclosure');const shortcuts=findNode(model,n=>n?.props?.['aria-label']==='Ground model landscape shortcuts');assert.ok(shortcuts);assert.ok(findNode(shortcuts,n=>n.type==='button'&&n.props.children==='Konza Prairie · Flint Hills'));assert.ok(findNode(shortcuts,n=>n.type==='button'&&n.props.children==='Red Hills · Barber County'));const more=findNode(model,n=>n.type==='details'&&n!==model);assert.equal(more.props.open,undefined);assert.match(JSON.stringify(more),/More Kansas landscapes.*Monument Rocks/);assert.doesNotMatch(JSON.stringify(more),/Konza Prairie|Red Hills/);
+ findNode(box,n=>n.type==='select').props.onChange({target:{value:'mapzen'}});findNode(box,n=>n.type==='button'&&n.props.children==='True vertical scale · 1×').props.onClick();findNode(box,n=>n.type==='button'&&n.props.children==='Whole Kansas').props.onClick();findNode(box,n=>n.type==='button'&&n.props.children==='Red Hills · Barber County').props.onClick();assert.deepEqual(calls,[['provider','mapzen'],['scale',1],['place',null],['place','red-hills']]);
+ tree=h.render(h.exports.CategoryMapDock,{...props,depth:1,terrainSource:{...props.terrainSource,provider:'mapzen',state:'ERROR'}});assert.match(JSON.stringify(tree),/Mapzen · coarse display DEM/);assert.equal(findNode(tree,n=>n.type==='button'&&n.props.children==='True vertical scale · 1×').props['aria-pressed'],true);findNode(tree,n=>n.type==='button'&&n.props.children==='Retry selected DEM').props.onClick();assert.deepEqual(calls.at(-1),['retry']);
+ tree=h.render(h.exports.CategoryMapDock,{...props,look:maps.CATEGORY_MAPS.aviation});assert.equal(findNode(tree,n=>n.props?.['aria-label']==='Continuous Kansas ground model'),undefined);h.dispose();
+});
+
+test('ground landscape handler frames actual Kansas locations without enabling the aerial provider or replacing source/scale',async()=>{
+ const source=await readFile('app/page.tsx','utf8'),ast=ts.createSourceFile('page.tsx',source,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);let handler;
+ function walk(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='showTerrainLandscape')handler=node.initializer.getText(ast);ts.forEachChild(node,walk);}walk(ast);assert.ok(handler);
+ const places=await load('app/photoreal-landscapes.ts'),calls=[],map={fitBounds:(...args)=>calls.push(['fit',...args]),flyTo:args=>calls.push(['fly',args])};
+ const run=new Function('mapRef','categoryMode','activateMapRepresentation','PHOTOREAL_LANDSCAPES','motionDuration','announce','verticalExaggerationRef','changeTerrainDepth','terrainProviderRef',ts.transpileModule('return ('+handler+');',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)({current:map},'terrain',()=>assert.fail('already terrain'),places.PHOTOREAL_LANDSCAPES,value=>value,()=>{}, {current:1},()=>assert.fail('scale is already set'),{current:'usgs-3dep'});
+ run(null);assert.equal(calls[0][2].duration,0,'live USGS destination avoids intermediate export-image zoom levels');assert.deepEqual(calls[0][1],[[-102.1,36.9],[-94.5,40.1]]);assert.equal(calls[0][2].pitch,60);run('red-hills');assert.deepEqual(calls[1][1].center,[-98.73,37.21]);assert.equal(calls[1][1].duration,0);run('missing');run('wichita');assert.equal(calls.length,2,'only real ground-landscape ids are allowed');
+ const display=new Function('mapRef','categoryMode','activateMapRepresentation','PHOTOREAL_LANDSCAPES','motionDuration','announce','verticalExaggerationRef','changeTerrainDepth','terrainProviderRef',ts.transpileModule('return ('+handler+');',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)({current:map},'terrain',()=>{},places.PHOTOREAL_LANDSCAPES,value=>value,()=>{}, {current:1},()=>{}, {current:'mapzen'});
+ display(null);assert.equal(calls.at(-1)[2].duration,1400,'coarse cached display carrier retains normal motion');display('red-hills');assert.equal(calls.at(-1)[1].duration,1800);
+ const depth={current:1},changes=[];
+ const fromFlat=new Function('mapRef','categoryMode','activateMapRepresentation','PHOTOREAL_LANDSCAPES','motionDuration','announce','verticalExaggerationRef','changeTerrainDepth','terrainProviderRef',ts.transpileModule('return ('+handler+');',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)({current:map},'2d',()=>{changes.push('terrain');depth.current=2.5;},places.PHOTOREAL_LANDSCAPES,()=>0,()=>{},depth,value=>{changes.push(value);depth.current=value;},{current:'usgs-3dep'});
+ fromFlat('missing');assert.deepEqual(changes,[],'invalid destinations do not change representation');fromFlat(null);assert.deepEqual(changes,['terrain',1]);assert.equal(depth.current,1,'entering 3D preserves a chosen true-scale setting');
 });

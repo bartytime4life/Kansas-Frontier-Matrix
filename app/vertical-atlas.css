@@ -1,0 +1,73 @@
+.kfm-va {
+  background: #0c2031;
+  color: #f2faff;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  border-radius: 16px;
+  font: 14px/1.4 system-ui;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.kfm-va > div {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.kfm-va > div > button {
+  flex: 1 1 auto;
+  padding: 6px;
+  min-height: 44px;
+  font: 600 13px system-ui;
+  border: 1px solid #42677b;
+  background: #143448;
+  color: #e9f6ff;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.kfm-va > div > button[aria-pressed="true"] {
+  background: #8af0da;
+  color: #062937;
+}
+.kfm-va > div > button:hover,
+.kfm-va > div > button:focus-visible {
+  border-color: #ffdb80;
+}
+.kfm-va > div > button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.kfm-va > svg {
+  width: 100%;
+  height: auto;
+  fill: #d4eafb;
+  font: 11px monospace;
+}
+.kfm-va svg g[data-point] {
+  cursor: pointer;
+}
+.kfm-va > strong {
+  font: 600 20px/1.2 system-ui;
+  color: #fff;
+}
+.kfm-va > b {
+  color: #ffdb8d;
+  font: 600 14px system-ui;
+}
+.kfm-va > small {
+  color: #bfd5e4;
+  font: 13px/1.45 system-ui;
+}
+.kfm-va > label {
+  display: block;
+  color: #ddf6ff;
+  font: 13px system-ui;
+}
+.kfm-va > label > input {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 32px;
+  accent-color: #81e3ce;
+}

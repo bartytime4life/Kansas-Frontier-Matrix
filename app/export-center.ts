@@ -2,6 +2,7 @@ import type { Geometry } from "geojson";
 import type { EvidenceState, ReleaseState } from "./explorer-data";
 import type { BasemapKey } from "./map-runtime";
 import type { TemporalStepRule, TemporalSweepMode } from "./temporal-sweep";
+import { researchSourceUrl } from "./research-context";
 
 export type ExportCheckState = "PASS" | "NOTICE" | "REDACTED" | "BLOCK";
 
@@ -29,7 +30,14 @@ export type ExportSelectionInput = Readonly<{
   evidenceState: EvidenceState;
   evidenceReference: string;
   temporalScope: string;
-  sourceYear: number;
+  sourceYear: number | null;
+  // Additive v2 provenance. Legacy protected inputs may omit these fields;
+  // public selections must supply attribution to pass review.
+  sourceOrganization?: string | null;
+  sourceUrl?: string | null;
+  attribution?: string | null;
+  rights?: string | null;
+  limitations?: readonly string[];
   temporalMode: "exact" | "through" | "untimed";
   sourceTime: string;
   releaseTime: string;
@@ -63,11 +71,14 @@ export type PublicSafeExportInput = Readonly<{
 }>;
 
 const protectedSelection = (selection: ExportSelectionInput | null) =>
-  Boolean(selection && ["DENIED_BY_POLICY", "RESTRICTED_ACCESS"].includes(selection.evidenceState));
+  Boolean(selection && (["DENIED_BY_POLICY", "RESTRICTED_ACCESS"].includes(selection.evidenceState) || selection.releaseState === "RESTRICTED"));
 
 export const buildPublicSafeExport = (input: PublicSafeExportInput) => {
   const isProtected = protectedSelection(input.selection);
-  const hasAttribution = input.layers.every((layer) => layer.attribution.trim().length > 0);
+  const sourceMetadataRedactionReason = isProtected ? "WITHHELD_BY_POLICY" : input.locationCameraRedacted ? "WITHHELD_BROWSER_LOCATION" : null;
+  const sourceYear = sourceMetadataRedactionReason ? null : input.selection?.sourceYear ?? null;
+  const hasAttribution = input.layers.every((layer) => Boolean(layer.attribution?.trim()))
+    && (!input.selection || isProtected || Boolean(input.selection.attribution?.trim()));
   const evidenceClosed = Boolean(input.selection && ["ANSWER", "CORRECTED"].includes(input.selection.evidenceState));
   const correctionVisible = Boolean(input.selection && input.selection.correctionState !== "NONE");
 
@@ -86,10 +97,10 @@ export const buildPublicSafeExport = (input: PublicSafeExportInput) => {
       : evidenceClosed
         ? { id: "evidence", label: "Evidence closure", state: "PASS", detail: "The selected fixture carries its bounded demonstration EvidenceRef." }
         : { id: "evidence", label: "Evidence closure", state: "NOTICE", detail: `${input.selection.evidenceState} remains explicit; the export does not promote it into support.` }),
-    Object.freeze({ id: "time", label: "Temporal disclosure", state: "PASS", detail: `Sweep ${input.temporalSweep.mode}, frame, range, window, stepping rule, feature/source year, source time, release time, and update time remain explicit; interpolation is off.` }),
+    Object.freeze({ id: "time", label: "Temporal disclosure", state: "PASS", detail: `Sweep ${input.temporalSweep.mode}; map year ${input.temporalSweep.frame}; feature/source year ${sourceYear ?? (input.selection ? sourceMetadataRedactionReason ? "WITHHELD" : "UNKNOWN" : "NO SELECTION")}. Range, window, stepping rule, source time, release time, and update time remain separate; interpolation is off.` }),
     Object.freeze(hasAttribution
-      ? { id: "attribution", label: "Attribution", state: "PASS", detail: "Every visible layer includes its attribution string." }
-      : { id: "attribution", label: "Attribution", state: "BLOCK", detail: "At least one visible layer lacks attribution; download must remain unavailable." }),
+      ? { id: "attribution", label: "Attribution", state: "PASS", detail: "Every exported catalog layer and selected public source has attribution; withheld source metadata stays redacted." }
+      : { id: "attribution", label: "Attribution", state: "BLOCK", detail: "An exported catalog layer or selected public source lacks attribution; download must remain unavailable." }),
     Object.freeze({ id: "release", label: "Release posture", state: "NOTICE", detail: "The artifact is labeled SITE_LOCAL_DEMONSTRATION and does not claim KFM publication." }),
     Object.freeze(correctionVisible
       ? { id: "correction", label: "Correction lineage", state: "NOTICE", detail: `The selected record retains correction state ${input.selection?.correctionState}.` }
@@ -114,7 +125,7 @@ export const buildPublicSafeExport = (input: PublicSafeExportInput) => {
       stepRule: input.temporalSweep.stepRule,
       interpolation: input.temporalSweep.interpolation,
       layerMode: input.selection?.temporalMode ?? "layer-specific",
-      featureOrSourceYear: input.selection?.sourceYear ?? null,
+      featureOrSourceYear: sourceYear,
       sourceTime: input.selection?.sourceTime ?? "SELECTION_NOT_PRESENT",
       releaseTime: input.selection?.releaseTime ?? "SELECTION_NOT_PRESENT",
       lastUpdate: input.selection?.lastUpdate ?? "SELECTION_NOT_PRESENT",
@@ -132,6 +143,13 @@ export const buildPublicSafeExport = (input: PublicSafeExportInput) => {
       reviewState: input.selection.reviewState,
       releaseState: input.selection.releaseState,
       correctionState: input.selection.correctionState,
+      sourceYear,
+      sourceOrganization: sourceMetadataRedactionReason ? null : input.selection.sourceOrganization ?? null,
+      sourceUrl: sourceMetadataRedactionReason ? null : researchSourceUrl(input.selection.sourceUrl),
+      attribution: sourceMetadataRedactionReason ? null : input.selection.attribution ?? null,
+      rights: sourceMetadataRedactionReason ? null : input.selection.rights ?? null,
+      limitations: sourceMetadataRedactionReason ? null : input.selection.limitations ?? [],
+      sourceMetadataRedactionReason,
       geometry: isProtected ? "WITHHELD_BY_POLICY" : input.selection.geometry,
       generalization: input.selection.generalization,
     } : null,

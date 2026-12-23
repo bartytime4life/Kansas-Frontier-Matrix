@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 const toUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const stubs = {
   "'./geographic-focus'": toUrl(`export const syncGeographicFocus = () => {};`),
-  "'../noaa-satellite'": toUrl(`export const NOAA_SATELLITE_FRAMES_PATH = '/api/noaa-satellite/frames'; export const NOAA_SATELLITE_FRESH_AGE_MS = 5400000; export const isNoaaSatelliteManifest = value => Array.isArray(value?.frames);`),
+  "'../noaa-satellite'": toUrl(`export const noaaSatelliteFramesPath = product => product === 'geocolor' ? '/api/noaa-satellite/frames' : '/api/noaa-satellite/frames?product=' + product; export const isNoaaSatelliteProduct = value => ['geocolor', 'infrared', 'water-vapor', 'true-color'].includes(value); export const noaaSatelliteProductLabel = value => value; export const NOAA_SATELLITE_FRESH_AGE_MS = 5400000; export const isNoaaSatelliteManifest = value => Array.isArray(value?.frames);`),
   "'../maplibre-seam'": toUrl(`export const loadMapLibre = async () => ({ setWorkerUrl() {}, Map: globalThis.__welcome.FakeMap });`),
   "'../map-runtime'": toUrl(`export const BASEMAPS = { standard: { style: 'https://style.test/standard' }, relief: { style: { version: 8, name: 'relief', sources: {}, layers: [] } } };`),
   "'../basemap-cache'": toUrl(`export const basemapCacheRequest = url => ({ url });`),
@@ -31,10 +31,11 @@ const stubs = {
   "'../welcome-map-view'": toUrl(`
     const view = (topic, basemap, scene, zoom, starters = [], prisms = false, scientificLayers = []) => ({ topic, basemap, scene, camera: { center: topic === 'terrain' ? [-99.6, 38.9] : [-98, 38], zoom, pitch: 0, bearing: 0 }, starters, prisms, scientificLayers });
     const VIEWS = { aviation: view('aviation', 'relief', 'terrain', 7.9), satellite: view('satellite', 'standard', '2d', 5.4, ['noaa-goes-geocolor']), evidence: view('evidence', 'standard', '2d', 6.4), science: view('science', 'standard', 'globe', 3.2), sky: view('sky', 'standard', 'globe', 2.6), terrain: view('terrain', 'relief', 'terrain', 7.4), geology: view('geology', 'relief', 'terrain', 6.1, ['usgs-earthquakes']), transport: view('transport', 'relief', 'terrain', 6.1, ['kdot-roads']), weather: view('weather', 'relief', 'terrain', 5.9, ['nws-alerts', 'nws-radar']), people: view('people', 'relief', 'terrain', 6.3, ['census-counties'], true) };
+    VIEWS.terrain.terrainProvider='usgs-3dep';
     VIEWS.flora=view('flora','relief','2d',5.9,[],false,['land-cover']); VIEWS.agriculture=view('agriculture','relief','2d',10.5,[],false,['cropland']); VIEWS.sky.scientificLayers=['daylight'];
     export const WELCOME_DEM_SOURCE_ID = 'welcome-terrain-dem'; export const WELCOME_IDLE_VIEW = view(null, 'standard', '2d', 6.1);
     export const welcomeView = topic => VIEWS[topic] ?? WELCOME_IDLE_VIEW;
-    export const welcomeStyle = (style, v) => ({ ...style, scene: v.scene });
+    export const welcomeStyle = (style, v) => ({ ...style, scene: v.scene, provider: v.terrainProvider ?? 'mapzen' });
     export const welcomeDriftLeg = v => ({ bearing: v.camera.bearing + 24, zoom: v.camera.zoom, duration: 30000 });`),
 };
 let source = await readFile('app/living-welcome/map-engine.mjs', 'utf8');
@@ -54,7 +55,7 @@ class FakeMap {
   on(type, fn) { this.handlers.set(type, [...(this.handlers.get(type) ?? []), { fn }]); }
   once(type, fn) { this.handlers.set(type, [...(this.handlers.get(type) ?? []), { fn, once: true }]); }
   emit(type, event = {}) { const list = this.handlers.get(type) ?? []; this.handlers.set(type, list.filter(h => !h.once)); for (const h of list) h.fn(event); }
-  setStyle(style) { this.log.push(['setStyle', style.name ?? style.url, style.scene]); }
+  setStyle(style) { this.style=style; this.log.push(['setStyle', style.name ?? style.url, style.scene]); }
   // Camera moves end at once, as a programmatic jump does.
   jumpTo(camera) { this.camera = camera; this.log.push(['jumpTo', camera.zoom]); this.emit('moveend'); }
   flyTo(camera) { this.log.push(['flyTo', camera.zoom]); }
@@ -69,7 +70,7 @@ async function start(budget = { pixelRatio: 1, tileCache: 8 }, overrides = {}, {
   const fetches = [];
   globalThis.__welcome = { FakeMap, budget, webgl: true, aviation: [], drawn: [], radar: [], satellite: [], prisms: [], scientific: [], fresh: () => true, ...overrides };
   // Style documents and starter payloads each wait until the test releases them.
-  globalThis.fetch = url => new Promise((resolve, reject) => fetches.push({ url, fail: () => reject(new Error('style unavailable')), resolve: () => resolve({ ok: true, json: async () => url === '/api/noaa-satellite/frames' ? globalThis.__welcome.satelliteManifest : url === '/api/noaa-radar/frames' ? globalThis.__welcome.radarManifest : url.startsWith('/api/') ? { feed: new URL(url, 'http://x').searchParams.get('feed'), data: { type: 'FeatureCollection', features: [] } } : { version: 8, url, sources: {}, layers: [] } }) }));
+  globalThis.fetch = url => new Promise((resolve, reject) => fetches.push({ url, fail: () => reject(new Error('style unavailable')), resolve: body => resolve({ ok: true, json: async () => body ?? ( url.startsWith('/api/noaa-satellite/frames') ? globalThis.__welcome.satelliteManifest : url === '/api/noaa-radar/frames' ? globalThis.__welcome.radarManifest : url.startsWith('/api/') ? { feed: new URL(url, 'http://x').searchParams.get('feed'), data: { type: 'FeatureCollection', features: [] } } : { version: 8, url, sources: {}, layers: [] }) }) }));
   let ready = 0, errors = 0;
   const radarReports = [], sourceReports = [];
   const { createWelcomeMap } = await loadEngine();
@@ -182,7 +183,7 @@ test('battery saver previews stay still across focus and category changes', asyn
   const { engine, map } = await start({ pixelRatio: 1, tileCache: 48, efficient: true });
   t.after(() => engine.dispose());
   engine.setPaused(false); engine.show('terrain'); await tick(); await tick(); map.emit('style.load');
-  engine.show('geology'); await settle();
+  engine.show('geology'); await settle(); await tick(); map.emit('style.load');
   engine.setReduced(true); engine.setReduced(false);
   engine.setPaused(true); engine.setPaused(false);
   assert.equal(map.log.filter(([name]) => name === 'easeTo' || name === 'flyTo').length, 0);
@@ -263,6 +264,21 @@ test('a rejected style installation reports unavailable and remains retryable wi
  assert.equal(map.log.filter(([name])=>name==='setStyle').length,1);
 });
 
+test('asynchronous style rejection exits loading, excludes source errors, and permits a later retry',async t=>{
+ const {engine,map,errors,sourceReports,ready}=await start();t.after(()=>engine.dispose());
+ engine.show('terrain');await tick();await tick();
+ map.emit('error',{sourceId:'optional-tiles',error:new Error('Tile failed')});
+ assert.equal(errors(),0,'optional provider failures keep their own source status');
+ map.emit('error',{error:new Error('minzoom: number expected, undefined found')});
+ assert.equal(errors(),1);
+ assert.equal(sourceReports.at(-1).mapState,'unavailable','validation rejection cannot leave the stage loading forever');
+ map.emit('style.load');map.emit('render');assert.equal(ready(),0,'late events from the rejected style cannot restore readiness');
+ engine.show('terrain');await settle();await tick();map.emit('style.load');map.emit('render');
+ assert.equal(ready(),1);assert.equal(sourceReports.at(-1).mapState,'ready');
+ map.emit('error',{error:new Error('A later tile failed')});
+ assert.equal(errors(),1,'a usable rendered style stays available');
+});
+
 test('context loss hides a rendered preview and a real restored frame recovers it',async t=>{
  const {engine,map,ready,errors,sourceReports}=await start();t.after(()=>engine.dispose());
  engine.show('terrain');await tick();map.emit('style.load');map.emit('render');assert.equal(ready(),1);
@@ -335,10 +351,10 @@ test('satellite previews request one checked current frame and preserve its prod
  for (const kind of ['geocolor', 'visible']) {
   const { engine, fetches, map, sourceReports } = await start();
   const frame = { kind, observedAt: new Date().toISOString(), validThrough: null };
-  globalThis.__welcome.satelliteManifest = { frames: [frame] };
+  globalThis.__welcome.satelliteManifest = { product: kind, frames: [frame] };
   engine.show('satellite'); await tick(); await tick();
-  assert.equal(fetches.filter(f => f.url === '/api/noaa-satellite/frames').length, 1);
-  fetches.find(f => f.url === '/api/noaa-satellite/frames').resolve();
+  assert.equal(fetches.filter(f => f.url.startsWith('/api/noaa-satellite/frames')).length, 1);
+  fetches.find(f => f.url.startsWith('/api/noaa-satellite/frames')).resolve();
   fetches.find(f => !f.url.startsWith('/api/')).resolve(); await tick(); await tick();
   map.emit('style.load');
   assert.deepEqual(globalThis.__welcome.satellite, [frame]);
@@ -352,9 +368,9 @@ test('satellite previews request one checked current frame and preserve its prod
 test('stale satellite imagery is withheld and a paused preview does not poll', async t => {
  t.mock.timers.enable({ apis: ['setInterval'] });
  const { engine, fetches, map, sourceReports } = await start();
- globalThis.__welcome.satelliteManifest = { frames: [{ kind: 'visible', observedAt: '2000-01-01T00:00:00.000Z', validThrough: null }] };
+ globalThis.__welcome.satelliteManifest = { product: 'visible', frames: [{ kind: 'visible', observedAt: '2000-01-01T00:00:00.000Z', validThrough: null }] };
  engine.show('satellite'); await tick(); await tick();
- fetches.find(f => f.url === '/api/noaa-satellite/frames').resolve();
+ fetches.find(f => f.url.startsWith('/api/noaa-satellite/frames')).resolve();
  fetches.find(f => !f.url.startsWith('/api/')).resolve(); await tick(); await tick(); map.emit('style.load');
  assert.deepEqual(globalThis.__welcome.satellite, []);
  assert.equal(sourceReports.at(-1).sources[0].state, 'unavailable');
@@ -405,13 +421,13 @@ test('pausing an interrupted same-style flight leaves the selected category came
  const { engine, map } = await start();
  t.after(() => engine.dispose());
  engine.setPaused(false); engine.show('geology'); await tick(); await tick(); map.emit('style.load');
- engine.show('terrain'); await settle();
+ engine.show('weather'); await settle();
  assert.ok(map.log.some(([name]) => name === 'flyTo'));
  engine[pause](true);
- assert.deepEqual(map.camera.center, [-99.6, 38.9]);
- assert.equal(map.camera.zoom, 7.4);
+ assert.deepEqual(map.camera.center, [-98, 38]);
+ assert.equal(map.camera.zoom, 5.9);
  engine[pause](false);
- assert.deepEqual(map.camera.center, [-99.6, 38.9], 'resuming drift cannot keep the previous category center');
+ assert.equal(map.camera.zoom, 5.9, 'resuming drift cannot keep the previous category zoom');
  engine.dispose();
  }
 });
@@ -429,7 +445,7 @@ test('aviation is lazy, uses one renderer, switches chart/slice without reloadin
  engine.setLayersVisible(false); assert.deepEqual(globalThis.__welcome.aviation.at(-1),[false,'slice']);
  assert.equal(sourceReports.at(-1).aviation.state,'hidden'); engine.setLayersVisible(true);
  assert.equal(map.log.filter(([name])=>name==='setStyle').length,styles); assert.equal(fetches.length,requests);
- engine.show('terrain'); await settle(); const count=globalThis.__welcome.aviation.length;
+ engine.show('terrain'); await settle(); await tick(); map.emit('style.load'); const count=globalThis.__welcome.aviation.length;
  globalThis.__welcome.aviationChanged(); assert.equal(globalThis.__welcome.aviation.length,count,'late aviation completion cannot redraw another topic');
  assert.equal(sourceReports.at(-1).aviation,null);
 });
@@ -453,5 +469,47 @@ test('camera completion defers and coalesces drift without reentering a resize o
   assert.equal(count(),2,'reduced motion cancels a pending continuation');
   engine.setReduced(false); engine.dispose(); await tick();
   assert.equal(count(),2,'unmounted maps cannot resume queued motion');
+ } finally { engine.dispose(); }
+});
+
+test('preview styles cannot reuse a different elevation provider just because basemap and scene match',async()=>{
+ const {engine,map}=await start();try{
+ engine.show('geology');await settle();await tick();map.emit('style.load');const before=map.log.filter(([kind])=>kind==='setStyle').length;assert.equal(map.style.provider,'mapzen');
+ engine.show('terrain');await settle();await tick();map.emit('style.load');assert.equal(map.style.provider,'usgs-3dep');assert.equal(map.log.filter(([kind])=>kind==='setStyle').length,before+1);
+ engine.show('terrain');await settle();assert.equal(map.log.filter(([kind])=>kind==='setStyle').length,before+1,'the same selected source is reused');
+ engine.show('geology');await settle();await tick();assert.equal(map.style.provider,'mapzen','other category retains its default');
+ }finally{engine.dispose();}
+});
+
+test('satellite product changes discard late old-product responses and label undated daily composites', async () => {
+ const {engine,fetches,map,sourceReports}=await start();
+ try {
+  engine.show('satellite'); await tick(); await tick();
+  const geocolor={kind:'geocolor',observedAt:new Date().toISOString(),validThrough:null};
+  const infrared={...geocolor,kind:'infrared'};
+  const vapor={...geocolor,kind:'water-vapor'};
+  engine.setSatelliteProduct('infrared');
+  const geoRead=fetches.find(f=>f.url==='/api/noaa-satellite/frames');
+  const irRead=fetches.find(f=>f.url.endsWith('?product=infrared'));
+  geoRead.resolve({product:'geocolor',frames:[geocolor]}); await tick();
+  fetches.find(f=>!f.url.startsWith('/api/')).resolve(); await tick(); map.emit('style.load');
+  assert.equal(globalThis.__welcome.satellite.length,0,'a late GeoColor response never enters the infrared view');
+  irRead.resolve({product:'infrared',frames:[infrared]}); await tick();
+  assert.equal(globalThis.__welcome.satellite.at(-1),infrared);
+  engine.setSatelliteProduct('water-vapor');
+  fetches.find(f=>f.url.endsWith('?product=water-vapor')).resolve({product:'water-vapor',frames:[vapor]}); await tick();
+  assert.equal(globalThis.__welcome.satellite.at(-1),vapor);
+  engine.setSatelliteProduct('true-color');
+  const daily={kind:'true-color',observedAt:null,validThrough:null,checkedAt:new Date().toISOString()};
+  fetches.find(f=>f.url.endsWith('?product=true-color')).resolve({product:'true-color',frames:[daily]}); await tick();
+  assert.equal(globalThis.__welcome.satellite.at(-1),daily,'the official daily cache may display without inventing a scan time');
+  assert.equal(sourceReports.at(-1).sources[0].product,'true-color');
+  assert.equal(sourceReports.at(-1).sources[0].observedAt,null);
+  assert.equal(sourceReports.at(-1).sources[0].state,'map-layer');
+  engine.setLayersVisible(false);
+  const count=fetches.length;
+  engine.setSatelliteProduct('infrared');
+  assert.equal(fetches.length,count,'a hidden layer does not fetch a newly selected product');
+  assert.equal(sourceReports.at(-1).sources[0].state,'hidden');
  } finally { engine.dispose(); }
 });

@@ -125,12 +125,12 @@ test('the dock shows the frost dates beside the crops: loading, failed, none, an
  assert.match(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,frost:{state:'failed',year:2024,line:null}})),/No frost dates are inferred/);
  assert.match(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,frost:{state:'none',year:2024,line:null}})),/No Kansas airport station is within 150 km/);
  const ready=JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,frost:{state:'ready',year:2024,line:'last spring freeze Apr 14 · first fall freeze Oct 21 · 190 frost-free days · from Salina, 3 km away'}}));
- assert.match(ready,/Frost dates, /);assert.match(ready,/click the point again for another year/);assert.match(ready,/last spring freeze Apr 14/);assert.match(ready,/not the field/);
+ assert.match(ready,/Frost dates, /);assert.match(ready,/last spring freeze Apr 14/);assert.match(ready,/not the field/);
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,frost:null})),/Frost dates, /,'nothing without a click');
 });
 
-test('the page reads the frost dates with each click, for the crop year on show, and clears them with the crops',()=>{
- assert.match(page,/readFrostRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\)/);
+test('the conditions control reads frost dates for the displayed crop year and clears them with the crops',()=>{
+ assert.match(page,/readFrost\(lon, lat, cropsYear\)/);
  assert.match(page,/frostRequestRef\.current\?\.abort\(\);\s*seasonRainRequestRef\.current\?\.abort\(\);\s*setCropPoint\(null\);/,'turning crops off aborts the reading');
  assert.match(page,/import \{ FROST_API_PATH, frostLine, validFrostDates/);
  assert.match(dockSource,/frost\?: Readonly</);

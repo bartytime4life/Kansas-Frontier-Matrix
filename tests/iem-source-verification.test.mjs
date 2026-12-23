@@ -54,13 +54,13 @@ test('wrong station, network, date, duplicate dates and malformed rows fail clos
  assert.throws(()=>gdd.parseDailyCsv('station,day,max_temp_f,min_temp_f\nSLN,2024-04-01,80,60',contract));
 });
 test('station archive dates exclude retired/newer sites only for nonoverlapping years; malformed catalogs fail closed',async()=>{
- const module=load('app/kansas-stations.ts',{'./api/event-atlas/upstream':{boundedFetch:async()=>({text:()=>JSON.stringify(catalog)})}});
- const active=await module.kansasStations('2024-04-01','2024-10-31');
+ const stationApi=load('app/kansas-stations.ts',{'./api/event-atlas/upstream':{boundedFetch:async()=>({text:()=>JSON.stringify(catalog)})}});
+ const active=await stationApi.kansasStations('2024-04-01','2024-10-31');
  assert.ok(!active.some(s=>s.id==='1K1'));
- assert.ok((await module.kansasStations('2020-04-01','2020-10-31')).some(s=>s.id==='1K1'));
+ assert.ok((await stationApi.kansasStations('2020-04-01','2020-10-31')).some(s=>s.id==='1K1'));
  const benton=stations.find(s=>s.id==='1K1');
  assert.notEqual(gdd.nearestStation(active,benton.lon,benton.lat).id,'1K1');
- assert.ok(!(await module.kansasStations('2000-04-01','2000-10-31')).some(s=>s.id==='13K'));
+ assert.ok(!(await stationApi.kansasStations('2000-04-01','2000-10-31')).some(s=>s.id==='13K'));
  for(const props of [{network:'IA_ASOS'},{tzname:'UTC'},{archive_begin:'2024-02-30'}]) assert.throws(()=>stationModule.parseKansasStations({...catalog,features:[{...catalog.features[0],properties:{...catalog.features[0].properties,...props}}]}));
 });
 test('station-local cutoff conservatively excludes incomplete days across Central, Mountain and DST transitions',()=>{

@@ -1,0 +1,444 @@
+{
+  "format": "kfm-retained-literature-v1",
+  "capturedAt": "2026-12-08T02:25:20Z",
+  "note": "Dated, inspected Crossref metadata; capture processing time is not provider observation time. These are retained reading leads, independent of current index availability, not scientific findings or an evidence release.",
+  "entries": {
+    "prairie": {
+      "format": "kfm-research-records-v1",
+      "study": "research-literature",
+      "state": "ready",
+      "kind": "provider",
+      "selection": "prairie",
+      "index": "crossref",
+      "requestedIndex": "crossref",
+      "provider": "Crossref",
+      "sourceUrl": "https://api.crossref.org/works?query.bibliographic=Konza+Prairie+grassland+vegetation&filter=type%3Ajournal-article&rows=12&select=DOI%2Ctitle%2Ccontainer-title%2Cpublished%2Ctype",
+      "retrievedAt": "2026-12-08T02:25:20Z",
+      "cache": "live",
+      "sourceHashes": [],
+      "loaded": 12,
+      "rows": [
+        {
+          "title": "Estimating Canopy Nitrogen Content in a Heterogeneous Grassland with Varying Fire and Grazing Treatments:  Konza Prairie, Kansas, USA",
+          "year": 2014,
+          "journal": "Remote Sensing",
+          "doi": "10.3390/rs6054430",
+          "pmid": null
+        },
+        {
+          "title": "Native tallgrass prairie at Konza Prairie Biological Station, Kansas, USA",
+          "year": 2012,
+          "journal": "Frontiers of Biogeography",
+          "doi": "10.21425/f5fbg12294",
+          "pmid": null
+        },
+        {
+          "title": "Transformed Vegetation Index for Measuring Spatial Variation in Drought Impacted Biomass on Konza Prairie, Kansas",
+          "year": 1992,
+          "journal": "Transactions of the Kansas Academy of Science (1903-)",
+          "doi": "10.2307/3628024",
+          "pmid": null
+        },
+        {
+          "title": "Geochemical factors influencing the phosphorus mobility in Konza prairie grassland and agriculture-dominated soils in north-eastern Kansas",
+          "year": 2025,
+          "journal": "Frontiers in Environmental Science",
+          "doi": "10.3389/fenvs.2025.1500314",
+          "pmid": null
+        },
+        {
+          "title": "Bryophytes of Konza Prairie Research Natural Area, Kansas",
+          "year": 1991,
+          "journal": "The Bryologist",
+          "doi": "10.2307/3243827",
+          "pmid": null
+        },
+        {
+          "title": "Network dry-down effects on dissolved gases in a non-perennial prairie stream, Konza Prairie, Kansas, USA",
+          "year": 2026,
+          "journal": "Biogeochemistry",
+          "doi": "10.1007/s10533-026-01354-8",
+          "pmid": null
+        },
+        {
+          "title": "Topographic distribution of clear-sky radiation over the Konza prairie, Kansas, USA",
+          "year": 1990,
+          "journal": "Water Resources Research",
+          "doi": "10.1029/89wr03107",
+          "pmid": null
+        },
+        {
+          "title": "The birds of Konza: the avian ecology of the tall grass prairie",
+          "year": 1993,
+          "journal": "Choice Reviews Online",
+          "doi": "10.5860/choice.31-1521",
+          "pmid": null
+        },
+        {
+          "title": "The Least Weasel on Konza Prairie Biological Station, Kansas",
+          "year": 2010,
+          "journal": "Transactions of the Kansas Academy of Science",
+          "doi": "10.1660/062.113.0307",
+          "pmid": null
+        }
+      ],
+      "total": 121332,
+      "hasMore": false,
+      "nextCursor": null,
+      "scope": "Konza Prairie & grassland ecology · 9 DOI-bearing titles naming Konza from 12 ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.",
+      "note": "Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. Bibliographic leads for fixed Kansas environmental research topics. Europe PMC and Crossref search different indexes; their counts are not combined or compared as research coverage. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are bounded first pages, not a systematic review.",
+      "projectionSha256": "03da17a378195e6ec20d3a46b35481fb3e0ca4e8606be37e0b62e0e783d8500d"
+    },
+    "water": {
+      "format": "kfm-research-records-v1",
+      "study": "research-literature",
+      "state": "ready",
+      "kind": "provider",
+      "selection": "water",
+      "index": "crossref",
+      "requestedIndex": "crossref",
+      "provider": "Crossref",
+      "sourceUrl": "https://api.crossref.org/works?query.bibliographic=Kansas+river+water+nitrate&filter=type%3Ajournal-article&rows=12&select=DOI%2Ctitle%2Ccontainer-title%2Cpublished%2Ctype",
+      "retrievedAt": "2026-12-08T02:25:20Z",
+      "cache": "live",
+      "sourceHashes": [],
+      "loaded": 12,
+      "rows": [
+        {
+          "title": "A manifold learning perspective on surrogate modeling of nitrate concentration in the Kansas River",
+          "year": 2024,
+          "journal": "Water Practice &amp; Technology",
+          "doi": "10.2166/wpt.2024.068",
+          "pmid": null
+        },
+        {
+          "title": "Saline Water in the Little Arkansas River Basin Area, South-Central Kansas",
+          "year": 1977,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no..23452",
+          "pmid": null
+        },
+        {
+          "title": "Ground-Water in the Kansas River Valley, Junction City to Kansas City, Kansas",
+          "year": 1973,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.i206.22253",
+          "pmid": null
+        },
+        {
+          "title": "Factors Affecting Nitrate Concentrations in Ground Water in Stafford County, Kansas",
+          "year": 1995,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.238.20409",
+          "pmid": null
+        },
+        {
+          "title": "Quaternary Geology and Ground-Water Resources of Kansas River Valley Between Bonner Springs and Lawrence, Kansas",
+          "year": 2024,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.130.22129",
+          "pmid": null
+        },
+        {
+          "title": "Preliminary Identification of Ground-water Nitrate Sources Using Nitrogen and Carbon Stable Isotopes, Kansas",
+          "year": 2007,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.253.20381",
+          "pmid": null
+        },
+        {
+          "title": "Geology and Ground-Water Resources of the Kansas River Valley Between Lawrence and Topeka, Kansas",
+          "year": 1952,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.96.22051",
+          "pmid": null
+        },
+        {
+          "title": "Effects of agricultural practices and vadose zone stratigraphy on nitrate concentration in ground water in kansas, USA",
+          "year": 1996,
+          "journal": "Water Science and Technology",
+          "doi": "10.1016/0273-1223(96)00234-x",
+          "pmid": null
+        },
+        {
+          "title": "Ground Water in the Republican River Area, Cloud, Jewell, and Republic Counties, Kansas",
+          "year": 1968,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.188.20538",
+          "pmid": null
+        },
+        {
+          "title": "Ground-Water Conditions in Arkansas River Valley in the Vicinity of Hutchinson, Kansas",
+          "year": 1946,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.64.21982",
+          "pmid": null
+        },
+        {
+          "title": "Geology and Ground-Water Resources of Kansas River Valley Between Wamego and Topeka Vicinity",
+          "year": 1959,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.135.20563",
+          "pmid": null
+        },
+        {
+          "title": "Ground-Water Conditions in the Neosho River Valley in the Vicinity of Parsons, Kansas",
+          "year": 1944,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.52.21943",
+          "pmid": null
+        }
+      ],
+      "total": 1689897,
+      "hasMore": false,
+      "nextCursor": null,
+      "scope": "Kansas rivers & nitrate · 12 DOI-bearing titles naming Kansas from 12 ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.",
+      "note": "Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. Bibliographic leads for fixed Kansas environmental research topics. Europe PMC and Crossref search different indexes; their counts are not combined or compared as research coverage. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are bounded first pages, not a systematic review.",
+      "projectionSha256": "fcd98d863b54de32fcc5a9f37dbdae57267061b48446106bbbd88557e42b3faf"
+    },
+    "soils": {
+      "format": "kfm-research-records-v1",
+      "study": "research-literature",
+      "state": "ready",
+      "kind": "provider",
+      "selection": "soils",
+      "index": "crossref",
+      "requestedIndex": "crossref",
+      "provider": "Crossref",
+      "sourceUrl": "https://api.crossref.org/works?query.bibliographic=Great+Plains+soil+moisture&filter=type%3Ajournal-article&rows=12&select=DOI%2Ctitle%2Ccontainer-title%2Cpublished%2Ctype",
+      "retrievedAt": "2026-12-08T02:25:20Z",
+      "cache": "live",
+      "sourceHashes": [],
+      "loaded": 12,
+      "rows": [
+        {
+          "title": "Soil Moisture Drives Great Plains Cloud Formation",
+          "year": 2019,
+          "journal": "Eos",
+          "doi": "10.1029/2019eo132567",
+          "pmid": null
+        },
+        {
+          "title": "Soil Moisture Studies of Some Great Plains Soils I. Field Capacity and “Minimum Point” as Related to the Moisture Equivalent",
+          "year": 1954,
+          "journal": "Soil Science Society of America Journal",
+          "doi": "10.2136/sssaj1954.03615995001800030005x",
+          "pmid": null
+        },
+        {
+          "title": "Soil Moisture Response to Range Improvement in the Northern Great Plains",
+          "year": 1965,
+          "journal": "Journal of Range Management",
+          "doi": "10.2307/3895743",
+          "pmid": null
+        },
+        {
+          "title": "Studies of Soil Moisture in the “Great Plains” Region",
+          "year": 1908,
+          "journal": "The Journal of Agricultural Science",
+          "doi": "10.1017/s0021859600000630",
+          "pmid": null
+        },
+        {
+          "title": "Declining Soil Moisture Threatens Water Availability in the U.S. Great Plains",
+          "year": 2020,
+          "journal": "Transactions of the ASABE",
+          "doi": "10.13031/trans.13773",
+          "pmid": null
+        },
+        {
+          "title": "Convection Initiation along Soil Moisture Boundaries in the Southern Great Plains",
+          "year": 2010,
+          "journal": "Monthly Weather Review",
+          "doi": "10.1175/2009mwr2865.1",
+          "pmid": null
+        },
+        {
+          "title": "Impact of Soil Moisture Data Resolution on Soil Moisture and Surface Heat Flux Estimates through Data Assimilation: A Case Study in the Southern Great Plains",
+          "year": 2019,
+          "journal": "Journal of Hydrometeorology",
+          "doi": "10.1175/jhm-d-18-0234.1",
+          "pmid": null
+        },
+        {
+          "title": "Moisture Storage on Fallowed Wheatland in the Great Plains",
+          "year": 1960,
+          "journal": "Soil Science Society of America Journal",
+          "doi": "10.2136/sssaj1960.03615995002400050029x",
+          "pmid": null
+        },
+        {
+          "title": "Does Soil Moisture Affect Warm Season Precipitation Over the Southern Great Plains?",
+          "year": 2018,
+          "journal": "Geophysical Research Letters",
+          "doi": "10.1029/2018gl078598",
+          "pmid": null
+        },
+        {
+          "title": "Effects of Soil Moisture on the Longitudinal Dryline Position in the Southern Great Plains",
+          "year": 2018,
+          "journal": "Journal of Hydrometeorology",
+          "doi": "10.1175/jhm-d-17-0091.1",
+          "pmid": null
+        },
+        {
+          "title": "Mechanisms of Seasonal Soil Moisture Drought Onset and Termination in the Southern Great Plains",
+          "year": 2019,
+          "journal": "Journal of Hydrometeorology",
+          "doi": "10.1175/jhm-d-18-0191.1",
+          "pmid": null
+        },
+        {
+          "title": "Assessment of Remotely Sensed and Modelled Soil Moisture Data Products in the U.S. Southern Great Plains",
+          "year": 2020,
+          "journal": "Remote Sensing",
+          "doi": "10.3390/rs12122030",
+          "pmid": null
+        }
+      ],
+      "total": 832783,
+      "hasMore": false,
+      "nextCursor": null,
+      "scope": "Great Plains soil moisture · 12 DOI-bearing titles naming Great Plains from 12 ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.",
+      "note": "Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. Bibliographic leads for fixed Kansas environmental research topics. Europe PMC and Crossref search different indexes; their counts are not combined or compared as research coverage. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are bounded first pages, not a systematic review.",
+      "projectionSha256": "a2295e1650f4e6c7c23774b508beb95a8a2802c96fc1d1335bbdee9f3a1243ac"
+    },
+    "climate": {
+      "format": "kfm-research-records-v1",
+      "study": "research-literature",
+      "state": "ready",
+      "kind": "provider",
+      "selection": "climate",
+      "index": "crossref",
+      "requestedIndex": "crossref",
+      "provider": "Crossref",
+      "sourceUrl": "https://api.crossref.org/works?query.bibliographic=Great+Plains+drought+climate&filter=type%3Ajournal-article&rows=12&select=DOI%2Ctitle%2Ccontainer-title%2Cpublished%2Ctype",
+      "retrievedAt": "2026-12-08T02:25:20Z",
+      "cache": "live",
+      "sourceHashes": [],
+      "loaded": 12,
+      "rows": [
+        {
+          "title": "\"Where Meteorologists Fear to Tread\": Rainmakers and the 1890s Great Plains Drought",
+          "year": 2021,
+          "journal": "Great Plains Quarterly",
+          "doi": "10.1353/gpq.2021.0000",
+          "pmid": null
+        },
+        {
+          "title": "Why Do Different Drought Indices Show Distinct Future Drought Risk Outcomes in the U.S. Great Plains?",
+          "year": 2017,
+          "journal": "Journal of Climate",
+          "doi": "10.1175/jcli-d-15-0590.1",
+          "pmid": null
+        },
+        {
+          "title": "The Physics of Drought in the U.S. Central Great Plains",
+          "year": 2016,
+          "journal": "Journal of Climate",
+          "doi": "10.1175/jcli-d-15-0697.1",
+          "pmid": null
+        },
+        {
+          "title": "Invited Essay Climate Change and Water Management Challenges Facing the Great Plains",
+          "year": 2020,
+          "journal": "Great Plains Research",
+          "doi": "10.1353/gpr.2020.0012",
+          "pmid": null
+        },
+        {
+          "title": "Great Plains Drought in Simulations of the Twentieth Century",
+          "year": 2010,
+          "journal": "Journal of Climate",
+          "doi": "10.1175/2009jcli3061.1",
+          "pmid": null
+        },
+        {
+          "title": "Historical Drought Events of the Great Plains Recorded by Native Americans",
+          "year": 2015,
+          "journal": "Great Plains Research",
+          "doi": "10.1353/gpr.2015.0035",
+          "pmid": null
+        },
+        {
+          "title": "2012 Great Plains drought not caused by climate change",
+          "year": 2013,
+          "journal": "Eos, Transactions American Geophysical Union",
+          "doi": "10.1002/2013eo370010",
+          "pmid": null
+        },
+        {
+          "title": "Land-Cover Change and the “Dust Bowl” Drought in the U.S. Great Plains",
+          "year": 2018,
+          "journal": "Journal of Climate",
+          "doi": "10.1175/jcli-d-17-0515.1",
+          "pmid": null
+        }
+      ],
+      "total": 622504,
+      "hasMore": false,
+      "nextCursor": null,
+      "scope": "Great Plains drought & climate · 8 DOI-bearing titles naming Great Plains from 12 ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.",
+      "note": "Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. Bibliographic leads for fixed Kansas environmental research topics. Europe PMC and Crossref search different indexes; their counts are not combined or compared as research coverage. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are bounded first pages, not a systematic review.",
+      "projectionSha256": "1e486ed6294ec4e822dcf1b4d7bfa0549d11d480f39bedf0974b7e4270d86ecf"
+    },
+    "fossils": {
+      "format": "kfm-research-records-v1",
+      "study": "research-literature",
+      "state": "ready",
+      "kind": "provider",
+      "selection": "fossils",
+      "index": "crossref",
+      "requestedIndex": "crossref",
+      "provider": "Crossref",
+      "sourceUrl": "https://api.crossref.org/works?query.bibliographic=Kansas+fossil+paleontology&filter=type%3Ajournal-article&rows=12&select=DOI%2Ctitle%2Ccontainer-title%2Cpublished%2Ctype",
+      "retrievedAt": "2026-12-08T02:25:20Z",
+      "cache": "live",
+      "sourceHashes": [],
+      "loaded": 12,
+      "rows": [
+        {
+          "title": "Fossil vertebrates from a unique marine bonebed of the Upper Cretaceous Smoky Hill Chalk, western Kansas, U.S.A.: new insights into the paleoecology of the Niobrara Formation",
+          "year": 2021,
+          "journal": "Journal of Vertebrate Paleontology",
+          "doi": "10.1080/02724634.2021.2066999",
+          "pmid": null
+        },
+        {
+          "title": "Early Reactions to the Work of Leo Lesquereux in Kansas Paleontology",
+          "year": 2010,
+          "journal": "Transactions of the Kansas Academy of Science",
+          "doi": "10.1660/062.113.0305",
+          "pmid": null
+        },
+        {
+          "title": "The Geology and Invertebrate Paleontology of the Comanchean and \"Dakota\" Formations of Kansas",
+          "year": 1924,
+          "journal": "Bulletin (Kansas Geological Survey)",
+          "doi": "10.17161/kgsbulletin.no.9.21796",
+          "pmid": null
+        },
+        {
+          "title": "The Fossil Bison of Kansas",
+          "year": 1903,
+          "journal": "Transactions of the Kansas Academy of Science (1903-)",
+          "doi": "10.2307/3624195",
+          "pmid": null
+        },
+        {
+          "title": "A Trigonotarbid Arachnid from the Pennsylvanian of Kansas",
+          "year": 2011,
+          "journal": "Journal of Paleontology",
+          "doi": "10.1666/10-126.1",
+          "pmid": null
+        }
+      ],
+      "total": 68799,
+      "hasMore": false,
+      "nextCursor": null,
+      "scope": "Kansas fossil environments · 5 DOI-bearing titles naming Kansas from 12 ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.",
+      "note": "Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. Bibliographic leads for fixed Kansas environmental research topics. Europe PMC and Crossref search different indexes; their counts are not combined or compared as research coverage. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are bounded first pages, not a systematic review.",
+      "projectionSha256": "2ff7f0c4bf2245e4c86022561baa250d582ad3568901ed432aad4024234b743d"
+    }
+  }
+}

@@ -10,6 +10,7 @@ const compileModule = async (name) => {
   return import(`data:text/javascript;base64,${Buffer.from(output).toString("base64")}`);
 };
 
+const bounded = await compileModule("bounded-json");
 const airspace = await compileModule("aviation-airspace");
 const weather = await compileModule("aviation-weather");
 const drone = await compileModule("aviation-drone-data");
@@ -18,6 +19,19 @@ const chart = await compileModule("aviation-chart");
 const profile = await compileModule("aviation-profile");
 const research = await compileModule("aviation-research");
 const dossier = await compileModule("research-context");
+// Modules with runtime imports of sibling app modules are compiled with those imports rewritten to data URLs.
+const linked = new Map();
+async function compileLinked(name) {
+  if (linked.has(name)) return linked.get(name);
+  const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
+  let output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }, fileName: `${name}.ts` }).outputText;
+  for (const match of [...output.matchAll(/from "\.\/([a-z0-9-]+)"/g)]) output = output.replace(match[0], `from "${await compileLinked(match[1])}"`);
+  const url = `data:text/javascript;base64,${Buffer.from(output).toString("base64")}`;
+  linked.set(name, url);
+  return url;
+}
+// The layer control's decoders: observed phase, the static type table and the airport dossier helpers.
+const decoders = { "./aviation-phase": await import(await compileLinked("aviation-phase")), "./aircraft-types": await import(await compileLinked("aircraft-types")), "./aviation-dossier": await import(await compileLinked("aviation-dossier")) };
 const bytes = await readFile(new URL("../public/data/aviation/kansas-aviation-context.json", import.meta.url));
 const context = airspace.parseAviationContext(JSON.parse(bytes.toString("utf8")));
 const SALINA = [-97.6522, 38.7906], RURAL = [-100.35, 39.35], FORT_RILEY_RANGE = [-96.85, 39.2];
@@ -321,7 +335,7 @@ test("weather route uses fixed upstream URLs and never forwards caller input", a
   const trafficServer = await readFile(new URL("../app/aviation-traffic-server.ts", import.meta.url), "utf8");
   assert.match(trafficServer, /for \(const provider of TRAFFIC_PROVIDERS\)/, "providers are tried in a fixed order");
   assert.doesNotMatch(trafficServer, /searchParams|nextUrl|NextRequest|headers\.get/, "the traffic route never reads caller input");
-  for (const route of ["metar", "pireps", "traffic", "uas-grid", "tfrs"]) {
+  for (const route of ["metar", "pireps", "taf", "traffic", "uas-grid", "tfrs"]) {
     const handler = await readFile(new URL(`../app/api/aviation/${route}/route.ts`, import.meta.url), "utf8");
     assert.match(handler, /export async function GET\(\)/, "handler takes no request input");
   }
@@ -494,6 +508,39 @@ const renderUntil = async (cycle, ready, what) => {
   assert.fail(`timed out waiting for ${what}`);
 };
 
+test("a failed airspace context has an explicit retry that verifies the pinned asset again", { timeout: 10_000 }, async () => {
+  const { componentHarness, findNode, settle } = await import("./component-harness.mjs");
+  let contextReads = 0;
+  const fetch = async (path, init) => {
+    if (path !== airspace.AVIATION_CONTEXT_ASSET.url) return Response.json({}, { status: 503 });
+    contextReads++;
+    assert.equal(init.cache, "force-cache");
+    return contextReads === 1 ? new Response(null, { status: 503 }) : new Response(bytes);
+  };
+  const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": bounded, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
+    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders,
+    "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
+  const props = { mapRef: { current: null }, styleReady: false };
+  const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
+  const retry = tree => findNode(tree, node => node.type === "button" && node.props.children === "Retry airspace context");
+  try {
+    let tree = await cycle();
+    findNode(tree, node => node.type === "input" && node.props["aria-label"] === "Show airspace and aviation layers").props.onChange({ target: { checked: true } });
+    tree = await renderUntil(cycle, retry, "the direct airspace retry");
+    assert.equal(contextReads, 1);
+    const trafficStatus = JSON.stringify(findNode(tree, node => node.type === "small" && JSON.stringify(node.props.children ?? "").includes("Traffic:")));
+    assert.match(trafficStatus, /next scheduled refresh will try again/);
+    assert.doesNotMatch(trafficStatus, /every listed receiver network/);
+    retry(tree).props.onClick();
+    tree = await renderUntil(cycle, tree => findNode(tree, node => node.type === "p" && node.props["data-edition"]), "the verified edition after retry");
+    assert.equal(contextReads, 2);
+    assert.equal(retry(tree), undefined);
+  } finally { h.dispose(); }
+});
+
 test("the UAS grid request survives its own loading-state re-render and reaches ready", { timeout: 10_000 }, async () => {
   const { componentHarness, findNode, settle } = await import("./component-harness.mjs");
   const control = await import("node:fs/promises").then(fs => fs.readFile(new URL("../app/aviation-layer-control.tsx", import.meta.url), "utf8"));
@@ -502,7 +549,7 @@ test("the UAS grid request survives its own loading-state re-render and reaches 
   const pendingGrid = new Promise(resolve => { release = resolve; });
   const fetch = async (path, init) => {
     if (path === drone.UASFM_API_PATH) { gridSignal = init.signal; await pendingGrid; return { ok: true, path }; }
-    if (path === airspace.AVIATION_CONTEXT_ASSET.url) return { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+    if (path === airspace.AVIATION_CONTEXT_ASSET.url) return new Response(bytes);
     return { ok: false, path };
   };
   const readBoundedJson = async (response, _max, signal) => {
@@ -512,9 +559,10 @@ test("the UAS grid request survives its own loading-state re-render and reaches 
       : {};
   };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null },
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders,
     "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder });
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
   const props = { mapRef: { current: null }, styleReady: false };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
   try {
@@ -539,7 +587,7 @@ test("turning traffic off and on never redraws the previous positions as current
       if (trafficReads > 1) await new Promise(resolve => { release = resolve; });
       return { ok: true, path };
     }
-    if (path === airspace.AVIATION_CONTEXT_ASSET.url) return { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+    if (path === airspace.AVIATION_CONTEXT_ASSET.url) return new Response(bytes);
     return { ok: false, path };
   };
   const readBoundedJson = async (response, _max, signal) => {
@@ -549,9 +597,10 @@ test("turning traffic off and on never redraws the previous positions as current
       : {};
   };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null },
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders,
     "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder });
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
   const props = { mapRef: { current: null }, styleReady: false };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
   const status = tree => JSON.stringify(findNode(tree, node => node.type === "small" && JSON.stringify(node.props.children ?? "").includes("Traffic:")) ?? null);
@@ -579,11 +628,12 @@ test("switching to the 2D chart redraws every 3D form flat, with chart labels an
     on() {}, off() {}, once() {}, getCanvas: () => ({ style: {} }), getBearing: () => -18, easeTo: options => { cameras.push(options); },
   };
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
-    ? { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, path };
+    ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
-    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder });
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
+    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
   const props = { mapRef: { current: map }, styleReady: true };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
   const formTypes = () => Object.fromEntries([...layers.values()].filter(layer => layer.id.endsWith("-3d")).map(layer => [layer.id.replace("kfm-aviation-", ""), layer.type]));
@@ -660,11 +710,12 @@ test("drawing a side view with two map clicks renders the cross-section and its 
     on() {}, off() { click = null; }, once: (type, handler) => { if (type === "click") click = handler; }, getCanvas: () => ({ style: {} }), getBearing: () => 0, easeTo() {},
   };
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
-    ? { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, path };
+    ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
-    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder });
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
+    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
   const props = { mapRef: { current: map }, styleReady: true };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
   const button = (tree, text) => findNode(tree, node => node.type === "button" && JSON.stringify(node.props.children ?? "").includes(text));
@@ -718,11 +769,12 @@ test("the aviation layer offers dossier points while shown and withdraws them wh
   const { componentHarness, findNode, settle } = await import("./component-harness.mjs");
   const offered = [];
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
-    ? { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, path };
+    ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
-    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder });
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
+    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
   const props = { mapRef: { current: null }, styleReady: false, onResearchRecords: records => offered.push(records) };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
   const toggle = tree => findNode(tree, node => node.type === "input" && /aviation layers$/.test(node.props["aria-label"] ?? ""));
@@ -739,7 +791,14 @@ test("the aviation layer offers dossier points while shown and withdraws them wh
 
 test("Inspect on an aviation dossier record opens the aviation point inspector there", { timeout: 15_000 }, async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const handler = page.slice(page.indexOf("const inspectResearchRecord"), page.indexOf("const isolateLayer"));
+  const syntax = ts.createSourceFile("page.tsx", page, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let handler;
+  function findHandler(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === "inspectResearchRecord") handler = node.getText(syntax);
+    ts.forEachChild(node, findHandler);
+  }
+  findHandler(syntax);
+  assert.equal(typeof handler, "string", "the actual inspection handler is present");
   assert.ok(handler.indexOf("AVIATION_RESEARCH_SOURCE") > 0 && handler.indexOf("AVIATION_RESEARCH_SOURCE") < handler.indexOf("OFFICIAL_CONTEXT_SOURCES"),
     "aviation records are handled before the official-provider lookup that cannot find them");
   assert.match(handler, /setAviationInspect\(\{ lon, lat, label: record\.title, nonce: Date\.now\(\) \}\)/);
@@ -754,11 +813,12 @@ test("Inspect on an aviation dossier record opens the aviation point inspector t
     /detailsRef\.current\.open = true/, "the collapsed aviation controls expand before the inspector is focused");
   const { componentHarness, findNode, settle } = await import("./component-harness.mjs");
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
-    ? { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, path };
+    ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
-    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder });
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
+    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
   const props = { mapRef: { current: null }, styleReady: false, inspectRequest: null };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };
   const inspector = tree => findNode(tree, node => node.type === "div" && node.props["data-aviation-inspector"] !== undefined);
@@ -787,11 +847,12 @@ test("aviation drawing owns selection until cancelled and supports keyboard map-
     getBearing: () => 0, easeTo: value => cameras.push(value),
   };
   const fetch = async path => path === airspace.AVIATION_CONTEXT_ASSET.url
-    ? { ok: true, path, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) } : { ok: false, path };
+    ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
-    "./bounded-json": { readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
-    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
-  }, { fetch, setInterval, clearInterval, crypto: globalThis.crypto, TextDecoder, Error,
+    "./iss-atlas-control": { IssAtlasControl: () => null },
+    "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
+    "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
+  }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder, Error,
     window: { matchMedia: () => ({ matches: true }), addEventListener: (key, fn, capture) => { assert.equal(capture, true); keys.set(key, fn); }, removeEventListener: (key, fn, capture) => { assert.equal(capture, true); if (keys.get(key) === fn) keys.delete(key); } } });
   const props = { mapRef: { current: map }, styleReady: true, onPickingChange: value => ownership.push(value) };
   const cycle = async () => { const tree = h.render(h.exports.AviationLayerControl, props); h.commit(); await new Promise(resolve => setTimeout(resolve, 5)); await settle(); return tree; };

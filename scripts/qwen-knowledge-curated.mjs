@@ -100,6 +100,10 @@ export const QWEN_KNOWLEDGE_DOMAIN_IDEAS = Object.freeze({
     "Relate abandoned rail lines to historic towns and present roads as a settlement-history question.",
     "Contrast historic, old, and closed bridge records along one river crossing.",
   ]),
+  "Energy & infrastructure": Object.freeze([
+    "Compare which counties gained wind turbines in different start years, remembering that turbines since taken down are not in the list.",
+    "Name how many turbines have no recorded start year before describing growth over time.",
+  ]),
   "Government & civic": Object.freeze([
     "Compare the 119th Congress district lines with county boundaries to see which counties a district splits, keeping the Census 1:500,000 generalization in mind.",
     "Relate each district's land area to 2020 Census county populations to discuss why western districts cover more ground, without inferring officeholders or election results.",
@@ -121,6 +125,14 @@ export const QWEN_KNOWLEDGE_DOMAIN_IDEAS = Object.freeze({
   ]),
   "Reference boundaries & locators": Object.freeze([
     "Use county outlines to frame a question by county, then name which sources report at county versus point scale.",
+  ]),
+  "Land cover & ecology": Object.freeze([
+    "Name which parts of Kansas have very little public land in PAD-US, so access questions start with the gap.",
+    "Locate PAD-US public lands along river corridors and ask which agencies manage them, without implying public access.",
+  ]),
+  "History & cultural heritage": Object.freeze([
+    "Count National Register listings in a county and ask which towns cluster them, as a question about preservation effort as much as history.",
+    "Note that restricted archaeological listings are absent by design, so the map never shows the full Register.",
   ]),
 });
 

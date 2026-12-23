@@ -3,6 +3,7 @@ import type { FeatureCollection, Polygon } from "geojson";
 export const EVENT_BOUNDS = [-102.2, 36.8, -94.4, 40.2] as const;
 export const EVENT_EARLIEST_DAY = "1800-01-01";
 export const EVENT_MAX_HOURS = 24;
+export const RIVER_HOLD_MINUTES = 30;
 export const RADAR_STEP_MS = 300_000;
 export type RadarProduct = "n0r" | "n0q";
 export type RadarScan = { time: string; product: RadarProduct; artifact: string };
@@ -29,6 +30,11 @@ export function exactUtc(value: string): string | null {
   if (!Number.isFinite(ms)) return null;
   const iso = new Date(ms).toISOString();
   return iso.replace(".000Z", "Z") === value.replace(".000Z", "Z") ? iso : null;
+}
+
+export function wholeSecondUtc(value: string | number): string {
+  const milliseconds = typeof value === "string" ? Date.parse(value) : value;
+  return new Date(Math.floor(milliseconds / 1000) * 1000).toISOString();
 }
 
 /** Accept only a real UTC calendar day.  Date-only values are deliberately
@@ -80,7 +86,7 @@ export function eventDayHours(value: string): readonly EventHourSlot[] {
 export function eventInterval(start: string, hours: number, now = Date.now()) {
   const from = exactUtc(start);
   if (!from || ![1, 6, 24].includes(hours) || Date.parse(from) < Date.parse(`${EVENT_EARLIEST_DAY}T00:00:00Z`) || Date.parse(from) >= now) throw new Error("Choose a valid UTC start since 1800 and a 1, 6, or 24 hour interval, not in the future.");
-  const end = new Date(Math.min(Date.parse(from) + hours * 3_600_000, now)).toISOString();
+  const end = wholeSecondUtc(Math.min(Date.parse(from) + hours * 3_600_000, now));
   if (Date.parse(end) <= Date.parse(from)) throw new Error("The interval must contain past time.");
   return { start: from, end };
 }
@@ -179,7 +185,11 @@ export function smokeAt(data: SmokeCollection, cursor: string): SmokeCollection 
 }
 
 export function eventFrames(manifest: EventManifest, observations: readonly { observedAt: string }[] = []): string[] {
-  const times = new Set([manifest.start, ...manifest.radar.scans.flatMap((scan) => [scan.time, new Date(Date.parse(scan.time) + RADAR_STEP_MS).toISOString()]), ...manifest.smoke.data.features.flatMap((f) => [f.properties.start, f.properties.end]), ...observations.flatMap((o) => [o.observedAt, new Date(Date.parse(o.observedAt) + 30 * 60_000 + 1000).toISOString()])]);
+  const times = new Set([manifest.start, ...manifest.radar.scans.flatMap((scan) => [scan.time, new Date(Date.parse(scan.time) + RADAR_STEP_MS).toISOString()]), ...manifest.smoke.data.features.flatMap((f) => [f.properties.start, f.properties.end]), ...observations.flatMap((o) => [o.observedAt, new Date(Date.parse(o.observedAt) + RIVER_HOLD_MINUTES * 60_000 + 1000).toISOString()])]);
+  // A window can start off the hour. Pin the reporting date transition
+  // even if no instantaneous observation occurs at midnight.
+  const midnight = Date.parse(manifest.start.slice(0, 10) + "T00:00:00Z") + 86_400_000;
+  if (midnight < Date.parse(manifest.end)) times.add(new Date(midnight).toISOString());
   // Keep every hour navigable even when no provider has a record for it.
   for (let time = Date.parse(manifest.start); time < Date.parse(manifest.end); time += 3_600_000) times.add(new Date(time).toISOString());
   return [...times].filter((t) => t >= manifest.start && t < manifest.end).sort();
@@ -192,6 +202,50 @@ export function radarReplayFrames(manifest: EventManifest): string[] {
     .sort();
 }
 
+type RiverRow = Readonly<{ observedAt: string; value?: number | null; statisticId?: string | null }>;
+
+/** One station, in the parser's revision-resolved chronological order.
+ * A null ends a hold. Daily means provide date context only, never hourly evidence. */
+export function eventRiverIntervals(
+  manifest: Pick<EventManifest, "start" | "end">,
+  observations: readonly RiverRow[],
+  resolution: "continuous" | "daily",
+): readonly (readonly [string, string])[] {
+  const start = Date.parse(manifest.start), end = Date.parse(manifest.end);
+  const intervals: [string, string][] = [];
+  const daily = resolution === "daily";
+  for (const [index, row] of observations.entries()) {
+    if (!Number.isFinite(row.value)) continue;
+    if (daily && row.statisticId !== "00003") continue;
+    const time = Date.parse(daily ? row.observedAt.slice(0, 10) + "T00:00:00Z" : row.observedAt);
+    const next = observations[index + 1];
+    const until = daily ? time + 86_400_000
+      : Math.min(time + RIVER_HOLD_MINUTES * 60_000, next ? Date.parse(next.observedAt) : end);
+    const from = Math.max(time, start), to = Math.min(until, end);
+    if (from < to) intervals.push([new Date(from).toISOString(), new Date(to).toISOString()]);
+  }
+  return intervals;
+}
+
+export type ArchiveDayLedger =
+  | Readonly<{ status: "checking" | "failed" }>
+  | Readonly<{ status: "available" | "partial" | "empty"; checkedUntil: number; supportedHours: readonly number[] }>;
+
+export type CalendarCellState = "supported" | "gap" | "checking" | "failed" | "incomplete" | "unqueried" | "future";
+
+/** The clock can advance beyond a cached response. Only a complete
+ * source check spanning the entire UTC hour can establish a checked gap. */
+export function eventCalendarCell(day: string, hour: number, now: number, ledger?: ArchiveDayLedger): CalendarCellState {
+  const start = Date.parse(day + "T00:00:00Z") + hour * 3_600_000;
+  if (start >= now) return "future";
+  if (!ledger) return "unqueried";
+  if (!("checkedUntil" in ledger)) return ledger.status;
+  if (!(start < ledger.checkedUntil)) return "unqueried";
+  if (ledger.supportedHours.includes(hour)) return "supported";
+  if (ledger.status === "partial" || start + 3_600_000 > Math.min(ledger.checkedUntil, now)) return "incomplete";
+  return "gap";
+}
+
 /**
  * Resolves one full day's calendar ledger from the exact artifacts already
  * admitted into an EventManifest.  It is intentionally a coverage view, not
@@ -199,12 +253,14 @@ export function radarReplayFrames(manifest: EventManifest): string[] {
  */
 export function eventHourAvailability(
   manifest: Pick<EventManifest, "start" | "end" | "radar" | "smoke">,
-  observations: readonly { observedAt: string; value?: number | null }[] = [],
+  observations: readonly RiverRow[] = [],
   day = manifest.start.slice(0, 10),
 ): readonly EventHourAvailability[] {
   const manifestStart = Date.parse(manifest.start);
   const manifestEnd = Date.parse(manifest.end);
   if (!Number.isFinite(manifestStart) || !Number.isFinite(manifestEnd) || manifestEnd <= manifestStart) return Object.freeze([]);
+  const riverIntervals = eventRiverIntervals(manifest, observations, "continuous")
+    .map(([from, to]) => [Date.parse(from), Date.parse(to)]);
   return Object.freeze(eventDayHours(day).map((slot) => {
     const slotStart = Math.max(Date.parse(slot.start), manifestStart);
     const slotEnd = Math.min(Date.parse(slot.end), manifestEnd);
@@ -216,13 +272,7 @@ export function eventHourAvailability(
     const smoke = intersectsQuery && manifest.smoke.data.features.some((feature) => (
       smokeOverlaps(feature.properties, slotStart, slotEnd)
     ));
-    const river = intersectsQuery && observations.some((observation) => {
-      const observationStart = Date.parse(observation.observedAt);
-      return typeof observation.value === "number" && Number.isFinite(observation.value)
-        && Number.isFinite(observationStart)
-        && observationStart < slotEnd
-        && observationStart + 30 * 60_000 > slotStart;
-    });
+    const river = intersectsQuery && riverIntervals.some(([from, to]) => from < slotEnd && to > slotStart);
     return Object.freeze({ ...slot, radar, smoke, river, supported: radar || smoke || river });
   }));
 }

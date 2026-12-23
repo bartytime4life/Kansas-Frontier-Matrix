@@ -7,7 +7,7 @@ import { browserRenderBudget } from '../map-performance';
 import { webgl2Available } from '../webgl-support';
 import { applyOfficialContextState, clearNoaaSatelliteFrame, defaultOfficialContextOpacity, OFFICIAL_CONTEXT_BY_ID, OFFICIAL_CONTEXT_SOURCES, setNoaaRadarObservationTime, setNoaaSatelliteFrame } from '../live-context';
 import { isNoaaRadarManifest, NOAA_RADAR_FRAME_API_PATH, noaaRadarManifestIsFresh } from '../noaa-radar';
-import { isNoaaSatelliteManifest, NOAA_SATELLITE_FRAMES_PATH, NOAA_SATELLITE_FRESH_AGE_MS } from '../noaa-satellite';
+import { isNoaaSatelliteManifest, noaaSatelliteFramesPath, isNoaaSatelliteProduct, noaaSatelliteProductLabel, NOAA_SATELLITE_FRESH_AGE_MS } from '../noaa-satellite';
 import { setPopulationPrisms } from '../population-prisms';
 import { WELCOME_DEM_SOURCE_ID, WELCOME_IDLE_VIEW, welcomeDriftLeg, welcomeStyle, welcomeView } from '../welcome-map-view';
 import { createWelcomeScientificLayers } from './scientific-layers';
@@ -62,15 +62,17 @@ function loadRadarFrame() {
 }
 const readsPayload = id => { const source = OFFICIAL_CONTEXT_BY_ID[id]; return Boolean(source?.apiPath && source.kind.endsWith('GEOJSON')); };
 const satelliteCurrent = frame => {
+  if (frame?.kind === 'true-color') return true; // Official cached composite; no observation date is advertised.
   const age = Date.now() - Date.parse(frame?.observedAt);
   return Number.isFinite(age) && age >= -5 * 60_000 && age <= NOAA_SATELLITE_FRESH_AGE_MS;
 };
-let satelliteFrame = null;
-function loadSatelliteFrame() {
-  if (satelliteFrame && Date.now() - satelliteFrame.at < RADAR_TTL_MS) return satelliteFrame.promise;
-  const promise = fetch(NOAA_SATELLITE_FRAMES_PATH, { signal: AbortSignal.timeout(12_000) }).then(response => response.ok ? response.json() : null)
-    .then(manifest => isNoaaSatelliteManifest(manifest) && satelliteCurrent(manifest.frames.at(-1)) ? manifest.frames.at(-1) : null, () => null);
-  satelliteFrame = { at: Date.now(), promise };
+const satelliteFrames = new Map();
+function loadSatelliteFrame(product) {
+  const cached = satelliteFrames.get(product);
+  if (cached && Date.now() - cached.at < RADAR_TTL_MS) return cached.promise;
+  const promise = fetch(noaaSatelliteFramesPath(product), { signal: AbortSignal.timeout(12_000) }).then(response => response.ok ? response.json() : null)
+    .then(manifest => isNoaaSatelliteManifest(manifest) && (manifest.product === product || product === 'geocolor' && manifest.product === 'visible') && satelliteCurrent(manifest.frames.at(-1)) ? manifest.frames.at(-1) : null, () => null);
+  satelliteFrames.set(product, { at: Date.now(), promise });
   return promise;
 }
 
@@ -137,11 +139,20 @@ export async function createWelcomeMap(container, { onReady, onError, onRadar, o
   // those retain their independent source states below.
   map.on('render', () => { if (!ready && !disposed && styleLoaded) { contextLost = false; ready = true; onReady?.(); reportSources(); } });
   map.on('webglcontextlost', () => { if (!disposed) { contextLost = true; ready = false; onError?.(); reportSources(); } });
+  // MapLibre validates object styles asynchronously. A rejected style emits an
+  // error instead of throwing from setStyle or ever reaching style.load.
+  // Source errors remain independent: a failed optional tile is not a failed style.
+  map.on('error', event => {
+    if (disposed || styleLoaded || styleKey === null || event.sourceId || event.error?.sourceId) return;
+    ++styleEpoch; styleKey = null; ready = false;
+    onError?.();
+    onSources?.({ topic: view?.topic, mapState: 'unavailable', sources: [] });
+  });
   // The selected topic's starter layers, drawn by the Explorer's own context
   // renderer with every other provider layer hidden. Re-run after each style
   // load (a new style drops them) and as each GeoJSON payload arrives.
   const opacity = defaultOfficialContextOpacity();
-  let loaded = {}, radarAt = null, radarShown = null, satellite = null, layersVisible = true;
+  let loaded = {}, radarAt = null, radarShown = null, satellite = null, layersVisible = true, satelliteProduct = 'geocolor', satelliteEpoch = 0;
   const pending = new Set(), failures = new Set();
   const scientific = createWelcomeScientificLayers(map, () => reportSources());
   const reportSources = () => onSources?.({ topic: view?.topic, mapState: contextLost ? 'unavailable' : styleLoaded ? 'ready' : 'loading', aviation: view?.topic === 'aviation' ? aviation?.status(layersVisible) ?? { state: 'loading' } : null, sources: [...(view?.starters ?? []).map(id => {
@@ -149,9 +160,9 @@ export async function createWelcomeMap(container, { onReady, onError, onRadar, o
     const frame = id === 'nws-radar' ? radarCurrent(radarAt) && { observedAt: radarAt, kind: 'radar' }
       : id === 'noaa-goes-geocolor' ? satelliteCurrent(satellite) && satellite : null;
     const state = !layersVisible ? 'hidden' : (source?.minDisplayZoom ?? 0) > view.camera.zoom ? 'zoom-in' : pending.has(id) ? 'loading'
-      : failures.has(id) ? 'unavailable' : id === 'nws-radar' || id === 'noaa-goes-geocolor' ? frame ? 'dated-frame' : 'unavailable'
+      : failures.has(id) ? 'unavailable' : id === 'nws-radar' || id === 'noaa-goes-geocolor' ? frame ? frame.kind === 'true-color' ? 'map-layer' : 'dated-frame' : 'unavailable'
       : readsPayload(id) ? count === undefined ? 'loading' : count ? 'records' : 'empty' : 'map-layer';
-    return { id, label: source?.shortTitle ?? id, state, count, observedAt: frame?.observedAt ?? null, product: frame?.kind ?? null };
+    return { id, label: id === 'noaa-goes-geocolor' ? `NOAA ${noaaSatelliteProductLabel(satelliteProduct)}` : source?.shortTitle ?? id, state, count, observedAt: frame?.observedAt ?? null, product: frame?.kind ?? null };
   }), ...scientific.status()] });
   const drawData = () => {
     if (disposed || !styleLoaded || !view) return;
@@ -183,7 +194,8 @@ export async function createWelcomeMap(container, { onReady, onError, onRadar, o
   const refreshSatellite = () => {
     if (pending.has('noaa-goes-geocolor')) return;
     pending.add('noaa-goes-geocolor');
-    return loadSatelliteFrame().then(frame => { if (disposed) return; pending.delete('noaa-goes-geocolor'); satellite = frame; if (view?.starters.includes('noaa-goes-geocolor')) drawData(); });
+    const epoch = ++satelliteEpoch;
+    return loadSatelliteFrame(satelliteProduct).then(frame => { if (disposed || epoch !== satelliteEpoch) return; pending.delete('noaa-goes-geocolor'); satellite = frame; if (view?.starters.includes('noaa-goes-geocolor')) drawData(); });
   };
   const radarTimer = setInterval(() => {
     if (disposed || !view) return;
@@ -227,7 +239,7 @@ export async function createWelcomeMap(container, { onReady, onError, onRadar, o
     clearTimeout(driftTimer);
     view = next; leg = 0;
     requestData(next);
-    const key = `${next.basemap}|${next.scene}`;
+    const key = `${next.basemap}|${next.scene}|${next.terrainProvider ?? "default"}`;
     // Stopping the last drift ends a move; it must not start one for the new view.
     applying = true; map.stop(); applying = false;
     if (key !== styleKey) {
@@ -273,6 +285,15 @@ export async function createWelcomeMap(container, { onReady, onError, onRadar, o
       if (view && next.topic === view.topic && styleKey !== null) return;
       // The first view applies at once; later ones wait for the pointer to settle.
       if (!view) apply(next); else settle = setTimeout(() => apply(next), SETTLE_MS);
+    },
+    setSatelliteProduct(value) {
+      if (!isNoaaSatelliteProduct(value) || value === satelliteProduct) return;
+      satelliteProduct = value; satelliteEpoch++; satellite = null;
+      pending.delete('noaa-goes-geocolor');
+      if (view?.starters.includes('noaa-goes-geocolor')) {
+        if (layersVisible) refreshSatellite();
+        drawData();
+      }
     },
     setAviationMode(value) {
       const next = ['3d', '2d', 'slice'].includes(value) ? value : '3d';

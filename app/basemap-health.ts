@@ -25,8 +25,29 @@ export function basemapTileKey(value: unknown): string | null {
   return `${z}/${x}/${y}/${typeof id?.wrap === "number" ? id.wrap : 0}/${typeof id?.overscaledZ === "number" ? id.overscaledZ : z}`;
 }
 
+export type BasemapView = { west: number; east: number; south: number; north: number; zoom: number };
+
+/** Whether a failed tile still belongs to the settled view. Conservative: the
+ * zoom window spans the 512 px vector (zoom - 1), 256 px raster (zoom + 1) and
+ * coarser pitched-horizon tiles, so an uncertain tile keeps its warning. */
+export function basemapTileInView(key: string, view: BasemapView): boolean {
+  const parts = key.split("/").map(Number);
+  if (parts.length !== 5 || !parts.every(Number.isFinite) || ![view.west, view.east, view.south, view.north, view.zoom].every(Number.isFinite)) return true;
+  const [z, x, y, wrap, overscaledZ] = parts;
+  const level = Math.floor(view.zoom);
+  if (overscaledZ < level - 3 || overscaledZ > level + 2) return false;
+  const n = 2 ** z, latitude = (row: number) => Math.atan(Math.sinh(Math.PI * (1 - 2 * row / n))) * 180 / Math.PI;
+  const west = (x + wrap * n) / n * 360 - 180, east = (x + 1 + wrap * n) / n * 360 - 180;
+  return east > view.west && west < view.east && latitude(y) > view.south && latitude(y + 1) < view.north;
+}
+
 export type BasemapHealthInput = { sourceId: string; sourceInstance?: object; sourceSpec: unknown; event: unknown };
 export type BasemapErrorKind = "tile" | "source" | "stale" | "cancelled" | "unrelated";
+
+/** Navigation cancels are transport state, never evidence of a provider gap. */
+export function isMapRequestCancelled(event: unknown): boolean {
+  return record(record(event)?.error)?.name === "AbortError";
+}
 
 export function classifyBasemapError(input: BasemapHealthInput): BasemapErrorKind {
   const event = record(input.event), source = record(input.sourceSpec);
@@ -34,7 +55,7 @@ export function classifyBasemapError(input: BasemapHealthInput): BasemapErrorKin
   // Missing provenance is unknown, not proof of a stale event.
   if (current && origin && current !== origin) return "stale";
   if (!source || !tiled.has(String(source.type))) return "unrelated";
-  if (record(event?.error)?.name === "AbortError") return "cancelled";
+  if (isMapRequestCancelled(input.event)) return "cancelled";
   return basemapTileKey(event) ? "tile" : "source";
 }
 
@@ -59,6 +80,15 @@ export function createBasemapHealth(maxFailures = 128) {
       }
       return kind;
     },
+    // A provider switch may replace one source without replacing the style.
+    // Retire only the exact abandoned source instance, retaining newer errors
+    // for this ID and failures of every unrelated source.
+    replaceSource(sourceId: string, previous: object, next: object) {
+      if (!previous || !next || previous === next) return;
+      for (let i = failures.length - 1; i >= 0; i--) {
+        if (failures[i].sourceId === sourceId && failures[i].sourceInstance === previous) failures.splice(i, 1);
+      }
+    },
     loaded(input: BasemapHealthInput) {
       const event = record(input.event);
       if (record(event?.tile)?.state !== "loaded" || !input.sourceInstance) return;
@@ -71,6 +101,24 @@ export function createBasemapHealth(maxFailures = 128) {
         if (f.kind === "tile" && f.tile === tile && f.sourceId === input.sourceId
           && f.sourceInstance === input.sourceInstance && f.identity === identity) failures.splice(i, 1);
       }
+    },
+    // Called when the map settles. A tile that failed during a flight, resize or
+    // zoom and is no longer part of the view cannot leave a gap on screen; MapLibre
+    // does not cache errored tiles, so returning re-requests and re-reports it.
+    // Source-level failures (no tile identity) are never retired here.
+    retainInView(view: BasemapView) {
+      for (let i = failures.length - 1; i >= 0; i--) {
+        const f = failures[i];
+        if (f.kind === "tile" && f.tile && !basemapTileInView(f.tile, view)) failures.splice(i, 1);
+      }
+    },
+    /** Tiles of this exact source instance that are still missing. */
+    failedTiles(sourceId: string, sourceInstance: object): { z: number; x: number; y: number }[] {
+      return failures.flatMap(f => {
+        if (f.kind !== "tile" || !f.tile || f.sourceId !== sourceId || f.sourceInstance !== sourceInstance) return [];
+        const [z, x, y] = f.tile.split("/").map(Number);
+        return [{ z, x, y }];
+      });
     },
     warning(): string | null {
       if (overflowed) return "Basemap failures exceeded the health tracking bound. Coverage remains unknown; choose another basemap or retry. Map controls and records remain available.";

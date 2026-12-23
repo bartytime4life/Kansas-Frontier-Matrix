@@ -513,6 +513,110 @@ test("switching terrain providers replaces both DEM tile managers and verifies t
   assert.ok(operations.indexOf(`remove ${terrain.TERRAIN_SOURCE_ID}`) < operations.lastIndexOf(`add ${terrain.TERRAIN_SOURCE_ID}`));
 });
 
+test("a provider change keeps a close view's center height until the new DEM reads there", () => {
+  const sources = new Map(), layers = new Map(), listeners = new Map();
+  let currentTerrain = null, clamped = true, elevation = 0, reading = 0;
+  const map = {
+    getSource: id => sources.get(id), addSource: (id, spec) => sources.set(id, spec), removeSource: id => sources.delete(id),
+    getLayer: id => layers.get(id), addLayer: layer => layers.set(layer.id, layer), removeLayer: id => layers.delete(id),
+    setLayoutProperty: () => {},
+    getStyle: () => ({ sources: Object.fromEntries(sources), layers: [...layers.values()] }),
+    getTerrain: () => currentTerrain,
+    // MapLibre resets the center whenever terrain is attached or detached:
+    // to sea level when a clamped view detaches, to the mesh reading on attach.
+    setTerrain: value => { currentTerrain = value; if (value || clamped) elevation = value ? reading : 0; },
+    getCenter: () => ({ lng: -96.585, lat: 39.09 }),
+    getCenterClampedToGround: () => clamped, setCenterClampedToGround: value => { clamped = value; },
+    getCenterElevation: () => elevation, setCenterElevation: value => { elevation = value; },
+    queryTerrainElevation: () => reading,
+    on: (type, listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+    off: (type, listener) => listeners.set(type, (listeners.get(type) ?? []).filter(item => item !== listener)),
+  };
+  const fire = type => [...(listeners.get(type) ?? [])].forEach(listener => listener({}));
+  const listening = () => [...listeners.values()].flat().length;
+  const mapzen = terrainSources.terrainSourceFor("mapzen"), usgs = terrainSources.terrainSourceFor("usgs-3dep");
+
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, mapzen), "LOADING");
+  assert.equal(listening(), 0, "first entry has no earlier height to keep");
+  elevation = 372;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 372], "the view keeps its height while the new DEM loads");
+  fire("render");
+  assert.equal(clamped, false, "a DEM without a reading at the center does not release the camera");
+  assert.equal(terrain.setTerrainPresentation(map, true, 3, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 1116], "a display-scale change keeps the same source height");
+  reading = 1113;
+  fire("render");
+  assert.equal(clamped, true, "the new DEM's own reading returns the center to the ground");
+  assert.equal(listening(), 0);
+
+  elevation = 1113;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 371], "a display-scale change on the same DEM keeps the view above its new mesh");
+  reading = 371; fire("render");
+  assert.deepEqual([clamped, listening()], [true, 0]);
+  currentTerrain = { ...currentTerrain, exaggeration: 3 }; elevation = 1113;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1.5, mapzen), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 556.5], "the kept height follows the new display scale");
+  reading = 0;
+  fire("render"); fire("idle");
+  assert.equal(clamped, true, "a settled map returns the camera even when the DEM has no height here");
+  assert.equal(listening(), 0);
+
+  elevation = 371;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.equal(terrain.setTerrainPresentation(map, false, 1), "OFF");
+  assert.deepEqual([clamped, elevation, listening()], [true, 0, 0], "leaving 3D ends the hold at sea level");
+
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, mapzen), "LOADING");
+  elevation = 371;
+  assert.equal(terrain.setTerrainPresentation(map, true, 2, mapzen), "LOADING");
+  assert.deepEqual([clamped, elevation, listening()], [false, 742, 2]);
+  map.setCenterClampedToGround(true); map.setCenterElevation(400);
+  fire("idle");
+  assert.deepEqual([clamped, elevation, listening()], [true, 400, 0], "a newly ground-clamped camera releases the old hold without restoring its height");
+
+  clamped = false; elevation = 900;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation, listening()], [false, 900, 0], "a camera another feature owns is left alone");
+});
+
+for (const nextProvider of ["usgs-3dep", "mapzen"]) for (const targetElevation of [900, 0, -25]) {
+  test(`terrain ${nextProvider === "usgs-3dep" ? "scale" : "provider"} changes preserve a camera taken over during DEM loading at ${targetElevation} m`, () => {
+    const sources = new Map(), layers = new Map(), listeners = new Map();
+    let currentTerrain = null, clamped = true, elevation = 0;
+    const map = {
+      getSource: id => sources.get(id), addSource: (id, spec) => sources.set(id, spec), removeSource: id => sources.delete(id),
+      getLayer: id => layers.get(id), addLayer: layer => layers.set(layer.id, layer), removeLayer: id => layers.delete(id),
+      setLayoutProperty() {},
+      getStyle: () => ({ sources: Object.fromEntries(sources), layers: [...layers.values()] }),
+      getTerrain: () => currentTerrain,
+      // The pinned renderer resets elevation even on an unclamped attach.
+      setTerrain: value => { currentTerrain = value; if (value || clamped) elevation = 0; },
+      getCenter: () => ({ lng: -96.585, lat: 39.09 }),
+      getCenterClampedToGround: () => clamped, setCenterClampedToGround: value => { clamped = value; },
+      getCenterElevation: () => elevation, setCenterElevation: value => { elevation = value; },
+      queryTerrainElevation: () => 0,
+      on: (type, listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+      off: (type, listener) => listeners.set(type, (listeners.get(type) ?? []).filter(item => item !== listener)),
+    };
+    const listening = () => [...listeners.values()].flat().length;
+    assert.equal(terrain.setTerrainPresentation(map, true, 1, terrainSources.terrainSourceFor("mapzen")), "LOADING");
+    elevation = 372;
+    assert.equal(terrain.setTerrainPresentation(map, true, 1, terrainSources.terrainSourceFor("usgs-3dep")), "LOADING");
+    assert.deepEqual([clamped, elevation, listening()], [false, 372, 2]);
+
+    // Another camera owner replaces the terrain hold with an explicit height.
+    map.setCenterElevation(targetElevation);
+    assert.equal(terrain.setTerrainPresentation(map, true, 3, terrainSources.terrainSourceFor(nextProvider)), "LOADING");
+    assert.deepEqual([clamped, elevation, listening()], [false, targetElevation, 0], "the previous terrain hold must relinquish the camera");
+    for (const type of ["render", "idle"]) for (const listener of [...(listeners.get(type) ?? [])]) listener({});
+    assert.deepEqual([clamped, elevation], [false, targetElevation], "late terrain events cannot reclaim the camera");
+    assert.equal(terrain.setTerrainPresentation(map, false, 1), "OFF");
+    assert.deepEqual([clamped, elevation, listening()], [false, targetElevation, 0], "terrain teardown preserves the active camera owner");
+  });
+}
+
 test("a failed DEM stays unavailable until a new source starts loading", () => {
   assert.equal(terrain.terrainSourceLoadState("LOADING", false, true), "ERROR");
   assert.equal(terrain.terrainSourceLoadState("LOADING", true, true), "ERROR");
@@ -537,4 +641,19 @@ test("terrain tile errors stay in terrain recovery instead of switching the base
   assert.equal(terrain.shouldFallbackStandardBasemap(undefined, false, false, true), false);
   assert.equal(terrain.shouldFallbackStandardBasemap("kfm-terrain-dem", false, false, false), false);
   assert.equal(terrain.shouldFallbackStandardBasemap(undefined, true, false, false), false);
+});
+
+test('selected DEM coherently drives terrain mesh and existing basemap color/shade without changing layer order or paint',()=>{
+ const sources=new Map(),layers=[];let active=null;const operations=[];
+ const map={getSource:id=>sources.get(id),getLayer:id=>layers.find(layer=>layer.id===id),addSource:(id,spec)=>{sources.set(id,structuredClone(spec));operations.push(['source',id]);},removeSource:id=>{assert.ok(!layers.some(layer=>layer.source===id));assert.notEqual(active?.source,id);sources.delete(id);},addLayer:(spec,before)=>{const index=layers.findIndex(layer=>layer.id===before);layers.splice(index<0?layers.length:index,0,structuredClone(spec));},removeLayer:id=>{const index=layers.findIndex(layer=>layer.id===id);layers.splice(index,1);},getStyle:()=>({sources:Object.fromEntries(sources),layers:[...layers]}),setTerrain:value=>{active=value;},setLayoutProperty:(id,key,value)=>{const layer=layers.find(layer=>layer.id===id);(layer.layout??={})[key]=value;}};
+ const base='basemap-relief-dem',mapzen=terrainSources.terrainSourceFor('mapzen'),usgs=terrainSources.terrainSourceFor('usgs-3dep');
+ sources.set(base,{type:'raster-dem',tiles:[mapzen.tileTemplate],tileSize:256,maxzoom:12,encoding:'terrarium'});
+ layers.push({id:'kfm-background',type:'background',paint:{'background-color':'#000'}},{id:'relief-tint',type:'color-relief',source:base,paint:{'color-relief-opacity':.8}},{id:'roads',type:'line',source:'roads',paint:{'line-color':'#fff'}},{id:'basemap-relief-hillshade',type:'hillshade',source:base,paint:{'hillshade-exaggeration':.7}},{id:'labels',type:'symbol',source:'roads',layout:{'text-field':'name'}},{id:'external-kept',type:'fill',source:'existing',metadata:{preserve:true}});
+ const before=structuredClone(layers),ids=before.map(layer=>layer.id);
+ assert.equal(terrain.setTerrainPresentation(map,true,2.5,usgs),'LOADING');
+ assert.deepEqual(layers.filter(layer=>ids.includes(layer.id)),before,'existing layer order, data, paint and metadata are preserved');
+ for(const id of [base,terrain.TERRAIN_SOURCE_ID,terrain.TERRAIN_HILLSHADE_SOURCE_ID]){assert.equal(sources.get(id).tiles[0],usgs.tileTemplate);assert.equal(sources.get(id).maxzoom,17);}
+ assert.equal(terrain.setTerrainHeightOverlay(map,true,usgs),true);assert.equal(sources.get(terrain.TERRAIN_COLOR_SOURCE_ID).tiles[0],usgs.tileTemplate);
+ const changes=operations.length;terrain.setTerrainPresentation(map,true,1,usgs);assert.equal(operations.length,changes,'scale change reuses matching provider source managers');
+ assert.equal(terrain.setTerrainPresentation(map,true,1,mapzen),'LOADING');assert.equal(sources.get(base).tiles[0],mapzen.tileTemplate);assert.equal(sources.get(base).maxzoom,mapzen.maxZoom);assert.deepEqual(layers.filter(layer=>ids.includes(layer.id)),before);
 });

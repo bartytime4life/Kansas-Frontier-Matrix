@@ -1,0 +1,63 @@
+{
+  "dataset_id": "kansas-county-farms",
+  "version": "v1",
+  "counties": 105,
+  "census_year": 2022,
+  "percent_in_farms_years": [
+    2002,
+    2007,
+    2012,
+    2017,
+    2022
+  ],
+  "state_totals_2022": {
+    "farms_2022": 55734,
+    "land_in_farms_acres_2022": 44794702,
+    "harvested_acres_2022": 20314273,
+    "crop_sales_thousand_usd_2022": 8416015,
+    "livestock_sales_thousand_usd_2022": 15569130
+  },
+  "kansas_percent_in_farms": {
+    "2002": 90.2,
+    "2007": 88.6,
+    "2012": 88.2,
+    "2017": 87.5,
+    "2022": 85.6
+  },
+  "districts": {
+    "Northwest": 8,
+    "West Central": 9,
+    "Southwest": 14,
+    "North Central": 11,
+    "Central": 11,
+    "South Central": 13,
+    "Northeast": 11,
+    "East Central": 14,
+    "Southeast": 14
+  },
+  "withheld": [
+    {
+      "fips": "20101",
+      "county": "Lane",
+      "fields": [
+        "crop_sales_thousand_usd_2022",
+        "livestock_sales_thousand_usd_2022"
+      ]
+    },
+    {
+      "fips": "20145",
+      "county": "Pawnee",
+      "fields": [
+        "crop_sales_thousand_usd_2022",
+        "livestock_sales_thousand_usd_2022"
+      ]
+    }
+  ],
+  "notes": [
+    "A blank sales value was withheld by NASS to avoid disclosing individual operations.",
+    "Percent in farms can exceed 100 because NASS counts every acre of an operation in its principal county.",
+    "Land area is the table's approximate 2022 figure.",
+    "Sales are the market value of agricultural products sold, in thousands of nominal dollars.",
+    "District and state totals were checked against the county rows; totals of withheld columns were skipped."
+  ]
+}

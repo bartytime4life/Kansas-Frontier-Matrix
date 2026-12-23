@@ -34,13 +34,6 @@ test('upstream redirects, HTML and oversized responses withhold preview',async()
  const old=globalThis.fetch;
  try {for(const make of [()=>Response.redirect('https://unapproved.test'),()=>new Response('<html>Error</html>'),()=>new Response('x'.repeat(4_000_001))]) {globalThis.fetch=async()=>make();assert.equal((await GET(new Request(`http://test/?kind=kgs-m118&bounds=${bounds}`))).status,502);}}finally{globalThis.fetch=old;}
 });
-test('unknown preparation identities are rejected before reading local files',async()=>{
- const {inspectLocalReview,preparedMapProfile,ALLEN_REVIEW}=await import(moduleURL(await compile('local-geopdf-review.ts')));
- assert.equal(preparedMapProfile(ALLEN_REVIEW.sourceSha256),ALLEN_REVIEW);
- assert.equal(preparedMapProfile('0'.repeat(64)),undefined);
- await assert.rejects(inspectLocalReview([{size:1,arrayBuffer(){throw new Error('must not read');}}],new AbortController().signal,'0'.repeat(64)),/No pinned preparation/);
-});
-
 test('CNGM products use separately pinned polygon services and retain interpretation limits', async()=>{
  const old=globalThis.fetch;const targets=[];globalThis.fetch=async(url)=>{targets.push(new URL(url));return Response.json({type:'FeatureCollection',features:[polygon()]});};
  try {for(const kind of ['cngm-earth','cngm-quaternary','cngm-prequaternary','cngm-precambrian']){

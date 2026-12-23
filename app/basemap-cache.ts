@@ -1,3 +1,4 @@
+import { demTileRequest } from "./dem-request-pool";
 import type { MapOptions, RequestParameters } from "./maplibre-seam";
 
 export const BASEMAP_CACHE_ORIGIN = "http://127.0.0.1:8770";
@@ -6,6 +7,16 @@ let status: BasemapCacheStatus | null = null;
 let enabled = true;
 let retryAt = 0;
 let connecting: Promise<BasemapCacheStatus | null> | null = null;
+
+// The PC companion listens on plain-HTTP loopback. The public site's CSP (connect-src 'self' https: blob:)
+// refuses that address, so probing from a public page only logs CSP errors in every visitor's console and
+// can prompt for local-network access. Only a page that is itself served from loopback HTTP may reach it.
+function loopbackPage(): boolean {
+  try {
+    const page = new URL(location.origin);
+    return page.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(page.hostname);
+  } catch { return false; }
+}
 
 export function cacheableBasemap(url: string): boolean {
   try {
@@ -26,11 +37,13 @@ export function setBasemapCacheEnabled(value: boolean): void {
   try { localStorage.setItem("kfm-basemap-cache-enabled", String(value)); } catch { /* Device storage can be disabled. */ }
 }
 export function basemapCacheEnabled(): boolean {
+  if (!loopbackPage()) return false;
   try { enabled = localStorage.getItem("kfm-basemap-cache-enabled") !== "false"; } catch { /* Use owner-requested default. */ }
   return enabled;
 }
 
 export async function connectBasemapCache(force = false): Promise<BasemapCacheStatus | null> {
+  if (!loopbackPage()) return null;
   if (!force && retryAt > Date.now()) return status;
   if (connecting) return connecting;
   connecting = (async () => {
@@ -58,7 +71,7 @@ export async function basemapCacheAction(action: "overview" | "cancel"): Promise
 }
 
 // A transport hook leaves source URLs, imagery dates, attribution and copied styles intact.
-export const basemapCacheRequest: NonNullable<MapOptions["transformRequest"]> = (url, kind) => ({ url: kind === "Tile" && cacheableBasemap(url) ? `kfm-basemap://${encodeURIComponent(url)}` : url });
+export const basemapCacheRequest: NonNullable<MapOptions["transformRequest"]> = (url, kind) => ({ url: kind === "Tile" && cacheableBasemap(url) ? `kfm-basemap://${encodeURIComponent(url)}` : kind === "Tile" ? demTileRequest(url).url : url });
 
 export async function basemapCacheProtocol(request: RequestParameters, controller: AbortController): Promise<{ data: ArrayBuffer }> {
   const url = decodeURIComponent(request.url.slice("kfm-basemap://".length));

@@ -1,4 +1,6 @@
 // Pure, null-preserving research operations. Views and downloads share this path.
+import { recordExportProvenance } from './record-provenance.mjs';
+export { recordExportProvenance };
 export const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const missing = value => value === null || value === undefined || value === '';
 const cache = new WeakMap();
@@ -8,7 +10,7 @@ export function recordModel(bundle) {
   const data = bundle?.data || {}, records = Array.isArray(data.records) ? data.records : [];
   const columns = (data.columns || []).filter(column => typeof column.key === 'string');
   const yearField = data.yearField || 'year', categoryField = data.categoryField || 'category';
-  const metrics = columns.filter(column => column.type === 'number' && !['latitude', 'longitude', yearField].includes(column.key));
+  const metrics = columns.filter(column => column.type === 'number' && column.metric !== false && !['latitude', 'longitude', yearField, 'estimatedRatingFlag'].includes(column.key));
   const valueField = metrics.some(column => column.key === data.valueField) ? data.valueField : metrics[0]?.key || null;
   const years = records.map(row => numeric(row[yearField])).filter(value => value !== null);
   const endYears = data.temporalMode === 'interval' ? records.map(row => numeric(row[data.endYearField || 'endYear'])).filter(value => value !== null) : [];
@@ -122,6 +124,11 @@ export function comparisonMode(model, controls = {}) {
   return modes.includes(controls.compareMode) ? controls.compareMode : modes[0] || null;
 }
 
+/** Category cohorts choose A/B independently; all other selection bounds remain shared. */
+export function comparisonRecords(model, { controls = {}, time = null } = {}) {
+  return filterRecords(model, { controls: comparisonMode(model, controls) === 'category' ? { ...controls, category: '' } : controls, time });
+}
+
 export function compareGroups(model, records, controls = {}) {
   const metric = metricOf(model, controls), mode = comparisonMode(model, controls);
   if (!mode) return [];
@@ -172,7 +179,21 @@ export function recordsCSV(bundle, options = {}) {
   const extras = ['id', 'longitude', 'latitude'].filter(key => !keys.includes(key) && records.some(row => !missing(row[key])));
   if (hasGeometry && !keys.includes('geometry')) extras.push('geometry');
   const allKeys = [...keys, ...extras];
-  const snapshots = model.data.sourceSnapshots || (model.data.sourceSnapshot ? [model.data.sourceSnapshot] : []);
+  const provenance = recordExportProvenance(bundle, options.snapshotSha256);
+  // Preserve the compact public digest; raw receipts remain in the source download.
+  const preparationHeader = provenance.publicHash ? ['snapshot_prepared_at'] : [];
+  const preparationValue = provenance.publicHash ? [provenance.preparedAt] : [];
+  const context = analysisContextCSV(model.data.analysisContext);
   return { filename: `kfm-${String(bundle.story || bundle.id || 'records').replace(/[^a-zA-Z0-9_-]/g, '-')}-selection.csv`,
-    rows: [[...allKeys, 'source_urls', 'snapshot_retrieved_at', 'snapshot_sha256'], ...records.map(row => [...allKeys.map(key => safeCell(row[key])), (bundle.sources || []).map(source => source.url).filter(Boolean).join(' | '), snapshots.map(snapshot => snapshot.retrievedAt || '').join(' | '), snapshots.map(snapshot => snapshot.rawSha256 || '').join(' | ')])] };
+    rows: [[...allKeys, 'source_urls', ...preparationHeader, 'snapshot_retrieved_at', 'snapshot_sha256', ...(context === null ? [] : ['analysis_context'])], ...records.map(row => [...allKeys.map(key => safeCell(row[key])), (bundle.sources || []).map(source => source.url).filter(Boolean).join(' | '), ...preparationValue, provenance.retrievedAt, provenance.snapshotHash, ...(context === null ? [] : [context])])] };
+}
+
+/** Optional source/method context travels with exports; existing bundles keep identical CSV columns. */
+export function analysisContextCSV(context) {
+  if (context === undefined) return null;
+  if (!context || typeof context !== 'object' || Array.isArray(context)) throw new Error('Invalid analysis context');
+  let text;
+  try { text = JSON.stringify(context); } catch { throw new Error('Invalid analysis context'); }
+  if (typeof text !== 'string' || new TextEncoder().encode(text).byteLength > 24000) throw new Error('Invalid analysis context');
+  return safeCell(text);
 }

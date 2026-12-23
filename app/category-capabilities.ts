@@ -23,6 +23,9 @@ export const CATEGORY_TOOL_DETAILS: Readonly<Record<CategoryTool, readonly [stri
   rainfall: ["Rainfall estimates", "MRMS accumulations with product and duration controls; not field measurements."],
   landcover: ["Land-cover classes", "USGS NLCD 2021 classification at 30 m; inspect a point's class."],
   plants: ["Plant-record density", "GBIF annual coarse hexagons; records are not abundance or absence."],
+  animals: ["Animal records & wildlife areas", "Compare annual GBIF Animalia record coverage with KDWP management areas; collecting effort varies."],
+  "farm-planning": ["Farm planning & markets", "Compare station seasons, inspect Kansas cash bids and calculate per-acre margins."],
+  "field-almanac": ["Farmers’ Almanac & frost dates", "Compare the Kansas frost chart and planting calendar with observed freezes and monthly Moon phases."],
   crops: ["Crops, soils & growing season", "USDA crop history, SSURGO soil, growing degree days, frost dates and season rain at a chosen point."],
   legislature: ["District plans", "Kansas Senate/House and U.S. congressional plans with separate dates."],
   tornadoes: ["Tornado record", "Filter reported paths by year and rating; historical reports are incomplete."],
@@ -35,7 +38,7 @@ export type CategoryWorkbench = Readonly<{ title: string; detail: string; href: 
 const lab = (title: string, detail: string, query = ""): CategoryWorkbench => ({ title, detail, href: `/observatory?panel=science${query ? `&q=${encodeURIComponent(query)}` : ""}` });
 const imagery: CategoryWorkbench = { title: "Imagery recipes & availability", detail: "Satellite, climate and crop recipes; display requires an eligible installed package.", href: "/earth-engine" };
 const sources: CategoryWorkbench = { title: "Source catalogue & methods", detail: "Check dates, units, coverage and limitations before combining products.", href: "/observatory/sources" };
-const knowledge: CategoryWorkbench = { title: "Released knowledge search", detail: "Search only what the existing knowledge service makes available.", href: "/knowledge" };
+const knowledge: CategoryWorkbench = { title: "Knowledge search", detail: "Search the public datasets approved for this site by county, town, river, storm or crop.", href: "/knowledge" };
 export const CATEGORY_WORKBENCHES: Readonly<Record<TopicId, readonly CategoryWorkbench[]>> = {
   engineering: [lab("Elevation methods", "Relief, distance and bearing; paired surveys are needed for measured change.", "elevation")],
   transport: [lab("Roads & historical routes", "Present roads and historical route references have different evidence.", "roads")],

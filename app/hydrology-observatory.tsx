@@ -115,18 +115,10 @@ const stationLabel = (station: StreamflowStation) => station.name === station.st
 
 const formatDischarge = (value: number | null, unit: string | null) => value === null
   ? "not reported"
-  : `${value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 0 : 2 })} ${unit === "ft^3/s" ? "ft³/s" : unit ?? "unknown unit"}`;
+  : `${value.toLocaleString("en-US", { maximumSignificantDigits: 15 })} ${unit === "ft^3/s" || unit === "ft3/s" ? "ft³/s" : unit ?? "unknown unit"}`;
 
-const observationGapMinutes = (observations: readonly StreamflowObservation[]) => {
-  const deltas = observations.slice(1).flatMap((observation, index) => {
-    const previous = Date.parse(observations[index].observedAt);
-    const current = Date.parse(observation.observedAt);
-    const minutes = (current - previous) / 60_000;
-    return Number.isFinite(minutes) && minutes > 0 ? [minutes] : [];
-  }).sort((left, right) => left - right);
-  const median = deltas.length ? deltas[Math.floor(deltas.length / 2)] : 15;
-  return Math.max(30, Math.ceil(median * 2));
-};
+const basinArea = (area: number | null | undefined) => area == null
+  ? "Unreported" : `${area.toLocaleString("en-US", { maximumSignificantDigits: 15 })} mi²`;
 
 type HydrographSummary = Readonly<{
   valid: readonly StreamflowObservation[];
@@ -143,7 +135,7 @@ const summarizeHydrograph = (observations: readonly StreamflowObservation[]): Hy
     valid,
     minimum: values.length ? Math.min(...values) : null,
     maximum: values.length ? Math.max(...values) : null,
-    latest: valid.at(-1) ?? null,
+    latest: observations.at(-1) ?? null,
     unit: valid.at(-1)?.unit ?? observations.at(-1)?.unit ?? null,
   };
 };
@@ -161,7 +153,7 @@ const pointForObservation = (
   const timeSpan = Math.max(1, lastTime - firstTime);
   const valueSpan = (summary.maximum ?? observation.value) - (summary.minimum ?? observation.value);
   return {
-    x: CHART_PADDING + ((observationTime - firstTime) / timeSpan) * (CHART_WIDTH - CHART_PADDING * 2),
+    x: firstTime === lastTime ? CHART_WIDTH / 2 : CHART_PADDING + ((observationTime - firstTime) / timeSpan) * (CHART_WIDTH - CHART_PADDING * 2),
     y: valueSpan === 0
       ? CHART_HEIGHT / 2
       : CHART_PADDING + (1 - (observation.value - (summary.minimum ?? observation.value)) / valueSpan) * (CHART_HEIGHT - CHART_PADDING * 2),
@@ -200,7 +192,7 @@ export function HydrologyObservatory({
   const chartTitleId = useId();
   const chartGradientId = useId();
   const [expanded, setExpanded] = useState(false);
-  const [sampleProbe, setSampleProbe] = useState<{ station: string; time: string } | null>(null);
+  const [sampleProbe, setSampleProbe] = useState<StreamflowObservation | null>(null);
   const chartDescriptionId = useId();
   const stationOptions = useMemo(
     () => [...(bundle?.stations ?? [])].sort((left, right) => stationLabel(left).localeCompare(stationLabel(right))),
@@ -218,7 +210,12 @@ export function HydrologyObservatory({
     () => bundle && selectedStation ? stationObservations(bundle, selectedStation.stationId) : [],
     [bundle, selectedStation],
   );
-  const gapMinutes = useMemo(() => observationGapMinutes(selectedSeries), [selectedSeries]);
+  // A missing day must not change the join threshold. A daily date is a
+  // reporting period, not an instantaneous sample at local midnight.
+  const daily = bundle?.source.endsWith("/collections/daily") === true;
+  const gapMinutes = daily ? 24 * 60 : 30;
+  const sampleTime = (time: string | null) => daily && time ? time.slice(0, 10) : formatLocalTime(time);
+  const seriesByTime = useMemo(() => new Map(selectedSeries.map(row => [row.observedAt, row])), [selectedSeries]);
   const hydrographSegments = useMemo(
     () => buildHydrographSegments(selectedSeries, {
       width: CHART_WIDTH,
@@ -233,25 +230,36 @@ export function HydrologyObservatory({
   const frameTime = stringValue(frameValues[0]?.frameCursor)
     ?? observationTimes[Math.max(0, Math.min(frameIndex, observationTimes.length - 1))]
     ?? null;
-  const reportingCount = frameValues.filter((properties) => finiteNumber(properties.value) !== null && properties.missing !== true).length;
-  const explicitMissingCount = frameValues.filter((properties) => properties.missing === true || finiteNumber(properties.value) === null).length;
+  const reporting = frameValues.filter((properties) => finiteNumber(properties.value) !== null && properties.missing !== true);
+  const reportingCount = reporting.length;
+  const explicitMissingCount = frameValues.length - reportingCount;
   const missingCount = Math.max(explicitMissingCount, Math.max(0, stationOptions.length - reportingCount));
-  const provisionalCount = frameValues.filter((properties) => stringValue(properties.approvalStatus)?.toLowerCase().includes("provisional")).length;
+  const provisionalCount = reporting.filter((properties) => stringValue(properties.approvalStatus)?.toLowerCase().includes("provisional")).length;
   const selectedFrameProperties = frameValues.find((properties) => stringValue(properties.stationId) === selectedStationId) ?? null;
   const selectedWaterCue = waterReadingCue(frame?.features.find((feature) => feature.properties.stationId === selectedStationId)?.properties ?? null, selectedSeries);
   const relativePosition = selectedWaterCue.rangePosition === null ? null
     : selectedWaterCue.rangePosition <= 0.2 ? "Near loaded low" : selectedWaterCue.rangePosition >= 0.8 ? "Near loaded high" : "Between loaded low and high";
   const activeObservationTime = selectedFrameProperties ? stringValue(selectedFrameProperties.observedAt) : null;
-  const activeObservation = activeObservationTime
-    ? selectedSeries.find((observation) => observation.observedAt === activeObservationTime) ?? null
-    : null;
+  const expired = selectedFrameProperties?.readingState === "stale";
+  const frameSample = activeObservationTime ? seriesByTime.get(activeObservationTime) ?? null : null;
+  const activeObservation = expired ? null : frameSample;
   const latestPoint = pointForObservation(hydrographSummary.latest, hydrographSummary, selectedSeries);
   const activePoint = selectedFrameProperties?.missing ? null : pointForObservation(activeObservation, hydrographSummary, selectedSeries);
   const gapCount = Math.max(0, hydrographSegments.length - 1);
-  const probeIndex = sampleProbe?.station === selectedStationId ? selectedSeries.findIndex(sample => sample.observedAt === sampleProbe.time) : -1;
-  const probeObservation = probeIndex >= 0 ? selectedSeries[probeIndex] : activeObservation ?? selectedSeries.at(-1) ?? null;
-  const probePoint = pointForObservation(probeObservation, hydrographSummary, selectedSeries);
-  const inspectIndex = (index: number) => { const sample = selectedSeries[index]; if (sample && selectedStationId) setSampleProbe({ station: selectedStationId, time: sample.observedAt }); };
+  // A station can start later than the network clock. Only an explicit
+  // selection can detach inspection from the frame, within this response.
+  // Match the source row by identity so a new response at the same
+  // timestamp cannot silently inherit a pin from a previous revision.
+  const probeIndex = sampleProbe ? selectedSeries.indexOf(sampleProbe) : -1;
+  const pinned = probeIndex >= 0;
+  const probeObservation = pinned ? selectedSeries[probeIndex] : activeObservation;
+  const probePoint = pinned ? pointForObservation(probeObservation, hydrographSummary, selectedSeries) : null;
+  const inspectIndex = (index: number) => {
+    if (selectedSeries[index]) setSampleProbe(selectedSeries[index]);
+  };
+  const toggleProbe = () => {
+    setSampleProbe(pinned ? null : frameSample ?? selectedSeries[0] ?? null);
+  };
 
   const safeFrameIndex = Math.max(0, Math.min(frameIndex, Math.max(0, observationTimes.length - 1)));
   const canPlay = !reducedMotion && observationTimes.length > 1 && state !== "loading" && state !== "empty" && state !== "error";
@@ -259,7 +267,9 @@ export function HydrologyObservatory({
   const atLatest = observationTimes.length > 0 && safeFrameIndex === observationTimes.length - 1;
   const displayState = playing && (state === "ready" || state === "partial") ? "PLAYING" : STATE_LABELS[state];
   const queryMode = bundle?.query.mode.replaceAll("-", " ") ?? "not loaded";
-  const chartSummary = `${hydrographSummary.valid.length} exact observations; minimum ${formatDischarge(hydrographSummary.minimum, hydrographSummary.unit)}; maximum ${formatDischarge(hydrographSummary.maximum, hydrographSummary.unit)}; latest ${formatDischarge(hydrographSummary.latest?.value ?? null, hydrographSummary.unit)}; ${gapCount} detected gap${gapCount === 1 ? "" : "s"}.`;
+  const missingSamples = selectedSeries.length - hydrographSummary.valid.length;
+  const missingLabel = `${missingSamples} missing value${missingSamples === 1 ? "" : "s"}`;
+  const chartSummary = `${hydrographSummary.valid.length} numeric sample${hydrographSummary.valid.length === 1 ? "" : "s"}, ${missingLabel}; minimum ${formatDischarge(hydrographSummary.minimum, hydrographSummary.unit)}; maximum ${formatDischarge(hydrographSummary.maximum, hydrographSummary.unit)}; latest ${formatDischarge(hydrographSummary.latest?.value ?? null, hydrographSummary.unit)}; ${gapCount} detected gap${gapCount === 1 ? "" : "s"}.`;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
@@ -329,9 +339,9 @@ export function HydrologyObservatory({
     </details>
     <div className="hydrology-clock" role="status" aria-live={playing ? "off" : "polite"} aria-atomic="true">
       <div>
-        <span>{observationTimes.length ? "EXACT OBSERVATION FRAME" : "REQUEST END · NO OBSERVATIONS"}</span>
-        <strong><time dateTime={frameTime ?? undefined}>{formatLocalTime(frameTime)}</time></strong>
-        <small><time dateTime={frameTime ?? undefined}>{formatUtcTime(frameTime)}</time> · {queryMode}</small>
+        <span>{observationTimes.length ? daily ? "DAILY MEAN · REPORTING DATE" : "EXACT OBSERVATION FRAME" : "REQUEST END · NO OBSERVATIONS"}</span>
+        <strong><time dateTime={frameTime ?? undefined}>{sampleTime(frameTime)}</time></strong>
+        <small>{daily ? "USGS statistic 00003" : <time dateTime={frameTime ?? undefined}>{formatUtcTime(frameTime)}</time>} · {queryMode}</small>
       </div>
       <span>{observationTimes.length ? `${safeFrameIndex + 1} / ${observationTimes.length}` : "No frames"}</span>
     </div>
@@ -348,7 +358,7 @@ export function HydrologyObservatory({
         disabled={observationTimes.length < 2 || state === "loading"}
         onChange={(event) => onSeek(Number(event.target.value))}
         aria-label="Select an exact streamflow observation frame"
-        aria-valuetext={`${formatLocalTime(frameTime)}; ${reportingCount} reporting, ${missingCount} missing, ${provisionalCount} provisional`}
+        aria-valuetext={`${sampleTime(frameTime)}; ${reportingCount} reporting, ${missingCount} missing, ${provisionalCount} provisional`}
       />
       <button className="hydrology-latest" type="button" aria-pressed={atLatest} onClick={onJumpLatest} disabled={!observationTimes.length}>Latest</button>
     </div>
@@ -381,7 +391,7 @@ export function HydrologyObservatory({
     <section className="hydrology-water-reading" data-reading={selectedWaterCue.kind} aria-label="Selected station water movement and range">
       <div className="hydrology-water-reading-head"><span>{selectedStation?.name ?? "WATER AT SELECTED GAUGE"}</span><strong>{selectedStation ? selectedWaterCue.kind === "missing" ? "No reading at this frame" : formatDischarge(selectedWaterCue.value, hydrographSummary.unit) : "Choose a station to inspect flow"}</strong></div>
       {selectedStation && <>
-        <div className="river-reading-meta"><b>{selectedWaterCue.kind === "missing" ? "NO FRESH MEASUREMENT" : selectedWaterCue.kind === "zero" ? "MEASURED ZERO" : selectedWaterCue.kind.toUpperCase()}</b><span>{activeObservationTime ? formatLocalTime(activeObservationTime) : "No source timestamp"}</span><span>{stringValue(selectedFrameProperties?.approvalStatus) ?? "Quality not supplied"}</span></div>
+        <div className="river-reading-meta"><b>{selectedWaterCue.kind === "missing" ? "NO FRESH MEASUREMENT" : selectedWaterCue.kind === "zero" ? "MEASURED ZERO" : selectedWaterCue.kind.toUpperCase()}</b><span>{expired && "Last sample · "}{activeObservationTime ? sampleTime(activeObservationTime) : "No source timestamp"}</span><span>{stringValue(selectedFrameProperties?.approvalStatus) ?? "Quality not supplied"}</span></div>
         <p>{selectedWaterCue.kind === "zero" ? "Observed zero discharge at this gauge. The extent of dry channel is unknown."
           : selectedWaterCue.kind === "missing" ? "Missing is unknown, not zero or dry."
           : selectedWaterCue.change !== null ? `${selectedWaterCue.change > 0 ? "Rising" : selectedWaterCue.change < 0 ? "Falling" : "Steady"} by ${formatDischarge(Math.abs(selectedWaterCue.change), hydrographSummary.unit)} since the prior reported observation.`
@@ -427,10 +437,20 @@ export function HydrologyObservatory({
         <div>
           <span>SELECTED-STATION HYDROGRAPH</span>
           <strong id={chartTitleId}>{selectedStation.name}</strong>
-          <small>{selectedStation.stationId} · discharge parameter 00060</small>
+          <small>{selectedStation.stationId} · Discharge 00060 · {daily ? "Daily mean (00003)" : "Continuous"}</small>
         </div>
-        <b>{hydrographSummary.valid.length} OBS</b>
+        <b>{hydrographSummary.valid.length} / {selectedSeries.length} numeric</b>
       </header>
+      <details className="river-basin">
+        <summary>Station &amp; basin{selectedStation.county ? ` · ${selectedStation.county}` : ""}</summary>
+        <dl className="hydrology-hydrograph-summary">
+          <div><dt>Drainage area</dt><dd>{basinArea(selectedStation.drainageArea)}</dd></div>
+          <div><dt>Contributing area</dt><dd>{basinArea(selectedStation.contributingDrainageArea)}</dd></div>
+          <div><dt>Hydrologic unit</dt><dd>{selectedStation.huc ?? "Unreported"}</dd></div>
+          <div><dt>Source</dt><dd><a href={`https://waterdata.usgs.gov/monitoring-location/${selectedStation.stationId}/`} target="_blank" rel="noreferrer">USGS station ↗</a></dd></div>
+        </dl>
+        <small>Station metadata describes the basin. Each reading applies at the gauge only.</small>
+      </details>
       {hydrographSummary.valid.length > 0 ? <figure>
         <svg
           className="hydrology-chart"
@@ -440,7 +460,7 @@ export function HydrologyObservatory({
           preserveAspectRatio="none"
           role="img"
           aria-labelledby={`${chartTitleId} ${chartDescriptionId}`}
-          onPointerMove={(event) => {
+          onClick={(event) => {
             if (!selectedSeries.length) return;
             const bounds = event.currentTarget.getBoundingClientRect();
             const fraction = Math.max(0, Math.min(1, ((event.clientX - bounds.left) / bounds.width * CHART_WIDTH - CHART_PADDING) / (CHART_WIDTH - CHART_PADDING * 2)));
@@ -453,11 +473,16 @@ export function HydrologyObservatory({
           <line className="hydrology-chart-grid" x1={CHART_PADDING} y1={CHART_HEIGHT / 2} x2={CHART_WIDTH - CHART_PADDING} y2={CHART_HEIGHT / 2} />
           <line className="hydrology-chart-grid" x1={CHART_PADDING} y1={CHART_HEIGHT - CHART_PADDING} x2={CHART_WIDTH - CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} />
           {hydrographSegments.map((segment, index) => {
-            const start = pointForObservation(selectedSeries.find(sample => sample.observedAt === segment.startTime) ?? null, hydrographSummary, selectedSeries);
-            const end = pointForObservation(selectedSeries.find(sample => sample.observedAt === segment.endTime) ?? null, hydrographSummary, selectedSeries);
+            const start = pointForObservation(seriesByTime.get(segment.startTime) ?? null, hydrographSummary, selectedSeries);
+            if (start && segment.pointCount === 1) return <circle key={segment.startTime} className="river-isolated-sample" cx={start.x} cy={start.y} r="5" vectorEffect="non-scaling-stroke" />;
+            const end = pointForObservation(seriesByTime.get(segment.endTime) ?? null, hydrographSummary, selectedSeries);
             return start && end && segment.pointCount > 1 ? <path key={`area-${index}`} d={`${segment.path} L${end.x},${CHART_HEIGHT - CHART_PADDING} L${start.x},${CHART_HEIGHT - CHART_PADDING} Z`} fill={`url(#${chartGradientId})`} /> : null;
           })}
-          <text className="river-chart-axis" x={CHART_WIDTH - CHART_PADDING} y="14" textAnchor="end">{formatDischarge(hydrographSummary.maximum, hydrographSummary.unit)}</text>
+          {hydrographSegments.slice(1).map((segment, i) => {
+            const left = pointForObservation(seriesByTime.get(hydrographSegments[i].endTime) ?? null, hydrographSummary, selectedSeries);
+            const right = pointForObservation(seriesByTime.get(segment.startTime) ?? null, hydrographSummary, selectedSeries);
+            return left && right ? <rect key={segment.startTime} className="river-chart-gap" x={left.x} y={CHART_PADDING} width={right.x - left.x} height={CHART_HEIGHT - 2 * CHART_PADDING} /> : null;
+          })}
           {hydrographSegments.map((segment, index) => <path key={`${segment.startTime}:${segment.endTime}:${index}`} className="hydrology-chart-segment" d={segment.path} fill="none" vectorEffect="non-scaling-stroke" />)}
           {latestPoint && <circle className="hydrology-chart-latest" cx={latestPoint.x} cy={latestPoint.y} r="4.5" vectorEffect="non-scaling-stroke" />}
           {probePoint && <><line className="river-probe-line" x1={probePoint.x} x2={probePoint.x} y1={CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} /><circle className="river-probe-halo" cx={probePoint.x} cy={probePoint.y} r="11" /><circle className="river-probe-dot" cx={probePoint.x} cy={probePoint.y} r="4" /></>}
@@ -466,22 +491,43 @@ export function HydrologyObservatory({
             <circle className="hydrology-chart-active" cx={activePoint.x} cy={activePoint.y} r="6" vectorEffect="non-scaling-stroke" />
           </>}
         </svg>
-        <div className="river-sample-probe" aria-label="Exact source sample inspector"><div><span>INSPECTED SAMPLE</span><strong>{formatDischarge(probeObservation?.value ?? null, probeObservation?.unit ?? null)}</strong><time>{formatLocalTime(probeObservation?.observedAt ?? null)}</time></div><small>{probeObservation?.approvalStatus ?? "No sample"} · {probeObservation?.value === null ? "Missing value; no point invented." : "Exact reported value. Inspection does not change map time."}</small>
-          <input type="range" min="0" max={Math.max(0, selectedSeries.length - 1)} value={probeIndex >= 0 ? probeIndex : Math.max(0, selectedSeries.indexOf(probeObservation!))} disabled={!selectedSeries.length} onChange={event => inspectIndex(Number(event.target.value))} aria-label="Inspect exact station sample" aria-valuetext={`${formatDischarge(probeObservation?.value ?? null, probeObservation?.unit ?? null)} at ${formatLocalTime(probeObservation?.observedAt ?? null)}`} />
-        </div>
         <figcaption className="hydrology-chart-caption">
-          <span>{formatLocalTime(selectedSeries[0]?.observedAt ?? null)}</span>
-          <strong>Exact values · gaps break the path</strong>
-          <span>{formatLocalTime(selectedSeries.at(-1)?.observedAt ?? null)}</span>
+          <span>{sampleTime(selectedSeries[0]?.observedAt ?? null)}</span>
+          <strong>Shading marks breaks</strong>
+          <span>{sampleTime(selectedSeries.at(-1)?.observedAt ?? null)}</span>
         </figcaption>
       </figure> : <div className="hydrology-hydrograph-empty" role="status"><strong>No plottable discharge values</strong><span>The selected range returned no numeric observations; this is not interpreted as zero flow.</span></div>}
+      {selectedSeries.length > 0 && <div className="river-sample-probe" data-pinned={pinned} role="group" aria-label="Exact source sample inspector">
+        <div>
+          <span>{pinned ? "PINNED SAMPLE" : "FOLLOWING MAP"}{daily && " · DAILY MEAN"}</span>
+          <button type="button" onClick={toggleProbe}>
+            {pinned ? "Follow map" : activeObservation ? "Pin sample" : "Browse samples"}
+          </button>
+        </div>
+        {probeObservation ? <>
+          <div>
+            <strong>{formatDischarge(probeObservation.value, probeObservation.unit)}</strong>
+            <time dateTime={daily ? probeObservation.observedAt.slice(0, 10) : probeObservation.observedAt}>{sampleTime(probeObservation.observedAt)}</time>
+          </div>
+          <small>{probeObservation.approvalStatus ?? "Approval unknown"} · {probeObservation.qualifiers.length ? `Qualifiers ${probeObservation.qualifiers.join(", ")}` : "No qualifiers supplied"}</small>
+          {probeObservation.lastModified && <small>USGS modified {formatUtcTime(probeObservation.lastModified)}</small>}
+          <input type="range" min="0" max={selectedSeries.length - 1}
+            value={pinned ? probeIndex : selectedSeries.indexOf(probeObservation)}
+            disabled={selectedSeries.length < 2}
+            onChange={event => inspectIndex(Number(event.target.value))}
+            aria-label="Inspect exact station sample"
+            aria-valuetext={`${pinned ? "Pinned sample" : "Following map"} · ${formatDischarge(probeObservation.value, probeObservation.unit)} at ${sampleTime(probeObservation.observedAt)}, ${probeObservation.approvalStatus ?? "approval unknown"}`} />
+        </> : <small>{expired ? "The last sample is too old for this frame." : "No sample at this frame."}</small>}
+        {pinned && <small>The map can move independently.</small>}
+        {!pinned && probeObservation && selectedSeries.length > 1 && <small>Move the slider to pin a sample.</small>}
+      </div>}
       <dl className="hydrology-hydrograph-summary" aria-label="Hydrograph textual summary">
         <div><dt>Minimum</dt><dd>{formatDischarge(hydrographSummary.minimum, hydrographSummary.unit)}</dd></div>
         <div><dt>Maximum</dt><dd>{formatDischarge(hydrographSummary.maximum, hydrographSummary.unit)}</dd></div>
-        <div><dt>Latest</dt><dd>{formatDischarge(hydrographSummary.latest?.value ?? null, hydrographSummary.unit)}</dd></div>
+        <div><dt>Latest in range</dt><dd>{formatDischarge(hydrographSummary.latest?.value ?? null, hydrographSummary.unit)}</dd></div>
         <div><dt>Detected gaps</dt><dd>{gapCount} · threshold {gapMinutes} min</dd></div>
       </dl>
-      <p className="hydrology-chart-boundary">{chartSummary} The unsmoothed paths join reported values for readability; values between observations are not inferred.</p>
+      <p className="hydrology-chart-boundary">{missingLabel} in returned samples. Shaded breaks separate readings across missing values or intervals over {gapMinutes} minutes. Dots show isolated readings. No interpolation.</p>
     </section>}
 
     {reducedMotion && <p className="hydrology-motion-note">Reduced motion is active. Automatic playback and animated direction effects are off; exact-frame stepping remains available.</p>}

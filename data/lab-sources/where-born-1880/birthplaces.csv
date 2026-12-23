@@ -1,0 +1,1753 @@
+county,birthplace_code,birthplace,people
+Allen,K,Born in Kansas,2752
+Allen,IL,Illinois,1720
+Allen,OH,Ohio,1208
+Allen,IN,Indiana,1292
+Allen,PA,Pennsylvania,637
+Allen,IA,Iowa,198
+Allen,MO,Missouri,543
+Allen,NY,New York,549
+Allen,KY,Kentucky,293
+Allen,TN,Tennessee,161
+Allen,BAM,British America,87
+Allen,EW,England and Wales,118
+Allen,IRE,Ireland,97
+Allen,SCO,Scotland,29
+Allen,GER,German Empire,252
+Allen,FRA,France,12
+Allen,SWN,Sweden and Norway,214
+Allen,RUS,Russia,11
+Allen,SWI,Switzerland,12
+Anderson,K,Born in Kansas,2710
+Anderson,IL,Illinois,982
+Anderson,OH,Ohio,1212
+Anderson,IN,Indiana,790
+Anderson,PA,Pennsylvania,526
+Anderson,IA,Iowa,268
+Anderson,MO,Missouri,423
+Anderson,NY,New York,373
+Anderson,KY,Kentucky,190
+Anderson,TN,Tennessee,139
+Anderson,BAM,British America,44
+Anderson,EW,England and Wales,117
+Anderson,IRE,Ireland,169
+Anderson,SCO,Scotland,30
+Anderson,GER,German Empire,207
+Anderson,FRA,France,8
+Anderson,SWN,Sweden and Norway,8
+Anderson,SWI,Switzerland,3
+Arapahoe,BAM,British America,1
+Atchison,K,Born in Kansas,7580
+Atchison,IL,Illinois,1350
+Atchison,OH,Ohio,1502
+Atchison,IN,Indiana,879
+Atchison,PA,Pennsylvania,1838
+Atchison,IA,Iowa,627
+Atchison,MO,Missouri,2854
+Atchison,NY,New York,1325
+Atchison,KY,Kentucky,2341
+Atchison,TN,Tennessee,270
+Atchison,BAM,British America,268
+Atchison,EW,England and Wales,464
+Atchison,IRE,Ireland,847
+Atchison,SCO,Scotland,92
+Atchison,GER,German Empire,1096
+Atchison,FRA,France,68
+Atchison,SWN,Sweden and Norway,83
+Atchison,RUS,Russia,17
+Atchison,SWI,Switzerland,94
+Barbour,K,Born in Kansas,523
+Barbour,IL,Illinois,228
+Barbour,OH,Ohio,217
+Barbour,IN,Indiana,210
+Barbour,PA,Pennsylvania,67
+Barbour,IA,Iowa,199
+Barbour,MO,Missouri,386
+Barbour,NY,New York,109
+Barbour,KY,Kentucky,161
+Barbour,TN,Tennessee,81
+Barbour,BAM,British America,34
+Barbour,EW,England and Wales,29
+Barbour,IRE,Ireland,10
+Barbour,SCO,Scotland,4
+Barbour,GER,German Empire,14
+Barbour,FRA,France,6
+Barbour,SWN,Sweden and Norway,7
+Barbour,SWI,Switzerland,3
+Barton,K,Born in Kansas,1384
+Barton,IL,Illinois,1244
+Barton,OH,Ohio,1024
+Barton,IN,Indiana,580
+Barton,PA,Pennsylvania,641
+Barton,IA,Iowa,794
+Barton,MO,Missouri,408
+Barton,NY,New York,478
+Barton,KY,Kentucky,184
+Barton,TN,Tennessee,192
+Barton,BAM,British America,68
+Barton,EW,England and Wales,146
+Barton,IRE,Ireland,100
+Barton,SCO,Scotland,16
+Barton,GER,German Empire,1027
+Barton,FRA,France,17
+Barton,SWN,Sweden and Norway,17
+Barton,RUS,Russia,262
+Barton,SWI,Switzerland,51
+Bourbon,K,Born in Kansas,6085
+Bourbon,IL,Illinois,2476
+Bourbon,OH,Ohio,1551
+Bourbon,IN,Indiana,1485
+Bourbon,PA,Pennsylvania,750
+Bourbon,IA,Iowa,419
+Bourbon,MO,Missouri,1650
+Bourbon,NY,New York,608
+Bourbon,KY,Kentucky,772
+Bourbon,TN,Tennessee,711
+Bourbon,BAM,British America,123
+Bourbon,EW,England and Wales,175
+Bourbon,IRE,Ireland,205
+Bourbon,SCO,Scotland,50
+Bourbon,GER,German Empire,320
+Bourbon,FRA,France,18
+Bourbon,SWN,Sweden and Norway,80
+Bourbon,SWI,Switzerland,6
+Brown,K,Born in Kansas,3806
+Brown,IL,Illinois,1300
+Brown,OH,Ohio,1308
+Brown,IN,Indiana,503
+Brown,PA,Pennsylvania,1024
+Brown,IA,Iowa,420
+Brown,MO,Missouri,854
+Brown,NY,New York,458
+Brown,KY,Kentucky,413
+Brown,TN,Tennessee,100
+Brown,BAM,British America,161
+Brown,EW,England and Wales,274
+Brown,IRE,Ireland,131
+Brown,SCO,Scotland,35
+Brown,GER,German Empire,292
+Brown,FRA,France,18
+Brown,SWN,Sweden and Norway,99
+Brown,SWI,Switzerland,98
+Buffalo,K,Born in Kansas,15
+Buffalo,IL,Illinois,27
+Buffalo,OH,Ohio,37
+Buffalo,IN,Indiana,3
+Buffalo,PA,Pennsylvania,5
+Buffalo,IA,Iowa,5
+Buffalo,MO,Missouri,6
+Buffalo,NY,New York,24
+Buffalo,KY,Kentucky,3
+Buffalo,TN,Tennessee,1
+Buffalo,BAM,British America,3
+Buffalo,EW,England and Wales,13
+Buffalo,GER,German Empire,5
+Buffalo,FRA,France,1
+Buffalo,SWI,Switzerland,4
+Butler,K,Born in Kansas,3901
+Butler,IL,Illinois,2685
+Butler,OH,Ohio,1996
+Butler,IN,Indiana,2085
+Butler,PA,Pennsylvania,909
+Butler,IA,Iowa,1035
+Butler,MO,Missouri,1028
+Butler,NY,New York,712
+Butler,KY,Kentucky,745
+Butler,TN,Tennessee,386
+Butler,BAM,British America,161
+Butler,EW,England and Wales,193
+Butler,IRE,Ireland,197
+Butler,SCO,Scotland,48
+Butler,GER,German Empire,331
+Butler,FRA,France,17
+Butler,SWN,Sweden and Norway,44
+Butler,RUS,Russia,24
+Butler,SWI,Switzerland,20
+Chase,K,Born in Kansas,1542
+Chase,IL,Illinois,417
+Chase,OH,Ohio,749
+Chase,IN,Indiana,488
+Chase,PA,Pennsylvania,403
+Chase,IA,Iowa,165
+Chase,MO,Missouri,237
+Chase,NY,New York,329
+Chase,KY,Kentucky,149
+Chase,TN,Tennessee,116
+Chase,BAM,British America,65
+Chase,EW,England and Wales,121
+Chase,IRE,Ireland,98
+Chase,SCO,Scotland,47
+Chase,GER,German Empire,141
+Chase,FRA,France,36
+Chase,SWN,Sweden and Norway,37
+Chase,RUS,Russia,34
+Chase,SWI,Switzerland,16
+Chautauqua,K,Born in Kansas,3030
+Chautauqua,IL,Illinois,1603
+Chautauqua,OH,Ohio,767
+Chautauqua,IN,Indiana,1266
+Chautauqua,PA,Pennsylvania,258
+Chautauqua,IA,Iowa,570
+Chautauqua,MO,Missouri,1087
+Chautauqua,NY,New York,223
+Chautauqua,KY,Kentucky,571
+Chautauqua,TN,Tennessee,274
+Chautauqua,BAM,British America,38
+Chautauqua,EW,England and Wales,85
+Chautauqua,IRE,Ireland,46
+Chautauqua,SCO,Scotland,16
+Chautauqua,GER,German Empire,45
+Chautauqua,FRA,France,6
+Chautauqua,SWN,Sweden and Norway,19
+Chautauqua,RUS,Russia,6
+Chautauqua,SWI,Switzerland,12
+Cherokee,K,Born in Kansas,4507
+Cherokee,IL,Illinois,3112
+Cherokee,OH,Ohio,1613
+Cherokee,IN,Indiana,2179
+Cherokee,PA,Pennsylvania,778
+Cherokee,IA,Iowa,852
+Cherokee,MO,Missouri,2589
+Cherokee,NY,New York,498
+Cherokee,KY,Kentucky,841
+Cherokee,TN,Tennessee,1194
+Cherokee,BAM,British America,146
+Cherokee,EW,England and Wales,249
+Cherokee,IRE,Ireland,218
+Cherokee,SCO,Scotland,67
+Cherokee,GER,German Empire,276
+Cherokee,FRA,France,15
+Cherokee,SWN,Sweden and Norway,43
+Cherokee,RUS,Russia,2
+Cherokee,SWI,Switzerland,11
+Cheyenne,K,Born in Kansas,5
+Cheyenne,IL,Illinois,5
+Cheyenne,OH,Ohio,4
+Cheyenne,IN,Indiana,1
+Cheyenne,PA,Pennsylvania,6
+Cheyenne,IA,Iowa,4
+Cheyenne,MO,Missouri,1
+Cheyenne,NY,New York,2
+Cheyenne,GER,German Empire,4
+Clark,K,Born in Kansas,20
+Clark,IL,Illinois,3
+Clark,OH,Ohio,23
+Clark,IN,Indiana,8
+Clark,PA,Pennsylvania,6
+Clark,IA,Iowa,15
+Clark,MO,Missouri,9
+Clark,NY,New York,15
+Clark,KY,Kentucky,3
+Clark,TN,Tennessee,13
+Clark,BAM,British America,2
+Clark,EW,England and Wales,6
+Clark,IRE,Ireland,1
+Clark,SCO,Scotland,1
+Clark,GER,German Empire,2
+Clark,SWN,Sweden and Norway,2
+Clark,SWI,Switzerland,1
+Clay,K,Born in Kansas,2872
+Clay,IL,Illinois,1294
+Clay,OH,Ohio,898
+Clay,IN,Indiana,649
+Clay,PA,Pennsylvania,1036
+Clay,IA,Iowa,600
+Clay,MO,Missouri,340
+Clay,NY,New York,676
+Clay,KY,Kentucky,215
+Clay,TN,Tennessee,69
+Clay,BAM,British America,397
+Clay,EW,England and Wales,697
+Clay,IRE,Ireland,133
+Clay,SCO,Scotland,81
+Clay,GER,German Empire,361
+Clay,FRA,France,18
+Clay,SWN,Sweden and Norway,534
+Clay,SWI,Switzerland,125
+Cloud,K,Born in Kansas,3166
+Cloud,IL,Illinois,2056
+Cloud,OH,Ohio,1339
+Cloud,IN,Indiana,1181
+Cloud,PA,Pennsylvania,592
+Cloud,IA,Iowa,1426
+Cloud,MO,Missouri,556
+Cloud,NY,New York,724
+Cloud,KY,Kentucky,176
+Cloud,TN,Tennessee,68
+Cloud,BAM,British America,1005
+Cloud,EW,England and Wales,219
+Cloud,IRE,Ireland,170
+Cloud,SCO,Scotland,42
+Cloud,GER,German Empire,197
+Cloud,FRA,France,48
+Cloud,SWN,Sweden and Norway,240
+Cloud,RUS,Russia,2
+Cloud,SWI,Switzerland,13
+Coffey,K,Born in Kansas,3261
+Coffey,IL,Illinois,1113
+Coffey,OH,Ohio,1438
+Coffey,IN,Indiana,1384
+Coffey,PA,Pennsylvania,515
+Coffey,IA,Iowa,337
+Coffey,MO,Missouri,415
+Coffey,NY,New York,448
+Coffey,KY,Kentucky,442
+Coffey,TN,Tennessee,145
+Coffey,BAM,British America,67
+Coffey,EW,England and Wales,191
+Coffey,IRE,Ireland,123
+Coffey,SCO,Scotland,19
+Coffey,GB,"Great Britain, not specified",2
+Coffey,GER,German Empire,200
+Coffey,FRA,France,27
+Coffey,SWN,Sweden and Norway,17
+Coffey,SWI,Switzerland,55
+Comanche,K,Born in Kansas,66
+Comanche,IL,Illinois,37
+Comanche,OH,Ohio,28
+Comanche,IN,Indiana,15
+Comanche,PA,Pennsylvania,16
+Comanche,IA,Iowa,19
+Comanche,MO,Missouri,45
+Comanche,NY,New York,14
+Comanche,KY,Kentucky,31
+Comanche,TN,Tennessee,4
+Comanche,BAM,British America,6
+Comanche,EW,England and Wales,11
+Comanche,IRE,Ireland,2
+Comanche,SWN,Sweden and Norway,1
+Cowley,K,Born in Kansas,4455
+Cowley,IL,Illinois,3189
+Cowley,OH,Ohio,2227
+Cowley,IN,Indiana,2725
+Cowley,PA,Pennsylvania,883
+Cowley,IA,Iowa,1436
+Cowley,MO,Missouri,1508
+Cowley,NY,New York,742
+Cowley,KY,Kentucky,1080
+Cowley,TN,Tennessee,393
+Cowley,BAM,British America,198
+Cowley,EW,England and Wales,184
+Cowley,IRE,Ireland,116
+Cowley,SCO,Scotland,49
+Cowley,GER,German Empire,210
+Cowley,FRA,France,17
+Cowley,SWN,Sweden and Norway,36
+Cowley,RUS,Russia,2
+Cowley,SWI,Switzerland,11
+Crawford,K,Born in Kansas,4089
+Crawford,IL,Illinois,3168
+Crawford,OH,Ohio,1414
+Crawford,IN,Indiana,1590
+Crawford,PA,Pennsylvania,685
+Crawford,IA,Iowa,594
+Crawford,MO,Missouri,1416
+Crawford,NY,New York,454
+Crawford,KY,Kentucky,628
+Crawford,TN,Tennessee,282
+Crawford,BAM,British America,199
+Crawford,EW,England and Wales,202
+Crawford,IRE,Ireland,236
+Crawford,SCO,Scotland,92
+Crawford,GER,German Empire,287
+Crawford,FRA,France,57
+Crawford,SWN,Sweden and Norway,71
+Crawford,SWI,Switzerland,25
+Davis,K,Born in Kansas,2099
+Davis,IL,Illinois,365
+Davis,OH,Ohio,425
+Davis,IN,Indiana,354
+Davis,PA,Pennsylvania,464
+Davis,IA,Iowa,190
+Davis,MO,Missouri,200
+Davis,NY,New York,370
+Davis,KY,Kentucky,201
+Davis,TN,Tennessee,75
+Davis,BAM,British America,44
+Davis,EW,England and Wales,211
+Davis,IRE,Ireland,238
+Davis,SCO,Scotland,58
+Davis,GER,German Empire,431
+Davis,FRA,France,11
+Davis,SWN,Sweden and Norway,210
+Davis,RUS,Russia,6
+Davis,SWI,Switzerland,42
+Decatur,K,Born in Kansas,774
+Decatur,IL,Illinois,492
+Decatur,OH,Ohio,448
+Decatur,IN,Indiana,283
+Decatur,PA,Pennsylvania,246
+Decatur,IA,Iowa,766
+Decatur,MO,Missouri,218
+Decatur,NY,New York,257
+Decatur,KY,Kentucky,185
+Decatur,TN,Tennessee,44
+Decatur,BAM,British America,71
+Decatur,EW,England and Wales,47
+Decatur,IRE,Ireland,12
+Decatur,SCO,Scotland,16
+Decatur,GER,German Empire,80
+Decatur,SWN,Sweden and Norway,32
+Decatur,SWI,Switzerland,2
+Dickinson,K,Born in Kansas,3286
+Dickinson,IL,Illinois,1495
+Dickinson,OH,Ohio,1785
+Dickinson,IN,Indiana,847
+Dickinson,PA,Pennsylvania,2054
+Dickinson,IA,Iowa,398
+Dickinson,MO,Missouri,321
+Dickinson,NY,New York,699
+Dickinson,KY,Kentucky,161
+Dickinson,TN,Tennessee,175
+Dickinson,BAM,British America,446
+Dickinson,EW,England and Wales,341
+Dickinson,IRE,Ireland,332
+Dickinson,SCO,Scotland,121
+Dickinson,GER,German Empire,806
+Dickinson,FRA,France,16
+Dickinson,SWN,Sweden and Norway,251
+Dickinson,RUS,Russia,52
+Dickinson,SWI,Switzerland,261
+Doniphan,K,Born in Kansas,5223
+Doniphan,IL,Illinois,566
+Doniphan,OH,Ohio,1087
+Doniphan,IN,Indiana,489
+Doniphan,PA,Pennsylvania,614
+Doniphan,IA,Iowa,314
+Doniphan,MO,Missouri,1896
+Doniphan,NY,New York,328
+Doniphan,KY,Kentucky,516
+Doniphan,TN,Tennessee,125
+Doniphan,BAM,British America,62
+Doniphan,EW,England and Wales,154
+Doniphan,IRE,Ireland,304
+Doniphan,SCO,Scotland,21
+Doniphan,GER,German Empire,588
+Doniphan,FRA,France,46
+Doniphan,SWN,Sweden and Norway,76
+Doniphan,SWI,Switzerland,87
+Douglas,K,Born in Kansas,7202
+Douglas,IL,Illinois,1052
+Douglas,OH,Ohio,1799
+Douglas,IN,Indiana,1367
+Douglas,PA,Pennsylvania,1359
+Douglas,IA,Iowa,479
+Douglas,MO,Missouri,1276
+Douglas,NY,New York,998
+Douglas,KY,Kentucky,799
+Douglas,TN,Tennessee,272
+Douglas,BAM,British America,198
+Douglas,EW,England and Wales,325
+Douglas,IRE,Ireland,314
+Douglas,SCO,Scotland,66
+Douglas,GB,"Great Britain, not specified",2
+Douglas,GER,German Empire,853
+Douglas,FRA,France,61
+Douglas,SWN,Sweden and Norway,294
+Douglas,RUS,Russia,38
+Douglas,SWI,Switzerland,58
+Edwards,K,Born in Kansas,186
+Edwards,IL,Illinois,260
+Edwards,OH,Ohio,212
+Edwards,IN,Indiana,101
+Edwards,PA,Pennsylvania,427
+Edwards,IA,Iowa,113
+Edwards,MO,Missouri,50
+Edwards,NY,New York,230
+Edwards,KY,Kentucky,64
+Edwards,TN,Tennessee,10
+Edwards,BAM,British America,34
+Edwards,EW,England and Wales,53
+Edwards,IRE,Ireland,42
+Edwards,SCO,Scotland,10
+Edwards,GER,German Empire,181
+Edwards,FRA,France,3
+Edwards,SWN,Sweden and Norway,6
+Edwards,SWI,Switzerland,4
+Elk,K,Born in Kansas,2777
+Elk,IL,Illinois,1485
+Elk,OH,Ohio,927
+Elk,IN,Indiana,1174
+Elk,PA,Pennsylvania,330
+Elk,IA,Iowa,665
+Elk,MO,Missouri,914
+Elk,NY,New York,344
+Elk,KY,Kentucky,439
+Elk,TN,Tennessee,135
+Elk,BAM,British America,100
+Elk,EW,England and Wales,76
+Elk,IRE,Ireland,99
+Elk,SCO,Scotland,44
+Elk,GER,German Empire,109
+Elk,FRA,France,5
+Elk,SWN,Sweden and Norway,28
+Elk,SWI,Switzerland,10
+Ellis,K,Born in Kansas,859
+Ellis,IL,Illinois,419
+Ellis,OH,Ohio,529
+Ellis,IN,Indiana,231
+Ellis,PA,Pennsylvania,695
+Ellis,IA,Iowa,215
+Ellis,MO,Missouri,169
+Ellis,NY,New York,331
+Ellis,KY,Kentucky,120
+Ellis,TN,Tennessee,53
+Ellis,BAM,British America,63
+Ellis,EW,England and Wales,128
+Ellis,IRE,Ireland,96
+Ellis,SCO,Scotland,39
+Ellis,GER,German Empire,277
+Ellis,FRA,France,5
+Ellis,SWN,Sweden and Norway,22
+Ellis,RUS,Russia,1231
+Ellis,SWI,Switzerland,9
+Ellsworth,K,Born in Kansas,1190
+Ellsworth,IL,Illinois,751
+Ellsworth,OH,Ohio,940
+Ellsworth,IN,Indiana,432
+Ellsworth,PA,Pennsylvania,1140
+Ellsworth,IA,Iowa,578
+Ellsworth,MO,Missouri,400
+Ellsworth,NY,New York,397
+Ellsworth,KY,Kentucky,106
+Ellsworth,TN,Tennessee,44
+Ellsworth,BAM,British America,179
+Ellsworth,EW,England and Wales,131
+Ellsworth,IRE,Ireland,131
+Ellsworth,SCO,Scotland,50
+Ellsworth,GER,German Empire,476
+Ellsworth,FRA,France,8
+Ellsworth,SWN,Sweden and Norway,62
+Ellsworth,RUS,Russia,38
+Ellsworth,SWI,Switzerland,9
+Foote,K,Born in Kansas,27
+Foote,IL,Illinois,51
+Foote,OH,Ohio,51
+Foote,IN,Indiana,23
+Foote,PA,Pennsylvania,54
+Foote,IA,Iowa,29
+Foote,MO,Missouri,24
+Foote,NY,New York,20
+Foote,KY,Kentucky,3
+Foote,TN,Tennessee,8
+Foote,BAM,British America,2
+Foote,EW,England and Wales,7
+Foote,IRE,Ireland,9
+Foote,SCO,Scotland,4
+Foote,GER,German Empire,20
+Foote,SWN,Sweden and Norway,2
+Foote,SWI,Switzerland,1
+Ford,K,Born in Kansas,278
+Ford,IL,Illinois,304
+Ford,OH,Ohio,341
+Ford,IN,Indiana,217
+Ford,PA,Pennsylvania,257
+Ford,IA,Iowa,120
+Ford,MO,Missouri,161
+Ford,NY,New York,219
+Ford,KY,Kentucky,86
+Ford,TN,Tennessee,35
+Ford,BAM,British America,29
+Ford,EW,England and Wales,34
+Ford,IRE,Ireland,59
+Ford,SCO,Scotland,17
+Ford,GER,German Empire,345
+Ford,FRA,France,13
+Ford,SWN,Sweden and Norway,4
+Ford,RUS,Russia,1
+Ford,SWI,Switzerland,5
+Franklin,K,Born in Kansas,4684
+Franklin,IL,Illinois,1869
+Franklin,OH,Ohio,2325
+Franklin,IN,Indiana,1372
+Franklin,PA,Pennsylvania,1067
+Franklin,IA,Iowa,519
+Franklin,MO,Missouri,868
+Franklin,NY,New York,664
+Franklin,KY,Kentucky,408
+Franklin,TN,Tennessee,212
+Franklin,BAM,British America,121
+Franklin,EW,England and Wales,228
+Franklin,IRE,Ireland,183
+Franklin,SCO,Scotland,57
+Franklin,GER,German Empire,209
+Franklin,FRA,France,41
+Franklin,SWN,Sweden and Norway,190
+Franklin,RUS,Russia,1
+Franklin,SWI,Switzerland,11
+Gove,K,Born in Kansas,67
+Gove,IL,Illinois,139
+Gove,OH,Ohio,89
+Gove,IN,Indiana,51
+Gove,PA,Pennsylvania,179
+Gove,IA,Iowa,160
+Gove,MO,Missouri,36
+Gove,NY,New York,102
+Gove,KY,Kentucky,69
+Gove,TN,Tennessee,6
+Gove,BAM,British America,11
+Gove,EW,England and Wales,12
+Gove,IRE,Ireland,22
+Gove,SCO,Scotland,2
+Gove,GER,German Empire,39
+Gove,FRA,France,2
+Gove,SWN,Sweden and Norway,16
+Gove,SWI,Switzerland,3
+Graham,K,Born in Kansas,348
+Graham,IL,Illinois,431
+Graham,OH,Ohio,320
+Graham,IN,Indiana,307
+Graham,PA,Pennsylvania,217
+Graham,IA,Iowa,818
+Graham,MO,Missouri,259
+Graham,NY,New York,206
+Graham,KY,Kentucky,459
+Graham,TN,Tennessee,43
+Graham,BAM,British America,65
+Graham,EW,England and Wales,76
+Graham,IRE,Ireland,57
+Graham,SCO,Scotland,26
+Graham,GER,German Empire,58
+Graham,FRA,France,8
+Graham,SWN,Sweden and Norway,6
+Graham,SWI,Switzerland,6
+Grant,OH,Ohio,2
+Grant,MO,Missouri,6
+Grant,NY,New York,1
+Greeley,IL,Illinois,2
+Greeley,OH,Ohio,1
+Greenwood,K,Born in Kansas,2779
+Greenwood,IL,Illinois,1398
+Greenwood,OH,Ohio,1139
+Greenwood,IN,Indiana,1096
+Greenwood,PA,Pennsylvania,355
+Greenwood,IA,Iowa,451
+Greenwood,MO,Missouri,623
+Greenwood,NY,New York,390
+Greenwood,KY,Kentucky,314
+Greenwood,TN,Tennessee,167
+Greenwood,BAM,British America,146
+Greenwood,EW,England and Wales,156
+Greenwood,IRE,Ireland,143
+Greenwood,SCO,Scotland,28
+Greenwood,GER,German Empire,108
+Greenwood,FRA,France,22
+Greenwood,SWN,Sweden and Norway,134
+Greenwood,SWI,Switzerland,43
+Hamilton,K,Born in Kansas,10
+Hamilton,IL,Illinois,10
+Hamilton,OH,Ohio,21
+Hamilton,IN,Indiana,12
+Hamilton,PA,Pennsylvania,13
+Hamilton,IA,Iowa,16
+Hamilton,MO,Missouri,17
+Hamilton,NY,New York,24
+Hamilton,KY,Kentucky,5
+Hamilton,TN,Tennessee,1
+Hamilton,EW,England and Wales,6
+Hamilton,IRE,Ireland,2
+Hamilton,SCO,Scotland,1
+Hamilton,GER,German Empire,1
+Harper,K,Born in Kansas,413
+Harper,IL,Illinois,725
+Harper,OH,Ohio,429
+Harper,IN,Indiana,505
+Harper,PA,Pennsylvania,242
+Harper,IA,Iowa,352
+Harper,MO,Missouri,342
+Harper,NY,New York,201
+Harper,KY,Kentucky,162
+Harper,TN,Tennessee,58
+Harper,BAM,British America,49
+Harper,EW,England and Wales,38
+Harper,IRE,Ireland,19
+Harper,SCO,Scotland,5
+Harper,GER,German Empire,72
+Harper,FRA,France,11
+Harper,SWN,Sweden and Norway,5
+Harper,SWI,Switzerland,4
+Harvey,K,Born in Kansas,1906
+Harvey,IL,Illinois,1537
+Harvey,OH,Ohio,1310
+Harvey,IN,Indiana,1031
+Harvey,PA,Pennsylvania,900
+Harvey,IA,Iowa,523
+Harvey,MO,Missouri,254
+Harvey,NY,New York,564
+Harvey,KY,Kentucky,401
+Harvey,TN,Tennessee,68
+Harvey,BAM,British America,165
+Harvey,EW,England and Wales,219
+Harvey,IRE,Ireland,126
+Harvey,SCO,Scotland,50
+Harvey,GER,German Empire,478
+Harvey,FRA,France,25
+Harvey,SWN,Sweden and Norway,26
+Harvey,RUS,Russia,703
+Harvey,SWI,Switzerland,17
+Hodgeman,K,Born in Kansas,128
+Hodgeman,IL,Illinois,211
+Hodgeman,OH,Ohio,116
+Hodgeman,IN,Indiana,144
+Hodgeman,PA,Pennsylvania,201
+Hodgeman,IA,Iowa,100
+Hodgeman,MO,Missouri,79
+Hodgeman,NY,New York,156
+Hodgeman,KY,Kentucky,86
+Hodgeman,TN,Tennessee,37
+Hodgeman,BAM,British America,14
+Hodgeman,EW,England and Wales,23
+Hodgeman,IRE,Ireland,26
+Hodgeman,SCO,Scotland,26
+Hodgeman,GER,German Empire,99
+Hodgeman,FRA,France,1
+Hodgeman,SWN,Sweden and Norway,8
+Hodgeman,SWI,Switzerland,9
+Jackson,K,Born in Kansas,3546
+Jackson,IL,Illinois,793
+Jackson,OH,Ohio,1186
+Jackson,IN,Indiana,727
+Jackson,PA,Pennsylvania,613
+Jackson,IA,Iowa,439
+Jackson,MO,Missouri,782
+Jackson,NY,New York,277
+Jackson,KY,Kentucky,393
+Jackson,TN,Tennessee,106
+Jackson,BAM,British America,130
+Jackson,EW,England and Wales,139
+Jackson,IRE,Ireland,236
+Jackson,SCO,Scotland,26
+Jackson,GER,German Empire,282
+Jackson,FRA,France,3
+Jackson,SWN,Sweden and Norway,14
+Jackson,SWI,Switzerland,36
+Jefferson,K,Born in Kansas,5894
+Jefferson,IL,Illinois,823
+Jefferson,OH,Ohio,1417
+Jefferson,IN,Indiana,1177
+Jefferson,PA,Pennsylvania,909
+Jefferson,IA,Iowa,582
+Jefferson,MO,Missouri,1495
+Jefferson,NY,New York,359
+Jefferson,KY,Kentucky,796
+Jefferson,TN,Tennessee,209
+Jefferson,BAM,British America,67
+Jefferson,EW,England and Wales,154
+Jefferson,IRE,Ireland,237
+Jefferson,SCO,Scotland,36
+Jefferson,GER,German Empire,237
+Jefferson,FRA,France,18
+Jefferson,SWN,Sweden and Norway,13
+Jefferson,SWI,Switzerland,34
+Jewell,K,Born in Kansas,3144
+Jewell,IL,Illinois,1951
+Jewell,OH,Ohio,1747
+Jewell,IN,Indiana,1495
+Jewell,PA,Pennsylvania,1190
+Jewell,IA,Iowa,3070
+Jewell,MO,Missouri,731
+Jewell,NY,New York,862
+Jewell,KY,Kentucky,212
+Jewell,TN,Tennessee,130
+Jewell,BAM,British America,230
+Jewell,EW,England and Wales,143
+Jewell,IRE,Ireland,144
+Jewell,SCO,Scotland,33
+Jewell,GB,"Great Britain, not specified",1
+Jewell,GER,German Empire,148
+Jewell,FRA,France,12
+Jewell,SWN,Sweden and Norway,202
+Jewell,SWI,Switzerland,5
+Johnson,K,Born in Kansas,5392
+Johnson,IL,Illinois,1329
+Johnson,OH,Ohio,2037
+Johnson,IN,Indiana,861
+Johnson,PA,Pennsylvania,736
+Johnson,IA,Iowa,474
+Johnson,MO,Missouri,1658
+Johnson,NY,New York,444
+Johnson,KY,Kentucky,745
+Johnson,TN,Tennessee,480
+Johnson,BAM,British America,91
+Johnson,EW,England and Wales,167
+Johnson,IRE,Ireland,308
+Johnson,SCO,Scotland,41
+Johnson,GER,German Empire,362
+Johnson,FRA,France,29
+Johnson,SWN,Sweden and Norway,65
+Johnson,RUS,Russia,1
+Johnson,SWI,Switzerland,30
+Kansas,IL,Illinois,4
+Kansas,MO,Missouri,2
+Kansas,FRA,France,1
+Kearney,K,Born in Kansas,11
+Kearney,IL,Illinois,11
+Kearney,OH,Ohio,10
+Kearney,IN,Indiana,18
+Kearney,PA,Pennsylvania,13
+Kearney,IA,Iowa,9
+Kearney,MO,Missouri,8
+Kearney,NY,New York,9
+Kearney,KY,Kentucky,1
+Kearney,TN,Tennessee,1
+Kearney,BAM,British America,11
+Kearney,EW,England and Wales,5
+Kearney,IRE,Ireland,7
+Kearney,SCO,Scotland,1
+Kearney,GER,German Empire,11
+Kearney,RUS,Russia,1
+Kearney,SWI,Switzerland,1
+Kingman,K,Born in Kansas,405
+Kingman,IL,Illinois,592
+Kingman,OH,Ohio,441
+Kingman,IN,Indiana,676
+Kingman,PA,Pennsylvania,226
+Kingman,IA,Iowa,230
+Kingman,MO,Missouri,243
+Kingman,NY,New York,156
+Kingman,KY,Kentucky,98
+Kingman,TN,Tennessee,95
+Kingman,BAM,British America,20
+Kingman,EW,England and Wales,57
+Kingman,IRE,Ireland,19
+Kingman,SCO,Scotland,10
+Kingman,GER,German Empire,87
+Kingman,FRA,France,5
+Kingman,SWN,Sweden and Norway,7
+Kingman,SWI,Switzerland,6
+Labette,K,Born in Kansas,4796
+Labette,IL,Illinois,3352
+Labette,OH,Ohio,2004
+Labette,IN,Indiana,2710
+Labette,PA,Pennsylvania,796
+Labette,IA,Iowa,937
+Labette,MO,Missouri,1379
+Labette,NY,New York,781
+Labette,KY,Kentucky,976
+Labette,TN,Tennessee,479
+Labette,BAM,British America,168
+Labette,EW,England and Wales,192
+Labette,IRE,Ireland,250
+Labette,SCO,Scotland,56
+Labette,GB,"Great Britain, not specified",3
+Labette,GER,German Empire,306
+Labette,FRA,France,31
+Labette,SWN,Sweden and Norway,53
+Labette,RUS,Russia,1
+Labette,SWI,Switzerland,13
+Lane,K,Born in Kansas,32
+Lane,IL,Illinois,70
+Lane,OH,Ohio,75
+Lane,IN,Indiana,72
+Lane,PA,Pennsylvania,46
+Lane,IA,Iowa,96
+Lane,MO,Missouri,62
+Lane,NY,New York,56
+Lane,KY,Kentucky,8
+Lane,TN,Tennessee,3
+Lane,BAM,British America,5
+Lane,EW,England and Wales,11
+Lane,IRE,Ireland,7
+Lane,SCO,Scotland,1
+Lane,GER,German Empire,14
+Lane,SWN,Sweden and Norway,3
+Leavenworth,K,Born in Kansas,11999
+Leavenworth,IL,Illinois,1038
+Leavenworth,OH,Ohio,1545
+Leavenworth,IN,Indiana,1041
+Leavenworth,PA,Pennsylvania,1229
+Leavenworth,IA,Iowa,489
+Leavenworth,MO,Missouri,3609
+Leavenworth,NY,New York,1192
+Leavenworth,KY,Kentucky,1380
+Leavenworth,TN,Tennessee,367
+Leavenworth,BAM,British America,257
+Leavenworth,EW,England and Wales,579
+Leavenworth,IRE,Ireland,1658
+Leavenworth,SCO,Scotland,130
+Leavenworth,GER,German Empire,2044
+Leavenworth,FRA,France,139
+Leavenworth,SWN,Sweden and Norway,71
+Leavenworth,RUS,Russia,60
+Leavenworth,SWI,Switzerland,114
+Lincoln,K,Born in Kansas,1474
+Lincoln,IL,Illinois,762
+Lincoln,OH,Ohio,768
+Lincoln,IN,Indiana,952
+Lincoln,PA,Pennsylvania,999
+Lincoln,IA,Iowa,783
+Lincoln,MO,Missouri,368
+Lincoln,NY,New York,395
+Lincoln,KY,Kentucky,119
+Lincoln,TN,Tennessee,52
+Lincoln,BAM,British America,74
+Lincoln,EW,England and Wales,103
+Lincoln,IRE,Ireland,170
+Lincoln,SCO,Scotland,21
+Lincoln,GER,German Empire,294
+Lincoln,FRA,France,7
+Lincoln,SWN,Sweden and Norway,61
+Lincoln,SWI,Switzerland,33
+Linn,K,Born in Kansas,5236
+Linn,IL,Illinois,2052
+Linn,OH,Ohio,1321
+Linn,IN,Indiana,1302
+Linn,PA,Pennsylvania,546
+Linn,IA,Iowa,464
+Linn,MO,Missouri,1355
+Linn,NY,New York,419
+Linn,KY,Kentucky,559
+Linn,TN,Tennessee,222
+Linn,BAM,British America,59
+Linn,EW,England and Wales,121
+Linn,IRE,Ireland,95
+Linn,SCO,Scotland,16
+Linn,GER,German Empire,114
+Linn,FRA,France,6
+Linn,SWN,Sweden and Norway,11
+Linn,SWI,Switzerland,5
+Lyon,K,Born in Kansas,4340
+Lyon,IL,Illinois,1769
+Lyon,OH,Ohio,1741
+Lyon,IN,Indiana,1561
+Lyon,PA,Pennsylvania,1148
+Lyon,IA,Iowa,534
+Lyon,MO,Missouri,481
+Lyon,NY,New York,809
+Lyon,KY,Kentucky,374
+Lyon,TN,Tennessee,443
+Lyon,BAM,British America,213
+Lyon,EW,England and Wales,707
+Lyon,IRE,Ireland,225
+Lyon,SCO,Scotland,70
+Lyon,GER,German Empire,382
+Lyon,FRA,France,46
+Lyon,SWN,Sweden and Norway,139
+Lyon,SWI,Switzerland,70
+McPherson,K,Born in Kansas,3224
+McPherson,IL,Illinois,1801
+McPherson,OH,Ohio,1425
+McPherson,IN,Indiana,936
+McPherson,PA,Pennsylvania,845
+McPherson,IA,Iowa,1223
+McPherson,MO,Missouri,603
+McPherson,NY,New York,567
+McPherson,KY,Kentucky,310
+McPherson,TN,Tennessee,172
+McPherson,BAM,British America,171
+McPherson,EW,England and Wales,125
+McPherson,IRE,Ireland,84
+McPherson,SCO,Scotland,41
+McPherson,GER,German Empire,368
+McPherson,FRA,France,9
+McPherson,SWN,Sweden and Norway,2115
+McPherson,RUS,Russia,1183
+McPherson,SWI,Switzerland,29
+Marion,K,Born in Kansas,2289
+Marion,IL,Illinois,1178
+Marion,OH,Ohio,1102
+Marion,IN,Indiana,637
+Marion,PA,Pennsylvania,669
+Marion,IA,Iowa,402
+Marion,MO,Missouri,226
+Marion,NY,New York,526
+Marion,KY,Kentucky,464
+Marion,TN,Tennessee,63
+Marion,BAM,British America,279
+Marion,EW,England and Wales,186
+Marion,IRE,Ireland,132
+Marion,SCO,Scotland,38
+Marion,GER,German Empire,400
+Marion,FRA,France,39
+Marion,SWN,Sweden and Norway,45
+Marion,RUS,Russia,2224
+Marion,SWI,Switzerland,21
+Marshall,K,Born in Kansas,4210
+Marshall,IL,Illinois,1587
+Marshall,OH,Ohio,1157
+Marshall,IN,Indiana,681
+Marshall,PA,Pennsylvania,750
+Marshall,IA,Iowa,732
+Marshall,MO,Missouri,500
+Marshall,NY,New York,1132
+Marshall,KY,Kentucky,498
+Marshall,TN,Tennessee,130
+Marshall,BAM,British America,435
+Marshall,EW,England and Wales,375
+Marshall,IRE,Ireland,435
+Marshall,SCO,Scotland,111
+Marshall,GER,German Empire,1038
+Marshall,FRA,France,45
+Marshall,SWN,Sweden and Norway,327
+Marshall,RUS,Russia,2
+Marshall,SWI,Switzerland,49
+Meade,K,Born in Kansas,18
+Meade,IL,Illinois,19
+Meade,OH,Ohio,54
+Meade,IN,Indiana,21
+Meade,PA,Pennsylvania,25
+Meade,IA,Iowa,30
+Meade,MO,Missouri,8
+Meade,NY,New York,18
+Meade,KY,Kentucky,18
+Meade,BAM,British America,7
+Meade,EW,England and Wales,6
+Meade,IRE,Ireland,4
+Meade,GER,German Empire,11
+Meade,SWN,Sweden and Norway,5
+Meade,SWI,Switzerland,5
+Miami,K,Born in Kansas,5548
+Miami,IL,Illinois,1861
+Miami,OH,Ohio,1686
+Miami,IN,Indiana,1333
+Miami,PA,Pennsylvania,865
+Miami,IA,Iowa,561
+Miami,MO,Missouri,1546
+Miami,NY,New York,511
+Miami,KY,Kentucky,631
+Miami,TN,Tennessee,385
+Miami,BAM,British America,187
+Miami,EW,England and Wales,163
+Miami,IRE,Ireland,261
+Miami,SCO,Scotland,33
+Miami,GER,German Empire,431
+Miami,FRA,France,15
+Miami,SWN,Sweden and Norway,49
+Miami,RUS,Russia,2
+Miami,SWI,Switzerland,34
+Mitchell,K,Born in Kansas,2655
+Mitchell,IL,Illinois,1579
+Mitchell,OH,Ohio,1330
+Mitchell,IN,Indiana,1069
+Mitchell,PA,Pennsylvania,1009
+Mitchell,IA,Iowa,2113
+Mitchell,MO,Missouri,743
+Mitchell,NY,New York,824
+Mitchell,KY,Kentucky,284
+Mitchell,TN,Tennessee,112
+Mitchell,BAM,British America,271
+Mitchell,EW,England and Wales,168
+Mitchell,IRE,Ireland,99
+Mitchell,SCO,Scotland,40
+Mitchell,GER,German Empire,458
+Mitchell,FRA,France,19
+Mitchell,SWN,Sweden and Norway,71
+Mitchell,RUS,Russia,4
+Mitchell,SWI,Switzerland,23
+Montgomery,K,Born in Kansas,4089
+Montgomery,IL,Illinois,2545
+Montgomery,OH,Ohio,1824
+Montgomery,IN,Indiana,2557
+Montgomery,PA,Pennsylvania,658
+Montgomery,IA,Iowa,758
+Montgomery,MO,Missouri,960
+Montgomery,NY,New York,570
+Montgomery,KY,Kentucky,887
+Montgomery,TN,Tennessee,350
+Montgomery,BAM,British America,161
+Montgomery,EW,England and Wales,162
+Montgomery,IRE,Ireland,193
+Montgomery,SCO,Scotland,41
+Montgomery,GB,"Great Britain, not specified",1
+Montgomery,GER,German Empire,260
+Montgomery,FRA,France,11
+Montgomery,SWN,Sweden and Norway,23
+Montgomery,SWI,Switzerland,21
+Morris,K,Born in Kansas,2082
+Morris,IL,Illinois,1012
+Morris,OH,Ohio,1103
+Morris,IN,Indiana,594
+Morris,PA,Pennsylvania,409
+Morris,IA,Iowa,431
+Morris,MO,Missouri,396
+Morris,NY,New York,432
+Morris,KY,Kentucky,374
+Morris,TN,Tennessee,248
+Morris,BAM,British America,71
+Morris,EW,England and Wales,224
+Morris,IRE,Ireland,81
+Morris,SCO,Scotland,51
+Morris,GER,German Empire,210
+Morris,FRA,France,16
+Morris,SWN,Sweden and Norway,195
+Morris,RUS,Russia,142
+Morris,SWI,Switzerland,7
+Nemaha,K,Born in Kansas,3548
+Nemaha,IL,Illinois,1211
+Nemaha,OH,Ohio,1081
+Nemaha,IN,Indiana,670
+Nemaha,PA,Pennsylvania,929
+Nemaha,IA,Iowa,532
+Nemaha,MO,Missouri,579
+Nemaha,NY,New York,788
+Nemaha,KY,Kentucky,160
+Nemaha,TN,Tennessee,63
+Nemaha,BAM,British America,171
+Nemaha,EW,England and Wales,285
+Nemaha,IRE,Ireland,284
+Nemaha,SCO,Scotland,68
+Nemaha,GER,German Empire,570
+Nemaha,FRA,France,40
+Nemaha,SWN,Sweden and Norway,37
+Nemaha,SWI,Switzerland,165
+Neosho,K,Born in Kansas,3706
+Neosho,IL,Illinois,2402
+Neosho,OH,Ohio,1545
+Neosho,IN,Indiana,1933
+Neosho,PA,Pennsylvania,558
+Neosho,IA,Iowa,423
+Neosho,MO,Missouri,863
+Neosho,NY,New York,405
+Neosho,KY,Kentucky,789
+Neosho,TN,Tennessee,196
+Neosho,BAM,British America,171
+Neosho,EW,England and Wales,100
+Neosho,IRE,Ireland,269
+Neosho,SCO,Scotland,44
+Neosho,GER,German Empire,179
+Neosho,FRA,France,25
+Neosho,SWN,Sweden and Norway,126
+Neosho,SWI,Switzerland,7
+Ness,K,Born in Kansas,322
+Ness,IL,Illinois,353
+Ness,OH,Ohio,383
+Ness,IN,Indiana,305
+Ness,PA,Pennsylvania,395
+Ness,IA,Iowa,563
+Ness,MO,Missouri,260
+Ness,NY,New York,238
+Ness,KY,Kentucky,91
+Ness,TN,Tennessee,21
+Ness,BAM,British America,50
+Ness,EW,England and Wales,52
+Ness,IRE,Ireland,35
+Ness,SCO,Scotland,9
+Ness,GER,German Empire,71
+Ness,FRA,France,3
+Ness,SWN,Sweden and Norway,34
+Ness,SWI,Switzerland,30
+Norton,K,Born in Kansas,744
+Norton,IL,Illinois,791
+Norton,OH,Ohio,656
+Norton,IN,Indiana,712
+Norton,PA,Pennsylvania,369
+Norton,IA,Iowa,1266
+Norton,MO,Missouri,386
+Norton,NY,New York,485
+Norton,KY,Kentucky,79
+Norton,TN,Tennessee,32
+Norton,BAM,British America,110
+Norton,EW,England and Wales,70
+Norton,IRE,Ireland,74
+Norton,SCO,Scotland,20
+Norton,GER,German Empire,113
+Norton,FRA,France,7
+Norton,SWN,Sweden and Norway,56
+Norton,SWI,Switzerland,3
+Osage,K,Born in Kansas,5032
+Osage,IL,Illinois,1801
+Osage,OH,Ohio,1864
+Osage,IN,Indiana,1616
+Osage,PA,Pennsylvania,1612
+Osage,IA,Iowa,674
+Osage,MO,Missouri,729
+Osage,NY,New York,769
+Osage,KY,Kentucky,404
+Osage,TN,Tennessee,221
+Osage,BAM,British America,174
+Osage,EW,England and Wales,1239
+Osage,IRE,Ireland,291
+Osage,SCO,Scotland,287
+Osage,GER,German Empire,269
+Osage,FRA,France,116
+Osage,SWN,Sweden and Norway,542
+Osage,RUS,Russia,7
+Osage,SWI,Switzerland,25
+Osborne,K,Born in Kansas,1969
+Osborne,IL,Illinois,987
+Osborne,OH,Ohio,1065
+Osborne,IN,Indiana,856
+Osborne,PA,Pennsylvania,1245
+Osborne,IA,Iowa,2032
+Osborne,MO,Missouri,759
+Osborne,NY,New York,714
+Osborne,KY,Kentucky,187
+Osborne,TN,Tennessee,68
+Osborne,BAM,British America,226
+Osborne,EW,England and Wales,162
+Osborne,IRE,Ireland,78
+Osborne,SCO,Scotland,34
+Osborne,GER,German Empire,371
+Osborne,FRA,France,15
+Osborne,SWN,Sweden and Norway,32
+Osborne,SWI,Switzerland,61
+Ottawa,K,Born in Kansas,1915
+Ottawa,IL,Illinois,1112
+Ottawa,OH,Ohio,1188
+Ottawa,IN,Indiana,711
+Ottawa,PA,Pennsylvania,1047
+Ottawa,IA,Iowa,727
+Ottawa,MO,Missouri,270
+Ottawa,NY,New York,625
+Ottawa,KY,Kentucky,162
+Ottawa,TN,Tennessee,56
+Ottawa,BAM,British America,226
+Ottawa,EW,England and Wales,298
+Ottawa,IRE,Ireland,110
+Ottawa,SCO,Scotland,54
+Ottawa,GER,German Empire,165
+Ottawa,FRA,France,17
+Ottawa,SWN,Sweden and Norway,59
+Ottawa,SWI,Switzerland,25
+Pawnee,K,Born in Kansas,584
+Pawnee,IL,Illinois,904
+Pawnee,OH,Ohio,719
+Pawnee,IN,Indiana,363
+Pawnee,PA,Pennsylvania,663
+Pawnee,IA,Iowa,269
+Pawnee,MO,Missouri,136
+Pawnee,NY,New York,456
+Pawnee,KY,Kentucky,191
+Pawnee,TN,Tennessee,53
+Pawnee,BAM,British America,60
+Pawnee,EW,England and Wales,86
+Pawnee,IRE,Ireland,58
+Pawnee,SCO,Scotland,13
+Pawnee,GER,German Empire,160
+Pawnee,FRA,France,6
+Pawnee,SWN,Sweden and Norway,43
+Pawnee,RUS,Russia,2
+Pawnee,SWI,Switzerland,11
+Phillips,K,Born in Kansas,1756
+Phillips,IL,Illinois,1286
+Phillips,OH,Ohio,1218
+Phillips,IN,Indiana,741
+Phillips,PA,Pennsylvania,661
+Phillips,IA,Iowa,2136
+Phillips,MO,Missouri,766
+Phillips,NY,New York,643
+Phillips,KY,Kentucky,173
+Phillips,TN,Tennessee,81
+Phillips,BAM,British America,167
+Phillips,EW,England and Wales,179
+Phillips,IRE,Ireland,74
+Phillips,SCO,Scotland,38
+Phillips,GER,German Empire,204
+Phillips,FRA,France,3
+Phillips,SWN,Sweden and Norway,38
+Phillips,RUS,Russia,1
+Phillips,SWI,Switzerland,21
+Pottawatomie,K,Born in Kansas,4920
+Pottawatomie,IL,Illinois,1216
+Pottawatomie,OH,Ohio,1267
+Pottawatomie,IN,Indiana,1112
+Pottawatomie,PA,Pennsylvania,993
+Pottawatomie,IA,Iowa,599
+Pottawatomie,MO,Missouri,744
+Pottawatomie,NY,New York,789
+Pottawatomie,KY,Kentucky,293
+Pottawatomie,TN,Tennessee,149
+Pottawatomie,BAM,British America,262
+Pottawatomie,EW,England and Wales,231
+Pottawatomie,IRE,Ireland,615
+Pottawatomie,SCO,Scotland,69
+Pottawatomie,GER,German Empire,744
+Pottawatomie,FRA,France,66
+Pottawatomie,SWN,Sweden and Norway,429
+Pottawatomie,RUS,Russia,71
+Pottawatomie,SWI,Switzerland,85
+Pratt,K,Born in Kansas,182
+Pratt,IL,Illinois,222
+Pratt,OH,Ohio,203
+Pratt,IN,Indiana,255
+Pratt,PA,Pennsylvania,185
+Pratt,IA,Iowa,211
+Pratt,MO,Missouri,144
+Pratt,NY,New York,98
+Pratt,KY,Kentucky,47
+Pratt,TN,Tennessee,39
+Pratt,BAM,British America,42
+Pratt,EW,England and Wales,32
+Pratt,IRE,Ireland,15
+Pratt,SCO,Scotland,7
+Pratt,GER,German Empire,25
+Pratt,FRA,France,1
+Pratt,SWN,Sweden and Norway,3
+Pratt,RUS,Russia,1
+Pratt,SWI,Switzerland,14
+Rawlins,K,Born in Kansas,140
+Rawlins,IL,Illinois,157
+Rawlins,OH,Ohio,133
+Rawlins,IN,Indiana,96
+Rawlins,PA,Pennsylvania,89
+Rawlins,IA,Iowa,275
+Rawlins,MO,Missouri,92
+Rawlins,NY,New York,66
+Rawlins,KY,Kentucky,13
+Rawlins,TN,Tennessee,11
+Rawlins,BAM,British America,21
+Rawlins,EW,England and Wales,10
+Rawlins,IRE,Ireland,16
+Rawlins,SCO,Scotland,10
+Rawlins,GER,German Empire,57
+Rawlins,FRA,France,1
+Rawlins,SWN,Sweden and Norway,25
+Rawlins,SWI,Switzerland,1
+Reno,K,Born in Kansas,2107
+Reno,IL,Illinois,1976
+Reno,OH,Ohio,1488
+Reno,IN,Indiana,1282
+Reno,PA,Pennsylvania,792
+Reno,IA,Iowa,602
+Reno,MO,Missouri,530
+Reno,NY,New York,688
+Reno,KY,Kentucky,319
+Reno,TN,Tennessee,246
+Reno,BAM,British America,153
+Reno,EW,England and Wales,304
+Reno,IRE,Ireland,151
+Reno,SCO,Scotland,59
+Reno,GER,German Empire,286
+Reno,FRA,France,29
+Reno,SWN,Sweden and Norway,50
+Reno,RUS,Russia,352
+Reno,SWI,Switzerland,21
+Republic,K,Born in Kansas,3113
+Republic,IL,Illinois,1612
+Republic,OH,Ohio,1292
+Republic,IN,Indiana,954
+Republic,PA,Pennsylvania,700
+Republic,IA,Iowa,1975
+Republic,MO,Missouri,511
+Republic,NY,New York,715
+Republic,KY,Kentucky,211
+Republic,TN,Tennessee,51
+Republic,BAM,British America,181
+Republic,EW,England and Wales,237
+Republic,IRE,Ireland,175
+Republic,SCO,Scotland,79
+Republic,GER,German Empire,166
+Republic,FRA,France,5
+Republic,SWN,Sweden and Norway,726
+Republic,SWI,Switzerland,20
+Rice,K,Born in Kansas,1294
+Rice,IL,Illinois,1219
+Rice,OH,Ohio,1395
+Rice,IN,Indiana,935
+Rice,PA,Pennsylvania,752
+Rice,IA,Iowa,760
+Rice,MO,Missouri,463
+Rice,NY,New York,400
+Rice,KY,Kentucky,336
+Rice,TN,Tennessee,45
+Rice,BAM,British America,115
+Rice,EW,England and Wales,142
+Rice,IRE,Ireland,98
+Rice,SCO,Scotland,30
+Rice,GER,German Empire,255
+Rice,FRA,France,21
+Rice,SWN,Sweden and Norway,40
+Rice,RUS,Russia,7
+Rice,SWI,Switzerland,15
+Riley,K,Born in Kansas,3292
+Riley,IL,Illinois,592
+Riley,OH,Ohio,679
+Riley,IN,Indiana,577
+Riley,PA,Pennsylvania,593
+Riley,IA,Iowa,345
+Riley,MO,Missouri,250
+Riley,NY,New York,475
+Riley,KY,Kentucky,144
+Riley,TN,Tennessee,95
+Riley,BAM,British America,145
+Riley,EW,England and Wales,234
+Riley,IRE,Ireland,95
+Riley,SCO,Scotland,25
+Riley,GER,German Empire,503
+Riley,FRA,France,5
+Riley,SWN,Sweden and Norway,896
+Riley,RUS,Russia,1
+Riley,SWI,Switzerland,56
+Rooks,K,Born in Kansas,947
+Rooks,IL,Illinois,950
+Rooks,OH,Ohio,828
+Rooks,IN,Indiana,506
+Rooks,PA,Pennsylvania,663
+Rooks,IA,Iowa,1606
+Rooks,MO,Missouri,458
+Rooks,NY,New York,404
+Rooks,KY,Kentucky,132
+Rooks,TN,Tennessee,77
+Rooks,BAM,British America,145
+Rooks,EW,England and Wales,57
+Rooks,IRE,Ireland,59
+Rooks,SCO,Scotland,37
+Rooks,GER,German Empire,90
+Rooks,FRA,France,3
+Rooks,SWN,Sweden and Norway,27
+Rooks,SWI,Switzerland,9
+Rush,K,Born in Kansas,772
+Rush,IL,Illinois,488
+Rush,OH,Ohio,517
+Rush,IN,Indiana,394
+Rush,PA,Pennsylvania,387
+Rush,IA,Iowa,469
+Rush,MO,Missouri,284
+Rush,NY,New York,190
+Rush,KY,Kentucky,92
+Rush,TN,Tennessee,75
+Rush,BAM,British America,25
+Rush,EW,England and Wales,68
+Rush,IRE,Ireland,41
+Rush,SCO,Scotland,21
+Rush,GER,German Empire,206
+Rush,SWN,Sweden and Norway,21
+Rush,RUS,Russia,824
+Rush,SWI,Switzerland,10
+Russell,K,Born in Kansas,947
+Russell,IL,Illinois,852
+Russell,OH,Ohio,647
+Russell,IN,Indiana,456
+Russell,PA,Pennsylvania,1050
+Russell,IA,Iowa,359
+Russell,MO,Missouri,214
+Russell,NY,New York,572
+Russell,KY,Kentucky,93
+Russell,TN,Tennessee,46
+Russell,BAM,British America,60
+Russell,EW,England and Wales,222
+Russell,IRE,Ireland,70
+Russell,SCO,Scotland,53
+Russell,GER,German Empire,263
+Russell,FRA,France,6
+Russell,SWN,Sweden and Norway,20
+Russell,RUS,Russia,350
+Russell,SWI,Switzerland,41
+Saline,K,Born in Kansas,2992
+Saline,IL,Illinois,1267
+Saline,OH,Ohio,1300
+Saline,IN,Indiana,537
+Saline,PA,Pennsylvania,1301
+Saline,IA,Iowa,318
+Saline,MO,Missouri,262
+Saline,NY,New York,670
+Saline,KY,Kentucky,313
+Saline,TN,Tennessee,96
+Saline,BAM,British America,302
+Saline,EW,England and Wales,256
+Saline,IRE,Ireland,312
+Saline,SCO,Scotland,83
+Saline,GER,German Empire,498
+Saline,FRA,France,45
+Saline,SWN,Sweden and Norway,1636
+Saline,RUS,Russia,56
+Saline,SWI,Switzerland,39
+Scott,K,Born in Kansas,4
+Scott,IL,Illinois,5
+Scott,OH,Ohio,5
+Scott,IN,Indiana,3
+Scott,PA,Pennsylvania,3
+Scott,IA,Iowa,8
+Scott,MO,Missouri,4
+Scott,NY,New York,1
+Scott,KY,Kentucky,5
+Scott,TN,Tennessee,1
+Sedgwick,K,Born in Kansas,3180
+Sedgwick,IL,Illinois,3580
+Sedgwick,OH,Ohio,2146
+Sedgwick,IN,Indiana,1590
+Sedgwick,PA,Pennsylvania,1038
+Sedgwick,IA,Iowa,736
+Sedgwick,MO,Missouri,852
+Sedgwick,NY,New York,937
+Sedgwick,KY,Kentucky,650
+Sedgwick,TN,Tennessee,165
+Sedgwick,BAM,British America,201
+Sedgwick,EW,England and Wales,239
+Sedgwick,IRE,Ireland,210
+Sedgwick,SCO,Scotland,72
+Sedgwick,GER,German Empire,637
+Sedgwick,FRA,France,31
+Sedgwick,SWN,Sweden and Norway,68
+Sedgwick,RUS,Russia,7
+Sedgwick,SWI,Switzerland,39
+Sequoyah,K,Born in Kansas,44
+Sequoyah,IL,Illinois,65
+Sequoyah,OH,Ohio,74
+Sequoyah,IN,Indiana,35
+Sequoyah,PA,Pennsylvania,86
+Sequoyah,IA,Iowa,36
+Sequoyah,MO,Missouri,36
+Sequoyah,NY,New York,38
+Sequoyah,KY,Kentucky,31
+Sequoyah,TN,Tennessee,5
+Sequoyah,BAM,British America,4
+Sequoyah,EW,England and Wales,5
+Sequoyah,IRE,Ireland,19
+Sequoyah,GER,German Empire,11
+Sequoyah,SWI,Switzerland,8
+Seward,PA,Pennsylvania,1
+Seward,NY,New York,1
+Seward,KY,Kentucky,1
+Seward,BAM,British America,1
+Seward,FRA,France,1
+Shawnee,K,Born in Kansas,6437
+Shawnee,IL,Illinois,1760
+Shawnee,OH,Ohio,3004
+Shawnee,IN,Indiana,2127
+Shawnee,PA,Pennsylvania,1888
+Shawnee,IA,Iowa,572
+Shawnee,MO,Missouri,1072
+Shawnee,NY,New York,1497
+Shawnee,KY,Kentucky,1455
+Shawnee,TN,Tennessee,1970
+Shawnee,BAM,British America,308
+Shawnee,EW,England and Wales,631
+Shawnee,IRE,Ireland,479
+Shawnee,SCO,Scotland,115
+Shawnee,GB,"Great Britain, not specified",1
+Shawnee,GER,German Empire,653
+Shawnee,FRA,France,103
+Shawnee,SWN,Sweden and Norway,332
+Shawnee,RUS,Russia,171
+Shawnee,SWI,Switzerland,28
+Sheridan,K,Born in Kansas,107
+Sheridan,IL,Illinois,146
+Sheridan,OH,Ohio,167
+Sheridan,IN,Indiana,114
+Sheridan,PA,Pennsylvania,103
+Sheridan,IA,Iowa,288
+Sheridan,MO,Missouri,106
+Sheridan,NY,New York,118
+Sheridan,KY,Kentucky,25
+Sheridan,TN,Tennessee,5
+Sheridan,BAM,British America,32
+Sheridan,EW,England and Wales,19
+Sheridan,IRE,Ireland,17
+Sheridan,SCO,Scotland,5
+Sheridan,GER,German Empire,23
+Sheridan,SWN,Sweden and Norway,23
+Sherman,IL,Illinois,3
+Sherman,IA,Iowa,2
+Sherman,MO,Missouri,1
+Sherman,NY,New York,1
+Sherman,KY,Kentucky,1
+Sherman,GER,German Empire,2
+Smith,K,Born in Kansas,2176
+Smith,IL,Illinois,1470
+Smith,OH,Ohio,1424
+Smith,IN,Indiana,1145
+Smith,PA,Pennsylvania,697
+Smith,IA,Iowa,2509
+Smith,MO,Missouri,849
+Smith,NY,New York,704
+Smith,KY,Kentucky,301
+Smith,TN,Tennessee,76
+Smith,BAM,British America,177
+Smith,EW,England and Wales,209
+Smith,IRE,Ireland,74
+Smith,SCO,Scotland,31
+Smith,GER,German Empire,217
+Smith,FRA,France,2
+Smith,SWN,Sweden and Norway,32
+Smith,RUS,Russia,2
+Smith,SWI,Switzerland,55
+Stafford,K,Born in Kansas,649
+Stafford,IL,Illinois,579
+Stafford,OH,Ohio,594
+Stafford,IN,Indiana,459
+Stafford,PA,Pennsylvania,317
+Stafford,IA,Iowa,411
+Stafford,MO,Missouri,366
+Stafford,NY,New York,211
+Stafford,KY,Kentucky,110
+Stafford,TN,Tennessee,47
+Stafford,BAM,British America,40
+Stafford,EW,England and Wales,96
+Stafford,IRE,Ireland,29
+Stafford,SCO,Scotland,32
+Stafford,GER,German Empire,216
+Stafford,FRA,France,6
+Stafford,SWN,Sweden and Norway,7
+Stafford,SWI,Switzerland,4
+Stanton,IL,Illinois,1
+Stanton,IN,Indiana,1
+Stanton,PA,Pennsylvania,1
+Stevens,OH,Ohio,2
+Stevens,IN,Indiana,2
+Stevens,NY,New York,1
+Stevens,KY,Kentucky,1
+Stevens,IRE,Ireland,2
+Sumner,K,Born in Kansas,3379
+Sumner,IL,Illinois,3797
+Sumner,OH,Ohio,2277
+Sumner,IN,Indiana,2082
+Sumner,PA,Pennsylvania,985
+Sumner,IA,Iowa,1286
+Sumner,MO,Missouri,1464
+Sumner,NY,New York,777
+Sumner,KY,Kentucky,959
+Sumner,TN,Tennessee,291
+Sumner,BAM,British America,250
+Sumner,EW,England and Wales,239
+Sumner,IRE,Ireland,187
+Sumner,SCO,Scotland,63
+Sumner,GER,German Empire,239
+Sumner,FRA,France,26
+Sumner,SWN,Sweden and Norway,34
+Sumner,SWI,Switzerland,39
+Thomas,K,Born in Kansas,14
+Thomas,IL,Illinois,21
+Thomas,OH,Ohio,12
+Thomas,IN,Indiana,5
+Thomas,PA,Pennsylvania,19
+Thomas,IA,Iowa,18
+Thomas,MO,Missouri,16
+Thomas,NY,New York,7
+Thomas,KY,Kentucky,1
+Thomas,TN,Tennessee,3
+Thomas,BAM,British America,1
+Thomas,IRE,Ireland,7
+Thomas,SCO,Scotland,3
+Thomas,GER,German Empire,10
+Thomas,SWN,Sweden and Norway,4
+Trego,K,Born in Kansas,164
+Trego,IL,Illinois,512
+Trego,OH,Ohio,235
+Trego,IN,Indiana,175
+Trego,PA,Pennsylvania,209
+Trego,IA,Iowa,141
+Trego,MO,Missouri,64
+Trego,NY,New York,220
+Trego,KY,Kentucky,43
+Trego,TN,Tennessee,15
+Trego,BAM,British America,50
+Trego,EW,England and Wales,64
+Trego,IRE,Ireland,50
+Trego,SCO,Scotland,21
+Trego,GER,German Empire,77
+Trego,FRA,France,6
+Trego,SWN,Sweden and Norway,43
+Trego,RUS,Russia,1
+Trego,SWI,Switzerland,1
+Wabaunsee,K,Born in Kansas,2463
+Wabaunsee,IL,Illinois,619
+Wabaunsee,OH,Ohio,712
+Wabaunsee,IN,Indiana,614
+Wabaunsee,PA,Pennsylvania,523
+Wabaunsee,IA,Iowa,288
+Wabaunsee,MO,Missouri,284
+Wabaunsee,NY,New York,442
+Wabaunsee,KY,Kentucky,162
+Wabaunsee,TN,Tennessee,277
+Wabaunsee,BAM,British America,98
+Wabaunsee,EW,England and Wales,149
+Wabaunsee,IRE,Ireland,126
+Wabaunsee,SCO,Scotland,51
+Wabaunsee,GER,German Empire,675
+Wabaunsee,FRA,France,29
+Wabaunsee,SWN,Sweden and Norway,117
+Wabaunsee,RUS,Russia,13
+Wabaunsee,SWI,Switzerland,27
+Wallace,K,Born in Kansas,60
+Wallace,IL,Illinois,67
+Wallace,OH,Ohio,25
+Wallace,IN,Indiana,16
+Wallace,PA,Pennsylvania,72
+Wallace,IA,Iowa,35
+Wallace,MO,Missouri,33
+Wallace,NY,New York,86
+Wallace,KY,Kentucky,18
+Wallace,TN,Tennessee,6
+Wallace,BAM,British America,22
+Wallace,EW,England and Wales,10
+Wallace,IRE,Ireland,30
+Wallace,SCO,Scotland,7
+Wallace,GER,German Empire,18
+Wallace,SWN,Sweden and Norway,19
+Wallace,RUS,Russia,11
+Washington,K,Born in Kansas,3625
+Washington,IL,Illinois,1630
+Washington,OH,Ohio,1397
+Washington,IN,Indiana,838
+Washington,PA,Pennsylvania,718
+Washington,IA,Iowa,1231
+Washington,MO,Missouri,506
+Washington,NY,New York,717
+Washington,KY,Kentucky,153
+Washington,TN,Tennessee,36
+Washington,BAM,British America,376
+Washington,EW,England and Wales,206
+Washington,IRE,Ireland,216
+Washington,SCO,Scotland,56
+Washington,GER,German Empire,990
+Washington,FRA,France,24
+Washington,SWN,Sweden and Norway,245
+Washington,RUS,Russia,1
+Washington,SWI,Switzerland,47
+Wichita,K,Born in Kansas,5
+Wichita,IL,Illinois,2
+Wichita,IN,Indiana,1
+Wichita,IA,Iowa,1
+Wichita,MO,Missouri,1
+Wichita,NY,New York,1
+Wichita,KY,Kentucky,1
+Wichita,BAM,British America,1
+Wilson,K,Born in Kansas,3796
+Wilson,IL,Illinois,1951
+Wilson,OH,Ohio,1320
+Wilson,IN,Indiana,1911
+Wilson,PA,Pennsylvania,429
+Wilson,IA,Iowa,621
+Wilson,MO,Missouri,971
+Wilson,NY,New York,302
+Wilson,KY,Kentucky,504
+Wilson,TN,Tennessee,219
+Wilson,BAM,British America,69
+Wilson,EW,England and Wales,123
+Wilson,IRE,Ireland,85
+Wilson,SCO,Scotland,37
+Wilson,GER,German Empire,117
+Wilson,FRA,France,11
+Wilson,SWN,Sweden and Norway,127
+Wilson,RUS,Russia,1
+Wilson,SWI,Switzerland,12
+Woodson,K,Born in Kansas,1737
+Woodson,IL,Illinois,953
+Woodson,OH,Ohio,620
+Woodson,IN,Indiana,725
+Woodson,PA,Pennsylvania,350
+Woodson,IA,Iowa,197
+Woodson,MO,Missouri,268
+Woodson,NY,New York,235
+Woodson,KY,Kentucky,190
+Woodson,TN,Tennessee,78
+Woodson,BAM,British America,104
+Woodson,EW,England and Wales,60
+Woodson,IRE,Ireland,46
+Woodson,SCO,Scotland,26
+Woodson,GER,German Empire,248
+Woodson,FRA,France,1
+Woodson,SWN,Sweden and Norway,9
+Woodson,RUS,Russia,97
+Woodson,SWI,Switzerland,18
+Wyandotte,K,Born in Kansas,4555
+Wyandotte,IL,Illinois,734
+Wyandotte,OH,Ohio,1090
+Wyandotte,IN,Indiana,473
+Wyandotte,PA,Pennsylvania,743
+Wyandotte,IA,Iowa,305
+Wyandotte,MO,Missouri,3012
+Wyandotte,NY,New York,692
+Wyandotte,KY,Kentucky,1189
+Wyandotte,TN,Tennessee,520
+Wyandotte,BAM,British America,217
+Wyandotte,EW,England and Wales,400
+Wyandotte,IRE,Ireland,738
+Wyandotte,SCO,Scotland,74
+Wyandotte,GB,"Great Britain, not specified",1
+Wyandotte,GER,German Empire,752
+Wyandotte,FRA,France,49
+Wyandotte,SWN,Sweden and Norway,272
+Wyandotte,RUS,Russia,6
+Wyandotte,SWI,Switzerland,54

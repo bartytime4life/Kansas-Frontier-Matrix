@@ -121,8 +121,8 @@ test('the dock shows the reading beside the crops, with its station and its limi
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,degreeDays:null})),/Growing degree days, 2024/,'nothing without a click');
 });
 
-test('the page reads the degree days with each click, for the crop year on show, and clears them with the crops',()=>{
- assert.match(page,/readDegreeDaysRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\)/);
+test('the conditions control reads degree days for the displayed crop year and clears them with the crops',()=>{
+ assert.match(page,/readDegreeDays\(lon, lat, cropsYear\)/);
  assert.match(page,/degreeDaysRequestRef\.current\?\.abort\(\);\n    frostRequestRef\.current\?\.abort\(\);\n    seasonRainRequestRef\.current\?\.abort\(\);\n    setCropPoint\(null\);/,'turning crops off aborts the reading');
  assert.match(page,/import \{ GDD_API_PATH, degreeDaysLine, rainLine, validDegreeDays/);
  assert.match(dockSource,/degreeDays\?: Readonly</);

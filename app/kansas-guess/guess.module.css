@@ -1,0 +1,46 @@
+.clues { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 20px 0 16px; }
+.clue { min-width: 0; margin: 0; padding: 16px 18px; border: 1px solid #344151; border-radius: 14px; background: #172330; }
+.clue figcaption { margin-bottom: 8px; color: #dbbd7b; font-weight: 600; }
+.clue svg { display: block; width: 100%; height: auto; max-width: 560px; margin: 0 auto; }
+.clue svg text { fill: #c8d4df; font-size: 14px; }
+.axis { stroke: #4a5d70; stroke-width: 1; }
+.line { fill: none; stroke: #7ab0d6; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: #7ab0d6; stroke: #172330; stroke-width: 2; }
+.clue .shape { max-width: 270px; }
+.shape path { fill: rgba(122, 176, 214, 0.35); stroke: #9fc7e3; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.clue .reading { margin: 8px 0 0; font-size: 0.92rem; }
+.clue summary { display: flex; align-items: center; min-height: 44px; color: #a3d8df; cursor: pointer; }
+.clue table { width: 100%; border-collapse: collapse; color: #c8d4df; font-variant-numeric: tabular-nums; }
+.clue th, .clue td { padding: 4px 0; border-bottom: 1px solid #2c3b4c; text-align: right; }
+.clue th:first-child, .clue td:first-child { text-align: left; }
+.form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0 0; }
+.form label { flex: 1 1 220px; max-width: 360px; font-weight: 600; color: #e6edf5; }
+.form select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 12px; border: 1px solid #67798c; border-radius: 8px; background: #172330; color: #e6edf5; font: inherit; }
+.submit { min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #e5c887; color: #101923; font: inherit; font-weight: 700; cursor: pointer; }
+.submit:disabled { background: #344151; color: #a9bac9; cursor: default; }
+.plain { min-height: 44px; padding: 8px 16px; border: 1px solid #67798c; border-radius: 22px; background: #131e2a; color: #e6edf5; font: inherit; cursor: pointer; }
+.plain:hover { border-color: #e5c887; }
+.hint:not(:empty) { margin: 14px 0 0; color: #e6edf5; font-size: 1.1rem; }
+.last { color: #e6edf5; }
+.result { margin-top: 20px; padding: 18px 20px 6px; border: 1px solid #c3a260; border-radius: 14px; background: #172330; }
+section.result h2 { margin: 0 0 8px; font-size: 26px; }
+section.result p { margin: 0 0 14px; }
+.board { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px 28px; align-items: start; margin-top: 24px; }
+.map { margin: 0; }
+.map svg { display: block; width: 100%; height: auto; }
+.map path { vector-effect: non-scaling-stroke; stroke-width: 1; }
+/* Without county lines the outlines are drawn in their own fill, so the state reads as one shape. */
+.map .land { fill: #22364a; stroke: #22364a; stroke-width: 2.5; }
+.map .county { fill: #1a2a3a; stroke: #4a6078; }
+.map .county:hover { stroke: #e6edf5; }
+.map .guessed { fill: #4d7fa6; stroke: #101923; pointer-events: none; }
+.map .picked { fill: none; stroke: #ffe9b8; stroke-width: 2.5; pointer-events: none; }
+.map .answer { fill: #e5c887; stroke: #101923; pointer-events: none; }
+.map text { fill: #fff; font-size: 24px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.map .answerNumber { fill: #101923; }
+.map figcaption { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.92rem; color: #c8d4df; }
+.map figcaption i { width: 14px; height: 14px; border-radius: 3px; background: #e5c887; }
+.guesses { display: grid; gap: 8px; margin: 0; padding-left: 24px; list-style: decimal; color: #c8d4df; }
+.guesses strong, .guesses span { display: block; }
+.guesses strong { color: #e6edf5; }
+@media (max-width: 720px) { .board { grid-template-columns: 1fr; } }

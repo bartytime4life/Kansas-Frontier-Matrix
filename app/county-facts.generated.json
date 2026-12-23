@@ -1,0 +1,8210 @@
+{
+ "source": {
+  "path": "/labs-data-observatory/county-conditions-63b3f2578632390e.json",
+  "sha256": "63b3f2578632390e6322fc7cff37d1b02d90f0ccb575db24b1a6d797c786f6fb",
+  "retrievedAt": "2026-11-17T00:48:16+00:00"
+ },
+ "sources": {
+  "population": {
+   "path": "/labs-data/census-mosaic-a3c82ebd5d89619c.json",
+   "sha256": "a3c82ebd5d89619c498db370861f1288eed6199c3ae8ec0407aea999410c7399"
+  },
+  "bridges": {
+   "path": "/labs-data-bridges/built-kansas-4d6df39613ba5219.json",
+   "sha256": "4d6df39613ba521910c3ad144763db7c1eed3696d4db13744c67268a999931db",
+   "inventoryAsOf": "2026-11-16"
+  }
+ },
+ "counties": [
+  {
+   "fips": "20001",
+   "name": "Allen County",
+   "slug": "allen",
+   "center": [
+    -95.301,
+    37.885
+   ],
+   "population": {
+    "year": 2025,
+    "value": 12302,
+    "baseYear": 2020,
+    "baseValue": 12533
+   },
+   "bridges": {
+    "records": 226,
+    "state": 43,
+    "local": 183,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1910,
+    "longestFt": 1204
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     60689,
+     4364
+    ],
+    "medianAge": [
+     41.2,
+     0.6
+    ],
+    "medianHomeValue": [
+     107600,
+     9605
+    ],
+    "medianRent": [
+     720,
+     62
+    ],
+    "educationPct": [
+     22.437182965671816,
+     2.896335330258814
+    ],
+    "povertyPct": [
+     9.918455649858545,
+     2.346403501087361
+    ],
+    "ownerOccupiedPct": [
+     75.43404510077829,
+     3.181144422792337
+    ],
+    "housingUnits": [
+     6077,
+     42
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.3,
+     0.5
+    ],
+    "educationPct": [
+     16.14851263699396,
+     2.2430780762184246
+    ],
+    "povertyPct": [
+     18.03330191643104,
+     2.67795325929563
+    ],
+    "housingUnits": [
+     6249,
+     54
+    ]
+   }
+  },
+  {
+   "fips": "20003",
+   "name": "Anderson County",
+   "slug": "anderson",
+   "center": [
+    -95.292,
+    38.214
+   ],
+   "population": {
+    "year": 2025,
+    "value": 8018,
+    "baseYear": 2020,
+    "baseValue": 7841
+   },
+   "bridges": {
+    "records": 145,
+    "state": 24,
+    "local": 121,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 405
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     70614,
+     7469
+    ],
+    "medianAge": [
+     40,
+     1.8
+    ],
+    "medianHomeValue": [
+     171400,
+     21801
+    ],
+    "medianRent": [
+     853,
+     171
+    ],
+    "educationPct": [
+     13.96240889911776,
+     3.339212119509442
+    ],
+    "povertyPct": [
+     11.043500776799586,
+     4.168745004151098
+    ],
+    "ownerOccupiedPct": [
+     78.89650872817955,
+     3.686518716496711
+    ],
+    "housingUnits": [
+     3586,
+     22
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     42.3,
+     0.7
+    ],
+    "educationPct": [
+     17.50555144337528,
+     3.2723129255398824
+    ],
+    "povertyPct": [
+     14.780275932549822,
+     4.317172845562913
+    ],
+    "housingUnits": [
+     3718,
+     29
+    ]
+   }
+  },
+  {
+   "fips": "20005",
+   "name": "Atchison County",
+   "slug": "atchison",
+   "center": [
+    -95.269,
+    39.536
+   ],
+   "population": {
+    "year": 2025,
+    "value": 16172,
+    "baseYear": 2020,
+    "baseValue": 16325
+   },
+   "bridges": {
+    "records": 199,
+    "state": 35,
+    "local": 164,
+    "closed": 3,
+    "register": 0,
+    "oldestYear": 1908,
+    "longestFt": 2546
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     61112,
+     7953
+    ],
+    "medianAge": [
+     36.1,
+     0.9
+    ],
+    "medianHomeValue": [
+     145700,
+     14278
+    ],
+    "medianRent": [
+     765,
+     131
+    ],
+    "educationPct": [
+     21.82612228316067,
+     3.3273577545287587
+    ],
+    "povertyPct": [
+     12.975161246054617,
+     3.4990272850410933
+    ],
+    "ownerOccupiedPct": [
+     71.90932868352223,
+     3.9665822786047906
+    ],
+    "housingUnits": [
+     6817,
+     24
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     36.5,
+     0.8
+    ],
+    "educationPct": [
+     18.953227223903916,
+     2.9950640584395387
+    ],
+    "povertyPct": [
+     18.275154004106774,
+     2.8885974171142683
+    ],
+    "housingUnits": [
+     6971,
+     101
+    ]
+   }
+  },
+  {
+   "fips": "20007",
+   "name": "Barber County",
+   "slug": "barber",
+   "center": [
+    -98.68,
+    37.235
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4083,
+    "baseYear": 2020,
+    "baseValue": 4204
+   },
+   "bridges": {
+    "records": 240,
+    "state": 40,
+    "local": 200,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 785
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     61926,
+     6033
+    ],
+    "medianAge": [
+     42.5,
+     2.4
+    ],
+    "medianHomeValue": [
+     97000,
+     17578
+    ],
+    "medianRent": [
+     830,
+     27
+    ],
+    "educationPct": [
+     27.253064167267482,
+     4.054892241314681
+    ],
+    "povertyPct": [
+     11.775088250126071,
+     5.0160264224430495
+    ],
+    "ownerOccupiedPct": [
+     80.96280087527352,
+     3.3843892646415585
+    ],
+    "housingUnits": [
+     2480,
+     82
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45.4,
+     2.1
+    ],
+    "educationPct": [
+     18.0615473109002,
+     3.0533344153761193
+    ],
+    "povertyPct": [
+     11.672185430463577,
+     2.5632663592194795
+    ],
+    "housingUnits": [
+     2837,
+     71
+    ]
+   }
+  },
+  {
+   "fips": "20009",
+   "name": "Barton County",
+   "slug": "barton",
+   "center": [
+    -98.756,
+    38.479
+   ],
+   "population": {
+    "year": 2025,
+    "value": 24790,
+    "baseYear": 2020,
+    "baseValue": 25437
+   },
+   "bridges": {
+    "records": 449,
+    "state": 73,
+    "local": 376,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 818
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     58851,
+     3181
+    ],
+    "medianAge": [
+     38.8,
+     0.5
+    ],
+    "medianHomeValue": [
+     126400,
+     11964
+    ],
+    "medianRent": [
+     761,
+     45
+    ],
+    "educationPct": [
+     21.675281954887218,
+     2.2130081810669924
+    ],
+    "povertyPct": [
+     15.399943068602335,
+     2.292961003151912
+    ],
+    "ownerOccupiedPct": [
+     65.16377649325626,
+     2.2569192805071103
+    ],
+    "housingUnits": [
+     12383,
+     62
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     39.8,
+     1
+    ],
+    "educationPct": [
+     17.303284950343777,
+     1.6907860814327034
+    ],
+    "povertyPct": [
+     15.97894190486783,
+     2.4730876555992114
+    ],
+    "housingUnits": [
+     12644,
+     76
+    ]
+   }
+  },
+  {
+   "fips": "20011",
+   "name": "Bourbon County",
+   "slug": "bourbon",
+   "center": [
+    -94.851,
+    37.856
+   ],
+   "population": {
+    "year": 2025,
+    "value": 14319,
+    "baseYear": 2020,
+    "baseValue": 14339
+   },
+   "bridges": {
+    "records": 208,
+    "state": 72,
+    "local": 136,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 552
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59238,
+     7304
+    ],
+    "medianAge": [
+     39.1,
+     1.3
+    ],
+    "medianHomeValue": [
+     113800,
+     7418
+    ],
+    "medianRent": [
+     752,
+     47
+    ],
+    "educationPct": [
+     23.855370132648694,
+     3.5182564482925516
+    ],
+    "povertyPct": [
+     13.642516207166775,
+     2.8281588273457947
+    ],
+    "ownerOccupiedPct": [
+     74.04109589041096,
+     2.359446290413449
+    ],
+    "housingUnits": [
+     6756,
+     29
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     37.8,
+     1
+    ],
+    "educationPct": [
+     21.350740131578945,
+     2.6669679325880593
+    ],
+    "povertyPct": [
+     17.623120430404192,
+     2.7894847569425827
+    ],
+    "housingUnits": [
+     7128,
+     56
+    ]
+   }
+  },
+  {
+   "fips": "20013",
+   "name": "Brown County",
+   "slug": "brown",
+   "center": [
+    -95.565,
+    39.826
+   ],
+   "population": {
+    "year": 2025,
+    "value": 9104,
+    "baseYear": 2020,
+    "baseValue": 9480
+   },
+   "bridges": {
+    "records": 243,
+    "state": 42,
+    "local": 201,
+    "closed": 1,
+    "register": 1,
+    "oldestYear": 1913,
+    "longestFt": 415
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     62233,
+     7582
+    ],
+    "medianAge": [
+     41.7,
+     0.4
+    ],
+    "medianHomeValue": [
+     118100,
+     8559
+    ],
+    "medianRent": [
+     646,
+     98
+    ],
+    "educationPct": [
+     19.625154894671624,
+     2.4879332500507054
+    ],
+    "povertyPct": [
+     13.763181019332164,
+     2.292741019855923
+    ],
+    "ownerOccupiedPct": [
+     76.33104902477596,
+     2.6628861597892657
+    ],
+    "housingUnits": [
+     4478,
+     37
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     42.2,
+     0.5
+    ],
+    "educationPct": [
+     19.575856443719413,
+     2.5524332248531607
+    ],
+    "povertyPct": [
+     19.34989267095983,
+     2.777078176415849
+    ],
+    "housingUnits": [
+     4754,
+     53
+    ]
+   }
+  },
+  {
+   "fips": "20015",
+   "name": "Butler County",
+   "slug": "butler",
+   "center": [
+    -96.838,
+    37.782
+   ],
+   "population": {
+    "year": 2025,
+    "value": 69484,
+    "baseYear": 2020,
+    "baseValue": 67388
+   },
+   "bridges": {
+    "records": 597,
+    "state": 143,
+    "local": 454,
+    "closed": 4,
+    "register": 2,
+    "oldestYear": 1900,
+    "longestFt": 998
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     81610,
+     3426
+    ],
+    "medianAge": [
+     38.4,
+     0.4
+    ],
+    "medianHomeValue": [
+     217600,
+     6849
+    ],
+    "medianRent": [
+     956,
+     44
+    ],
+    "educationPct": [
+     32.37032317595624,
+     1.5224720129489107
+    ],
+    "povertyPct": [
+     8.547651583779883,
+     1.2143872955690713
+    ],
+    "ownerOccupiedPct": [
+     77.563343594601,
+     1.6514843880520966
+    ],
+    "housingUnits": [
+     27485,
+     123
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     37.6,
+     0.4
+    ],
+    "educationPct": [
+     27.54953174267024,
+     1.6024966247777277
+    ],
+    "povertyPct": [
+     9.250381175435011,
+     1.3270939016115448
+    ],
+    "housingUnits": [
+     26239,
+     126
+    ]
+   }
+  },
+  {
+   "fips": "20017",
+   "name": "Chase County",
+   "slug": "chase",
+   "center": [
+    -96.597,
+    38.304
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2572,
+    "baseYear": 2020,
+    "baseValue": 2574
+   },
+   "bridges": {
+    "records": 191,
+    "state": 48,
+    "local": 143,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 422
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     56484,
+     3845
+    ],
+    "medianAge": [
+     45.5,
+     1.4
+    ],
+    "medianHomeValue": [
+     109700,
+     14608
+    ],
+    "medianRent": [
+     825,
+     123
+    ],
+    "educationPct": [
+     30.237467018469655,
+     4.4814226226742955
+    ],
+    "povertyPct": [
+     8.354011579818032,
+     3.3911690662054226
+    ],
+    "ownerOccupiedPct": [
+     73.32170880557977,
+     6.477517232434118
+    ],
+    "housingUnits": [
+     1388,
+     29
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45.4,
+     1.3
+    ],
+    "educationPct": [
+     24.681933842239186,
+     4.188011721329249
+    ],
+    "povertyPct": [
+     11.353211009174311,
+     4.3132097916388
+    ],
+    "housingUnits": [
+     1499,
+     29
+    ]
+   }
+  },
+  {
+   "fips": "20019",
+   "name": "Chautauqua County",
+   "slug": "chautauqua",
+   "center": [
+    -96.245,
+    37.151
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3321,
+    "baseYear": 2020,
+    "baseValue": 3385
+   },
+   "bridges": {
+    "records": 131,
+    "state": 22,
+    "local": 109,
+    "closed": 0,
+    "register": 2,
+    "oldestYear": 1900,
+    "longestFt": 387
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     56438,
+     4556
+    ],
+    "medianAge": [
+     45.2,
+     1.1
+    ],
+    "medianHomeValue": [
+     65500,
+     7791
+    ],
+    "medianRent": [
+     708,
+     76
+    ],
+    "educationPct": [
+     18.55840927920464,
+     3.1563709886360583
+    ],
+    "povertyPct": [
+     14.915458937198068,
+     3.5623208860044806
+    ],
+    "ownerOccupiedPct": [
+     82.00589970501476,
+     8.069656400627995
+    ],
+    "housingUnits": [
+     1975,
+     16
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     49.1,
+     0.6
+    ],
+    "educationPct": [
+     17.685255920550038,
+     3.4161165245994183
+    ],
+    "povertyPct": [
+     15.990796663790624,
+     3.899622566898316
+    ],
+    "housingUnits": [
+     2134,
+     46
+    ]
+   }
+  },
+  {
+   "fips": "20021",
+   "name": "Cherokee County",
+   "slug": "cherokee",
+   "center": [
+    -94.846,
+    37.17
+   ],
+   "population": {
+    "year": 2025,
+    "value": 19105,
+    "baseYear": 2020,
+    "baseValue": 19303
+   },
+   "bridges": {
+    "records": 330,
+    "state": 84,
+    "local": 246,
+    "closed": 1,
+    "register": 1,
+    "oldestYear": 1916,
+    "longestFt": 1735
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     57668,
+     6110
+    ],
+    "medianAge": [
+     42.2,
+     0.8
+    ],
+    "medianHomeValue": [
+     100100,
+     8948
+    ],
+    "medianRent": [
+     799,
+     55
+    ],
+    "educationPct": [
+     19.422138836772984,
+     2.680232592756035
+    ],
+    "povertyPct": [
+     14.112668606188839,
+     2.6340941729974983
+    ],
+    "ownerOccupiedPct": [
+     75.52935209838975,
+     3.2948138084701326
+    ],
+    "housingUnits": [
+     9129,
+     26
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.6,
+     0.6
+    ],
+    "educationPct": [
+     16.116046640755137,
+     2.3379202354791437
+    ],
+    "povertyPct": [
+     17.85234899328859,
+     2.994433555053787
+    ],
+    "housingUnits": [
+     9851,
+     52
+    ]
+   }
+  },
+  {
+   "fips": "20023",
+   "name": "Cheyenne County",
+   "slug": "cheyenne",
+   "center": [
+    -101.732,
+    39.786
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2604,
+    "baseYear": 2020,
+    "baseValue": 2613
+   },
+   "bridges": {
+    "records": 99,
+    "state": 11,
+    "local": 88,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 778
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     55429,
+     4259
+    ],
+    "medianAge": [
+     40.6,
+     2.1
+    ],
+    "medianHomeValue": [
+     125900,
+     22222
+    ],
+    "medianRent": [
+     656,
+     95
+    ],
+    "educationPct": [
+     22.013562858633282,
+     4.220413815469745
+    ],
+    "povertyPct": [
+     17.01388888888889,
+     4.938254155036738
+    ],
+    "ownerOccupiedPct": [
+     77.85123966942149,
+     4.885263297857973
+    ],
+    "housingUnits": [
+     1455,
+     21
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     49.5,
+     0.8
+    ],
+    "educationPct": [
+     18.699596774193548,
+     3.1819337070434415
+    ],
+    "povertyPct": [
+     8.823529411764707,
+     3.312240100172297
+    ],
+    "housingUnits": [
+     1513,
+     38
+    ]
+   }
+  },
+  {
+   "fips": "20025",
+   "name": "Clark County",
+   "slug": "clark",
+   "center": [
+    -99.824,
+    37.238
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1900,
+    "baseYear": 2020,
+    "baseValue": 1976
+   },
+   "bridges": {
+    "records": 102,
+    "state": 33,
+    "local": 69,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 761
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63043,
+     7046
+    ],
+    "medianAge": [
+     43.7,
+     2.4
+    ],
+    "medianHomeValue": [
+     87600,
+     7697
+    ],
+    "medianRent": [
+     789,
+     76
+    ],
+    "educationPct": [
+     31.088082901554404,
+     5.230062115701591
+    ],
+    "povertyPct": [
+     9.873949579831933,
+     3.579195720196953
+    ],
+    "ownerOccupiedPct": [
+     73.60406091370558,
+     5.6317113076597085
+    ],
+    "housingUnits": [
+     1039,
+     68
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45,
+     3.9
+    ],
+    "educationPct": [
+     30.749354005167955,
+     4.574217853128294
+    ],
+    "povertyPct": [
+     13.716184148077836,
+     4.830051391844241
+    ],
+    "housingUnits": [
+     1198,
+     64
+    ]
+   }
+  },
+  {
+   "fips": "20027",
+   "name": "Clay County",
+   "slug": "clay",
+   "center": [
+    -97.165,
+    39.35
+   ],
+   "population": {
+    "year": 2025,
+    "value": 7990,
+    "baseYear": 2020,
+    "baseValue": 8126
+   },
+   "bridges": {
+    "records": 230,
+    "state": 28,
+    "local": 202,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 1223
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     66176,
+     5320
+    ],
+    "medianAge": [
+     43.7,
+     0.6
+    ],
+    "medianHomeValue": [
+     155900,
+     9749
+    ],
+    "medianRent": [
+     937,
+     87
+    ],
+    "educationPct": [
+     25.51396942540854,
+     3.907107905192201
+    ],
+    "povertyPct": [
+     13.354591836734695,
+     3.1885748656280724
+    ],
+    "ownerOccupiedPct": [
+     77.9954571266326,
+     4.268807841792421
+    ],
+    "housingUnits": [
+     3944,
+     23
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.1,
+     1.3
+    ],
+    "educationPct": [
+     22.255994596420127,
+     4.170644313254188
+    ],
+    "povertyPct": [
+     11.116469737159393,
+     3.4472744330627836
+    ],
+    "housingUnits": [
+     4048,
+     37
+    ]
+   }
+  },
+  {
+   "fips": "20029",
+   "name": "Cloud County",
+   "slug": "cloud",
+   "center": [
+    -97.65,
+    39.48
+   ],
+   "population": {
+    "year": 2025,
+    "value": 8833,
+    "baseYear": 2020,
+    "baseValue": 9010
+   },
+   "bridges": {
+    "records": 313,
+    "state": 51,
+    "local": 262,
+    "closed": 1,
+    "register": 2,
+    "oldestYear": 1893,
+    "longestFt": 1348
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     58770,
+     4865
+    ],
+    "medianAge": [
+     40.2,
+     1.3
+    ],
+    "medianHomeValue": [
+     100000,
+     8142
+    ],
+    "medianRent": [
+     769,
+     64
+    ],
+    "educationPct": [
+     20.824222035323803,
+     3.2980253802417643
+    ],
+    "povertyPct": [
+     9.951254309832363,
+     2.3287672371643238
+    ],
+    "ownerOccupiedPct": [
+     73.97224404294317,
+     3.373392174053782
+    ],
+    "housingUnits": [
+     4467,
+     56
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.8,
+     0.8
+    ],
+    "educationPct": [
+     17.16557530402245,
+     2.2402015216257367
+    ],
+    "povertyPct": [
+     17.319125070106562,
+     3.8854448687553536
+    ],
+    "housingUnits": [
+     4633,
+     63
+    ]
+   }
+  },
+  {
+   "fips": "20031",
+   "name": "Coffey County",
+   "slug": "coffey",
+   "center": [
+    -95.733,
+    38.236
+   ],
+   "population": {
+    "year": 2025,
+    "value": 8467,
+    "baseYear": 2020,
+    "baseValue": 8358
+   },
+   "bridges": {
+    "records": 301,
+    "state": 40,
+    "local": 261,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 881
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     70346,
+     8841
+    ],
+    "medianAge": [
+     44,
+     0.5
+    ],
+    "medianHomeValue": [
+     157400,
+     16736
+    ],
+    "medianRent": [
+     836,
+     87
+    ],
+    "educationPct": [
+     19.681208053691275,
+     2.78613771469221
+    ],
+    "povertyPct": [
+     10.74006116207951,
+     2.543950383379541
+    ],
+    "ownerOccupiedPct": [
+     75.90973201692525,
+     3.044692839931585
+    ],
+    "housingUnits": [
+     3998,
+     42
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.1,
+     0.4
+    ],
+    "educationPct": [
+     19.66386554621849,
+     1.995716423754038
+    ],
+    "povertyPct": [
+     8.611809797580548,
+     2.2136664657825253
+    ],
+    "housingUnits": [
+     3992,
+     51
+    ]
+   }
+  },
+  {
+   "fips": "20033",
+   "name": "Comanche County",
+   "slug": "comanche",
+   "center": [
+    -99.271,
+    37.192
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1673,
+    "baseYear": 2020,
+    "baseValue": 1679
+   },
+   "bridges": {
+    "records": 110,
+    "state": 16,
+    "local": 94,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1926,
+    "longestFt": 574
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     54545,
+     6643
+    ],
+    "medianAge": [
+     49.6,
+     2.9
+    ],
+    "medianHomeValue": [
+     69600,
+     16457
+    ],
+    "medianRent": [
+     692,
+     96
+    ],
+    "educationPct": [
+     20.078125,
+     4.249590573066321
+    ],
+    "povertyPct": [
+     9.227082085080887,
+     4.268024587859116
+    ],
+    "ownerOccupiedPct": [
+     73.42233009708737,
+     3.376177392195294
+    ],
+    "housingUnits": [
+     1016,
+     81
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45,
+     5.9
+    ],
+    "educationPct": [
+     26.011994002998502,
+     5.342316291356929
+    ],
+    "povertyPct": [
+     5.165851005981511,
+     2.3325441665020215
+    ],
+    "housingUnits": [
+     959,
+     71
+    ]
+   }
+  },
+  {
+   "fips": "20035",
+   "name": "Cowley County",
+   "slug": "cowley",
+   "center": [
+    -96.839,
+    37.238
+   ],
+   "population": {
+    "year": 2025,
+    "value": 34382,
+    "baseYear": 2020,
+    "baseValue": 34528
+   },
+   "bridges": {
+    "records": 343,
+    "state": 68,
+    "local": 275,
+    "closed": 1,
+    "register": 3,
+    "oldestYear": 1890,
+    "longestFt": 1189
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     57878,
+     3114
+    ],
+    "medianAge": [
+     39.2,
+     0.7
+    ],
+    "medianHomeValue": [
+     120900,
+     7871
+    ],
+    "medianRent": [
+     809,
+     47
+    ],
+    "educationPct": [
+     24.524396688391757,
+     1.8301738182163263
+    ],
+    "povertyPct": [
+     14.256803038794446,
+     2.1030837468077945
+    ],
+    "ownerOccupiedPct": [
+     68.10338387988347,
+     2.0581023350194223
+    ],
+    "housingUnits": [
+     15682,
+     42
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.2,
+     0.6
+    ],
+    "educationPct": [
+     19.35910564942823,
+     1.4923815306579675
+    ],
+    "povertyPct": [
+     17.573074555102757,
+     1.8540462094014727
+    ],
+    "housingUnits": [
+     15995,
+     188
+    ]
+   }
+  },
+  {
+   "fips": "20037",
+   "name": "Crawford County",
+   "slug": "crawford",
+   "center": [
+    -94.852,
+    37.507
+   ],
+   "population": {
+    "year": 2025,
+    "value": 39008,
+    "baseYear": 2020,
+    "baseValue": 38955
+   },
+   "bridges": {
+    "records": 298,
+    "state": 55,
+    "local": 243,
+    "closed": 0,
+    "register": 1,
+    "oldestYear": 1920,
+    "longestFt": 321
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     52844,
+     2608
+    ],
+    "medianAge": [
+     33.6,
+     0.8
+    ],
+    "medianHomeValue": [
+     132600,
+     12050
+    ],
+    "medianRent": [
+     849,
+     34
+    ],
+    "educationPct": [
+     32.15996578272027,
+     2.310400951218643
+    ],
+    "povertyPct": [
+     20.611791176706934,
+     2.056547611130669
+    ],
+    "ownerOccupiedPct": [
+     60.7905038514964,
+     2.1103345865725704
+    ],
+    "housingUnits": [
+     18126,
+     45
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     32.7,
+     0.4
+    ],
+    "educationPct": [
+     28.89716341728726,
+     1.9621374588549196
+    ],
+    "povertyPct": [
+     21.66773641420625,
+     2.037482676332431
+    ],
+    "housingUnits": [
+     17843,
+     114
+    ]
+   }
+  },
+  {
+   "fips": "20039",
+   "name": "Decatur County",
+   "slug": "decatur",
+   "center": [
+    -100.459,
+    39.785
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2716,
+    "baseYear": 2020,
+    "baseValue": 2762
+   },
+   "bridges": {
+    "records": 156,
+    "state": 24,
+    "local": 132,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 353
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     53870,
+     3964
+    ],
+    "medianAge": [
+     50.1,
+     3.4
+    ],
+    "medianHomeValue": [
+     89500,
+     12973
+    ],
+    "medianRent": [
+     676,
+     93
+    ],
+    "educationPct": [
+     26.96101456082668,
+     6.0051007569505686
+    ],
+    "povertyPct": [
+     12.734785875281743,
+     6.235024641997303
+    ],
+    "ownerOccupiedPct": [
+     77.69404672192917,
+     5.1644693379009965
+    ],
+    "housingUnits": [
+     1634,
+     15
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     51.8,
+     0.9
+    ],
+    "educationPct": [
+     23.31980153360397,
+     4.183322206630888
+    ],
+    "povertyPct": [
+     14.884547069271758,
+     4.922305776072261
+    ],
+    "housingUnits": [
+     1811,
+     36
+    ]
+   }
+  },
+  {
+   "fips": "20041",
+   "name": "Dickinson County",
+   "slug": "dickinson",
+   "center": [
+    -97.131,
+    38.871
+   ],
+   "population": {
+    "year": 2025,
+    "value": 18637,
+    "baseYear": 2020,
+    "baseValue": 18383
+   },
+   "bridges": {
+    "records": 373,
+    "state": 77,
+    "local": 296,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1910,
+    "longestFt": 740
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     68417,
+     4436
+    ],
+    "medianAge": [
+     42.8,
+     1.2
+    ],
+    "medianHomeValue": [
+     146800,
+     10781
+    ],
+    "medianRent": [
+     901,
+     103
+    ],
+    "educationPct": [
+     23.703419131771035,
+     3.0277555577409294
+    ],
+    "povertyPct": [
+     8.138250883392226,
+     2.081361789968767
+    ],
+    "ownerOccupiedPct": [
+     78.56786427145708,
+     2.296431082727144
+    ],
+    "housingUnits": [
+     8789,
+     30
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.7,
+     0.5
+    ],
+    "educationPct": [
+     18.711564421778913,
+     1.9435856560205949
+    ],
+    "povertyPct": [
+     11.357498961362692,
+     2.050004454471911
+    ],
+    "housingUnits": [
+     9036,
+     63
+    ]
+   }
+  },
+  {
+   "fips": "20043",
+   "name": "Doniphan County",
+   "slug": "doniphan",
+   "center": [
+    -95.101,
+    39.808
+   ],
+   "population": {
+    "year": 2025,
+    "value": 7594,
+    "baseYear": 2020,
+    "baseValue": 7471
+   },
+   "bridges": {
+    "records": 127,
+    "state": 31,
+    "local": 96,
+    "closed": 2,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 1718
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     74028,
+     5768
+    ],
+    "medianAge": [
+     41.1,
+     1.4
+    ],
+    "medianHomeValue": [
+     135200,
+     20627
+    ],
+    "medianRent": [
+     776,
+     53
+    ],
+    "educationPct": [
+     21.7286432160804,
+     2.947669785772542
+    ],
+    "povertyPct": [
+     9.646679372526021,
+     2.5478383820995285
+    ],
+    "ownerOccupiedPct": [
+     81.05726872246696,
+     3.2712166870562993
+    ],
+    "housingUnits": [
+     3373,
+     36
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.7,
+     0.9
+    ],
+    "educationPct": [
+     17.571208622016936,
+     2.189590624186818
+    ],
+    "povertyPct": [
+     12.763902304401823,
+     2.584208270474468
+    ],
+    "housingUnits": [
+     3565,
+     58
+    ]
+   }
+  },
+  {
+   "fips": "20045",
+   "name": "Douglas County",
+   "slug": "douglas",
+   "center": [
+    -95.279,
+    38.904
+   ],
+   "population": {
+    "year": 2025,
+    "value": 120920,
+    "baseYear": 2020,
+    "baseValue": 118781
+   },
+   "bridges": {
+    "records": 319,
+    "state": 128,
+    "local": 191,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1921,
+    "longestFt": 2332
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     69746,
+     2954
+    ],
+    "medianAge": [
+     31.6,
+     0.2
+    ],
+    "medianHomeValue": [
+     309400,
+     10713
+    ],
+    "medianRent": [
+     1099,
+     33
+    ],
+    "educationPct": [
+     53.194099768563696,
+     2.16786217577965
+    ],
+    "povertyPct": [
+     14.728557517933874,
+     1.3344810305894412
+    ],
+    "ownerOccupiedPct": [
+     50.085307304685955,
+     1.0804041137974356
+    ],
+    "housingUnits": [
+     53675,
+     67
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     28.7,
+     0.2
+    ],
+    "educationPct": [
+     49.437816764132556,
+     1.9890067455094453
+    ],
+    "povertyPct": [
+     18.456895069628835,
+     1.2298655616485323
+    ],
+    "housingUnits": [
+     47444,
+     262
+    ]
+   }
+  },
+  {
+   "fips": "20047",
+   "name": "Edwards County",
+   "slug": "edwards",
+   "center": [
+    -99.292,
+    37.911
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2640,
+    "baseYear": 2020,
+    "baseValue": 2889
+   },
+   "bridges": {
+    "records": 69,
+    "state": 9,
+    "local": 60,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 801
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     52692,
+     5812
+    ],
+    "medianAge": [
+     44.2,
+     1.9
+    ],
+    "medianHomeValue": [
+     70900,
+     7531
+    ],
+    "medianRent": [
+     740,
+     96
+    ],
+    "educationPct": [
+     20.54933875890132,
+     3.6910618876367054
+    ],
+    "povertyPct": [
+     18.871381458409676,
+     4.2870839488248755
+    ],
+    "ownerOccupiedPct": [
+     79.17383820998279,
+     4.765489958612179
+    ],
+    "housingUnits": [
+     1549,
+     20
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.3,
+     0.9
+    ],
+    "educationPct": [
+     21.749521988527725,
+     3.390818401957868
+    ],
+    "povertyPct": [
+     12.136929460580912,
+     2.9272263984151827
+    ],
+    "housingUnits": [
+     1632,
+     31
+    ]
+   }
+  },
+  {
+   "fips": "20049",
+   "name": "Elk County",
+   "slug": "elk",
+   "center": [
+    -96.243,
+    37.453
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2458,
+    "baseYear": 2020,
+    "baseValue": 2480
+   },
+   "bridges": {
+    "records": 155,
+    "state": 23,
+    "local": 132,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 315
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     64609,
+     9001
+    ],
+    "medianAge": [
+     48.8,
+     2
+    ],
+    "medianHomeValue": [
+     68500,
+     12218
+    ],
+    "medianRent": [
+     552,
+     38
+    ],
+    "educationPct": [
+     21.48190695002872,
+     3.507228180591164
+    ],
+    "povertyPct": [
+     10.368852459016393,
+     2.909584710882295
+    ],
+    "ownerOccupiedPct": [
+     78.77877877877879,
+     3.5070867040668956
+    ],
+    "housingUnits": [
+     1491,
+     16
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     49.7,
+     0.5
+    ],
+    "educationPct": [
+     18.886198547215496,
+     3.4710015604322746
+    ],
+    "povertyPct": [
+     15.47663551401869,
+     3.2823648477490694
+    ],
+    "housingUnits": [
+     1750,
+     29
+    ]
+   }
+  },
+  {
+   "fips": "20051",
+   "name": "Ellis County",
+   "slug": "ellis",
+   "center": [
+    -99.317,
+    38.915
+   ],
+   "population": {
+    "year": 2025,
+    "value": 29075,
+    "baseYear": 2020,
+    "baseValue": 28951
+   },
+   "bridges": {
+    "records": 276,
+    "state": 58,
+    "local": 218,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1925,
+    "longestFt": 659
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63084,
+     5107
+    ],
+    "medianAge": [
+     33.2,
+     0.6
+    ],
+    "medianHomeValue": [
+     216300,
+     12126
+    ],
+    "medianRent": [
+     943,
+     68
+    ],
+    "educationPct": [
+     38.91446989754806,
+     3.021455682818116
+    ],
+    "povertyPct": [
+     18.346319085414695,
+     2.3919644129555024
+    ],
+    "ownerOccupiedPct": [
+     63.19484123745001,
+     2.4418536260847374
+    ],
+    "housingUnits": [
+     13287,
+     31
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     32.2,
+     0.7
+    ],
+    "educationPct": [
+     32.275011420740064,
+     2.708349577679683
+    ],
+    "povertyPct": [
+     16.591475078500018,
+     2.2549701840415586
+    ],
+    "housingUnits": [
+     12962,
+     99
+    ]
+   }
+  },
+  {
+   "fips": "20053",
+   "name": "Ellsworth County",
+   "slug": "ellsworth",
+   "center": [
+    -98.204,
+    38.697
+   ],
+   "population": {
+    "year": 2025,
+    "value": 6257,
+    "baseYear": 2020,
+    "baseValue": 6367
+   },
+   "bridges": {
+    "records": 260,
+    "state": 58,
+    "local": 202,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 472
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     65560,
+     4418
+    ],
+    "medianAge": [
+     43.5,
+     0.7
+    ],
+    "medianHomeValue": [
+     114900,
+     12072
+    ],
+    "medianRent": [
+     708,
+     44
+    ],
+    "educationPct": [
+     22.74,
+     2.911094834679214
+    ],
+    "povertyPct": [
+     10.370788631658197,
+     2.4086504059216494
+    ],
+    "ownerOccupiedPct": [
+     80.22829188748472,
+     2.628208320236781
+    ],
+    "housingUnits": [
+     3127,
+     19
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.9,
+     0.8
+    ],
+    "educationPct": [
+     21.085106382978726,
+     3.408710736379704
+    ],
+    "povertyPct": [
+     8.878591288229842,
+     2.3170406388027924
+    ],
+    "housingUnits": [
+     3218,
+     200
+    ]
+   }
+  },
+  {
+   "fips": "20055",
+   "name": "Finney County",
+   "slug": "finney",
+   "center": [
+    -100.665,
+    38.001
+   ],
+   "population": {
+    "year": 2025,
+    "value": 37505,
+    "baseYear": 2020,
+    "baseValue": 38307
+   },
+   "bridges": {
+    "records": 78,
+    "state": 28,
+    "local": 50,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1932,
+    "longestFt": 1503
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     73009,
+     4668
+    ],
+    "medianAge": [
+     31.9,
+     0.4
+    ],
+    "medianHomeValue": [
+     201400,
+     11156
+    ],
+    "medianRent": [
+     1048,
+     44
+    ],
+    "educationPct": [
+     18.988066405389933,
+     2.1253864382743837
+    ],
+    "povertyPct": [
+     11.079248519282823,
+     2.170460518739547
+    ],
+    "ownerOccupiedPct": [
+     64.92554236903773,
+     2.8557905082908306
+    ],
+    "housingUnits": [
+     14355,
+     39
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     30.5,
+     0.3
+    ],
+    "educationPct": [
+     18.579387186629525,
+     1.731389054730528
+    ],
+    "povertyPct": [
+     17.153204565408252,
+     2.593921475181196
+    ],
+    "housingUnits": [
+     13276,
+     60
+    ]
+   }
+  },
+  {
+   "fips": "20057",
+   "name": "Ford County",
+   "slug": "ford",
+   "center": [
+    -99.892,
+    37.691
+   ],
+   "population": {
+    "year": 2025,
+    "value": 33993,
+    "baseYear": 2020,
+    "baseValue": 34213
+   },
+   "bridges": {
+    "records": 223,
+    "state": 60,
+    "local": 163,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1925,
+    "longestFt": 1603
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     70781,
+     6473
+    ],
+    "medianAge": [
+     32.3,
+     0.4
+    ],
+    "medianHomeValue": [
+     151100,
+     13824
+    ],
+    "medianRent": [
+     1010,
+     63
+    ],
+    "educationPct": [
+     20.677397057371383,
+     2.111207148162565
+    ],
+    "povertyPct": [
+     13.968388286137387,
+     2.279622195287856
+    ],
+    "ownerOccupiedPct": [
+     62.48728382502543,
+     2.939161061788495
+    ],
+    "housingUnits": [
+     12743,
+     29
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     30.7,
+     0.4
+    ],
+    "educationPct": [
+     17.03798844044855,
+     1.7278670645125143
+    ],
+    "povertyPct": [
+     18.482795348974822,
+     3.010402744095225
+    ],
+    "housingUnits": [
+     12055,
+     78
+    ]
+   }
+  },
+  {
+   "fips": "20059",
+   "name": "Franklin County",
+   "slug": "franklin",
+   "center": [
+    -95.282,
+    38.564
+   ],
+   "population": {
+    "year": 2025,
+    "value": 26299,
+    "baseYear": 2020,
+    "baseValue": 26014
+   },
+   "bridges": {
+    "records": 333,
+    "state": 82,
+    "local": 251,
+    "closed": 0,
+    "register": 2,
+    "oldestYear": 1905,
+    "longestFt": 1757
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     77207,
+     6413
+    ],
+    "medianAge": [
+     39.7,
+     0.8
+    ],
+    "medianHomeValue": [
+     198700,
+     14900
+    ],
+    "medianRent": [
+     1042,
+     41
+    ],
+    "educationPct": [
+     24.5694991558807,
+     2.897365992922343
+    ],
+    "povertyPct": [
+     8.667163652057912,
+     1.6831319006373702
+    ],
+    "ownerOccupiedPct": [
+     72.22595830531272,
+     2.5797363560872424
+    ],
+    "housingUnits": [
+     11310,
+     31
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.8,
+     0.8
+    ],
+    "educationPct": [
+     20.981118757720136,
+     2.115261622067992
+    ],
+    "povertyPct": [
+     13.73152217339193,
+     3.0981383847427657
+    ],
+    "housingUnits": [
+     11136,
+     63
+    ]
+   }
+  },
+  {
+   "fips": "20061",
+   "name": "Geary County",
+   "slug": "geary",
+   "center": [
+    -96.732,
+    39.045
+   ],
+   "population": {
+    "year": 2025,
+    "value": 36338,
+    "baseYear": 2020,
+    "baseValue": 36768
+   },
+   "bridges": {
+    "records": 133,
+    "state": 63,
+    "local": 70,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1898,
+    "longestFt": 901
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59317,
+     2523
+    ],
+    "medianAge": [
+     27.1,
+     0.3
+    ],
+    "medianHomeValue": [
+     172700,
+     13229
+    ],
+    "medianRent": [
+     1104,
+     30
+    ],
+    "educationPct": [
+     26.2336609585571,
+     2.6338879132552613
+    ],
+    "povertyPct": [
+     18.013870104457425,
+     2.146193807042585
+    ],
+    "ownerOccupiedPct": [
+     43.5160333380421,
+     2.663099996861132
+    ],
+    "housingUnits": [
+     15939,
+     47
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     26.4,
+     0.4
+    ],
+    "educationPct": [
+     19.674122052423844,
+     2.0182898767232187
+    ],
+    "povertyPct": [
+     13.010755707826673,
+     1.7007872721097241
+    ],
+    "housingUnits": [
+     14893,
+     66
+    ]
+   }
+  },
+  {
+   "fips": "20063",
+   "name": "Gove County",
+   "slug": "gove",
+   "center": [
+    -100.483,
+    38.915
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2631,
+    "baseYear": 2020,
+    "baseValue": 2712
+   },
+   "bridges": {
+    "records": 109,
+    "state": 33,
+    "local": 76,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1934,
+    "longestFt": 391
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     66029,
+     7922
+    ],
+    "medianAge": [
+     40.8,
+     2.9
+    ],
+    "medianHomeValue": [
+     118400,
+     7971
+    ],
+    "medianRent": [
+     705,
+     130
+    ],
+    "educationPct": [
+     24.165341812400637,
+     3.408717873612099
+    ],
+    "povertyPct": [
+     5.063291139240507,
+     1.4942808960691458
+    ],
+    "ownerOccupiedPct": [
+     79.36643835616438,
+     8.936496136769465
+    ],
+    "housingUnits": [
+     1331,
+     78
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     46.4,
+     3.6
+    ],
+    "educationPct": [
+     21.741293532338307,
+     2.084795469061388
+    ],
+    "povertyPct": [
+     7.389705882352941,
+     1.838778364672527
+    ],
+    "housingUnits": [
+     1394,
+     44
+    ]
+   }
+  },
+  {
+   "fips": "20065",
+   "name": "Graham County",
+   "slug": "graham",
+   "center": [
+    -99.883,
+    39.35
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2371,
+    "baseYear": 2020,
+    "baseValue": 2406
+   },
+   "bridges": {
+    "records": 142,
+    "state": 34,
+    "local": 108,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1910,
+    "longestFt": 810
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     50650,
+     4237
+    ],
+    "medianAge": [
+     46,
+     1.9
+    ],
+    "medianHomeValue": [
+     89900,
+     13357
+    ],
+    "medianRent": [
+     734,
+     26
+    ],
+    "educationPct": [
+     26.93208430913349,
+     4.953348908710614
+    ],
+    "povertyPct": [
+     14.83375959079284,
+     3.4496212871384553
+    ],
+    "ownerOccupiedPct": [
+     78.84130982367759,
+     3.3355463618724883
+    ],
+    "housingUnits": [
+     1415,
+     30
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     49.4,
+     0.4
+    ],
+    "educationPct": [
+     25.5911718339464,
+     4.071776918043497
+    ],
+    "povertyPct": [
+     12.694704049844235,
+     3.26378822862824
+    ],
+    "housingUnits": [
+     1488,
+     30
+    ]
+   }
+  },
+  {
+   "fips": "20067",
+   "name": "Grant County",
+   "slug": "grant",
+   "center": [
+    -101.309,
+    37.562
+   ],
+   "population": {
+    "year": 2025,
+    "value": 7028,
+    "baseYear": 2020,
+    "baseValue": 7325
+   },
+   "bridges": {
+    "records": 16,
+    "state": 7,
+    "local": 9,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1936,
+    "longestFt": 749
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     66476,
+     16560
+    ],
+    "medianAge": [
+     33.4,
+     0.6
+    ],
+    "medianHomeValue": [
+     110300,
+     26730
+    ],
+    "medianRent": [
+     718,
+     14
+    ],
+    "educationPct": [
+     25.122276567363272,
+     6.736857713109165
+    ],
+    "povertyPct": [
+     9.304274937133277,
+     4.637956527175968
+    ],
+    "ownerOccupiedPct": [
+     76.67087011349307,
+     6.319920440179823
+    ],
+    "housingUnits": [
+     2933,
+     13
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     33.1,
+     0.8
+    ],
+    "educationPct": [
+     18.495631792030682,
+     4.704780597312241
+    ],
+    "povertyPct": [
+     14.015687283014017,
+     4.292644050802035
+    ],
+    "housingUnits": [
+     2933,
+     31
+    ]
+   }
+  },
+  {
+   "fips": "20069",
+   "name": "Gray County",
+   "slug": "gray",
+   "center": [
+    -100.44,
+    37.739
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5652,
+    "baseYear": 2020,
+    "baseValue": 5644
+   },
+   "bridges": {
+    "records": 68,
+    "state": 26,
+    "local": 42,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 679
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     79122,
+     4267
+    ],
+    "medianAge": [
+     37.9,
+     2.3
+    ],
+    "medianHomeValue": [
+     206000,
+     26376
+    ],
+    "medianRent": [
+     808,
+     93
+    ],
+    "educationPct": [
+     25.921787709497206,
+     4.357807923144552
+    ],
+    "povertyPct": [
+     8.522114347357066,
+     4.098664973906484
+    ],
+    "ownerOccupiedPct": [
+     77.05992509363297,
+     3.4357110006855907
+    ],
+    "housingUnits": [
+     2354,
+     18
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     35.8,
+     0.5
+    ],
+    "educationPct": [
+     20.19587083112758,
+     2.412063148250677
+    ],
+    "povertyPct": [
+     9.517403732974609,
+     2.806708085578329
+    ],
+    "housingUnits": [
+     2381,
+     37
+    ]
+   }
+  },
+  {
+   "fips": "20071",
+   "name": "Greeley County",
+   "slug": "greeley",
+   "center": [
+    -101.806,
+    38.481
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1182,
+    "baseYear": 2020,
+    "baseValue": 1276
+   },
+   "bridges": {
+    "records": 32,
+    "state": 8,
+    "local": 24,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1935,
+    "longestFt": 333
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     80565,
+     8227
+    ],
+    "medianAge": [
+     37.1,
+     3.7
+    ],
+    "medianHomeValue": [
+     115200,
+     23487
+    ],
+    "medianRent": [
+     794,
+     423
+    ],
+    "educationPct": [
+     29.797377830750893,
+     5.799410904206941
+    ],
+    "povertyPct": [
+     7.109375,
+     4.084803172144417
+    ],
+    "ownerOccupiedPct": [
+     75.04621072088725,
+     4.271389937952357
+    ],
+    "housingUnits": [
+     659,
+     53
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     48.5,
+     1.7
+    ],
+    "educationPct": [
+     20.04662004662005,
+     4.411592145746262
+    ],
+    "povertyPct": [
+     13.556485355648535,
+     6.6144861687934435
+    ],
+    "housingUnits": [
+     590,
+     29
+    ]
+   }
+  },
+  {
+   "fips": "20073",
+   "name": "Greenwood County",
+   "slug": "greenwood",
+   "center": [
+    -96.242,
+    37.889
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5826,
+    "baseYear": 2020,
+    "baseValue": 5961
+   },
+   "bridges": {
+    "records": 235,
+    "state": 42,
+    "local": 193,
+    "closed": 2,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 679
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     60042,
+     4368
+    ],
+    "medianAge": [
+     47.8,
+     0.8
+    ],
+    "medianHomeValue": [
+     88700,
+     10025
+    ],
+    "medianRent": [
+     715,
+     116
+    ],
+    "educationPct": [
+     21.59406858202039,
+     2.7766171392496997
+    ],
+    "povertyPct": [
+     13.894592744695414,
+     3.268114790274258
+    ],
+    "ownerOccupiedPct": [
+     80.4576144036009,
+     2.4633708525769284
+    ],
+    "housingUnits": [
+     3666,
+     22
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     47.6,
+     0.7
+    ],
+    "educationPct": [
+     15.435952637244348,
+     2.363724641211104
+    ],
+    "povertyPct": [
+     14.985817838008195,
+     2.0377247797109774
+    ],
+    "housingUnits": [
+     4043,
+     47
+    ]
+   }
+  },
+  {
+   "fips": "20075",
+   "name": "Hamilton County",
+   "slug": "hamilton",
+   "center": [
+    -101.786,
+    38
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2500,
+    "baseYear": 2020,
+    "baseValue": 2489
+   },
+   "bridges": {
+    "records": 68,
+    "state": 44,
+    "local": 24,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1931,
+    "longestFt": 1136
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     70250,
+     13794
+    ],
+    "medianAge": [
+     32.1,
+     4.4
+    ],
+    "medianHomeValue": [
+     115800,
+     14362
+    ],
+    "medianRent": [
+     909,
+     454
+    ],
+    "educationPct": [
+     20.5,
+     5.806162103089005
+    ],
+    "povertyPct": [
+     7.032520325203253,
+     3.6584963767366685
+    ],
+    "ownerOccupiedPct": [
+     77.14663143989432,
+     6.8244284534277835
+    ],
+    "housingUnits": [
+     1014,
+     121
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     35.8,
+     5.1
+    ],
+    "educationPct": [
+     13.110846245530395,
+     2.98251023526772
+    ],
+    "povertyPct": [
+     15.859702630575676,
+     5.8323104848174605
+    ],
+    "housingUnits": [
+     1207,
+     75
+    ]
+   }
+  },
+  {
+   "fips": "20077",
+   "name": "Harper County",
+   "slug": "harper",
+   "center": [
+    -98.076,
+    37.192
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5370,
+    "baseYear": 2020,
+    "baseValue": 5471
+   },
+   "bridges": {
+    "records": 385,
+    "state": 46,
+    "local": 339,
+    "closed": 10,
+    "register": 0,
+    "oldestYear": 1912,
+    "longestFt": 683
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     53488,
+     2991
+    ],
+    "medianAge": [
+     40.6,
+     1.1
+    ],
+    "medianHomeValue": [
+     83800,
+     13537
+    ],
+    "medianRent": [
+     690,
+     46
+    ],
+    "educationPct": [
+     22.798785536847916,
+     3.4927161559031275
+    ],
+    "povertyPct": [
+     17.300776074200265,
+     4.31528114425533
+    ],
+    "ownerOccupiedPct": [
+     75.11332728921124,
+     3.3099338409894794
+    ],
+    "housingUnits": [
+     3020,
+     24
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     43.6,
+     0.5
+    ],
+    "educationPct": [
+     19.063788503516857,
+     2.7952813461332155
+    ],
+    "povertyPct": [
+     15.556330659225672,
+     2.7857783934554057
+    ],
+    "housingUnits": [
+     3124,
+     42
+    ]
+   }
+  },
+  {
+   "fips": "20079",
+   "name": "Harvey County",
+   "slug": "harvey",
+   "center": [
+    -97.427,
+    38.043
+   ],
+   "population": {
+    "year": 2025,
+    "value": 33580,
+    "baseYear": 2020,
+    "baseValue": 33996
+   },
+   "bridges": {
+    "records": 375,
+    "state": 77,
+    "local": 298,
+    "closed": 2,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 1254
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     74368,
+     3934
+    ],
+    "medianAge": [
+     40.5,
+     0.5
+    ],
+    "medianHomeValue": [
+     180300,
+     11188
+    ],
+    "medianRent": [
+     900,
+     51
+    ],
+    "educationPct": [
+     30.087879578874098,
+     2.450182042997742
+    ],
+    "povertyPct": [
+     8.226719153647435,
+     1.8512267941147218
+    ],
+    "ownerOccupiedPct": [
+     69.84671532846716,
+     2.706114762002433
+    ],
+    "housingUnits": [
+     14656,
+     39
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.7,
+     0.5
+    ],
+    "educationPct": [
+     25.8101144204734,
+     1.8715366758023255
+    ],
+    "povertyPct": [
+     13.8449106635142,
+     2.36516439121634
+    ],
+    "housingUnits": [
+     14571,
+     110
+    ]
+   }
+  },
+  {
+   "fips": "20081",
+   "name": "Haskell County",
+   "slug": "haskell",
+   "center": [
+    -100.871,
+    37.562
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3599,
+    "baseYear": 2020,
+    "baseValue": 3758
+   },
+   "bridges": {
+    "records": 18,
+    "state": 11,
+    "local": 7,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 1399
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     66162,
+     5528
+    ],
+    "medianAge": [
+     37,
+     1.3
+    ],
+    "medianHomeValue": [
+     165100,
+     21567
+    ],
+    "medianRent": [
+     830,
+     186
+    ],
+    "educationPct": [
+     19.870129870129873,
+     4.5026460533601025
+    ],
+    "povertyPct": [
+     11.196362603012219,
+     4.767122377984473
+    ],
+    "ownerOccupiedPct": [
+     76.26514611546685,
+     5.361466651759007
+    ],
+    "housingUnits": [
+     1546,
+     12
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     34.8,
+     1.3
+    ],
+    "educationPct": [
+     17.57126122608356,
+     2.9640891633473423
+    ],
+    "povertyPct": [
+     11.429258902791146,
+     3.103057861525177
+    ],
+    "housingUnits": [
+     1659,
+     23
+    ]
+   }
+  },
+  {
+   "fips": "20083",
+   "name": "Hodgeman County",
+   "slug": "hodgeman",
+   "center": [
+    -99.898,
+    38.088
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1619,
+    "baseYear": 2020,
+    "baseValue": 1741
+   },
+   "bridges": {
+    "records": 109,
+    "state": 24,
+    "local": 85,
+    "closed": 1,
+    "register": 1,
+    "oldestYear": 1927,
+    "longestFt": 298
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59955,
+     6884
+    ],
+    "medianAge": [
+     48.6,
+     6.1
+    ],
+    "medianHomeValue": [
+     101600,
+     23695
+    ],
+    "medianRent": [
+     941,
+     101
+    ],
+    "educationPct": [
+     30.17094017094017,
+     8.70470656264486
+    ],
+    "povertyPct": [
+     6.326781326781326,
+     2.441447076513842
+    ],
+    "ownerOccupiedPct": [
+     79.05308464849354,
+     4.805275444650279
+    ],
+    "housingUnits": [
+     823,
+     68
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     46.8,
+     3.5
+    ],
+    "educationPct": [
+     21.025641025641026,
+     3.8809650823978976
+    ],
+    "povertyPct": [
+     5.558468799160986,
+     2.097079674572015
+    ],
+    "housingUnits": [
+     1018,
+     55
+    ]
+   }
+  },
+  {
+   "fips": "20085",
+   "name": "Jackson County",
+   "slug": "jackson",
+   "center": [
+    -95.8,
+    39.435
+   ],
+   "population": {
+    "year": 2025,
+    "value": 13438,
+    "baseYear": 2020,
+    "baseValue": 13237
+   },
+   "bridges": {
+    "records": 205,
+    "state": 20,
+    "local": 185,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1925,
+    "longestFt": 291
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     75215,
+     5075
+    ],
+    "medianAge": [
+     41.2,
+     1.2
+    ],
+    "medianHomeValue": [
+     207300,
+     10743
+    ],
+    "medianRent": [
+     814,
+     85
+    ],
+    "educationPct": [
+     22.646140116019634,
+     3.181887030374913
+    ],
+    "povertyPct": [
+     6.083650190114068,
+     1.5437062012952067
+    ],
+    "ownerOccupiedPct": [
+     77.09954119289847,
+     2.412363743317067
+    ],
+    "housingUnits": [
+     5638,
+     25
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.4,
+     0.8
+    ],
+    "educationPct": [
+     18.079470198675494,
+     2.268189205057346
+    ],
+    "povertyPct": [
+     9.594235874099354,
+     1.7577867440627064
+    ],
+    "housingUnits": [
+     5770,
+     56
+    ]
+   }
+  },
+  {
+   "fips": "20087",
+   "name": "Jefferson County",
+   "slug": "jefferson",
+   "center": [
+    -95.388,
+    39.226
+   ],
+   "population": {
+    "year": 2025,
+    "value": 18296,
+    "baseYear": 2020,
+    "baseValue": 18330
+   },
+   "bridges": {
+    "records": 193,
+    "state": 41,
+    "local": 152,
+    "closed": 0,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 1403
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     81278,
+     4961
+    ],
+    "medianAge": [
+     44.2,
+     0.3
+    ],
+    "medianHomeValue": [
+     216900,
+     9772
+    ],
+    "medianRent": [
+     835,
+     64
+    ],
+    "educationPct": [
+     24.60868901275101,
+     2.2772819192310205
+    ],
+    "povertyPct": [
+     5.639781685870225,
+     1.3561847124367727
+    ],
+    "ownerOccupiedPct": [
+     85.69886670264437,
+     2.5612815252247922
+    ],
+    "housingUnits": [
+     8038,
+     31
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     43.5,
+     0.5
+    ],
+    "educationPct": [
+     21.04101666539837,
+     2.583775770718696
+    ],
+    "povertyPct": [
+     7.779517356799655,
+     1.4998585693191933
+    ],
+    "housingUnits": [
+     8172,
+     66
+    ]
+   }
+  },
+  {
+   "fips": "20089",
+   "name": "Jewell County",
+   "slug": "jewell",
+   "center": [
+    -98.218,
+    39.785
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2830,
+    "baseYear": 2020,
+    "baseValue": 2928
+   },
+   "bridges": {
+    "records": 305,
+    "state": 32,
+    "local": 273,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 550
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     52634,
+     8655
+    ],
+    "medianAge": [
+     51.2,
+     0.7
+    ],
+    "medianHomeValue": [
+     64600,
+     20930
+    ],
+    "medianRent": [
+     608,
+     27
+    ],
+    "educationPct": [
+     18.21544151641239,
+     4.024316033163718
+    ],
+    "povertyPct": [
+     10.59190031152648,
+     3.322657857556763
+    ],
+    "ownerOccupiedPct": [
+     74.10782080485953,
+     5.18598522844321
+    ],
+    "housingUnits": [
+     1761,
+     14
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     52.1,
+     0.6
+    ],
+    "educationPct": [
+     14.136581122227055,
+     2.723814904226125
+    ],
+    "povertyPct": [
+     13.912756113681427,
+     3.066998694007395
+    ],
+    "housingUnits": [
+     2033,
+     27
+    ]
+   }
+  },
+  {
+   "fips": "20091",
+   "name": "Johnson County",
+   "slug": "johnson",
+   "center": [
+    -94.831,
+    38.899
+   ],
+   "population": {
+    "year": 2025,
+    "value": 636906,
+    "baseYear": 2020,
+    "baseValue": 611129
+   },
+   "bridges": {
+    "records": 795,
+    "state": 274,
+    "local": 521,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1910,
+    "longestFt": 1708
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     109208,
+     1170
+    ],
+    "medianAge": [
+     38.6,
+     0.2
+    ],
+    "medianHomeValue": [
+     391200,
+     3069
+    ],
+    "medianRent": [
+     1434,
+     16
+    ],
+    "educationPct": [
+     57.55712518869301,
+     0.8021602502908219
+    ],
+    "povertyPct": [
+     5.412155723870137,
+     0.3248742105544825
+    ],
+    "ownerOccupiedPct": [
+     68.53497160673423,
+     0.6055946508402575
+    ],
+    "housingUnits": [
+     259655,
+     181
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     36.6,
+     0.1
+    ],
+    "educationPct": [
+     52.0673436006714,
+     0.6269042145202947
+    ],
+    "povertyPct": [
+     6.496952325600285,
+     0.3452112384426271
+    ],
+    "housingUnits": [
+     229347,
+     297
+    ]
+   }
+  },
+  {
+   "fips": "20093",
+   "name": "Kearny County",
+   "slug": "kearny",
+   "center": [
+    -101.316,
+    38.001
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3888,
+    "baseYear": 2020,
+    "baseValue": 3968
+   },
+   "bridges": {
+    "records": 74,
+    "state": 13,
+    "local": 61,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 751
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     89135,
+     17102
+    ],
+    "medianAge": [
+     37.1,
+     1.6
+    ],
+    "medianHomeValue": [
+     200900,
+     32570
+    ],
+    "medianRent": [
+     1056,
+     98
+    ],
+    "educationPct": [
+     19.386942675159236,
+     4.3575005840847485
+    ],
+    "povertyPct": [
+     4.5059288537549405,
+     2.3451041762553153
+    ],
+    "ownerOccupiedPct": [
+     71.68885774351786,
+     6.238493391694129
+    ],
+    "housingUnits": [
+     1578,
+     32
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     35.8,
+     1.1
+    ],
+    "educationPct": [
+     17.765495459928935,
+     3.8015633617388263
+    ],
+    "povertyPct": [
+     8.238045738045738,
+     2.777986368194757
+    ],
+    "housingUnits": [
+     1560,
+     34
+    ]
+   }
+  },
+  {
+   "fips": "20095",
+   "name": "Kingman County",
+   "slug": "kingman",
+   "center": [
+    -98.136,
+    37.559
+   ],
+   "population": {
+    "year": 2025,
+    "value": 7029,
+    "baseYear": 2020,
+    "baseValue": 7427
+   },
+   "bridges": {
+    "records": 392,
+    "state": 78,
+    "local": 314,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 683
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59842,
+     5588
+    ],
+    "medianAge": [
+     42.1,
+     2.3
+    ],
+    "medianHomeValue": [
+     111100,
+     18062
+    ],
+    "medianRent": [
+     846,
+     60
+    ],
+    "educationPct": [
+     25.28324388789505,
+     3.545564540217613
+    ],
+    "povertyPct": [
+     10.327706057596822,
+     3.248349429612432
+    ],
+    "ownerOccupiedPct": [
+     66.26658243840808,
+     4.165953887715609
+    ],
+    "housingUnits": [
+     3685,
+     26
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45.4,
+     0.6
+    ],
+    "educationPct": [
+     18.89434442625932,
+     2.496382483197623
+    ],
+    "povertyPct": [
+     12.861271676300579,
+     3.584708378678487
+    ],
+    "housingUnits": [
+     3819,
+     34
+    ]
+   }
+  },
+  {
+   "fips": "20097",
+   "name": "Kiowa County",
+   "slug": "kiowa",
+   "center": [
+    -99.285,
+    37.557
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2432,
+    "baseYear": 2020,
+    "baseValue": 2457
+   },
+   "bridges": {
+    "records": 89,
+    "state": 17,
+    "local": 72,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1934,
+    "longestFt": 418
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     75539,
+     7278
+    ],
+    "medianAge": [
+     41.1,
+     1.2
+    ],
+    "medianHomeValue": [
+     155300,
+     13823
+    ],
+    "medianRent": [
+     762,
+     36
+    ],
+    "educationPct": [
+     28.342575477510785,
+     4.591134317411589
+    ],
+    "povertyPct": [
+     5.850340136054422,
+     1.677467464532011
+    ],
+    "ownerOccupiedPct": [
+     72.98429319371728,
+     2.9425222471893897
+    ],
+    "housingUnits": [
+     1153,
+     17
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41,
+     0.9
+    ],
+    "educationPct": [
+     22.599880739415624,
+     3.2996392774916354
+    ],
+    "povertyPct": [
+     15.967810249894113,
+     3.12540745226436
+    ],
+    "housingUnits": [
+     1225,
+     44
+    ]
+   }
+  },
+  {
+   "fips": "20099",
+   "name": "Labette County",
+   "slug": "labette",
+   "center": [
+    -95.298,
+    37.192
+   ],
+   "population": {
+    "year": 2025,
+    "value": 19685,
+    "baseYear": 2020,
+    "baseValue": 20169
+   },
+   "bridges": {
+    "records": 348,
+    "state": 54,
+    "local": 294,
+    "closed": 1,
+    "register": 3,
+    "oldestYear": 1900,
+    "longestFt": 814
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     56325,
+     2355
+    ],
+    "medianAge": [
+     41,
+     0.8
+    ],
+    "medianHomeValue": [
+     94600,
+     7153
+    ],
+    "medianRent": [
+     746,
+     38
+    ],
+    "educationPct": [
+     20.215912451937296,
+     2.43794290201884
+    ],
+    "povertyPct": [
+     16.045651154307155,
+     2.6955393439433024
+    ],
+    "ownerOccupiedPct": [
+     74.00346620450607,
+     2.726513502552899
+    ],
+    "housingUnits": [
+     9510,
+     30
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     40.6,
+     0.5
+    ],
+    "educationPct": [
+     20.11243851018974,
+     1.7524946363259677
+    ],
+    "povertyPct": [
+     16.32003088355933,
+     2.3571929273456096
+    ],
+    "housingUnits": [
+     10068,
+     91
+    ]
+   }
+  },
+  {
+   "fips": "20101",
+   "name": "Lane County",
+   "slug": "lane",
+   "center": [
+    -100.466,
+    38.481
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1508,
+    "baseYear": 2020,
+    "baseValue": 1568
+   },
+   "bridges": {
+    "records": 25,
+    "state": 5,
+    "local": 20,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1933,
+    "longestFt": 163
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     54526,
+     11989
+    ],
+    "medianAge": [
+     50.3,
+     2.5
+    ],
+    "medianHomeValue": [
+     127100,
+     66624
+    ],
+    "medianRent": [
+     590,
+     470
+    ],
+    "educationPct": [
+     24.408703878902553,
+     5.157993290722223
+    ],
+    "povertyPct": [
+     6.951135581555403,
+     4.973264212030056
+    ],
+    "ownerOccupiedPct": [
+     88.85754583921015,
+     6.443330379753217
+    ],
+    "housingUnits": [
+     878,
+     72
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45.8,
+     2.1
+    ],
+    "educationPct": [
+     24,
+     4.729796632147568
+    ],
+    "povertyPct": [
+     9.96923076923077,
+     4.494945529219012
+    ],
+    "housingUnits": [
+     967,
+     34
+    ]
+   }
+  },
+  {
+   "fips": "20103",
+   "name": "Leavenworth County",
+   "slug": "leavenworth",
+   "center": [
+    -94.981,
+    39.186
+   ],
+   "population": {
+    "year": 2025,
+    "value": 84590,
+    "baseYear": 2020,
+    "baseValue": 81974
+   },
+   "bridges": {
+    "records": 239,
+    "state": 56,
+    "local": 183,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1916,
+    "longestFt": 2447
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     89218,
+     5420
+    ],
+    "medianAge": [
+     38,
+     0.5
+    ],
+    "medianHomeValue": [
+     282900,
+     9484
+    ],
+    "medianRent": [
+     1219,
+     61
+    ],
+    "educationPct": [
+     36.118229367781794,
+     2.132899514720179
+    ],
+    "povertyPct": [
+     8.770225709976739,
+     1.2686260006754921
+    ],
+    "ownerOccupiedPct": [
+     69.3210449542501,
+     1.6585491974254656
+    ],
+    "housingUnits": [
+     31865,
+     121
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     37.2,
+     0.3
+    ],
+    "educationPct": [
+     29.76799661421261,
+     1.6004903427550734
+    ],
+    "povertyPct": [
+     10.789382010729465,
+     1.3375582455623738
+    ],
+    "housingUnits": [
+     28868,
+     219
+    ]
+   }
+  },
+  {
+   "fips": "20105",
+   "name": "Lincoln County",
+   "slug": "lincoln",
+   "center": [
+    -98.209,
+    39.046
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2861,
+    "baseYear": 2020,
+    "baseValue": 2950
+   },
+   "bridges": {
+    "records": 222,
+    "state": 35,
+    "local": 187,
+    "closed": 0,
+    "register": 2,
+    "oldestYear": 1900,
+    "longestFt": 363
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     57500,
+     6111
+    ],
+    "medianAge": [
+     42.9,
+     1.4
+    ],
+    "medianHomeValue": [
+     96900,
+     8588
+    ],
+    "medianRent": [
+     634,
+     26
+    ],
+    "educationPct": [
+     25.858778625954198,
+     3.8849261101310533
+    ],
+    "povertyPct": [
+     11.343075852470424,
+     3.3748562121674763
+    ],
+    "ownerOccupiedPct": [
+     80.43818466353677,
+     2.103796329693999
+    ],
+    "housingUnits": [
+     1668,
+     11
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     46.5,
+     0.7
+    ],
+    "educationPct": [
+     21.05034722222222,
+     3.3327042411666064
+    ],
+    "povertyPct": [
+     13.016596160104132,
+     2.857579800398593
+    ],
+    "housingUnits": [
+     1863,
+     24
+    ]
+   }
+  },
+  {
+   "fips": "20107",
+   "name": "Linn County",
+   "slug": "linn",
+   "center": [
+    -94.845,
+    38.213
+   ],
+   "population": {
+    "year": 2025,
+    "value": 9950,
+    "baseYear": 2020,
+    "baseValue": 9595
+   },
+   "bridges": {
+    "records": 256,
+    "state": 56,
+    "local": 200,
+    "closed": 0,
+    "register": 2,
+    "oldestYear": 1910,
+    "longestFt": 745
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59069,
+     3266
+    ],
+    "medianAge": [
+     45.7,
+     0.6
+    ],
+    "medianHomeValue": [
+     173600,
+     14994
+    ],
+    "medianRent": [
+     691,
+     48
+    ],
+    "educationPct": [
+     22.739647513970482,
+     3.1476782393582705
+    ],
+    "povertyPct": [
+     8.398922949461475,
+     1.8326930936003742
+    ],
+    "ownerOccupiedPct": [
+     81.1407543698252,
+     2.161641415799776
+    ],
+    "housingUnits": [
+     5222,
+     51
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.7,
+     0.6
+    ],
+    "educationPct": [
+     14.285714285714285,
+     2.38332508946439
+    ],
+    "povertyPct": [
+     14.453995542820758,
+     3.5532192034889754
+    ],
+    "housingUnits": [
+     5438,
+     43
+    ]
+   }
+  },
+  {
+   "fips": "20109",
+   "name": "Logan County",
+   "slug": "logan",
+   "center": [
+    -101.148,
+    38.918
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2661,
+    "baseYear": 2020,
+    "baseValue": 2742
+   },
+   "bridges": {
+    "records": 54,
+    "state": 22,
+    "local": 32,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1927,
+    "longestFt": 738
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     75662,
+     6498
+    ],
+    "medianAge": [
+     41.9,
+     1.6
+    ],
+    "medianHomeValue": [
+     117900,
+     9594
+    ],
+    "medianRent": [
+     840,
+     69
+    ],
+    "educationPct": [
+     25.70239334027055,
+     5.276325453415665
+    ],
+    "povertyPct": [
+     15.031704587840359,
+     5.110021266037304
+    ],
+    "ownerOccupiedPct": [
+     64.86704270749397,
+     4.53649570322405
+    ],
+    "housingUnits": [
+     1369,
+     14
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     43.9,
+     1.8
+    ],
+    "educationPct": [
+     18.484383000512032,
+     3.7645268830952956
+    ],
+    "povertyPct": [
+     9.061015710632079,
+     2.9147301479323215
+    ],
+    "housingUnits": [
+     1442,
+     34
+    ]
+   }
+  },
+  {
+   "fips": "20111",
+   "name": "Lyon County",
+   "slug": "lyon",
+   "center": [
+    -96.151,
+    38.455
+   ],
+   "population": {
+    "year": 2025,
+    "value": 32266,
+    "baseYear": 2020,
+    "baseValue": 32110
+   },
+   "bridges": {
+    "records": 493,
+    "state": 123,
+    "local": 370,
+    "closed": 2,
+    "register": 1,
+    "oldestYear": 1904,
+    "longestFt": 1503
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59912,
+     4163
+    ],
+    "medianAge": [
+     33.1,
+     0.6
+    ],
+    "medianHomeValue": [
+     150600,
+     7373
+    ],
+    "medianRent": [
+     817,
+     34
+    ],
+    "educationPct": [
+     26.278749553776326,
+     2.4297572335840645
+    ],
+    "povertyPct": [
+     14.63101878566391,
+     1.9617139064043967
+    ],
+    "ownerOccupiedPct": [
+     57.866627104814185,
+     2.6194131689918145
+    ],
+    "housingUnits": [
+     15027,
+     76
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     32.3,
+     0.5
+    ],
+    "educationPct": [
+     25.01388257862588,
+     2.221269349044917
+    ],
+    "povertyPct": [
+     22.14028999876069,
+     2.2735603317014035
+    ],
+    "housingUnits": [
+     15221,
+     103
+    ]
+   }
+  },
+  {
+   "fips": "20113",
+   "name": "McPherson County",
+   "slug": "mcpherson",
+   "center": [
+    -97.648,
+    38.392
+   ],
+   "population": {
+    "year": 2025,
+    "value": 30064,
+    "baseYear": 2020,
+    "baseValue": 30195
+   },
+   "bridges": {
+    "records": 587,
+    "state": 102,
+    "local": 485,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1913,
+    "longestFt": 520
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     78851,
+     5212
+    ],
+    "medianAge": [
+     39.4,
+     0.9
+    ],
+    "medianHomeValue": [
+     211200,
+     7894
+    ],
+    "medianRent": [
+     916,
+     62
+    ],
+    "educationPct": [
+     34.26823810234224,
+     3.1255582709964345
+    ],
+    "povertyPct": [
+     9.460697920338387,
+     1.9421553533468863
+    ],
+    "ownerOccupiedPct": [
+     75.47278408156554,
+     1.8368938315112122
+    ],
+    "housingUnits": [
+     13176,
+     41
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.6,
+     0.8
+    ],
+    "educationPct": [
+     26.68304175647902,
+     2.1992338326696483
+    ],
+    "povertyPct": [
+     8.128564766653513,
+     1.4317031078428655
+    ],
+    "housingUnits": [
+     12777,
+     130
+    ]
+   }
+  },
+  {
+   "fips": "20115",
+   "name": "Marion County",
+   "slug": "marion",
+   "center": [
+    -97.096,
+    38.348
+   ],
+   "population": {
+    "year": 2025,
+    "value": 11634,
+    "baseYear": 2020,
+    "baseValue": 11788
+   },
+   "bridges": {
+    "records": 323,
+    "state": 44,
+    "local": 279,
+    "closed": 3,
+    "register": 0,
+    "oldestYear": 1887,
+    "longestFt": 632
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     64695,
+     4593
+    ],
+    "medianAge": [
+     43.5,
+     0.4
+    ],
+    "medianHomeValue": [
+     124200,
+     10682
+    ],
+    "medianRent": [
+     727,
+     23
+    ],
+    "educationPct": [
+     30.393504059962524,
+     3.067060027245545
+    ],
+    "povertyPct": [
+     9.152881294310125,
+     1.3540536397231964
+    ],
+    "ownerOccupiedPct": [
+     81.30526315789474,
+     1.5453477887610796
+    ],
+    "housingUnits": [
+     5693,
+     29
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.7,
+     0.3
+    ],
+    "educationPct": [
+     22.554188635032222,
+     2.224754436259573
+    ],
+    "povertyPct": [
+     12.19998267047916,
+     2.341424696494961
+    ],
+    "housingUnits": [
+     5939,
+     78
+    ]
+   }
+  },
+  {
+   "fips": "20117",
+   "name": "Marshall County",
+   "slug": "marshall",
+   "center": [
+    -96.523,
+    39.784
+   ],
+   "population": {
+    "year": 2025,
+    "value": 9852,
+    "baseYear": 2020,
+    "baseValue": 10020
+   },
+   "bridges": {
+    "records": 409,
+    "state": 45,
+    "local": 364,
+    "closed": 7,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 2143
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     68419,
+     6081
+    ],
+    "medianAge": [
+     43.2,
+     0.8
+    ],
+    "medianHomeValue": [
+     127700,
+     14326
+    ],
+    "medianRent": [
+     690,
+     37
+    ],
+    "educationPct": [
+     19.085794655414908,
+     2.668960309165712
+    ],
+    "povertyPct": [
+     11.336821586129066,
+     2.522050768761141
+    ],
+    "ownerOccupiedPct": [
+     79.98084291187739,
+     2.3856607971188017
+    ],
+    "housingUnits": [
+     4751,
+     30
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45,
+     0.4
+    ],
+    "educationPct": [
+     15.711878685762425,
+     2.031693187617829
+    ],
+    "povertyPct": [
+     12.865853658536587,
+     2.9553252003839505
+    ],
+    "housingUnits": [
+     4867,
+     60
+    ]
+   }
+  },
+  {
+   "fips": "20119",
+   "name": "Meade County",
+   "slug": "meade",
+   "center": [
+    -100.371,
+    37.238
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3852,
+    "baseYear": 2020,
+    "baseValue": 4059
+   },
+   "bridges": {
+    "records": 84,
+    "state": 29,
+    "local": 55,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 1009
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     71852,
+     6233
+    ],
+    "medianAge": [
+     38.8,
+     3.4
+    ],
+    "medianHomeValue": [
+     148900,
+     17630
+    ],
+    "medianRent": [
+     790,
+     46
+    ],
+    "educationPct": [
+     26.524990161353795,
+     4.356513315381894
+    ],
+    "povertyPct": [
+     11.04084321475626,
+     3.5505750362181656
+    ],
+    "ownerOccupiedPct": [
+     73.96804260985353,
+     5.689855178739227
+    ],
+    "housingUnits": [
+     1898,
+     69
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     39,
+     2.3
+    ],
+    "educationPct": [
+     21.951219512195124,
+     2.856995737485907
+    ],
+    "povertyPct": [
+     11.687109465401527,
+     3.3993012583191344
+    ],
+    "housingUnits": [
+     1927,
+     64
+    ]
+   }
+  },
+  {
+   "fips": "20121",
+   "name": "Miami County",
+   "slug": "miami",
+   "center": [
+    -94.837,
+    38.564
+   ],
+   "population": {
+    "year": 2025,
+    "value": 36240,
+    "baseYear": 2020,
+    "baseValue": 34224
+   },
+   "bridges": {
+    "records": 328,
+    "state": 90,
+    "local": 238,
+    "closed": 3,
+    "register": 3,
+    "oldestYear": 1900,
+    "longestFt": 831
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     89000,
+     5837
+    ],
+    "medianAge": [
+     41.7,
+     0.7
+    ],
+    "medianHomeValue": [
+     287700,
+     15386
+    ],
+    "medianRent": [
+     1107,
+     67
+    ],
+    "educationPct": [
+     31.003320583413895,
+     2.5026875682585397
+    ],
+    "povertyPct": [
+     7.901947067739303,
+     1.6263410289000033
+    ],
+    "ownerOccupiedPct": [
+     78.21371378657737,
+     2.9672007373495313
+    ],
+    "housingUnits": [
+     14262,
+     31
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     40.3,
+     0.5
+    ],
+    "educationPct": [
+     23.168271435121504,
+     1.9171838616229422
+    ],
+    "povertyPct": [
+     9.292367318872289,
+     1.780588851554887
+    ],
+    "housingUnits": [
+     13233,
+     82
+    ]
+   }
+  },
+  {
+   "fips": "20123",
+   "name": "Mitchell County",
+   "slug": "mitchell",
+   "center": [
+    -98.209,
+    39.393
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5590,
+    "baseYear": 2020,
+    "baseValue": 5776
+   },
+   "bridges": {
+    "records": 259,
+    "state": 34,
+    "local": 225,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1901,
+    "longestFt": 506
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     64246,
+     9366
+    ],
+    "medianAge": [
+     43.1,
+     0.9
+    ],
+    "medianHomeValue": [
+     133800,
+     32609
+    ],
+    "medianRent": [
+     604,
+     114
+    ],
+    "educationPct": [
+     26.19526925012582,
+     4.259171190747014
+    ],
+    "povertyPct": [
+     12.199008498583568,
+     4.426113210005758
+    ],
+    "ownerOccupiedPct": [
+     69.02985074626866,
+     5.128872126355325
+    ],
+    "housingUnits": [
+     3116,
+     21
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.2,
+     1.5
+    ],
+    "educationPct": [
+     22.1459620224205,
+     3.538775047800099
+    ],
+    "povertyPct": [
+     10.43536058491193,
+     2.31837807449588
+    ],
+    "housingUnits": [
+     3294,
+     54
+    ]
+   }
+  },
+  {
+   "fips": "20125",
+   "name": "Montgomery County",
+   "slug": "montgomery",
+   "center": [
+    -95.743,
+    37.193
+   ],
+   "population": {
+    "year": 2025,
+    "value": 30177,
+    "baseYear": 2020,
+    "baseValue": 31401
+   },
+   "bridges": {
+    "records": 326,
+    "state": 65,
+    "local": 261,
+    "closed": 0,
+    "register": 2,
+    "oldestYear": 1910,
+    "longestFt": 966
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     55697,
+     4353
+    ],
+    "medianAge": [
+     41.2,
+     0.9
+    ],
+    "medianHomeValue": [
+     101700,
+     8675
+    ],
+    "medianRent": [
+     761,
+     38
+    ],
+    "educationPct": [
+     22.58869844927745,
+     2.051698869340192
+    ],
+    "povertyPct": [
+     15.916736053288927,
+     1.7917647724636363
+    ],
+    "ownerOccupiedPct": [
+     72.91925465838509,
+     2.3797995583886307
+    ],
+    "housingUnits": [
+     15538,
+     31
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     39.7,
+     0.7
+    ],
+    "educationPct": [
+     16.428042995778753,
+     1.4874678619328878
+    ],
+    "povertyPct": [
+     18.203514214969722,
+     2.0799040000293934
+    ],
+    "housingUnits": [
+     16507,
+     93
+    ]
+   }
+  },
+  {
+   "fips": "20127",
+   "name": "Morris County",
+   "slug": "morris",
+   "center": [
+    -96.642,
+    38.696
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5348,
+    "baseYear": 2020,
+    "baseValue": 5363
+   },
+   "bridges": {
+    "records": 184,
+    "state": 29,
+    "local": 155,
+    "closed": 0,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 419
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     58686,
+     4604
+    ],
+    "medianAge": [
+     46.4,
+     1.1
+    ],
+    "medianHomeValue": [
+     129600,
+     19676
+    ],
+    "medianRent": [
+     724,
+     32
+    ],
+    "educationPct": [
+     29.904185577407965,
+     4.769803890899771
+    ],
+    "povertyPct": [
+     12.064036592338478,
+     3.6590713173027574
+    ],
+    "ownerOccupiedPct": [
+     80.11764705882352,
+     3.541391163301699
+    ],
+    "housingUnits": [
+     2995,
+     18
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     47.9,
+     0.6
+    ],
+    "educationPct": [
+     16.931467868152716,
+     3.011108416279252
+    ],
+    "povertyPct": [
+     8.38607594936709,
+     2.5445216592378563
+    ],
+    "housingUnits": [
+     3205,
+     48
+    ]
+   }
+  },
+  {
+   "fips": "20129",
+   "name": "Morton County",
+   "slug": "morton",
+   "center": [
+    -101.798,
+    37.191
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2470,
+    "baseYear": 2020,
+    "baseValue": 2697
+   },
+   "bridges": {
+    "records": 17,
+    "state": 8,
+    "local": 9,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1966,
+    "longestFt": 1066
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     66447,
+     11073
+    ],
+    "medianAge": [
+     46.1,
+     1.7
+    ],
+    "medianHomeValue": [
+     96100,
+     7109
+    ],
+    "medianRent": [
+     632,
+     221
+    ],
+    "educationPct": [
+     17.059791552386177,
+     5.861316486181385
+    ],
+    "povertyPct": [
+     14.774066797642435,
+     4.752857259549539
+    ],
+    "ownerOccupiedPct": [
+     85.39094650205762,
+     7.024440042673127
+    ],
+    "housingUnits": [
+     1310,
+     12
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.5,
+     1.4
+    ],
+    "educationPct": [
+     16.98204754973314,
+     4.961322923214622
+    ],
+    "povertyPct": [
+     10.4044357469015,
+     4.069847657473336
+    ],
+    "housingUnits": [
+     1458,
+     33
+    ]
+   }
+  },
+  {
+   "fips": "20131",
+   "name": "Nemaha County",
+   "slug": "nemaha",
+   "center": [
+    -96.013,
+    39.784
+   ],
+   "population": {
+    "year": 2025,
+    "value": 10054,
+    "baseYear": 2020,
+    "baseValue": 10268
+   },
+   "bridges": {
+    "records": 362,
+    "state": 28,
+    "local": 334,
+    "closed": 4,
+    "register": 0,
+    "oldestYear": 1910,
+    "longestFt": 371
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     77348,
+     5680
+    ],
+    "medianAge": [
+     40.1,
+     0.7
+    ],
+    "medianHomeValue": [
+     217200,
+     14110
+    ],
+    "medianRent": [
+     774,
+     131
+    ],
+    "educationPct": [
+     29.922202274087372,
+     3.4070825414919774
+    ],
+    "povertyPct": [
+     9.298316771445954,
+     2.2403883724506217
+    ],
+    "ownerOccupiedPct": [
+     77.99553460679732,
+     3.4908503884739246
+    ],
+    "housingUnits": [
+     4512,
+     21
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.8,
+     0.7
+    ],
+    "educationPct": [
+     21.871791110459146,
+     2.4389195528449115
+    ],
+    "povertyPct": [
+     11.735267082014095,
+     2.171395320876213
+    ],
+    "housingUnits": [
+     4565,
+     53
+    ]
+   }
+  },
+  {
+   "fips": "20133",
+   "name": "Neosho County",
+   "slug": "neosho",
+   "center": [
+    -95.307,
+    37.558
+   ],
+   "population": {
+    "year": 2025,
+    "value": 15637,
+    "baseYear": 2020,
+    "baseValue": 15916
+   },
+   "bridges": {
+    "records": 244,
+    "state": 66,
+    "local": 178,
+    "closed": 4,
+    "register": 2,
+    "oldestYear": 1900,
+    "longestFt": 1129
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     56618,
+     5385
+    ],
+    "medianAge": [
+     39.2,
+     1.9
+    ],
+    "medianHomeValue": [
+     111300,
+     10087
+    ],
+    "medianRent": [
+     681,
+     32
+    ],
+    "educationPct": [
+     23.316360841579403,
+     3.200972763771552
+    ],
+    "povertyPct": [
+     13.136180605980593,
+     2.2899287014635528
+    ],
+    "ownerOccupiedPct": [
+     77.18131188118812,
+     2.7614476389352665
+    ],
+    "housingUnits": [
+     7219,
+     26
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     40,
+     0.9
+    ],
+    "educationPct": [
+     18.43887262079063,
+     2.4376506577000034
+    ],
+    "povertyPct": [
+     16.622608257804632,
+     2.98406610968489
+    ],
+    "housingUnits": [
+     7617,
+     72
+    ]
+   }
+  },
+  {
+   "fips": "20135",
+   "name": "Ness County",
+   "slug": "ness",
+   "center": [
+    -99.916,
+    38.48
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2617,
+    "baseYear": 2020,
+    "baseValue": 2674
+   },
+   "bridges": {
+    "records": 168,
+    "state": 45,
+    "local": 123,
+    "closed": 1,
+    "register": 1,
+    "oldestYear": 1901,
+    "longestFt": 311
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     68616,
+     8501
+    ],
+    "medianAge": [
+     45.1,
+     3.7
+    ],
+    "medianHomeValue": [
+     89700,
+     15095
+    ],
+    "medianRent": [
+     538,
+     63
+    ],
+    "educationPct": [
+     25.013594344752583,
+     3.7439492488711963
+    ],
+    "povertyPct": [
+     11.227255129694154,
+     3.75507171098945
+    ],
+    "ownerOccupiedPct": [
+     81.56761412575366,
+     3.8392731884313718
+    ],
+    "housingUnits": [
+     1440,
+     66
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     50.7,
+     1.9
+    ],
+    "educationPct": [
+     19.142614601018675,
+     3.1987475441195703
+    ],
+    "povertyPct": [
+     10.493421052631579,
+     3.288819829907168
+    ],
+    "housingUnits": [
+     1781,
+     75
+    ]
+   }
+  },
+  {
+   "fips": "20137",
+   "name": "Norton County",
+   "slug": "norton",
+   "center": [
+    -99.902,
+    39.785
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5288,
+    "baseYear": 2020,
+    "baseValue": 5452
+   },
+   "bridges": {
+    "records": 242,
+    "state": 58,
+    "local": 184,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1906,
+    "longestFt": 702
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     54050,
+     5415
+    ],
+    "medianAge": [
+     41.3,
+     1.5
+    ],
+    "medianHomeValue": [
+     101500,
+     20642
+    ],
+    "medianRent": [
+     609,
+     92
+    ],
+    "educationPct": [
+     22.450012655024047,
+     5.401295824898636
+    ],
+    "povertyPct": [
+     7.198712051517939,
+     2.6905740105922025
+    ],
+    "ownerOccupiedPct": [
+     76.2,
+     4.408357862061563
+    ],
+    "housingUnits": [
+     2450,
+     19
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.1,
+     0.9
+    ],
+    "educationPct": [
+     15.978630403108305,
+     4.155308480718823
+    ],
+    "povertyPct": [
+     9.197111299915038,
+     3.260924582797057
+    ],
+    "housingUnits": [
+     2527,
+     101
+    ]
+   }
+  },
+  {
+   "fips": "20139",
+   "name": "Osage County",
+   "slug": "osage",
+   "center": [
+    -95.726,
+    38.652
+   ],
+   "population": {
+    "year": 2025,
+    "value": 15693,
+    "baseYear": 2020,
+    "baseValue": 15747
+   },
+   "bridges": {
+    "records": 303,
+    "state": 82,
+    "local": 221,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 577
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     74467,
+     3932
+    ],
+    "medianAge": [
+     42.9,
+     0.6
+    ],
+    "medianHomeValue": [
+     156800,
+     8090
+    ],
+    "medianRent": [
+     785,
+     22
+    ],
+    "educationPct": [
+     21.564539521392312,
+     2.1685674014655114
+    ],
+    "povertyPct": [
+     9.71192885222659,
+     1.5850965438850884
+    ],
+    "ownerOccupiedPct": [
+     82.35385572139303,
+     2.105988481971915
+    ],
+    "housingUnits": [
+     7337,
+     39
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     42.7,
+     0.4
+    ],
+    "educationPct": [
+     20.746214852198992,
+     1.9099149214074593
+    ],
+    "povertyPct": [
+     12.105626293671204,
+     2.1437707765633713
+    ],
+    "housingUnits": [
+     7510,
+     61
+    ]
+   }
+  },
+  {
+   "fips": "20141",
+   "name": "Osborne County",
+   "slug": "osborne",
+   "center": [
+    -98.767,
+    39.351
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3285,
+    "baseYear": 2020,
+    "baseValue": 3487
+   },
+   "bridges": {
+    "records": 242,
+    "state": 44,
+    "local": 198,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 629
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63011,
+     7354
+    ],
+    "medianAge": [
+     46.4,
+     0.8
+    ],
+    "medianHomeValue": [
+     86400,
+     5654
+    ],
+    "medianRent": [
+     595,
+     44
+    ],
+    "educationPct": [
+     23.79421221864952,
+     3.4271659108523425
+    ],
+    "povertyPct": [
+     8.43768634466309,
+     2.3850206390519304
+    ],
+    "ownerOccupiedPct": [
+     77.2007599746675,
+     2.8922164486703554
+    ],
+    "housingUnits": [
+     2031,
+     25
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     48.5,
+     0.8
+    ],
+    "educationPct": [
+     19.66918374685365,
+     2.997082621582556
+    ],
+    "povertyPct": [
+     17.12812160694897,
+     3.920046164759705
+    ],
+    "housingUnits": [
+     2196,
+     39
+    ]
+   }
+  },
+  {
+   "fips": "20143",
+   "name": "Ottawa County",
+   "slug": "ottawa",
+   "center": [
+    -97.649,
+    39.132
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5744,
+    "baseYear": 2020,
+    "baseValue": 5729
+   },
+   "bridges": {
+    "records": 295,
+    "state": 44,
+    "local": 251,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 453
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     74018,
+     12077
+    ],
+    "medianAge": [
+     42.4,
+     0.5
+    ],
+    "medianHomeValue": [
+     166000,
+     8615
+    ],
+    "medianRent": [
+     809,
+     96
+    ],
+    "educationPct": [
+     27.73254379471996,
+     3.869425101588571
+    ],
+    "povertyPct": [
+     10.40787623066104,
+     2.5657635790238427
+    ],
+    "ownerOccupiedPct": [
+     77.1594684385382,
+     2.2945283830251504
+    ],
+    "housingUnits": [
+     2693,
+     25
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     42.5,
+     0.5
+    ],
+    "educationPct": [
+     19.900142653352354,
+     2.722053532373248
+    ],
+    "povertyPct": [
+     9.07557354925776,
+     2.1229550288670325
+    ],
+    "housingUnits": [
+     2770,
+     37
+    ]
+   }
+  },
+  {
+   "fips": "20145",
+   "name": "Pawnee County",
+   "slug": "pawnee",
+   "center": [
+    -99.249,
+    38.174
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5991,
+    "baseYear": 2020,
+    "baseValue": 6251
+   },
+   "bridges": {
+    "records": 163,
+    "state": 24,
+    "local": 139,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 563
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63517,
+     7910
+    ],
+    "medianAge": [
+     46.1,
+     0.7
+    ],
+    "medianHomeValue": [
+     93000,
+     15501
+    ],
+    "medianRent": [
+     795,
+     86
+    ],
+    "educationPct": [
+     17.959949937421776,
+     3.299676332935952
+    ],
+    "povertyPct": [
+     11.520565791922575,
+     3.2177202285333357
+    ],
+    "ownerOccupiedPct": [
+     66.16478460895023,
+     5.985511596147965
+    ],
+    "housingUnits": [
+     3057,
+     26
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     43.1,
+     1.3
+    ],
+    "educationPct": [
+     22.407892087779345,
+     4.566221860959665
+    ],
+    "povertyPct": [
+     7.217869644940824,
+     2.145266807372794
+    ],
+    "housingUnits": [
+     3146,
+     148
+    ]
+   }
+  },
+  {
+   "fips": "20147",
+   "name": "Phillips County",
+   "slug": "phillips",
+   "center": [
+    -99.347,
+    39.785
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4728,
+    "baseYear": 2020,
+    "baseValue": 4969
+   },
+   "bridges": {
+    "records": 248,
+    "state": 43,
+    "local": 205,
+    "closed": 4,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 482
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     62123,
+     6276
+    ],
+    "medianAge": [
+     45.7,
+     1.1
+    ],
+    "medianHomeValue": [
+     96500,
+     6175
+    ],
+    "medianRent": [
+     672,
+     87
+    ],
+    "educationPct": [
+     22.489724016441574,
+     2.885130790372372
+    ],
+    "povertyPct": [
+     15.363424454333547,
+     3.8138658486394696
+    ],
+    "ownerOccupiedPct": [
+     78.002639683238,
+     3.661230741361082
+    ],
+    "housingUnits": [
+     2790,
+     20
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45.5,
+     0.7
+    ],
+    "educationPct": [
+     20.36036036036036,
+     2.575668420525961
+    ],
+    "povertyPct": [
+     9.582717872968981,
+     2.783484192616326
+    ],
+    "housingUnits": [
+     3041,
+     45
+    ]
+   }
+  },
+  {
+   "fips": "20149",
+   "name": "Pottawatomie County",
+   "slug": "pottawatomie",
+   "center": [
+    -96.382,
+    39.347
+   ],
+   "population": {
+    "year": 2025,
+    "value": 27186,
+    "baseYear": 2020,
+    "baseValue": 25422
+   },
+   "bridges": {
+    "records": 298,
+    "state": 39,
+    "local": 259,
+    "closed": 2,
+    "register": 0,
+    "oldestYear": 1870,
+    "longestFt": 2113
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     92325,
+     5521
+    ],
+    "medianAge": [
+     36.4,
+     0.4
+    ],
+    "medianHomeValue": [
+     245900,
+     11263
+    ],
+    "medianRent": [
+     924,
+     105
+    ],
+    "educationPct": [
+     38.192698982645126,
+     3.321748543384436
+    ],
+    "povertyPct": [
+     6.6627996906419185,
+     1.1755060480954456
+    ],
+    "ownerOccupiedPct": [
+     82.21937959705788,
+     1.5621458253663194
+    ],
+    "housingUnits": [
+     10214,
+     44
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     34.5,
+     0.5
+    ],
+    "educationPct": [
+     32.19383385669426,
+     2.879689735528401
+    ],
+    "povertyPct": [
+     9.606292053100564,
+     1.5770138854784788
+    ],
+    "housingUnits": [
+     8842,
+     85
+    ]
+   }
+  },
+  {
+   "fips": "20151",
+   "name": "Pratt County",
+   "slug": "pratt",
+   "center": [
+    -98.739,
+    37.648
+   ],
+   "population": {
+    "year": 2025,
+    "value": 9117,
+    "baseYear": 2020,
+    "baseValue": 9140
+   },
+   "bridges": {
+    "records": 118,
+    "state": 26,
+    "local": 92,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1927,
+    "longestFt": 333
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     66022,
+     5927
+    ],
+    "medianAge": [
+     38.8,
+     1.2
+    ],
+    "medianHomeValue": [
+     114600,
+     7151
+    ],
+    "medianRent": [
+     802,
+     61
+    ],
+    "educationPct": [
+     25.830943141555597,
+     3.6001566624365116
+    ],
+    "povertyPct": [
+     12.2978475858057,
+     3.0239907604559972
+    ],
+    "ownerOccupiedPct": [
+     73.24106113033449,
+     3.9225060775260463
+    ],
+    "housingUnits": [
+     4364,
+     32
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     39,
+     0.9
+    ],
+    "educationPct": [
+     24.407099104758913,
+     3.096170929881459
+    ],
+    "povertyPct": [
+     11.742707554225879,
+     3.1369922802248222
+    ],
+    "housingUnits": [
+     4507,
+     63
+    ]
+   }
+  },
+  {
+   "fips": "20153",
+   "name": "Rawlins County",
+   "slug": "rawlins",
+   "center": [
+    -101.077,
+    39.786
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2431,
+    "baseYear": 2020,
+    "baseValue": 2567
+   },
+   "bridges": {
+    "records": 102,
+    "state": 18,
+    "local": 84,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1924,
+    "longestFt": 400
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     67742,
+     12440
+    ],
+    "medianAge": [
+     46.5,
+     1.5
+    ],
+    "medianHomeValue": [
+     103800,
+     13665
+    ],
+    "medianRent": [
+     817,
+     274
+    ],
+    "educationPct": [
+     19.97834325933947,
+     3.5742392518953285
+    ],
+    "povertyPct": [
+     6.750202101859337,
+     2.30383033058462
+    ],
+    "ownerOccupiedPct": [
+     70.68376068376068,
+     4.889777230721085
+    ],
+    "housingUnits": [
+     1370,
+     15
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     50.8,
+     0.4
+    ],
+    "educationPct": [
+     23.841059602649008,
+     3.7362763752792003
+    ],
+    "povertyPct": [
+     11.904761904761903,
+     3.7669956648436878
+    ],
+    "housingUnits": [
+     1452,
+     24
+    ]
+   }
+  },
+  {
+   "fips": "20155",
+   "name": "Reno County",
+   "slug": "reno",
+   "center": [
+    -98.086,
+    37.954
+   ],
+   "population": {
+    "year": 2025,
+    "value": 61539,
+    "baseYear": 2020,
+    "baseValue": 61891
+   },
+   "bridges": {
+    "records": 578,
+    "state": 110,
+    "local": 468,
+    "closed": 2,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 1090
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     60645,
+     2574
+    ],
+    "medianAge": [
+     40.9,
+     0.5
+    ],
+    "medianHomeValue": [
+     132500,
+     11485
+    ],
+    "medianRent": [
+     863,
+     27
+    ],
+    "educationPct": [
+     20.399520011293852,
+     1.3800895684941563
+    ],
+    "povertyPct": [
+     12.523872610588255,
+     2.021157125392499
+    ],
+    "ownerOccupiedPct": [
+     69.19349796811504,
+     1.657944224444246
+    ],
+    "housingUnits": [
+     28274,
+     120
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     39.7,
+     0.6
+    ],
+    "educationPct": [
+     19.706411854313806,
+     1.1722304842266895
+    ],
+    "povertyPct": [
+     12.636464666274433,
+     1.2087247573797262
+    ],
+    "housingUnits": [
+     28299,
+     165
+    ]
+   }
+  },
+  {
+   "fips": "20157",
+   "name": "Republic County",
+   "slug": "republic",
+   "center": [
+    -97.65,
+    39.828
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4640,
+    "baseYear": 2020,
+    "baseValue": 4677
+   },
+   "bridges": {
+    "records": 266,
+    "state": 40,
+    "local": 226,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 1426
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     56833,
+     3472
+    ],
+    "medianAge": [
+     44.9,
+     1.5
+    ],
+    "medianHomeValue": [
+     75600,
+     10790
+    ],
+    "medianRent": [
+     664,
+     41
+    ],
+    "educationPct": [
+     21.5033887861984,
+     3.38432421528923
+    ],
+    "povertyPct": [
+     10.632630410654828,
+     3.0837124833512415
+    ],
+    "ownerOccupiedPct": [
+     78.15631262525051,
+     2.686394752028628
+    ],
+    "housingUnits": [
+     2661,
+     28
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     50.9,
+     0.4
+    ],
+    "educationPct": [
+     21.02803738317757,
+     2.4125933540532563
+    ],
+    "povertyPct": [
+     13.708999158957107,
+     2.873085927327731
+    ],
+    "housingUnits": [
+     2868,
+     51
+    ]
+   }
+  },
+  {
+   "fips": "20159",
+   "name": "Rice County",
+   "slug": "rice",
+   "center": [
+    -98.201,
+    38.348
+   ],
+   "population": {
+    "year": 2025,
+    "value": 9266,
+    "baseYear": 2020,
+    "baseValue": 9382
+   },
+   "bridges": {
+    "records": 263,
+    "state": 47,
+    "local": 216,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 642
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63925,
+     4435
+    ],
+    "medianAge": [
+     38.6,
+     1.6
+    ],
+    "medianHomeValue": [
+     104600,
+     7916
+    ],
+    "medianRent": [
+     753,
+     74
+    ],
+    "educationPct": [
+     25.860648986987318,
+     3.728773448581471
+    ],
+    "povertyPct": [
+     7.741566609491138,
+     2.5956959485335633
+    ],
+    "ownerOccupiedPct": [
+     77.40980075390415,
+     2.7184581847281404
+    ],
+    "housingUnits": [
+     4384,
+     41
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.6,
+     0.9
+    ],
+    "educationPct": [
+     21.37814610190301,
+     2.751342348832017
+    ],
+    "povertyPct": [
+     16.493313521545318,
+     3.919104358846482
+    ],
+    "housingUnits": [
+     4547,
+     64
+    ]
+   }
+  },
+  {
+   "fips": "20161",
+   "name": "Riley County",
+   "slug": "riley",
+   "center": [
+    -96.676,
+    39.305
+   ],
+   "population": {
+    "year": 2025,
+    "value": 72598,
+    "baseYear": 2020,
+    "baseValue": 72011
+   },
+   "bridges": {
+    "records": 200,
+    "state": 49,
+    "local": 151,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1910,
+    "longestFt": 5350
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     61098,
+     1445
+    ],
+    "medianAge": [
+     25.5,
+     0.1
+    ],
+    "medianHomeValue": [
+     237100,
+     11412
+    ],
+    "medianRent": [
+     1046,
+     38
+    ],
+    "educationPct": [
+     48.90682994229362,
+     2.7700024614621106
+    ],
+    "povertyPct": [
+     19.86783997921808,
+     1.671547501589911
+    ],
+    "ownerOccupiedPct": [
+     46.084130709514355,
+     1.4802020635556687
+    ],
+    "housingUnits": [
+     30755,
+     82
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     24.6,
+     0.2
+    ],
+    "educationPct": [
+     45.47227333900958,
+     2.1217454970377476
+    ],
+    "povertyPct": [
+     22.322629969418962,
+     1.8219188057133529
+    ],
+    "housingUnits": [
+     29083,
+     285
+    ]
+   }
+  },
+  {
+   "fips": "20163",
+   "name": "Rooks County",
+   "slug": "rooks",
+   "center": [
+    -99.324,
+    39.35
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4646,
+    "baseYear": 2020,
+    "baseValue": 4886
+   },
+   "bridges": {
+    "records": 170,
+    "state": 36,
+    "local": 134,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 474
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     62500,
+     2158
+    ],
+    "medianAge": [
+     45.7,
+     0.8
+    ],
+    "medianHomeValue": [
+     89000,
+     20079
+    ],
+    "medianRent": [
+     676,
+     117
+    ],
+    "educationPct": [
+     23.21378141767862,
+     4.176283587810087
+    ],
+    "povertyPct": [
+     5.527638190954774,
+     1.6163735428193908
+    ],
+    "ownerOccupiedPct": [
+     74.29775280898876,
+     3.89243663747521
+    ],
+    "housingUnits": [
+     2635,
+     23
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     44.9,
+     0.6
+    ],
+    "educationPct": [
+     21.647250067732323,
+     2.907203129145168
+    ],
+    "povertyPct": [
+     16.21459912245712,
+     4.185743916735715
+    ],
+    "housingUnits": [
+     2761,
+     30
+    ]
+   }
+  },
+  {
+   "fips": "20165",
+   "name": "Rush County",
+   "slug": "rush",
+   "center": [
+    -99.308,
+    38.523
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2845,
+    "baseYear": 2020,
+    "baseValue": 2940
+   },
+   "bridges": {
+    "records": 169,
+    "state": 39,
+    "local": 130,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1925,
+    "longestFt": 355
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59970,
+     4386
+    ],
+    "medianAge": [
+     45.2,
+     2.3
+    ],
+    "medianHomeValue": [
+     83600,
+     7015
+    ],
+    "medianRent": [
+     711,
+     127
+    ],
+    "educationPct": [
+     21.207865168539325,
+     3.997473284829193
+    ],
+    "povertyPct": [
+     11.13818308388444,
+     2.856371412162197
+    ],
+    "ownerOccupiedPct": [
+     77.577505407354,
+     4.4161457818527134
+    ],
+    "housingUnits": [
+     1679,
+     63
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     49.1,
+     1.7
+    ],
+    "educationPct": [
+     20.787929589270746,
+     3.2410629586730653
+    ],
+    "povertyPct": [
+     10.339359340310814,
+     2.5924793480265667
+    ],
+    "housingUnits": [
+     1825,
+     57
+    ]
+   }
+  },
+  {
+   "fips": "20167",
+   "name": "Russell County",
+   "slug": "russell",
+   "center": [
+    -98.763,
+    38.915
+   ],
+   "population": {
+    "year": 2025,
+    "value": 6581,
+    "baseYear": 2020,
+    "baseValue": 6677
+   },
+   "bridges": {
+    "records": 261,
+    "state": 56,
+    "local": 205,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1901,
+    "longestFt": 1435
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     62392,
+     10596
+    ],
+    "medianAge": [
+     44.4,
+     0.7
+    ],
+    "medianHomeValue": [
+     119000,
+     16621
+    ],
+    "medianRent": [
+     805,
+     97
+    ],
+    "educationPct": [
+     19.72274732199118,
+     3.438459733664597
+    ],
+    "povertyPct": [
+     14.694568395137713,
+     4.366433515702636
+    ],
+    "ownerOccupiedPct": [
+     75.06451612903226,
+     3.2563254286179957
+    ],
+    "housingUnits": [
+     3674,
+     14
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     47,
+     1.4
+    ],
+    "educationPct": [
+     23.876123876123874,
+     4.32710083199311
+    ],
+    "povertyPct": [
+     15.166569257744008,
+     4.497768608840787
+    ],
+    "housingUnits": [
+     3893,
+     39
+    ]
+   }
+  },
+  {
+   "fips": "20169",
+   "name": "Saline County",
+   "slug": "saline",
+   "center": [
+    -97.65,
+    38.784
+   ],
+   "population": {
+    "year": 2025,
+    "value": 53377,
+    "baseYear": 2020,
+    "baseValue": 54260
+   },
+   "bridges": {
+    "records": 359,
+    "state": 119,
+    "local": 240,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 578
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     65422,
+     3557
+    ],
+    "medianAge": [
+     39.9,
+     0.7
+    ],
+    "medianHomeValue": [
+     179600,
+     6264
+    ],
+    "medianRent": [
+     961,
+     32
+    ],
+    "educationPct": [
+     29.147346025857836,
+     2.301048096064878
+    ],
+    "povertyPct": [
+     11.863790364259327,
+     1.6784688965004666
+    ],
+    "ownerOccupiedPct": [
+     67.13581672068553,
+     2.2134612210326985
+    ],
+    "housingUnits": [
+     24157,
+     41
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     37.7,
+     0.3
+    ],
+    "educationPct": [
+     24.483993548210723,
+     1.5787644890810109
+    ],
+    "povertyPct": [
+     17.553946228831517,
+     2.2428695166470423
+    ],
+    "housingUnits": [
+     24218,
+     192
+    ]
+   }
+  },
+  {
+   "fips": "20171",
+   "name": "Scott County",
+   "slug": "scott",
+   "center": [
+    -100.906,
+    38.483
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4815,
+    "baseYear": 2020,
+    "baseValue": 5141
+   },
+   "bridges": {
+    "records": 22,
+    "state": 7,
+    "local": 15,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1934,
+    "longestFt": 267
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     68839,
+     10706
+    ],
+    "medianAge": [
+     38.2,
+     1.8
+    ],
+    "medianHomeValue": [
+     160000,
+     15001
+    ],
+    "medianRent": [
+     685,
+     319
+    ],
+    "educationPct": [
+     28.71652816251154,
+     7.027648834428093
+    ],
+    "povertyPct": [
+     6.462864177267131,
+     4.5538878984921345
+    ],
+    "ownerOccupiedPct": [
+     67.19091306247269,
+     7.3298384283398565
+    ],
+    "housingUnits": [
+     2334,
+     83
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.2,
+     1.8
+    ],
+    "educationPct": [
+     20.028901734104046,
+     5.255001029702498
+    ],
+    "povertyPct": [
+     6.1718269427927,
+     3.648678570991167
+    ],
+    "housingUnits": [
+     2276,
+     101
+    ]
+   }
+  },
+  {
+   "fips": "20173",
+   "name": "Sedgwick County",
+   "slug": "sedgwick",
+   "center": [
+    -97.48,
+    37.694
+   ],
+   "population": {
+    "year": 2025,
+    "value": 538433,
+    "baseYear": 2020,
+    "baseValue": 524831
+   },
+   "bridges": {
+    "records": 1346,
+    "state": 417,
+    "local": 929,
+    "closed": 5,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 12497
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     69365,
+     1409
+    ],
+    "medianAge": [
+     36,
+     0.2
+    ],
+    "medianHomeValue": [
+     203300,
+     3353
+    ],
+    "medianRent": [
+     998,
+     16
+    ],
+    "educationPct": [
+     32.06529731849601,
+     0.6884233697949927
+    ],
+    "povertyPct": [
+     13.927629716231598,
+     0.7763164956251752
+    ],
+    "ownerOccupiedPct": [
+     63.06343341329412,
+     0.7421083760402887
+    ],
+    "housingUnits": [
+     227638,
+     171
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     34.5,
+     0.1
+    ],
+    "educationPct": [
+     29.439721889354903,
+     0.5544167201453721
+    ],
+    "povertyPct": [
+     15.146369776064603,
+     0.6060539317597087
+    ],
+    "housingUnits": [
+     213087,
+     264
+    ]
+   }
+  },
+  {
+   "fips": "20175",
+   "name": "Seward County",
+   "slug": "seward",
+   "center": [
+    -100.85,
+    37.193
+   ],
+   "population": {
+    "year": 2025,
+    "value": 21073,
+    "baseYear": 2020,
+    "baseValue": 21857
+   },
+   "bridges": {
+    "records": 15,
+    "state": 9,
+    "local": 6,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1940,
+    "longestFt": 1403
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63827,
+     8322
+    ],
+    "medianAge": [
+     31,
+     0.7
+    ],
+    "medianHomeValue": [
+     136500,
+     21591
+    ],
+    "medianRent": [
+     905,
+     62
+    ],
+    "educationPct": [
+     11.371210918901761,
+     2.296398118188982
+    ],
+    "povertyPct": [
+     12.214282334011642,
+     3.6154708690169794
+    ],
+    "ownerOccupiedPct": [
+     61.80239768499381,
+     5.477741915207762
+    ],
+    "housingUnits": [
+     8308,
+     33
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     29.2,
+     0.4
+    ],
+    "educationPct": [
+     12.634124225479827,
+     1.8374587405282121
+    ],
+    "povertyPct": [
+     18.27683119620587,
+     3.8700142262365613
+    ],
+    "housingUnits": [
+     8096,
+     63
+    ]
+   }
+  },
+  {
+   "fips": "20177",
+   "name": "Shawnee County",
+   "slug": "shawnee",
+   "center": [
+    -95.769,
+    39.043
+   ],
+   "population": {
+    "year": 2025,
+    "value": 178607,
+    "baseYear": 2020,
+    "baseValue": 178699
+   },
+   "bridges": {
+    "records": 561,
+    "state": 199,
+    "local": 362,
+    "closed": 0,
+    "register": 1,
+    "oldestYear": 1900,
+    "longestFt": 5535
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     67104,
+     2304
+    ],
+    "medianAge": [
+     39.4,
+     0.3
+    ],
+    "medianHomeValue": [
+     180900,
+     4873
+    ],
+    "medianRent": [
+     1000,
+     30
+    ],
+    "educationPct": [
+     32.234504540071065,
+     1.233914763947826
+    ],
+    "povertyPct": [
+     12.729022147449932,
+     0.8507962933020782
+    ],
+    "ownerOccupiedPct": [
+     66.7828460865647,
+     1.211020735818591
+    ],
+    "housingUnits": [
+     81075,
+     125
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.6,
+     0.3
+    ],
+    "educationPct": [
+     28.920208261718916,
+     0.8814674820041078
+    ],
+    "povertyPct": [
+     16.306964079527113,
+     1.0274423623084223
+    ],
+    "housingUnits": [
+     79379,
+     209
+    ]
+   }
+  },
+  {
+   "fips": "20179",
+   "name": "Sheridan County",
+   "slug": "sheridan",
+   "center": [
+    -100.441,
+    39.35
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2427,
+    "baseYear": 2020,
+    "baseValue": 2446
+   },
+   "bridges": {
+    "records": 116,
+    "state": 18,
+    "local": 98,
+    "closed": 1,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 363
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     73750,
+     8183
+    ],
+    "medianAge": [
+     42.7,
+     1.8
+    ],
+    "medianHomeValue": [
+     167200,
+     24762
+    ],
+    "medianRent": [
+     689,
+     45
+    ],
+    "educationPct": [
+     24.25531914893617,
+     5.005529244415942
+    ],
+    "povertyPct": [
+     8.927826449728828,
+     3.3374865103051676
+    ],
+    "ownerOccupiedPct": [
+     76.7983789260385,
+     4.304180711221742
+    ],
+    "housingUnits": [
+     1155,
+     18
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     46.6,
+     0.3
+    ],
+    "educationPct": [
+     21.440536013400337,
+     3.5427232523949233
+    ],
+    "povertyPct": [
+     8.450140168201841,
+     3.2403161667125775
+    ],
+    "housingUnits": [
+     1264,
+     24
+    ]
+   }
+  },
+  {
+   "fips": "20181",
+   "name": "Sherman County",
+   "slug": "sherman",
+   "center": [
+    -101.719,
+    39.351
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5763,
+    "baseYear": 2020,
+    "baseValue": 5907
+   },
+   "bridges": {
+    "records": 105,
+    "state": 44,
+    "local": 61,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1925,
+    "longestFt": 564
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     61750,
+     11307
+    ],
+    "medianAge": [
+     38.5,
+     2.1
+    ],
+    "medianHomeValue": [
+     136700,
+     25431
+    ],
+    "medianRent": [
+     913,
+     82
+    ],
+    "educationPct": [
+     24.070138150903293,
+     5.514346740997918
+    ],
+    "povertyPct": [
+     10.194086704153818,
+     4.189341665162516
+    ],
+    "ownerOccupiedPct": [
+     65.53695385871784,
+     5.978996791514245
+    ],
+    "housingUnits": [
+     2936,
+     32
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     38.2,
+     1.2
+    ],
+    "educationPct": [
+     15.15224166866459,
+     4.20383830032125
+    ],
+    "povertyPct": [
+     18.470369745061625,
+     6.779198259792652
+    ],
+    "housingUnits": [
+     3132,
+     45
+    ]
+   }
+  },
+  {
+   "fips": "20183",
+   "name": "Smith County",
+   "slug": "smith",
+   "center": [
+    -98.785,
+    39.785
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3566,
+    "baseYear": 2020,
+    "baseValue": 3566
+   },
+   "bridges": {
+    "records": 279,
+    "state": 39,
+    "local": 240,
+    "closed": 4,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 339
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     59135,
+     5249
+    ],
+    "medianAge": [
+     49.1,
+     1
+    ],
+    "medianHomeValue": [
+     94100,
+     9616
+    ],
+    "medianRent": [
+     635,
+     75
+    ],
+    "educationPct": [
+     25.572519083969464,
+     3.9360015860197057
+    ],
+    "povertyPct": [
+     7.267525035765379,
+     1.6880439280096193
+    ],
+    "ownerOccupiedPct": [
+     84.79087452471484,
+     2.8556456021711782
+    ],
+    "housingUnits": [
+     2024,
+     21
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     50.4,
+     0.3
+    ],
+    "educationPct": [
+     18.85424220449601,
+     3.35092447624072
+    ],
+    "povertyPct": [
+     18.39266450916936,
+     2.961179491021876
+    ],
+    "housingUnits": [
+     2245,
+     30
+    ]
+   }
+  },
+  {
+   "fips": "20185",
+   "name": "Stafford County",
+   "slug": "stafford",
+   "center": [
+    -98.747,
+    38.043
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4005,
+    "baseYear": 2020,
+    "baseValue": 4060
+   },
+   "bridges": {
+    "records": 117,
+    "state": 14,
+    "local": 103,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1929,
+    "longestFt": 444
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     64226,
+     8416
+    ],
+    "medianAge": [
+     42.3,
+     1
+    ],
+    "medianHomeValue": [
+     97600,
+     12281
+    ],
+    "medianRent": [
+     710,
+     47
+    ],
+    "educationPct": [
+     27.137140778464897,
+     3.6399995925060113
+    ],
+    "povertyPct": [
+     10.493667614370638,
+     2.4810478383360635
+    ],
+    "ownerOccupiedPct": [
+     82.33058898036732,
+     1.8177549943065086
+    ],
+    "housingUnits": [
+     2093,
+     16
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     45.2,
+     0.3
+    ],
+    "educationPct": [
+     20.342330480579328,
+     2.2116405187744945
+    ],
+    "povertyPct": [
+     14.992927864214991,
+     2.583231650830934
+    ],
+    "housingUnits": [
+     2310,
+     27
+    ]
+   }
+  },
+  {
+   "fips": "20187",
+   "name": "Stanton County",
+   "slug": "stanton",
+   "center": [
+    -101.784,
+    37.564
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1986,
+    "baseYear": 2020,
+    "baseValue": 2079
+   },
+   "bridges": {
+    "records": 21,
+    "state": 6,
+    "local": 15,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1941,
+    "longestFt": 183
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     71700,
+     3230
+    ],
+    "medianAge": [
+     39.1,
+     4.4
+    ],
+    "medianHomeValue": [
+     67800,
+     22772
+    ],
+    "medianRent": [
+     705,
+     71
+    ],
+    "educationPct": [
+     24.18300653594771,
+     9.456266459021615
+    ],
+    "povertyPct": [
+     1.4940239043824701,
+     1.9920179773704447
+    ],
+    "ownerOccupiedPct": [
+     76.51869158878505,
+     10.796008637808741
+    ],
+    "housingUnits": [
+     1029,
+     122
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     36.9,
+     4.2
+    ],
+    "educationPct": [
+     17.857142857142858,
+     5.380241894487931
+    ],
+    "povertyPct": [
+     7.086247086247087,
+     3.682650294668457
+    ],
+    "housingUnits": [
+     998,
+     77
+    ]
+   }
+  },
+  {
+   "fips": "20189",
+   "name": "Stevens County",
+   "slug": "stevens",
+   "center": [
+    -101.311,
+    37.192
+   ],
+   "population": {
+    "year": 2025,
+    "value": 4984,
+    "baseYear": 2020,
+    "baseValue": 5242
+   },
+   "bridges": {
+    "records": 3,
+    "state": 0,
+    "local": 3,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1968,
+    "longestFt": 497
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     64178,
+     6799
+    ],
+    "medianAge": [
+     39.1,
+     1.6
+    ],
+    "medianHomeValue": [
+     129300,
+     28373
+    ],
+    "medianRent": [
+     927,
+     81
+    ],
+    "educationPct": [
+     20.26618269812462,
+     3.854944230655859
+    ],
+    "povertyPct": [
+     14.249011857707512,
+     5.652016075056955
+    ],
+    "ownerOccupiedPct": [
+     74.47033898305084,
+     4.770987477737343
+    ],
+    "housingUnits": [
+     2265,
+     25
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     35.4,
+     1.5
+    ],
+    "educationPct": [
+     16.27906976744186,
+     2.9133379857932997
+    ],
+    "povertyPct": [
+     12.977369165487978,
+     4.9839547809708
+    ],
+    "housingUnits": [
+     2296,
+     28
+    ]
+   }
+  },
+  {
+   "fips": "20191",
+   "name": "Sumner County",
+   "slug": "sumner",
+   "center": [
+    -97.478,
+    37.238
+   ],
+   "population": {
+    "year": 2025,
+    "value": 22312,
+    "baseYear": 2020,
+    "baseValue": 22341
+   },
+   "bridges": {
+    "records": 660,
+    "state": 123,
+    "local": 537,
+    "closed": 4,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 800
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63951,
+     4642
+    ],
+    "medianAge": [
+     41.3,
+     0.6
+    ],
+    "medianHomeValue": [
+     135100,
+     14398
+    ],
+    "medianRent": [
+     825,
+     129
+    ],
+    "educationPct": [
+     25.915919873484448,
+     2.6368761025810326
+    ],
+    "povertyPct": [
+     10.63654277989093,
+     1.8179367427454567
+    ],
+    "ownerOccupiedPct": [
+     75.0613154960981,
+     3.1623782865902785
+    ],
+    "housingUnits": [
+     10414,
+     47
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     40.5,
+     0.5
+    ],
+    "educationPct": [
+     18.446785691754464,
+     1.582256318323975
+    ],
+    "povertyPct": [
+     12.751245490465557,
+     2.0731259031775946
+    ],
+    "housingUnits": [
+     10847,
+     57
+    ]
+   }
+  },
+  {
+   "fips": "20193",
+   "name": "Thomas County",
+   "slug": "thomas",
+   "center": [
+    -101.056,
+    39.351
+   ],
+   "population": {
+    "year": 2025,
+    "value": 7725,
+    "baseYear": 2020,
+    "baseValue": 7926
+   },
+   "bridges": {
+    "records": 82,
+    "state": 47,
+    "local": 35,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1930,
+    "longestFt": 371
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     71325,
+     9792
+    ],
+    "medianAge": [
+     35.3,
+     2.1
+    ],
+    "medianHomeValue": [
+     172700,
+     16455
+    ],
+    "medianRent": [
+     752,
+     90
+    ],
+    "educationPct": [
+     34.614602399837295,
+     5.668934143209354
+    ],
+    "povertyPct": [
+     6.490899357601713,
+     2.9308019876954474
+    ],
+    "ownerOccupiedPct": [
+     75.24689391525963,
+     3.028835497352628
+    ],
+    "housingUnits": [
+     3575,
+     33
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     35.6,
+     1.1
+    ],
+    "educationPct": [
+     30.46702746041291,
+     5.153237499336302
+    ],
+    "povertyPct": [
+     8.612062154332367,
+     2.5313390469197286
+    ],
+    "housingUnits": [
+     3535,
+     83
+    ]
+   }
+  },
+  {
+   "fips": "20195",
+   "name": "Trego County",
+   "slug": "trego",
+   "center": [
+    -99.873,
+    38.914
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2740,
+    "baseYear": 2020,
+    "baseValue": 2809
+   },
+   "bridges": {
+    "records": 165,
+    "state": 45,
+    "local": 120,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 881
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     81528,
+     19948
+    ],
+    "medianAge": [
+     48,
+     4.7
+    ],
+    "medianHomeValue": [
+     120900,
+     9894
+    ],
+    "medianRent": [
+     720,
+     90
+    ],
+    "educationPct": [
+     30.146019783325485,
+     6.596628232600051
+    ],
+    "povertyPct": [
+     5.520794994479205,
+     3.017787655116546
+    ],
+    "ownerOccupiedPct": [
+     82.22384784198977,
+     5.571672844148766
+    ],
+    "housingUnits": [
+     1709,
+     62
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     46.8,
+     2.1
+    ],
+    "educationPct": [
+     23.180722891566266,
+     4.89208715387791
+    ],
+    "povertyPct": [
+     6.539130434782608,
+     2.745565006879063
+    ],
+    "housingUnits": [
+     1640,
+     76
+    ]
+   }
+  },
+  {
+   "fips": "20197",
+   "name": "Wabaunsee County",
+   "slug": "wabaunsee",
+   "center": [
+    -96.223,
+    38.976
+   ],
+   "population": {
+    "year": 2025,
+    "value": 7018,
+    "baseYear": 2020,
+    "baseValue": 6895
+   },
+   "bridges": {
+    "records": 243,
+    "state": 67,
+    "local": 176,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 996
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     76908,
+     7700
+    ],
+    "medianAge": [
+     43.3,
+     0.7
+    ],
+    "medianHomeValue": [
+     177300,
+     14601
+    ],
+    "medianRent": [
+     780,
+     124
+    ],
+    "educationPct": [
+     24.953598680140235,
+     2.9706288112021397
+    ],
+    "povertyPct": [
+     8.488218937509147,
+     1.7848927980332412
+    ],
+    "ownerOccupiedPct": [
+     81.07302533532041,
+     4.425242509655044
+    ],
+    "housingUnits": [
+     3136,
+     40
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.8,
+     1
+    ],
+    "educationPct": [
+     22.325677632940202,
+     2.978052203178403
+    ],
+    "povertyPct": [
+     6.326352530541013,
+     1.918845487697686
+    ],
+    "housingUnits": [
+     3237,
+     38
+    ]
+   }
+  },
+  {
+   "fips": "20199",
+   "name": "Wallace County",
+   "slug": "wallace",
+   "center": [
+    -101.762,
+    38.917
+   ],
+   "population": {
+    "year": 2025,
+    "value": 1441,
+    "baseYear": 2020,
+    "baseValue": 1512
+   },
+   "bridges": {
+    "records": 44,
+    "state": 16,
+    "local": 28,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1925,
+    "longestFt": 663
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63207,
+     8829
+    ],
+    "medianAge": [
+     47.2,
+     10
+    ],
+    "medianHomeValue": [
+     105000,
+     20562
+    ],
+    "medianRent": [
+     601,
+     59
+    ],
+    "educationPct": [
+     24.543610547667345,
+     4.792700287166104
+    ],
+    "povertyPct": [
+     12.284482758620689,
+     5.573923302546848
+    ],
+    "ownerOccupiedPct": [
+     74.79131886477462,
+     5.840431631760616
+    ],
+    "housingUnits": [
+     717,
+     50
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     43.4,
+     2.7
+    ],
+    "educationPct": [
+     21.164510166358593,
+     3.800207380357061
+    ],
+    "povertyPct": [
+     9.669046073977936,
+     4.17297938182176
+    ],
+    "housingUnits": [
+     823,
+     33
+    ]
+   }
+  },
+  {
+   "fips": "20201",
+   "name": "Washington County",
+   "slug": "washington",
+   "center": [
+    -97.087,
+    39.784
+   ],
+   "population": {
+    "year": 2025,
+    "value": 5533,
+    "baseYear": 2020,
+    "baseValue": 5544
+   },
+   "bridges": {
+    "records": 334,
+    "state": 35,
+    "local": 299,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1900,
+    "longestFt": 663
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     65482,
+     3563
+    ],
+    "medianAge": [
+     43.4,
+     0.6
+    ],
+    "medianHomeValue": [
+     117100,
+     6751
+    ],
+    "medianRent": [
+     562,
+     30
+    ],
+    "educationPct": [
+     25.783699059561126,
+     2.924013687510058
+    ],
+    "povertyPct": [
+     9.279676589489158,
+     1.7456284330684755
+    ],
+    "ownerOccupiedPct": [
+     78.46607669616519,
+     2.7047907041786448
+    ],
+    "housingUnits": [
+     2714,
+     23
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     46.4,
+     0.6
+    ],
+    "educationPct": [
+     15.522755227552276,
+     1.8765786863928702
+    ],
+    "povertyPct": [
+     11.097144909319447,
+     1.8632563988649644
+    ],
+    "housingUnits": [
+     2944,
+     42
+    ]
+   }
+  },
+  {
+   "fips": "20203",
+   "name": "Wichita County",
+   "slug": "wichita",
+   "center": [
+    -101.346,
+    38.482
+   ],
+   "population": {
+    "year": 2025,
+    "value": 2031,
+    "baseYear": 2020,
+    "baseValue": 2150
+   },
+   "bridges": {
+    "records": 22,
+    "state": 6,
+    "local": 16,
+    "closed": 0,
+    "register": 0,
+    "oldestYear": 1929,
+    "longestFt": 326
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     79063,
+     15494
+    ],
+    "medianAge": [
+     38.8,
+     6.1
+    ],
+    "medianHomeValue": [
+     99300,
+     37852
+    ],
+    "medianRent": [
+     942,
+     127
+    ],
+    "educationPct": [
+     20.057306590257877,
+     5.861862932039621
+    ],
+    "povertyPct": [
+     16.52932622394571,
+     6.6888075821310125
+    ],
+    "ownerOccupiedPct": [
+     78.03398058252428,
+     9.1679215683883
+    ],
+    "housingUnits": [
+     920,
+     79
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     41.1,
+     3.8
+    ],
+    "educationPct": [
+     18.905817174515235,
+     4.848640717342965
+    ],
+    "povertyPct": [
+     10.160919540229884,
+     5.375558202474104
+    ],
+    "housingUnits": [
+     965,
+     96
+    ]
+   }
+  },
+  {
+   "fips": "20205",
+   "name": "Wilson County",
+   "slug": "wilson",
+   "center": [
+    -95.744,
+    37.559
+   ],
+   "population": {
+    "year": 2025,
+    "value": 8299,
+    "baseYear": 2020,
+    "baseValue": 8581
+   },
+   "bridges": {
+    "records": 207,
+    "state": 36,
+    "local": 171,
+    "closed": 2,
+    "register": 1,
+    "oldestYear": 1910,
+    "longestFt": 863
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     60677,
+     6601
+    ],
+    "medianAge": [
+     42.7,
+     1.2
+    ],
+    "medianHomeValue": [
+     93500,
+     6580
+    ],
+    "medianRent": [
+     736,
+     74
+    ],
+    "educationPct": [
+     19.878398919101503,
+     3.420127306627183
+    ],
+    "povertyPct": [
+     15.483870967741936,
+     2.7835523306127237
+    ],
+    "ownerOccupiedPct": [
+     77.73670742109753,
+     1.4127494217044356
+    ],
+    "housingUnits": [
+     4493,
+     29
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     43.8,
+     0.7
+    ],
+    "educationPct": [
+     12.496070418107513,
+     1.9389018242027602
+    ],
+    "povertyPct": [
+     18.76187283495363,
+     2.9534931125898116
+    ],
+    "housingUnits": [
+     4670,
+     50
+    ]
+   }
+  },
+  {
+   "fips": "20207",
+   "name": "Woodson County",
+   "slug": "woodson",
+   "center": [
+    -95.74,
+    37.887
+   ],
+   "population": {
+    "year": 2025,
+    "value": 3118,
+    "baseYear": 2020,
+    "baseValue": 3095
+   },
+   "bridges": {
+    "records": 143,
+    "state": 22,
+    "local": 121,
+    "closed": 2,
+    "register": 0,
+    "oldestYear": 1920,
+    "longestFt": 678
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     50326,
+     7733
+    ],
+    "medianAge": [
+     45.9,
+     1.7
+    ],
+    "medianHomeValue": [
+     81200,
+     16442
+    ],
+    "medianRent": [
+     618,
+     20
+    ],
+    "educationPct": [
+     23.056768558951966,
+     4.948915646630556
+    ],
+    "povertyPct": [
+     12.357352461688947,
+     3.781251040522452
+    ],
+    "ownerOccupiedPct": [
+     84.60925039872407,
+     3.485562957882556
+    ],
+    "housingUnits": [
+     1845,
+     16
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     48.2,
+     0.7
+    ],
+    "educationPct": [
+     18.404390037990716,
+     3.1094052704266795
+    ],
+    "povertyPct": [
+     18.753973299427845,
+     3.4816538569722497
+    ],
+    "housingUnits": [
+     2015,
+     27
+    ]
+   }
+  },
+  {
+   "fips": "20209",
+   "name": "Wyandotte County",
+   "slug": "wyandotte",
+   "center": [
+    -94.75,
+    39.097
+   ],
+   "population": {
+    "year": 2025,
+    "value": 170597,
+    "baseYear": 2020,
+    "baseValue": 168921
+   },
+   "bridges": {
+    "records": 320,
+    "state": 230,
+    "local": 90,
+    "closed": 6,
+    "register": 1,
+    "oldestYear": 1907,
+    "longestFt": 5309
+   },
+   "latest": {
+    "period": "2020–2024",
+    "medianIncome": [
+     63631,
+     1779
+    ],
+    "medianAge": [
+     34.3,
+     0.2
+    ],
+    "medianHomeValue": [
+     172300,
+     4446
+    ],
+    "medianRent": [
+     1122,
+     23
+    ],
+    "educationPct": [
+     21.197385129097494,
+     1.1010240254385997
+    ],
+    "povertyPct": [
+     15.763329752175856,
+     1.1648327127106173
+    ],
+    "ownerOccupiedPct": [
+     61.97004645723011,
+     1.4839147925250888
+    ],
+    "housingUnits": [
+     68803,
+     140
+    ]
+   },
+   "earlier": {
+    "period": "2010–2014",
+    "medianAge": [
+     33.2,
+     0.1
+    ],
+    "educationPct": [
+     15.77763270225481,
+     0.6706917844996746
+    ],
+    "povertyPct": [
+     24.291400466484127,
+     1.2489379420008162
+    ],
+    "housingUnits": [
+     66931,
+     108
+    ]
+   }
+  }
+ ]
+}

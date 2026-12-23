@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
+import {validateStyleMin} from '@maplibre/maplibre-gl-style-spec';
 import {installWelcomeAttributionFixture} from './welcome-attribution-browser-fixtures.mjs';
 
 // The welcome map's view module and its local dependencies as CommonJS in one context.
-const files={'./welcome-map-view':'app/welcome-map-view.ts','./category-maps':'app/category-maps.ts','./category-basemaps':'app/category-basemaps.ts','./external-context-sources':'app/external-context-sources.ts','./kansas-orientation':'app/kansas-orientation.ts','./category-basemap-keys':'app/category-basemap-keys.ts'};
+const files={'./welcome-map-view':'app/welcome-map-view.ts','./category-maps':'app/category-maps.ts','./category-basemaps':'app/category-basemaps.ts','./external-context-sources':'app/external-context-sources.ts','./kansas-orientation':'app/kansas-orientation.ts','./category-basemap-keys':'app/category-basemap-keys.ts','./terrain-sources':'app/terrain-sources.ts'};
 const compiled=Object.fromEntries(await Promise.all(Object.entries(files).map(async([id,path])=>[id,ts.transpileModule(await readFile(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText])));
 const cache=new Map();
 function load(id){
@@ -18,12 +19,22 @@ function load(id){
 const view=load('./welcome-map-view'),maps=load('./category-maps'),basemaps=load('./category-basemaps');
 const plain=value=>JSON.parse(JSON.stringify(value));
 
+test('terrain preview styles pass MapLibre validation before JSON serialization for both providers',()=>{
+ for(const provider of ['mapzen','usgs-3dep']){
+  const style=view.welcomeStyle(basemaps.CATEGORY_BASEMAPS.relief.style(),{...view.welcomeView('terrain'),terrainProvider:provider});
+  // Passing through JSON would drop undefined properties and conceal the live bug.
+  assert.deepEqual(validateStyleMin(style).map(error=>error.message),[],provider);
+  assert.equal(style.sources[view.WELCOME_DEM_SOURCE_ID].minzoom,provider==='mapzen'?0:6);
+ }
+});
+
 test('each topic previews real map renderers and starters, and the idle view is the default map of Kansas',()=>{
  for(const [topic,look] of Object.entries(maps.CATEGORY_MAPS)){
   const v=view.welcomeView(topic);
   assert.equal(v.topic,topic);
   if(!['flora','fauna','ecology','land','history','evidence','public-safety'].includes(topic)){
    assert.equal(v.basemap,look.basemap);assert.equal(v.scene,look.scene);assert.deepEqual(plain(v.camera),plain(look.camera));assert.equal(v.name,look.name);
+   if(topic==='terrain')assert.deepEqual(plain(v.camera),{center:[-96.585,39.09],zoom:11,pitch:42,bearing:-20},'the first frame shows regional Flint Hills relief');
   }else assert.ok(v.key,'the geographic preview retains its short source key');
   for(const id of look.starters.filter(id=>!view.WELCOME_PREVIEW_SKIPPED_STARTERS.has(id)))assert.ok(v.starters.includes(id),`${topic}: the preview retains its own starters`);
   assert.ok(v.starters.length||v.scientificLayers.length||v.scene==='terrain',`${topic}: a scientific layer or real terrain, beyond a plain basemap`);
@@ -63,11 +74,19 @@ test('terrain looks get their own Terrarium DEM, globe looks the globe projectio
  const relief=basemaps.CATEGORY_BASEMAPS.relief.style(),network=basemaps.CATEGORY_BASEMAPS.network.style();
  const terrain=view.welcomeStyle(relief,view.welcomeView('terrain'));
  assert.equal(terrain.projection.type,'mercator');
- assert.deepEqual(plain(terrain.terrain),{source:view.WELCOME_DEM_SOURCE_ID,exaggeration:view.WELCOME_TERRAIN_EXAGGERATION});
+ assert.deepEqual(plain(terrain.terrain),{source:view.WELCOME_DEM_SOURCE_ID,exaggeration:1});
  assert.equal(terrain.sources[view.WELCOME_DEM_SOURCE_ID].type,'raster-dem');
  assert.notEqual(terrain.sources[view.WELCOME_DEM_SOURCE_ID],relief.sources[basemaps.BASEMAP_RELIEF_DEM_SOURCE_ID],'a separate source object, so hillshade and terrain do not share one');
+ assert.match(terrain.sources[view.WELCOME_DEM_SOURCE_ID].tiles[0],/elevation-tiles-prod\/terrarium/);
+ assert.equal(terrain.sources[view.WELCOME_DEM_SOURCE_ID].maxzoom,11);
+ assert.deepEqual(plain(terrain.sources[view.WELCOME_DEM_SOURCE_ID]),plain(terrain.sources[basemaps.BASEMAP_RELIEF_DEM_SOURCE_ID]),'mesh, color and shade use identical provider grids');
+ assert.equal(view.welcomeView('terrain').terrainProvider,'mapzen');
+ assert.match(view.welcomeView('terrain').detail,/Mapzen.*1× vertical scale.*zoom in for USGS 3DEP/);
+ assert.match(view.welcomeView('terrain').key,/^Mapzen/);
  assert.equal(relief.terrain,undefined,'the shared basemap style is not modified');
  const engineering=view.welcomeStyle(network,view.welcomeView('engineering'));
+ assert.equal(view.welcomeView('engineering').terrainProvider,undefined);
+ assert.equal(engineering.terrain.exaggeration,view.WELCOME_TERRAIN_EXAGGERATION);
  assert.equal(engineering.sources[view.WELCOME_DEM_SOURCE_ID].encoding,'terrarium','a style without a DEM gets the registered Terrarium source');
  const globe=view.welcomeStyle({version:8,sources:{},layers:[],terrain:{source:'x'}},view.welcomeView('sky'));
  assert.equal(globe.projection.type,'globe');assert.equal(globe.terrain,undefined);

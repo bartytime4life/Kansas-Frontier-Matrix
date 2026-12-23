@@ -6,14 +6,14 @@ import { EARTH_ENGINE_CONTEXT_LAYERS } from "../earth-engine-context";
 import { FEATURE_CATALOG, featureMaturityLabel } from "../feature-catalog";
 import styles from "./topics.module.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: "https://kansasfrontiermatrix.com/topics" },
   title: "Topics · Kansas Frontier Matrix",
   description: "Explore Kansas layers, research and feature families by subject, with source coverage and limitations.",
 };
 
 export default function TopicsPage() {
   return <main className={styles.page}>
-    <header className={styles.header}><Link href="/">← Kansas map</Link><Link href="/about">Explorer guide</Link><Link href="/civic">Government & civic atlas</Link></header>
+    <header className={styles.header}><Link href="/">← Kansas map</Link><Link href="/about">Explorer guide</Link><Link href="/explore">Map guides</Link><Link href="/civic">Government & civic atlas</Link></header>
     <div className={styles.intro}><p>KANSAS FRONTIER MATRIX</p><h1>Explore by subject</h1>
       <p>Start with engineering, science, weather, history, land, people, fauna or crime, justice and public safety, then follow related layers and tools. A layer can belong to several subjects while keeping one source identity.</p>
       <p className={styles.boundary}>Coverage below describes configured source context and catalogue entries. Connections, reviewed imagery installation and released evidence are checked in their own views.</p>
@@ -30,10 +30,10 @@ export default function TopicsPage() {
             <h3>{topic.title}</h3><p>{topic.description}</p>
             <ul className={styles.facets} aria-label={`${topic.title} subtopics`}>{topic.facets.map(facet => <li key={facet}>{facet}</li>)}</ul>
             <p className={styles.limits}>{topic.limitation}</p>
-            <div className={styles.actions}><Link href={`/?topic=${topic.id}`} prefetch={false}>Browse map layers →</Link>{topic.resources.map(resource => <Link key={resource.href} href={resource.href} prefetch={false}>{resource.title} ↗</Link>)}</div>
+            <div className={styles.actions}><Link href={`/?topic=${topic.id}`} aria-label={`Browse map layers for ${topic.title}`} prefetch={false}>Browse map layers →</Link>{topic.resources.map(resource => <Link key={resource.href} href={resource.href} prefetch={false}>{resource.title} ↗</Link>)}</div>
             <details><summary>Source context · {sources.length}</summary>{sources.length ? <ul>{sources.map(source => <li key={source.id}><a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title} ↗</a><small>{source.organization} · {source.evidenceRole.replaceAll("_", " ")}</small></li>)}</ul> : <p>No provider map layer is assigned here. Use the related tools or research links; no new dataset is implied.</p>}</details>
             {controls.length > 0 && <details><summary>Specialist layer controls · {controls.length}</summary><p>Selection, source connection, method and release eligibility are shown on each control in Map layers.</p><ul>{controls.map(layer => <li key={layer.id}>{layer.title}</li>)}</ul></details>}
-            <details><summary>Imagery catalogue · {imagery.length}</summary>{imagery.length ? <><p>These are catalogue entries. Installed packages, years and display eligibility are checked in Map layers → Imagery.</p><ul>{imagery.map(layer => <li key={layer.id}>{layer.title}<small>{layer.source}</small></li>)}</ul><Link href={`/?topic=${topic.id}&layerView=imagery`} prefetch={false}>Browse related imagery →</Link></> : <p>No imagery entry is assigned here.</p>}</details>
+            <details><summary>Imagery catalogue · {imagery.length}</summary>{imagery.length ? <><p>These are catalogue entries. Installed packages, years and display eligibility are checked in Map layers → Imagery.</p><ul>{imagery.map(layer => <li key={layer.id}>{layer.title}<small>{layer.source}</small></li>)}</ul><Link href={`/?topic=${topic.id}&layerView=imagery`} aria-label={`Browse related imagery for ${topic.title}`} prefetch={false}>Browse related imagery →</Link></> : <p>No imagery entry is assigned here.</p>}</details>
             <details><summary>Repository feature families · {features.length}</summary><p>Repository maturity labels describe the pinned catalogue; they are not claims of live Site capability.</p>{features.length ? <ul>{features.map(feature => <li key={feature.id}>{feature.name}<small>{featureMaturityLabel(feature.maturity)} · {feature.area}</small></li>)}</ul> : <p>No subject-specific repository feature family is assigned here.</p>}</details>
           </article>;
         })}

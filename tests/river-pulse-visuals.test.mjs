@@ -122,6 +122,7 @@ test('map Escape cancels an active measurement before dismissing live controls o
   const scope={repositoryOpen:false,workspaceDetailsRef:{current:null},sourceStatusOpen:false,qwenOpen:false,mapContextOpen:false,helpOpen:false,mapUtilityOpen:false,
     liveDockVisible:true,glmFlashesEnabled:false,isCompact:false,rightOpen:true,
     measureModeRef:{current:'distance'},measurementGeometryModeRef:{current:'distance'},measureCoordinatesRef:{current:[[0,0]]},
+    sourceTransectSessionRef:{current:true},setSourceTransectSession:value=>calls.push(['source session',value]),setSourceTransectNotice:value=>calls.push(['placement notice',value]),
     mapRef:{current:{doubleClickZoom:{enable:()=>calls.push('zoom enabled')},isStyleLoaded:()=>false}},
     setMeasureCoordinateCount:value=>calls.push(['count',value]),setMeasureMode:value=>calls.push(['mode',value]),
     setMeasurementGeometryMode:value=>calls.push(['geometry',value]),setMeasurement:value=>calls.push(['message',value]),
@@ -132,6 +133,7 @@ test('map Escape cancels an active measurement before dismissing live controls o
   const event={key:'Escape',defaultPrevented:false,target:{closest:()=>null}};
   run(event);
   assert.equal(scope.measureModeRef.current,null);assert.equal(scope.measurementGeometryModeRef.current,null);
+  assert.equal(scope.sourceTransectSessionRef.current,false);assert.deepEqual(calls.filter(row=>Array.isArray(row)&&row[0]==='source session'),[['source session',false]]);assert.deepEqual(calls.filter(row=>Array.isArray(row)&&row[0]==='placement notice'),[['placement notice','']]);
   assert.deepEqual(scope.measureCoordinatesRef.current,[]);assert.ok(calls.includes('zoom enabled'));
   assert.ok(!calls.includes('dock dismissed'));assert.ok(!calls.includes('evidence dismissed'));
   run(event);assert.equal(calls.at(-1),'dock dismissed');assert.ok(!calls.includes('evidence dismissed'));
@@ -166,4 +168,128 @@ test('presentation controls announce their state and do not seek or select a sta
   assert.deepEqual(changes, ['conditions', 'rivers']);
   const details = findNode(tree, node => node.type === 'details' && node.props.className === 'river-network-details');
   assert.ok(details); assert.ok(!details.props.open);
+});
+
+test('isolated readings stay visible, inspection retains source metadata and a trailing null stays missing', async t => {
+  const h = await harnessFor();
+  t.after(() => h.dispose());
+  const stationId = 'USGS-06864500';
+  const makeProps = (values, daily = false) => {
+    const observations = values.map((value, i) => ({
+      stationId, value, observedAt: new Date(Date.UTC(2026, 8, 1, 0, i * (daily ? 2880 : 15))).toISOString(),
+      qualifiers: ['e'], lastModified: '2026-09-10T10:30:00Z', unit: 'ft^3/s', approvalStatus: 'Provisional',
+      statisticId: daily ? '00003' : null, parameterCode: '00060',
+    }));
+    const bundle = { query: { mode: 'historical-series' }, source: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/' + (daily ? 'daily' : 'continuous'),
+      stations: [{ stationId, name: 'Example gauge', drainageArea: 52, huc: '00123456' }], observations };
+    const frame = streamflow.buildStreamflowFrame(bundle, observations.at(-1).observedAt, 30);
+    return { ...emptyProps(() => {}), state: 'ready', selectedStationId: stationId, bundle, frame };
+  };
+  const byClass = (tree, name) => findNode(tree, n => n.props?.className === name);
+  const render = props => h.render(h.exports.HydrologyObservatory, props);
+  const props = makeProps([0, null, 1.23456, null]);
+  const tree = render(props);
+  assert.ok(byClass(tree, 'river-isolated-sample'));
+  assert.ok(byClass(tree, 'river-chart-gap'));
+  assert.ok(!byClass(tree, 'hydrology-chart-latest'));
+  assert.match(findNode(tree, n => n.type === 'desc').props.children, /2 missing values.*latest not reported/);
+  assert.equal(findNode(tree, n => n.type === 'a').props.href, 'https://waterdata.usgs.gov/monitoring-location/' + stationId + '/');
+  const inspector = node => findNode(node, n => n.props?.['aria-label'] === 'Inspect exact station sample');
+  inspector(tree).props.onChange({ target: { value: '2' } });
+  const selected = render(props);
+  assert.match(inspector(selected).props['aria-valuetext'], /1.23456 ft³\/s.*Provisional/);
+  assert.match(JSON.stringify(byClass(selected, 'river-sample-probe').props.children), /Qualifiers e.*USGS modified/);
+  const single = render(makeProps([0]));
+  assert.equal(byClass(single, 'river-isolated-sample').props.cx, 320);
+  assert.equal(byClass(single, 'hydrology-chart-latest').props.cx, 320);
+  const daily = render(makeProps([10, 20], true));
+  assert.ok(byClass(daily, 'river-chart-gap'));
+  assert.match(inspector(daily).props['aria-valuetext'], /2026-09-03/);
+});
+
+const sampleInspector = tree => findNode(tree, n => n.props?.['aria-label'] === 'Inspect exact station sample');
+const probePanel = tree => findNode(tree, n => n.props?.className === 'river-sample-probe');
+const frameSlider = tree => findNode(tree, n => n.props?.['aria-label'] === 'Select an exact streamflow observation frame');
+const probeButton = tree => findNode(probePanel(tree), n => n.type === 'button');
+
+async function gaugePlayback(t, values) {
+  const h = await harnessFor();
+  t.after(() => h.dispose());
+  const stationId = 'USGS-07146500';
+  const at = minutes => new Date(Date.UTC(2026, 8, 1, 12, minutes)).toISOString();
+  const observations = values.map((value, i) => ({
+    stationId, observedAt: at(i * 15), value, unit: 'ft3/s', statisticId: '00000',
+    qualifiers: ['e'], lastModified: at(150), approvalStatus: 'Provisional', parameterCode: '00060',
+  }));
+  // A second gauge supplies frames before and after this station's records.
+  const other = 'USGS-06864500';
+  const bundle = {
+    stations: [stationId, other].map(stationId => ({ stationId, name: 'Synthetic gauge' })),
+    source: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous',
+    query: { mode: 'recent-series' },
+    observations: [...observations, ...[-15, 90].map(minutes => ({
+      ...observations[0], stationId: other, observedAt: at(minutes), value: 3, approvalStatus: 'Approved',
+    }))],
+  };
+  return (minutes, refresh = false) => {
+    const input = refresh ? { ...bundle, observations: bundle.observations.map(row => ({ ...row })) } : bundle;
+    const frame = streamflow.buildStreamflowFrame(input, at(minutes), 30);
+    const frameTimes = streamflow.streamflowExactFrames(input);
+    return h.render(h.exports.HydrologyObservatory, {
+      ...emptyProps(() => {}), bundle: input, frame, frameTimes, frameIndex: frameTimes.indexOf(at(minutes)),
+      selectedStationId: stationId, state: 'ready', onSeek: () => assert.fail('sample inspection moved the map'),
+    });
+  };
+}
+
+test('a frame before the first local reading never selects a future sample by default', async t => {
+  const render = await gaugePlayback(t, [0, 45]);
+  const early = render(-15);
+  assert.equal(sampleInspector(early)?.props['aria-valuetext'], undefined);
+  assert.match(JSON.stringify(probePanel(early)), /No sample at this frame/);
+  assert.ok(!findNode(early, n => n.props?.className === 'river-probe-dot'));
+  probeButton(early).props.onClick();
+  assert.match(sampleInspector(render(-15)).props['aria-valuetext'], /0 ft³\/s/);
+});
+
+test('an expired reading is absent from the map probe and the provisional reporting count', async t => {
+  const render = await gaugePlayback(t, [0, 45]);
+  const late = render(90);
+  assert.match(frameSlider(late).props['aria-valuetext'], /1 reporting, 1 missing, 0 provisional/);
+  assert.ok(!sampleInspector(late));
+  assert.match(JSON.stringify(probePanel(late)), /too old/);
+  assert.match(JSON.stringify(findNode(late, n => n.props?.className === 'river-reading-meta')), /Last sample/);
+});
+
+test('manual inspection stays distinct during playback and can rejoin the map without seeking', async t => {
+  const render = await gaugePlayback(t, [0, null, 45]);
+  const zero = render(0);
+  assert.match(frameSlider(zero).props['aria-valuetext'], /2 reporting, 0 missing, 1 provisional/);
+  assert.match(sampleInspector(zero).props['aria-valuetext'], /0 ft³\/s/);
+  sampleInspector(zero).props.onChange({ target: { value: '2' } });
+  const pinned = render(15);
+  assert.match(sampleInspector(pinned).props['aria-valuetext'], /Pinned.*45 ft³\/s/);
+  assert.equal(probeButton(pinned).props.children, 'Follow map');
+  probeButton(pinned).props.onClick();
+  const missing = render(15);
+  assert.match(sampleInspector(missing).props['aria-valuetext'], /not reported/);
+  assert.match(frameSlider(missing).props['aria-valuetext'], /1 reporting, 1 missing, 0 provisional/);
+  assert.match(sampleInspector(render(30)).props['aria-valuetext'], /45 ft³\/s/);
+});
+
+test('an all-null series keeps source dates, qualifiers and revision times available without a plot', async t => {
+  const render = await gaugePlayback(t, [null, null]);
+  const tree = render(0);
+  assert.ok(!findNode(tree, n => n.props?.className === 'hydrology-chart'));
+  assert.ok(sampleInspector(tree));
+  assert.match(JSON.stringify(probePanel(tree)), /Qualifiers e.*USGS modified/);
+  sampleInspector(tree).props.onChange({ target: { value: '1' } });
+  assert.equal(sampleInspector(render(0)).props.value, 1);
+});
+
+test('replacement rows at identical times clear the previous pin, including across a gap', async t => {
+  const render = await gaugePlayback(t, [0, 45]);
+  sampleInspector(render(0)).props.onChange({ target: { value: '1' } });
+  assert.match(sampleInspector(render(-15)).props['aria-valuetext'], /Pinned.*45 ft³/);
+  assert.ok(!sampleInspector(render(-15, true)));
 });

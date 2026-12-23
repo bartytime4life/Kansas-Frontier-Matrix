@@ -122,7 +122,7 @@ export const SITE_ROUTE_CONTRACTS = Object.freeze([
     id: "noaa-satellite-frames-route",
     route: "/api/noaa-satellite/frames",
     owner: "app/api/noaa-satellite/frames/route.ts",
-    purpose: "Bounded dated frame catalog for NOAA GOES GeoColor display imagery.",
+    purpose: "Bounded NOAA GeoColor, infrared and water-vapor frame catalogs, plus the explicitly undated true-color cache.",
     trustBoundary: "One fixed NOAA ImageServer query, bounded response and frame count, source timestamps, explicit stale and error states; no evidence admission.",
   },
   {

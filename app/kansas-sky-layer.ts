@@ -16,14 +16,21 @@ export function leaseKansasSkyTerrain(map:MapLibreMap):()=>void{
   let lease=terrainFocusLeases.get(map);
   if(!lease){
     let requested:SkyTerrain|null=null,changing=false;
+    const setFocusedTerrain=(terrain:SkyTerrain)=>{
+      // MapLibre resets elevation on terrain attachment even for a free camera.
+      // Each write preserves the current owner's height, never the entry snapshot.
+      const elevation=map.getCenterClampedToGround()?null:map.getCenterElevation();
+      map.setTerrain(terrain);
+      if(elevation!==null&&Number.isFinite(elevation)&&!map.getCenterClampedToGround())map.setCenterElevation(elevation,{kfmTerrainElevationRestore:true});
+    };
     const reconcile=()=>{
       if(changing)return;
       const current=map.getTerrain?.();requested=current?{...current}:null;
-      if(current&&(current.exaggeration??1)!==1){changing=true;try{map.setTerrain({...current,exaggeration:1});}finally{changing=false;}}
+      if(current&&(current.exaggeration??1)!==1){changing=true;try{setFocusedTerrain({...current,exaggeration:1});}finally{changing=false;}}
     };
     const styleChanged=()=>{const current=map.getTerrain?.();if(!current||current.source!==requested?.source||(current.exaggeration??1)!==1)reconcile();};
     map.on("terrain",reconcile);map.on("style.load",styleChanged);reconcile();
-    lease={owners:0,release:()=>{map.off("terrain",reconcile);map.off("style.load",styleChanged);const current=map.getTerrain?.();if(current&&requested&&current.source===requested.source&&(current.exaggeration??1)===1)map.setTerrain(requested);}};
+    lease={owners:0,release:()=>{map.off("terrain",reconcile);map.off("style.load",styleChanged);const current=map.getTerrain?.();if(current&&requested&&current.source===requested.source&&(current.exaggeration??1)===1)setFocusedTerrain(requested);}};
     terrainFocusLeases.set(map,lease);
   }
   lease.owners++;let active=true;
@@ -309,7 +316,12 @@ export function attachKansasSky(map: MapLibreMap, select: (hex: string) => void,
     if(failed.has(key))return;
     let bundle=bundles.get(key);
     try { if(!bundle) {bundle=build(input);bundles.set(key,bundle);} } catch {failed.add(key);report("Aircraft renderer unavailable; use the aircraft list.");return;}
-    if(showGuides&&performance.now()-terrainRetry>5000){terrainRetry=performance.now();for(const [key,value]of terrainCache)if(value===null)terrainCache.delete(key);trailDirty=true;}
+    if(showGuides&&performance.now()-terrainRetry>5000){
+      terrainRetry=performance.now();let retryMissing=false;
+      for(const [key,value]of terrainCache)if(value===null){terrainCache.delete(key);retryMissing=true;}
+      // Retry unavailable DEM samples without re-uploading valid cached trails.
+      if(retryMissing)trailDirty=true;
+    }
     if(dirty||trailDirty) upload();
     const project=(target:Bundle)=>{gl!.useProgram(target.program);gl!.bindVertexArray(target.vao);const u=target.u,p=projection;
       gl!.uniform2f(u.u_origin,...origin as [number,number]);
@@ -347,13 +359,17 @@ export function attachKansasSky(map: MapLibreMap, select: (hex: string) => void,
   const pick=(point:SkyPickPoint)=>{if(!active)return false;const hit=hits.map(h=>({...h,d:Math.hypot(h.x-point.x,h.y-point.y)})).filter(h=>h.d<h.radius).sort((a,b)=>a.d-b.d||a.depth-b.depth)[0];if(!hit)return false;select(hit.hex);return true;};
   aircraftPickers.set(map,pick);
   const install=()=>{
-    if(!active||!map.isStyleLoaded())return;
-    if(!map.getLayer(ID))map.addLayer(layer);
+    if(!active)return;
+    if(!map.getLayer(ID)){
+      // MapLibre can add a layer as soon as the style definition exists.
+      // isStyleLoaded also waits for unrelated sources and their tiles.
+      if(!map.getStyle())return;
+      map.addLayer(layer);
+    }
     map.off("render",install);
     map.off("error",install);
   };
-  // Other style listeners can queue source work before this renderer mounts.
-  // Recheck on ready frames, then release the listener after installation.
+  // Release the pending listeners once the renderer is installed.
   const awaitStyle=()=>{if(!active)return;notifyProjection(null);terrainCache.clear();groundMarkers.clear();trailDirty=true;map.on("render",install);map.on("error",install);install();};
   const zoom=()=>{dirty=true;groundMarkers.clear();};
   // Completed DEM tiles can have no sourceDataType, even while other tiles load.

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { readKnowledge, knowledgeUnavailable, type KnowledgeResult } from "../../knowledge-read";
@@ -17,6 +17,7 @@ function SelectedRecord() {
 }
 
 function KnowledgeRecordContent({ id }: { id: string }) {
+  const status = useRef<HTMLElement>(null);
   const [result, setResult] = useState<KnowledgeResult | null>(null);
   const [retry, setRetry] = useState(0);
   const busy = result === null;
@@ -33,12 +34,12 @@ function KnowledgeRecordContent({ id }: { id: string }) {
     <header className={styles.header}><Link href="/knowledge">← Kansas knowledge</Link><span>REVIEWED RECORD</span></header>
     <div className={styles.intro}><p>KANSAS KNOWLEDGE</p><h1>{record?.title ?? "Record status"}</h1>
       <p>Only the active, reviewed release can supply this page. Named locations are source labels, not inferred boundaries or exact sites.</p></div>
-    <section className={styles.results} aria-live="polite" aria-busy={busy}>
+    <section ref={status} className={styles.results} aria-label="Reviewed record status" aria-live="polite" aria-busy={busy} tabIndex={-1}>
       {busy && <p>Checking reviewed record…</p>}
       {!busy && result?.envelope.reason_code === "NO_APPROVED_KNOWLEDGE" && <p>No knowledge release is active yet.</p>}
       {!busy && result?.envelope.reason_code === "RECORD_NOT_FOUND" && <p>No released record matches this identifier. A source record may still exist outside the released collection.</p>}
       {!busy && result?.envelope.reason_code === "RELEASE_HELD" && <p>The current knowledge release is held or withdrawn.</p>}
-      {!busy && result?.envelope.outcome === "ERROR" && <><p>The reviewed knowledge store is unavailable.</p><button type="button" onClick={() => { setResult(null); setRetry(value => value + 1); }}>Retry record</button></>}
+      {!busy && result?.envelope.outcome === "ERROR" && <><p>The reviewed knowledge store is unavailable.</p><button type="button" onClick={() => { status.current?.focus(); setResult(null); setRetry(value => value + 1); }}>Retry record</button></>}
       {!busy && result?.envelope.reason_code === "INVALID_QUERY" && <p>The record identifier is invalid.</p>}
       {!busy && result?.envelope.reason_code === "RELEASED" && record && <article className={styles.card}>
         <div className={styles.tags}><span>{record.kind}</span><span>{record.geometry_role}</span><span>{record.time_start ? `${record.time_start}${record.time_end && record.time_end !== record.time_start ? `–${record.time_end}` : ""}` : "Time unspecified"}</span></div>

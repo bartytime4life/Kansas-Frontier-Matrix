@@ -12,7 +12,14 @@ export type StreamflowQueryMode = "latest" | "recent-series" | "historical-serie
 export type StreamflowBundleState = "ready" | "empty" | "partial";
 export type StreamflowTrend = "rising" | "falling" | "steady" | "unknown" | "missing";
 
-export type StreamflowStation = Readonly<{
+type BasinMetadata = Readonly<{
+  county?: string | null;
+  huc?: string | null;
+  drainageArea?: number | null;
+  contributingDrainageArea?: number | null;
+}>;
+
+export type StreamflowStation = BasinMetadata & Readonly<{
   stationId: string;
   name: string;
   longitude: number;
@@ -66,14 +73,14 @@ export type StreamflowBundlePayload = Readonly<{
     end: string;
     parameterCode: typeof STREAMFLOW_PARAMETER_CODE;
   }>;
-  stations: readonly Readonly<{
+  stations: readonly (BasinMetadata & Readonly<{
     stationId: string;
     name: string;
     longitude: NumericInput;
     latitude: NumericInput;
     agencyCode: "USGS";
     siteTypeCode: string | null;
-  }>[];
+  }>)[];
   observations: readonly Readonly<{
     stationId: string;
     observedAt: string;
@@ -265,6 +272,10 @@ export const isStreamflowBundlePayload = (value: unknown): value is StreamflowBu
       || !numericInput(station.longitude)
       || !numericInput(station.latitude)
       || station.agencyCode !== "USGS"
+      || station.county !== undefined && !nullableBoundedText(station.county, 160)
+      || station.huc !== undefined && !nullableBoundedText(station.huc, 40)
+      || [station.drainageArea, station.contributingDrainageArea].some(area =>
+        area !== undefined && area !== null && (typeof area !== "number" || !Number.isFinite(area) || area < 0))
       || !nullableBoundedText(station.siteTypeCode, 40)) return false;
     const longitude = normalizedNumber(station.longitude as NumericInput);
     const latitude = normalizedNumber(station.latitude as NumericInput);
@@ -302,11 +313,26 @@ export const dedupeStreamflowObservations = (
   observations: readonly StreamflowObservation[],
 ): readonly StreamflowObservation[] => {
   const deduped = new Map<string, StreamflowObservation>();
+  const support = new Map<string, StreamflowObservation>();
+  const disputed = new Set<string>();
   for (const observation of observations) {
     const key = `${observation.stationId}\u0000${observation.observedAt}`;
     const current = deduped.get(key);
-    if (!current || revisionTime(observation) > revisionTime(current)) deduped.set(key, observation);
+    const prior = support.get(observation.stationId);
+    if (prior && (prior.unit !== observation.unit || prior.statisticId !== observation.statisticId)) {
+      throw new Error("Cannot combine units or statistics for one streamflow station.");
+    }
+    support.set(observation.stationId, observation);
+    if (!current || revisionTime(observation) > revisionTime(current)) {
+      disputed.delete(key);
+      deduped.set(key, observation);
+    } else if (revisionTime(observation) === revisionTime(current)
+      && (current.value !== observation.value || current.approvalStatus !== observation.approvalStatus
+        || JSON.stringify(current.qualifiers) !== JSON.stringify(observation.qualifiers))) {
+      disputed.add(key);
+    }
   }
+  if (disputed.size) throw new Error("Conflicting streamflow samples share the newest revision time.");
   return Object.freeze([...deduped.values()].sort((left, right) => (
     Date.parse(left.observedAt) - Date.parse(right.observedAt)
     || left.stationId.localeCompare(right.stationId)
@@ -324,6 +350,10 @@ export const parseStreamflowBundle = (value: unknown): StreamflowBundle => {
     latitude: normalizedNumber(station.latitude),
     agencyCode: "USGS" as const,
     siteTypeCode: station.siteTypeCode?.trim() ?? null,
+    ...(station.county === undefined ? {} : { county: station.county?.trim() ?? null }),
+    ...(station.huc === undefined ? {} : { huc: station.huc?.trim() ?? null }),
+    ...(station.drainageArea === undefined ? {} : { drainageArea: station.drainageArea ?? null }),
+    ...(station.contributingDrainageArea === undefined ? {} : { contributingDrainageArea: station.contributingDrainageArea ?? null }),
   })).sort((left, right) => left.stationId.localeCompare(right.stationId)));
 
   const observations = dedupeStreamflowObservations(value.observations.map((observation) => Object.freeze({
@@ -338,6 +368,7 @@ export const parseStreamflowBundle = (value: unknown): StreamflowBundle => {
     lastModified: observation.lastModified ? normalizeStreamflowIsoTime(observation.lastModified) : null,
   })));
 
+  stationIndex(observations, true);
   return Object.freeze({
     format: STREAMFLOW_BUNDLE_FORMAT,
     feed: STREAMFLOW_FEED,
@@ -374,15 +405,34 @@ export const isStreamflowBundle = (value: unknown): value is StreamflowBundle =>
   ));
 };
 
+// Reuse only parser-owned, frozen rows. Caller-supplied mutable arrays must
+// reflect edits on the next frame. Old indexes expire with their bundle.
+type Samples = readonly StreamflowObservation[];
+const parsedIndexes = new WeakMap<Samples, ReadonlyMap<string, Samples>>();
+const stationIndex = (rows: Samples, canonical = false): ReadonlyMap<string, Samples> => {
+  const cached = parsedIndexes.get(rows);
+  if (cached) return cached;
+  const groups = new Map<string, StreamflowObservation[]>();
+  for (const row of rows) {
+    const group = groups.get(row.stationId);
+    if (group) group.push(row);
+    else groups.set(row.stationId, [row]);
+  }
+  for (const group of groups.values()) {
+    if (!canonical) group.sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+    Object.freeze(group);
+  }
+  if (canonical) parsedIndexes.set(rows, groups);
+  return groups;
+};
+
 export const stationObservations = (
   bundle: Pick<StreamflowBundle, "observations">,
   stationId: string,
 ): readonly StreamflowObservation[] => {
   const normalized = normalizeUsgsStationId(stationId);
   if (!normalized) throw new Error("A selected streamflow station requires a valid USGS monitoring-location ID.");
-  return Object.freeze(bundle.observations
-    .filter((observation) => observation.stationId === normalized)
-    .sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt)));
+  return stationIndex(bundle.observations).get(normalized) ?? Object.freeze([]);
 };
 
 /** Returns a bounded sample of actual observation times; no synthetic timestamps are inserted. */
@@ -412,7 +462,8 @@ export const streamflowExactFrames = (
 /** Keep only the selected UTC day after a bounded upstream request. The server's
  * 24-hour query may include an adjacent-day boundary sample. */
 export const streamflowBundleForUtcDay = (bundle: StreamflowBundle, day: string): StreamflowBundle => {
-  const observations = bundle.observations.filter((observation) => observation.observedAt.slice(0, 10) === day);
+  const observations = Object.freeze(bundle.observations.filter((observation) => observation.observedAt.slice(0, 10) === day));
+  if (parsedIndexes.has(bundle.observations)) stationIndex(observations, true);
   return {
     ...bundle,
     observations,
@@ -428,6 +479,10 @@ const rounded = (value: number, digits = 2) => {
   const result = Math.round(value * scale) / scale;
   return Object.is(result, -0) ? 0 : result;
 };
+
+// Match the River Pulse inspector. Fixed decimal places can turn low flow into a displayed zero.
+const dischargeNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
+export const formatStreamflowNumber = (value: number) => dischargeNumber.format(value);
 
 const trendFor = (current: number, previous: number): Exclude<StreamflowTrend, "unknown" | "missing"> => (
   current > previous ? "rising" : current < previous ? "falling" : "steady"
@@ -463,15 +518,7 @@ export const buildStreamflowFrame = (
   }
   const cursorMilliseconds = Date.parse(normalizedCursor);
   const toleranceMilliseconds = toleranceMinutes * 60_000;
-  const seriesByStation = new Map<string, StreamflowObservation[]>();
-  for (const observation of bundle.observations) {
-    const series = seriesByStation.get(observation.stationId) ?? [];
-    series.push(observation);
-    seriesByStation.set(observation.stationId, series);
-  }
-  for (const series of seriesByStation.values()) {
-    series.sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt));
-  }
+  const seriesByStation = stationIndex(bundle.observations);
 
   const features: Feature<Point, StreamflowFrameProperties>[] = bundle.stations.map((station) => {
     const series = seriesByStation.get(station.stationId) ?? [];
@@ -518,7 +565,7 @@ export const buildStreamflowFrame = (
         value,
         visualMagnitude: value === null ? 0 : rounded(Math.min(5, Math.log10(Math.max(0, value) + 1)), 3),
         displayValue: value !== null && unit
-          ? `${value.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}`
+          ? `${formatStreamflowNumber(value)} ${unit}`
           : withinTolerance && selected?.value === null
             ? "Value not reported"
             : selected ? "Reading too old for this frame" : "No measurement at this frame",

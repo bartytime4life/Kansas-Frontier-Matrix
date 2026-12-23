@@ -1,0 +1,74 @@
+{
+  "receipt_id": "kfm-soil-comparison-sharing-20261204",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/labs/soil-profile/soil-profile.jsx",
+    "docs/drought-and-soil-labs.md",
+    "tests/soil-profile-ui.test.mjs"
+  ],
+  "artifact_hashes": {
+    "app/labs/soil-profile/soil-profile.jsx": "sha256:686d9d7d9451edd1442fb15afe23a892cda150f1698deb10a6c4b60b8c3687b3",
+    "docs/drought-and-soil-labs.md": "sha256:66f6546f67995f3c23c8cba0e9fceb5f741ab8a20f2f76e2417dc95fbcd3f883",
+    "tests/soil-profile-ui.test.mjs": "sha256:65244050ac826a0dccca2b899e807cdfeed476576b3ca9e88919b945fb0e87af"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6 family)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "exec_command",
+      "apply_patch"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:d59cbf28fb1b31692b928bb6d707dc82a4daed92:app/labs/soil-profile/soil-profile.jsx",
+      "repo:d59cbf28fb1b31692b928bb6d707dc82a4daed92:docs/drought-and-soil-labs.md",
+      "repo:d59cbf28fb1b31692b928bb6d707dc82a4daed92:tests/soil-profile-ui.test.mjs",
+      "repo:8c190d461dcfe34fb17e7642e6e74c6bc9bc13de:docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:c19f0e6c62ea577912dccf307eaf259f0a9ecf748a7d4b81aa027aa2958b7d5a",
+      "sha256:65f2e899742faa060fe08e56e16953f876ff0339de20bd9fda52510685870bdb",
+      "sha256:0de0514bb54d823d1b9b645b3ac3e9989ff26339a3c3687ab3e34fb79d766898",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790"
+    ]
+  },
+  "truth_labels": {
+    "app/labs/soil-profile/soil-profile.jsx": "CONFIRMED",
+    "docs/drought-and-soil-labs.md": "CONFIRMED",
+    "tests/soil-profile-ui.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Candidate production build, changed-file lint, Git whitespace and 27 focused tests on the merged monthly-summary base",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Production build, 4447 passing tests and 27 skips, and TypeScript on the pre-monthly base with the sharing patch",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Public readback of 22 archive routes and matching SHA-256 for both soil snapshots",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Hosted comparison-link browser interaction and independent review",
+      "outcome": "SKIPPED",
+      "reason": "Pending after local verification. The connected browser was unavailable."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-12-04T06:04:17.082992+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "Soil Profile Lab share URLs preserve the optional two-station comparison disclosure."
+}

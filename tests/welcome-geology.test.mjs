@@ -5,6 +5,7 @@ import { webcrypto, createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import vm from 'node:vm';
 import ts from 'typescript';
+import * as cardStills from '../app/living-welcome/card-stills.mjs';
 import { componentHarness, findNode, settle } from './component-harness.mjs';
 const compile=async name=>ts.transpileModule(await readFile(name,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const materials={},model={};
@@ -84,7 +85,7 @@ test('late completion cannot populate an obsolete specimen, and failure draws no
 });
 test('settled Geology alone lazy-loads its component and a stale import cannot surface under another category',async()=>{
  let imports=0,next=0;const timers=new Map();
- const importsObject={'../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},'../welcome-map-view':{welcomeView:topic=>({topic,name:'Map',basemap:'standard',detail:'Context'})}};
+ const importsObject={'./card-stills.mjs':cardStills,'../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},'../welcome-map-view':{welcomeView:topic=>({topic,name:'Map',basemap:'standard',detail:'Context'})}};
  Object.defineProperty(importsObject,'./GeologyGlimpse.jsx',{get(){imports++;return {GeologyGlimpse:'geology-glimpse'};}});
  const stage=await componentHarness('app/living-welcome/DomainStage.jsx',importsObject,{window:{requestIdleCallback:()=>1,cancelIdleCallback(){}},setTimeout:(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
  const props={topic:null,paused:false,reduced:false,expanded:true};const render=()=>{const tree=stage.render(stage.exports.DomainStage,props);stage.commit();return tree;};

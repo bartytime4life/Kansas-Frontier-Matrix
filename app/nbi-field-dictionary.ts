@@ -1,0 +1,248 @@
+import type {DocumentedField,FieldDocument} from './collection-field-dictionary';
+
+const guide='fhwa-nbi-coding-guide',load='fhwa-nbi-load-2011',assigned='fhwa-nbi-assigned-2011';
+const condition='fhwa-nbi-condition-2018',format='fhwa-nbi-legacy-record-format',mapping='kfm-nbi-normalizer';
+const scour='fhwa-nbi-scour-2001';
+const documents:readonly FieldDocument[]=[
+ {id:guide,title:'FHWA Recording and Coding Guide',url:'https://www.fhwa.dot.gov/bridge/mtguide.pdf',
+  edition:'December 1995; posted PDF includes 2000 revision markings',sha256:'9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361',checkedAt:'2026-11-28',
+  scope:'Selected legacy fields in items 1–115. Traffic definitions use printed pages 14–16, 72 and 77. Skew and border responsibility use pages 19 and 66. Format documentation does not establish an archived record edition.'},
+ {id:load,title:'FHWA revisions to design load and rating methods',url:'https://www.fhwa.dot.gov/bridge/110202.pdf',
+  edition:'2011-02-02',sha256:'84cee25b87a3b80cfccd0f127fc0bb49764380f852b973c30db84a741db32549',checkedAt:'2026-11-27',
+  scope:'Pages 1–4 revise item 31 and items 63/65. Code meanings changed; archive year alone does not prove which coding revision a retained record follows.'},
+ {id:assigned,title:'FHWA assigned load-rating code revision',url:'https://www.fhwa.dot.gov/bridge/nbi/111115.pdf',
+  edition:'2011-11-15',sha256:'c60bc0ec3571103ee5ec0f6ff971f36708f6bf62b1361d1d04a9dbc58925f342',checkedAt:'2026-11-27',
+  scope:'Pages 1–4 add assigned-rating codes A–F to items 63/65; the attached table describes methods, not an independently verified rating or current capacity.'},
+ {id:condition,title:'FHWA Coding Guide-based bridge condition procedure',url:'https://www.fhwa.dot.gov/tpm/guidance/hif18023.pdf',
+  edition:'April 2018',sha256:'453db3e9e2ac9a845516fa4194b6ff717a9a64fa56317e001f5c591f0a085522',checkedAt:'2026-11-27',
+  scope:'Printed page 7, Table 2 defines Good/Fair/Poor from applicable items 58, 59, 60 and 62. No retrospective classification or safety conclusion is computed here.'},
+ {id:format,title:'FHWA legacy NBI record format',url:'https://www.fhwa.dot.gov/bridge/nbi/format.cfm',
+  edition:null,sha256:null,checkedAt:'2026-11-27',
+  scope:'Legacy record-format table identifies condition, appraisal and inspection items, Federal Agency Indicator, Submitted By, and Bridge Condition / Lowest Condition Code summary fields; layouts vary across annual files.'},
+ {id:mapping,title:'KFM NBI capture and normalization',
+  url:'https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/490d61906ebb2760565858f41bc1bad436e65c32/tools/local_data/sql_feed_bulk.py#L112-L354',
+  edition:'490d61906ebb2760565858f41bc1bad436e65c32',sha256:'4bd971f1a065e3a225032b176ea94c53e46ad5b9b39366c129ef45b0cd75a810',checkedAt:'2026-11-27',
+  scope:'Provider columns are retained as text after outer quote removal. KFM adds capture keys and the requested archive year; missing annual columns stay null.'},
+ {id:scour,title:'FHWA revision of Coding Guide item 113',
+  url:'https://www.fhwa.dot.gov/engineering/hydraulics/policymemo/revguide.cfm',
+  edition:'2001-04-27',sha256:null,checkedAt:'2026-11-27',
+  scope:'Attachments B/D revise scour code meanings, including code 7. The revised text does not justify interpreting an archived 7 as a current finding that a bridge is no longer scour critical.'},
+];
+
+const componentCodes={N:'Not applicable','9':'Excellent','8':'Very good','7':'Good','6':'Satisfactory','5':'Fair',
+ '4':'Poor','3':'Serious','2':'Critical','1':'Imminent failure condition','0':'Failed condition'};
+const channelCodes={N:'Not over a waterway','9':'No noteworthy channel deficiencies','8':'Stable banks and channel protection',
+ '7':'Minor protection damage or drift','6':'Bank slumping, minor damage or slight channel restriction',
+ '5':'Eroding protection, major damage or vegetation restriction','4':'Severe undermining, damage or debris deposits',
+ '3':'Failed protection or channel movement threatening the crossing','2':'Channel changes place the bridge near collapse',
+ '1':'Closed for channel failure; corrective action may allow light service','0':'Closed for channel failure; replacement required'};
+const culvertCodes={N:'Structure is not a culvert','9':'No deficiencies','8':'No noteworthy culvert deficiencies; insignificant drift marks',
+ '7':'Minor cracking, surface damage or scour without misalignment','6':'Initial deterioration, localized scour or moderate metal pitting',
+ '5':'Moderate to major deterioration, minor settlement or localized metal distortion',
+ '4':'Large damage, considerable settlement/scour or widespread metal distortion',
+ '3':'Severe movement, fill loss, perforation or excessive deterioration','2':'Collapse or partial failure with major fill loss or undermining',
+ '1':'Closed; corrective action may allow light service','0':'Closed; replacement required'};
+const appraisalCodes={'9':'Above desirable criteria','8':'At desirable criteria','7':'Above minimum criteria','6':'At minimum criteria',
+ '5':'Above minimum adequacy for retention','4':'At minimum tolerable limits','3':'Intolerable; corrective action priority',
+ '2':'Intolerable; replacement priority','1':'Unused in the general appraisal guide','0':'Bridge closed in the general appraisal guide'};
+const designCodes={'0':'Edition-dependent: 1995 guide Other or Unknown; February 2011 revision Unknown',
+ '1':'M 9 / H 10','2':'M 13.5 / H 15','3':'MS 13.5 / HS 15','4':'M 18 / H 20','5':'MS 18 / HS 20',
+ '6':'MS 18 + Mod / HS 20 + Mod (military loading)','7':'Pedestrian','8':'Railroad',
+ '9':'MS 22.5 / HS 25; February 2011 revision includes greater loads','A':'HL 93 (added February 2011)',
+ B:'Greater than HL 93 configuration (added February 2011)',C:'Other design loading (added February 2011)'};
+const methodCodes={'0':'Field evaluation and documented engineering judgment (added February 2011)','1':'Load Factor (LF)','2':'Allowable Stress (AS)',
+ '3':'Load and Resistance Factor Rating (LRFR)','4':'Load testing','5':'No rating analysis/evaluation or rating documentation',
+ '6':'LF rating factor using MS18 (added February 2011)','7':'AS rating factor using MS18 (added February 2011)','8':'LRFR rating factor using HL-93 (added February 2011)',
+ A:'Assigned LFD rating reported in metric tons',B:'Assigned ASD rating reported in metric tons',C:'Assigned LRFD rating reported in metric tons',
+ D:'Assigned LFD rating factor using MS18',E:'Assigned ASD rating factor using MS18',F:'Assigned LRFD rating factor using HL93'};
+const conditionSources=[guide],appraisalSources=[guide];
+const recordTypeCodes={
+ '1':'Route carried on the structure','2':'Single route passing under the structure',
+ ...Object.fromEntries(Array.from({length:26},(_,index)=>[String.fromCharCode(65+index),`Under-route record ${index+1} at a multiple-route crossing`])),
+};
+const fields:Readonly<Record<string,DocumentedField>>={
+ file_id:{role:'identity',definition:'KFM archived source-file key; combine with row_number for stored capture identity.',sources:[mapping]},
+ row_number:{role:'identity',definition:'KFM row key within a captured source file, not a bridge identifier or observation time.',sources:[mapping]},
+ nbi_year:{role:'time',label:'Archive year',encoding:'YYYY',definition:'KFM-requested annual NBI file year, separate from inspection, construction, capture time and coding-guide revision.',sources:[mapping]},
+ state_code_001:{role:'identity',definition:'Provider state identifier. Preserve its supplied text; delimited exports need not include the region digit described by the legacy three-character state/region format.',sources:[guide,mapping]},
+ structure_number_008:{role:'identity',label:'Provider structure identifier',definition:'Agency-assigned structure identifier within a State, retained as text. On/under route records can share it; repeated annual captures are not new bridges.',encoding:'Up to 15 characters in the legacy format',sources:[guide,mapping]},
+ county_code_003:{role:'identity',definition:'County/parish FIPS identifier within its State; preserve leading zeros and the source edition.',encoding:'Three-character county code in the legacy format',sources:[guide]},
+ record_type_005a:{role:'category',definition:'Inventory-route relationship to the structure, not a measurement or a separate bridge count.',encoding:'1 = on; 2 = single under route; A–Z = multiple under routes in sequence',codes:recordTypeCodes,sources:[guide]},
+ year_built_027:{role:'time',label:'Construction completion year',encoding:'YYYY',definition:'Reported construction completion year; the guide permits a best estimate when unknown. It is not an inspection date.',sources:[guide]},
+ year_reconstructed_106:{role:'time',label:'Latest reconstruction year',encoding:'YYYY; 0000 means no reconstruction',definition:'Reported completion year of the latest qualifying reconstruction. Code 0000 denotes no reconstruction, not calendar year zero.',sources:[guide]},
+ design_load_031:{role:'category',label:'Design live-load code',definition:'Named design live-load configuration, not a measured weight or current load capacity. Code 0 and 9 meanings depend on the coding revision.',codes:designCodes,sources:[guide,load]},
+ deck_cond_058:{role:'quality',label:'Deck condition code',definition:'Recorded overall deck component condition on the legacy ordinal scale. N applies to culverts and structures without decks.',codes:componentCodes,sources:conditionSources},
+ superstructure_cond_059:{role:'quality',label:'Superstructure condition code',definition:'Recorded physical condition of structural members on the legacy ordinal scale. N applies to culverts.',codes:componentCodes,sources:conditionSources},
+ substructure_cond_060:{role:'quality',label:'Substructure condition code',definition:'Recorded physical condition of piers, abutments, foundations and other substructure components. N applies to culverts.',codes:componentCodes,sources:conditionSources},
+ channel_cond_061:{role:'quality',label:'Channel condition code',definition:'Recorded channel, bank and protection condition; item-specific descriptions differ from deck/superstructure/substructure condition codes.',codes:channelCodes,sources:conditionSources},
+ culvert_cond_062:{role:'quality',label:'Culvert condition code',definition:'Recorded overall culvert alignment, settlement, joints, structural condition and scour. Its item-specific descriptions differ from the component table.',codes:culvertCodes,sources:conditionSources},
+ bridge_condition:{role:'quality',label:'Provider bridge condition class',definition:'Retained provider summary classification under the Coding Guide-based performance-measure definitions; not a new KFM assessment or source approval.',codes:{G:'Good: applicable lowest code 7–9',F:'Fair: applicable lowest code 5–6',P:'Poor: applicable lowest code 0–4'},sources:[format,condition,mapping]},
+ lowest_rating:{role:'quality',label:'Provider lowest condition code',definition:'Retained lowest applicable code among items 58, 59, 60 and 62; channel item 61 is excluded. Interpret the originating component table; this ordinal code has no physical unit.',sources:[format,condition,mapping]},
+ opr_rating_meth_063:{role:'category',label:'Operating-rating method code',definition:'Reported method used for item 64. The 1995 guide and 2011 revisions describe different code sets; a method code is not a load magnitude.',codes:methodCodes,sources:[guide,load,assigned]},
+ inv_rating_meth_065:{role:'category',label:'Inventory-rating method code',definition:'Reported method used for item 66. The 1995 guide and 2011 revisions describe different code sets; a method code is not a load magnitude.',codes:methodCodes,sources:[guide,load,assigned]},
+ structural_eval_067:{role:'quality',label:'Structural appraisal code',definition:'Legacy calculated structural appraisal combining component condition and inventory-rating criteria. General appraisal N is invalid here; code 0 does not by itself establish actual closure.',codes:{...appraisalCodes,'0':'Structural appraisal 0; can follow component code 1 without actual closure'},sources:appraisalSources},
+ deck_geometry_eval_068:{role:'quality',label:'Deck geometry appraisal code',definition:'Legacy appraisal of roadway width and vertical clearance, not geometry coordinates or a physical width. N applies to specified culverts with roadway-width code 0000.',codes:{...appraisalCodes,N:'Not applicable under the item-specific criteria'},sources:appraisalSources},
+ undclrence_eval_069:{role:'quality',label:'Underclearance appraisal code',definition:'Legacy appraisal of vertical/horizontal underclearance, not a measured clearance. N applies unless the crossing is over a highway or railroad.',codes:{...appraisalCodes,N:'Not over a highway or railroad'},sources:appraisalSources},
+ posting_eval_070:{role:'quality',label:'Bridge posting appraisal code',definition:'Legacy comparison of operating rating with State legal loads; separate from actual posted/open/closed status in item 41.',codes:{'5':'At or above legal loads','4':'0.1–9.9% below legal loads','3':'10.0–19.9% below legal loads','2':'20.0–29.9% below legal loads','1':'30.0–39.9% below legal loads','0':'More than 39.9% below legal loads'},sources:appraisalSources},
+ waterway_eval_071:{role:'quality',label:'Waterway adequacy appraisal code',definition:'Legacy appraisal of flow passage, overtopping and traffic interruption. Numeric meanings depend on functional-class columns in its own table; do not reuse the component condition legend.',codes:{N:'Bridge not over a waterway','0':'Bridge closed in the item-specific table'},sources:appraisalSources},
+ appr_road_eval_072:{role:'quality',label:'Approach alignment appraisal code',definition:'Legacy approach-road alignment appraisal relative to the existing highway, rather than current design standards. N is invalid; the general guide leaves code 1 unused.',codes:appraisalCodes,sources:appraisalSources},
+ date_of_inspect_090:{role:'time',label:'Last routine inspection month/year',encoding:'MMYY; century not supplied',definition:'Recorded month and two-digit year of the last routine inspection. Preserve leading zeros and unresolved century; no day or exact timestamp is supplied.',sources:[guide]},
+ fracture_092a:{role:'quality',label:'Fracture-critical inspection requirement',encoding:'Y plus two-digit interval in months, or N plus blanks',definition:'Legacy special-inspection requirement and designated interval for fracture-critical details; distinct from the inspection date in 93A.',sources:[guide]},
+ undwater_look_see_092b:{role:'quality',label:'Underwater inspection requirement',encoding:'Y plus two-digit interval in months, or N plus blanks',definition:'Legacy underwater special-inspection requirement and designated interval; distinct from the inspection date in 93B.',sources:[guide]},
+ spec_inspect_092c:{role:'quality',label:'Other special inspection requirement',encoding:'Y plus two-digit interval in months, or N plus blanks',definition:'Legacy other-special-inspection requirement and designated interval; distinct from the inspection date in 93C.',sources:[guide]},
+ fracture_last_date_093a:{role:'time',label:'Last fracture-critical inspection month/year',encoding:'MMYY; blank when corresponding 92A is N',definition:'Month and two-digit year of the last applicable fracture-critical inspection. Blank is not a zero date; the century and day are not supplied.',sources:[guide]},
+ undwater_last_date_093b:{role:'time',label:'Last underwater inspection month/year',encoding:'MMYY; blank when corresponding 92B is N',definition:'Month and two-digit year of the last applicable underwater inspection. Blank is not a zero date; the century and day are not supplied.',sources:[guide]},
+ spec_last_date_093c:{role:'time',label:'Last other-special inspection month/year',encoding:'MMYY; blank when corresponding 92C is N',definition:'Month and two-digit year of the last applicable other-special inspection. Blank is not a zero date; the century and day are not supplied.',sources:[guide]},
+};
+
+const agencyCodes={'01':'State highway agency','02':'County highway agency','03':'Town/township highway agency','04':'City/municipal highway agency',
+ '11':'State park, forest or reservation agency','12':'Local park, forest or reservation agency','21':'Other State agency','25':'Other local agency',
+ '26':'Private, other than railroad','27':'Railroad','31':'State toll authority','32':'Local toll authority','60':'Other Federal agency',
+ '61':'Indian Tribal Government','62':'Bureau of Indian Affairs','63':'Bureau of Fish and Wildlife','64':'U.S. Forest Service',
+ '66':'National Park Service','67':'Tennessee Valley Authority','68':'Bureau of Land Management','69':'Bureau of Reclamation',
+ '70':'Corps of Engineers (Civil)','71':'Corps of Engineers (Military)','72':'Air Force','73':'Navy/Marines','74':'Army','75':'NASA',
+ '76':'Metropolitan Washington Airports Service','80':'Unknown'};
+const trafficFeatureCodes={'0':'Does not meet applicable standards, or required feature is absent','1':'Meets applicable source-era standards',N:'Not applicable or feature not required'};
+const materialCodes={'1':'Concrete','2':'Continuous concrete','3':'Steel','4':'Continuous steel','5':'Prestressed concrete',
+ '6':'Continuous prestressed concrete','7':'Wood or timber','8':'Masonry','9':'Aluminum, wrought iron or cast iron','0':'Other'};
+const constructionCodes={'01':'Slab','02':'Stringer/multi-beam or girder','03':'Girder and floorbeam system','04':'Tee beam',
+ '05':'Multiple box beams or girders','06':'Single or spread box beams or girders','07':'Frame, except frame culverts','08':'Orthotropic',
+ '09':'Deck truss','10':'Through truss','11':'Deck arch','12':'Through arch','13':'Suspension','14':'Stayed girder',
+ '15':'Movable lift','16':'Movable bascule','17':'Movable swing','18':'Tunnel','19':'Culvert, including frame culverts',
+ '21':'Segmental box girder','22':'Channel beam','00':'Other'};
+const referenceCodes={H:'Highway beneath structure',R:'Railroad beneath structure',N:'Feature is not a highway or railroad'};
+const additionalFields:Readonly<Record<string,DocumentedField>>={
+ route_prefix_005b:{role:'category',label:'Route signing class',definition:'Signing-prefix class of the inventory route; concurrent routes use the source guide hierarchy, not an averaged class.',codes:{'1':'Interstate','2':'U.S. numbered highway','3':'State highway','4':'County highway','5':'City street','6':'Federal lands road','7':'State lands road','8':'Other'},sources:[guide]},
+ service_level_005c:{role:'category',label:'Route service designation',definition:'Designated route service type, not a traffic volume or level-of-service measurement.',codes:{'0':'None of the listed types','1':'Mainline','2':'Alternate','3':'Bypass','4':'Spur','6':'Business','7':'Ramp, wye or connector','8':'Service/unclassified frontage road'},sources:[guide]},
+ route_number_005d:{role:'identity',label:'Inventory route number',encoding:'Five-character legacy route field; 00000 for an unnumbered road',definition:'Inventory route identifier; retain letters and leading zeros. A numeric-looking route number is not a measurement.',sources:[guide]},
+ direction_005e:{role:'category',label:'Route directional suffix',definition:'Directional suffix when it is part of the route number, not a degree bearing or current travel instruction.',codes:{'0':'Not applicable','1':'North','2':'East','3':'South','4':'West'},sources:[guide]},
+ highway_district_002:{role:'identity',label:'Highway agency district',definition:'Provider agency district identifier, using the agency district numbering or assigned district code; not a distance.',sources:[guide]},
+ place_code_004:{role:'identity',label:'Provider place identifier',encoding:'Five-character FIPS place field; 00000 when no FIPS place code exists',definition:'Source Census place identifier; retain leading zeros, source edition and recorded zero sentinel without inferring a location match.',sources:[guide]},
+ features_desc_006a:{role:'category',label:'Intersected feature description',definition:'Literal names/descriptions of features intersected by the structure. The on/under route record determines the described features; numeric-looking names remain text.',sources:[guide]},
+ critical_facility_006b:{role:'category',label:'Retained former item 6B',definition:'Retained legacy segment whose posted guide instruction is No Longer Coded (Blank). Historical nonblank values are not interpreted as a current critical-facility flag.',encoding:'Posted guide requires blank; retained values are not recoded',sources:[guide,mapping]},
+ facility_carried_007:{role:'category',label:'Facility carried',definition:'Literal facility carried on the structure, including its name or use; a numeric-looking facility name is not a measured value.',sources:[guide]},
+ location_009:{role:'category',label:'Provider location description',definition:'Provider narrative description of the bridge location, not geometry coordinates or an independently geocoded position.',sources:[guide]},
+ base_hwy_network_012:{role:'category',label:'Base Highway Network flag',definition:'Archived membership of the inventory route in the guide-defined Base Highway Network.',codes:{'0':'Not on the Base Highway Network','1':'On the Base Highway Network'},sources:[guide]},
+ lrs_inv_route_013a:{role:'identity',label:'LRS route identifier',encoding:'Up to ten legacy characters; blank when item 12 is 0',definition:'Provider linear-referencing route identifier, distinct from the signed highway number. Preserve alphanumeric values and source padding.',sources:[guide]},
+ subroute_no_013b:{role:'identity',label:'LRS subroute identifier',encoding:'Two-character legacy subroute field; 00 when no subroute exists',definition:'Provider identifier for LRS route sections with duplicate kilometerpoints; not a distance or interval.',sources:[guide]},
+ toll_020:{role:'category',label:'Toll status code',definition:'Archived toll-status category, including source-era Secretarial Agreement distinctions; not a current toll charge.',codes:{'1':'Toll paid specifically for bridge','2':'Bridge on a toll road','3':'Bridge on a free road','4':'Part of Interstate toll segment under Secretarial Agreement','5':'Toll bridge under a separate Secretarial Agreement'},sources:[guide]},
+ maintenance_021:{role:'category',label:'Maintenance agency type',definition:'Source type of agency with primary maintenance responsibility, using the guide hierarchy when responsibility is shared. Historical agency labels are not current organization verification.',encoding:'Two-character agency-type codes; preserve supplied representation',codes:agencyCodes,sources:[guide]},
+ owner_022:{role:'category',label:'Primary owner type',definition:'Source type of primary owner using the maintenance-agency code table and guide hierarchy; not proof of current ownership, access rights or publication permission.',encoding:'Two-character agency-type codes; preserve supplied representation',codes:agencyCodes,sources:[guide]},
+ functional_class_026:{role:'category',label:'Legacy highway functional class',definition:'Source rural/urban highway functional class, not a numeric rank or measurement; source classifications and editions are retained.',codes:{'01':'Rural Interstate','02':'Rural other principal arterial','06':'Rural minor arterial','07':'Rural major collector','08':'Rural minor collector','09':'Rural local','11':'Urban Interstate','12':'Urban other freeway/expressway','14':'Urban other principal arterial','16':'Urban minor arterial','17':'Urban collector','19':'Urban local'},sources:[guide]},
+ year_adt_030:{role:'time',label:'Traffic-count year',encoding:'YYYY',definition:'Year represented by average daily traffic item 29; separate from file, inspection and construction years.',sources:[guide]},
+ median_code_033:{role:'category',label:'Median configuration',definition:'Recorded median configuration, rather than a provider identifier or measured median width.',codes:{'0':'No median','1':'Open median','2':'Closed median without barrier','3':'Closed median with non-mountable barriers'},sources:[guide]},
+ structure_flared_035:{role:'category',label:'Structure flare flag',definition:'Whether substantial variation in structure width was recorded; minor end flares are excluded by the guide. The flag is not a measured width.',codes:{'0':'Not flared','1':'Flared'},sources:[guide]},
+ railings_036a:{role:'quality',label:'Railing standards code',definition:'Provider bridge-railing standards-conformance code, evaluated under source-era applicable standards; not a current safety determination.',codes:trafficFeatureCodes,sources:[guide]},
+ transitions_036b:{role:'quality',label:'Guardrail transition standards code',definition:'Provider approach-guardrail/bridge-railing transition standards-conformance code; not a measured transition dimension.',codes:trafficFeatureCodes,sources:[guide]},
+ appr_rail_036c:{role:'quality',label:'Approach guardrail standards code',definition:'Provider approach-guardrail standards-conformance code, retained with the applicable source-era standard context.',codes:trafficFeatureCodes,sources:[guide]},
+ appr_rail_end_036d:{role:'quality',label:'Guardrail-end standards code',definition:'Provider approach guardrail-end standards-conformance code. End names the physical guardrail end, not a date or time boundary.',codes:trafficFeatureCodes,sources:[guide]},
+ history_037:{role:'category',label:'Historical-significance code',definition:'Archived register/eligibility category, not verification of current listing, current eligibility, sensitivity or publication permission.',codes:{'1':'On the National Register of Historic Places','2':'Eligible for the National Register','3':'Possibly eligible, or on State/local register','4':'Significance not yet determinable','5':'Not eligible for the National Register'},sources:[guide]},
+ navigation_038:{role:'category',label:'Navigation control code',definition:'Source navigation-permit control category, not a current navigation clearance or permission.',codes:{N:'No waterway; not applicable','0':'Navigation permit not required','1':'Navigation permit required'},sources:[guide]},
+ open_closed_posted_041:{role:'category',label:'Archived operational status',definition:'Provider operational-status category at the source record, distinct from posting appraisal item 70 and from a current routing/safety decision.',codes:{A:'Open without restriction',B:'Open; posting recommended but not legally implemented',D:'Open with temporary shoring or similar measures',E:'Temporary structure carries traffic while original is closed',G:'New structure not yet open',K:'Closed to all traffic',P:'Posted for load',R:'Other load-capacity restriction'},sources:[guide]},
+ service_on_042a:{role:'category',label:'Service on structure',definition:'Recorded type of service on the structure; its code table differs from the under-structure table.',codes:{'1':'Highway','2':'Railroad','3':'Pedestrian/bicycle','4':'Highway/railroad','5':'Highway/pedestrian','6':'Interchange overpass or second level','7':'Third interchange level','8':'Fourth interchange level','9':'Building or plaza','0':'Other'},sources:[guide]},
+ service_und_042b:{role:'category',label:'Service under structure',definition:'Recorded type of service under the structure; do not reuse the on-structure meanings for the same numeric code.',codes:{'1':'Highway, with or without pedestrian','2':'Railroad','3':'Pedestrian/bicycle','4':'Highway/railroad','5':'Waterway','6':'Highway/waterway','7':'Railroad/waterway','8':'Highway/waterway/railroad','9':'Waterway relief','0':'Other'},sources:[guide]},
+ structure_kind_043a:{role:'category',label:'Main structure material/design',definition:'Predominant main-span material/design class; post-tensioned concrete is included with prestressed concrete in the guide.',codes:materialCodes,sources:[guide]},
+ structure_type_043b:{role:'category',label:'Main span construction type',definition:'Main-span design/construction category, not a count or measurement. Mixed-type code 20 belongs only to approach-span item 44B.',encoding:'Two-character legacy type code',codes:constructionCodes,sources:[guide]},
+ appr_kind_044a:{role:'category',label:'Approach material/design',definition:'Predominant approach-span material/design category. Combined item 44 value 000 means not applicable; a standalone material code 0 also denotes Other, so retain paired item context.',codes:{...materialCodes,'0':'Other when applicable; paired item 44 = 000 means not applicable'},sources:[guide]},
+ appr_type_044b:{role:'category',label:'Approach span construction type',definition:'Approach-span design/construction category; 20 allows mixed types only here. Combined item 44 value 000 means not applicable and is distinct from interpreting standalone type 00 as Other.',encoding:'Two-character legacy type code',codes:{...constructionCodes,'00':'Other when applicable; paired item 44 = 000 means not applicable','20':'Mixed approach-span types'},sources:[guide]},
+ vert_clr_und_ref_054a:{role:'category',label:'Vertical underclearance reference',definition:'Reference feature for item 54 vertical underclearance; this segment is a category, not the measured clearance.',codes:referenceCodes,sources:[guide]},
+ lat_und_ref_055a:{role:'category',label:'Lateral underclearance reference',definition:'Reference feature for item 55 right-side lateral underclearance. Lat means lateral here, not latitude; this segment has no physical unit.',codes:referenceCodes,sources:[guide]},
+ work_proposed_075a:{role:'category',label:'Proposed work type',definition:'Legacy proposed bridge-work category, not evidence that work occurred. Source-era funding criteria do not establish current eligibility.',codes:{'31':'Replacement for load or roadway geometry','32':'Replacement for road relocation','33':'Widening without deck rehabilitation/replacement','34':'Widening with deck rehabilitation/replacement','35':'Rehabilitation for deterioration or strength','36':'Deck rehabilitation with incidental widening','37':'Deck replacement with incidental widening','38':'Other structural work, including hydraulic replacement'},sources:[guide]},
+ work_done_by_075b:{role:'category',label:'Proposed work execution',definition:'How proposed work is to be performed, not a completed-work receipt. The source guide leaves this blank when proposed-work item 75A is blank.',codes:{'1':'By contract','2':'By owner forces'},sources:[guide]},
+ year_of_imp_097:{role:'time',label:'Cost estimate base year',encoding:'YYYY',definition:'Year on which improvement-cost estimates in items 94–96 are based; not an improvement completion year or inspection date.',sources:[guide]},
+ other_state_code_098a:{role:'identity',label:'Neighboring State/country code',definition:'Provider identifier for the neighboring jurisdiction of a border bridge. Legacy codes can include CAN/MEX; retain actual source encoding and leave non-border blanks unchanged.',sources:[guide]},
+ othr_state_struc_no_099:{role:'identity',label:'Neighboring structure identifier',definition:'Neighboring jurisdiction structure identifier for a border bridge. Retain exact text, zeros and spaces; do not average or merge identifiers across States.',sources:[guide]},
+ strahnet_highway_100:{role:'category',label:'Legacy STRAHNET designation',definition:'Recorded inventory-route designation in the source-era STRAHNET system; not current operational, access or security authority.',codes:{'0':'Not a STRAHNET route','1':'Interstate STRAHNET route','2':'Non-Interstate STRAHNET route','3':'STRAHNET connector'},sources:[guide]},
+ parallel_structure_101:{role:'category',label:'Parallel-structure designation',definition:'Source right/left relationship relative to inventory direction. No pairing or current relationship is inferred from proximity.',codes:{R:'Right structure carrying inventory direction',L:'Left structure carrying opposite direction',N:'No parallel structure'},sources:[guide]},
+ traffic_direction_102:{role:'category',label:'Traffic configuration',definition:'Recorded highway-traffic configuration, not a degree bearing or a current travel instruction.',codes:{'0':'Highway traffic not carried','1':'One-way','2':'Two-way','3':'One-lane bridge for two-way traffic'},sources:[guide]},
+ temp_structure_103:{role:'quality',label:'Temporary-condition flag',definition:'Source indication of temporary structures or measures. T denotes temporary conditions; the guide leaves non-applicable values blank. No current condition is inferred.',codes:{T:'Temporary structures or conditions recorded'},sources:[guide]},
+ highway_system_104:{role:'category',label:'NHS membership flag',definition:'Source-era inventory-route membership in the National Highway System; not a current network determination.',codes:{'0':'Not on the NHS','1':'On the NHS'},sources:[guide]},
+ federal_lands_105:{role:'category',label:'Legacy Federal Lands Highway system',definition:'Source-era Federal Lands Highway system category; not land ownership, access permission or a measured value.',codes:{'0':'Not applicable','1':'Indian Reservation Road','2':'Forest Highway','3':'Land Management Highway System','4':'IRR and Forest Highway','5':'IRR and Land Management Highway System','6':'Forest Highway and Land Management Highway System','9':'All three systems'},sources:[guide]},
+ deck_structure_type_107:{role:'category',label:'Deck system type',definition:'Predominant deck-system type. N applies to the guide-specified filled culvert or arch; it is not a missing value converted to zero.',codes:{'1':'Cast-in-place concrete','2':'Precast concrete panels','3':'Open grating','4':'Closed grating','5':'Steel plate, including orthotropic','6':'Corrugated steel','7':'Aluminum','8':'Wood or timber','9':'Other',N:'Not applicable'},sources:[guide]},
+ surface_type_108a:{role:'category',label:'Wearing surface type',definition:'Deck wearing-surface type, using a separate table from membrane and deck protection. N applies only where there is no deck.',codes:{'1':'Monolithic concrete','2':'Integral concrete','3':'Latex concrete or similar additive','4':'Low-slump concrete','5':'Epoxy overlay','6':'Bituminous','7':'Wood or timber','8':'Gravel','9':'Other','0':'None',N:'Not applicable; no deck'},sources:[guide]},
+ membrane_type_108b:{role:'category',label:'Membrane type',definition:'Deck membrane-system category. None, unknown, other and not applicable remain distinct.',codes:{'1':'Built-up','2':'Preformed fabric','3':'Epoxy','8':'Unknown','9':'Other','0':'None',N:'Not applicable; no deck'},sources:[guide]},
+ deck_protection_108c:{role:'category',label:'Deck protection system',definition:'Deck protection-system type, not a condition severity or measured protection thickness.',codes:{'1':'Epoxy-coated reinforcing','2':'Galvanized reinforcing','3':'Other coated reinforcing','4':'Cathodic protection','6':'Polymer impregnated','7':'Internally sealed','8':'Unknown','9':'Other','0':'None',N:'Not applicable; no deck'},sources:[guide]},
+ national_network_110:{role:'category',label:'Legacy truck-network membership',definition:'Recorded membership of the inventory route in the source-era national truck network, not current truck routing permission.',codes:{'0':'Not part of the national network','1':'Part of the national network'},sources:[guide]},
+ pier_protection_111:{role:'quality',label:'Navigation pier protection category',definition:'Source presence/adequacy category for navigation pier or abutment protection, not a physical dimension. Blank applies when navigation item 38 is 0 or N.',codes:{'1':'Protection not required','2':'In place and functioning','3':'In place, deteriorated','4':'In place; design reevaluation suggested','5':'Absent; reevaluation suggested'},sources:[guide]},
+ bridge_len_ind_112:{role:'category',label:'NBIS length-definition flag',definition:'Provider indication that the structure meets the legacy NBIS bridge-length definition; not the numeric structure length or a safety class.',codes:{Y:'Meets the source bridge-length definition',N:'Does not meet the source bridge-length definition'},sources:[guide]},
+ scour_critical_113:{role:'quality',label:'Legacy scour evaluation code',definition:'Provider scour evaluation/vulnerability code, not a measured scour depth. The 2001 revision changed descriptive meanings; a retained code is not a current engineering or safety determination.',encoding:'Legacy N/U/T or numeric codes; preserve source edition and literal values',codes:{N:'Not over a waterway',U:'Unknown foundation not evaluated for scour',T:'Unevaluated tidal-water category in the source guide','7':'Edition-dependent countermeasures category; consult the 2001 revision'},sources:[guide,scour]},
+ year_of_future_adt_115:{role:'time',label:'Forecast traffic year',encoding:'YYYY',definition:'Year represented by forecast average daily traffic item 114, not an observed traffic timestamp.',sources:[guide]},
+ fed_agency:{role:'category',label:'Federal agency indicator',definition:'Download-only federal-agency indicator named in the legacy record format, rather than an NBI submittal field. The bounded documentation does not establish a code legend; retain values without inferring an owning agency.',sources:[format,mapping]},
+ submitted_by:{role:'identity',label:'Submitting jurisdiction code',definition:'Download-only submitting State or owner code named in the legacy record format, rather than an NBI submittal field; a submitter is not necessarily the owner and is not an AI review credit.',sources:[format,mapping]},
+};
+const countAndLocationFields:Readonly<Record<string,DocumentedField>>={
+ lat_016:{role:'location',label:'Encoded source latitude',encoding:'Legacy DDMMSSss: degrees, minutes, seconds and hundredths',definition:'Packed angular components from source item 16, not decimal degrees or a measurement magnitude. All-zero coding can mean unavailable position; the source datum and accuracy are not established here.',sources:[guide,mapping]},
+ long_017:{role:'location',label:'Encoded source longitude',encoding:'Legacy DDDMMSSss; preserve leading zeros',definition:'Packed angular components from source item 17, not decimal longitude or a measurement magnitude. All-zero coding can mean unavailable position. No coordinate conversion is performed by the lab.',sources:[guide,mapping]},
+ main_unit_spans_045:{role:'value',label:'Main-unit span count',unit:'spans',encoding:'Nonnegative integer, at most three decimal digits',countEncoding:{digits:3},contextFields:['nbi_year','record_type_005a','structure_kind_043a','structure_type_043b'],definition:'Recorded number of spans in the main or major unit (guide item 45); this can exclude approach spans of a large structure. Annual and on/under-route rows can repeat a structure; these are per-record span counts, not unique bridge totals.',sources:[guide]},
+ appr_spans_046:{role:'value',label:'Approach span count',unit:'spans',encoding:'Nonnegative integer, at most four decimal digits',countEncoding:{digits:4},contextFields:['nbi_year','record_type_005a','appr_kind_044a','appr_type_044b'],definition:'Recorded approach spans, or spans whose material differs from the major unit (guide item 46). Keep approach material/type and archive/route context; do not combine this with the main-unit count as a new bridge total.',sources:[guide]},
+ latitude:{role:'location',label:'Derived decimal latitude',unit:'degree',sourceField:'lat_016',definition:'KFM decimal latitude derived during capture from the source angular components. Derivation does not establish the source datum, positional accuracy or current bridge location.',sources:[mapping]},
+ longitude:{role:'location',label:'Derived decimal longitude',unit:'degree',sourceField:'long_017',definition:'KFM signed decimal longitude derived during capture from the source angular components. Retain the source encoding separately; datum and positional accuracy remain unverified.',sources:[mapping]},
+ geometry_geojson:{role:'location',label:'Stored bridge location',definition:'KFM stored point from the derived longitude and latitude. It provides a map option, not independent location verification; original coordinates and geometry remain unchanged.',sources:[mapping]},
+};
+const codedMeasurements:Readonly<Record<string,DocumentedField>>={
+ degrees_skew_034:{
+  role:'value',label:'Recorded skew angle',unit:'degree',encoding:'Two-digit whole degrees in legacy item 34',
+  definition:'Angle between the pier centerline and the normal to the roadway centerline, recorded to the nearest degree. Code 99 signals major variation across substructure units. Code 00 records a zero-degree angle.',
+  contextFields:['nbi_year','record_type_005a'],
+  codedInteger:{digits:2,nonMeasurementCodes:{'99':'Major variation in skew across substructure units'}},sources:[guide],
+ },
+ other_state_pcnt_098b:{
+  role:'value',label:'Neighboring jurisdiction funding share',unit:'%',encoding:'Two-digit percentage in legacy item 98B',
+  definition:'Recorded share of existing deck area for which the neighboring jurisdiction was responsible for improvement funding. The guide also uses 99 for full neighboring responsibility in a special case, so the lab excludes 99 from percentage summaries. A recorded 00 is zero percent. Blank indicates no reported share.',
+  contextFields:['nbi_year','record_type_005a','other_state_code_098a'],
+  codedInteger:{digits:2,nonMeasurementCodes:{'99':'May indicate full neighboring jurisdiction responsibility in the source guide'}},sources:[guide],
+ },
+};
+const trafficFields:Readonly<Record<string,DocumentedField>>={
+ traffic_lanes_on_028a:{
+  role:'value',label:'Highway lanes on the structure',unit:'lanes',encoding:'Two-digit whole count in legacy item 28A',
+  definition:'Highway lanes carried by the structure. Zero can describe a structure carrying no highway lanes. The guide permits single- or separate-record treatment of decks, so retain the record and service scope before comparing lane counts.',
+  contextFields:['nbi_year','record_type_005a','service_on_042a'],countEncoding:{digits:2},sources:[guide],
+ },
+ traffic_lanes_und_028b:{
+  role:'value',label:'Highway lanes under the structure',unit:'lanes',encoding:'Two-digit whole count in legacy item 28B',
+  definition:'For an on-route record the guide counts all inventoried lanes under the structure. For an under-route record it counts only the route described by that record. Zero is a valid lane count.',
+  contextFields:['nbi_year','record_type_005a','service_und_042b'],countEncoding:{digits:2},sources:[guide],
+ },
+ adt_029:{
+  role:'value',label:'Recorded average daily traffic',unit:'vehicles/day',encoding:'Six-digit whole count in legacy item 29',
+  definition:'Recorded daily traffic for the inventory route, including trucks. The source may report an estimate. For a closed bridge the guide calls for the pre-closure traffic count. Item 30 identifies the traffic year.',
+  contextFields:['nbi_year','record_type_005a','year_adt_030','open_closed_posted_041'],countEncoding:{digits:6},sources:[guide],
+ },
+ percent_adt_truck_109:{
+  role:'value',label:'Truck share of recorded daily traffic',unit:'%',encoding:'Two-digit whole percentage in legacy item 109',
+  definition:'Share of item 29 traffic represented by trucks, excluding light delivery vehicles, vans and pickups. The source may estimate this share by road class or leave it blank for daily traffic of 100 vehicles or fewer.',
+  contextFields:['nbi_year','record_type_005a','year_adt_030','functional_class_026','open_closed_posted_041'],
+  codedInteger:{digits:2},sources:[guide],
+ },
+ future_adt_114:{
+  role:'value',label:'Forecast average daily traffic',unit:'vehicles/day',encoding:'Six-digit whole forecast in legacy item 114',
+  definition:'Source forecast for the inventory route. Item 115 supplies the forecast year. The guide specifies a planning horizon measured from inspection and allows an estimate based on site familiarity when planning data are absent.',
+  contextFields:['nbi_year','record_type_005a','year_of_future_adt_115'],countEncoding:{digits:6},sources:[guide],
+ },
+};
+const allFields:Readonly<Record<string,DocumentedField>>={
+ ...fields,...additionalFields,...countAndLocationFields,...codedMeasurements,...trafficFields,
+};
+const notes=[
+ 'These definitions cover selected legacy NBI fields, not the replacement SNBI schema. Documentation editions and archive years do not prove each retained record follows that edition.',
+ 'Condition and appraisal values are ordinal provider codes, not physical measurements. Channel and culvert descriptions have separate tables; no code average or current safety conclusion is established.',
+ 'N means not applicable only where the item permits it. Blank, null and unrecognized codes remain literal and are not converted to zero or assigned a meaning.',
+ 'Routine and critical-feature dates encode month plus two-digit year (MMYY). The app does not infer a century, day, timezone or inspection currency; archive, construction and reconstruction years remain distinct.',
+ 'Design-load codes 0 and 9 changed and method codes 0 and 6–8 were added in February 2011; assigned method codes A–F were added in November 2011. The combined legend documents these revisions without silently assigning a latest-edition meaning to old records.',
+ 'Operating/inventory method labels do not determine units for exported items 64/66. Their numeric values and unit handling are unchanged by this dictionary.',
+ 'Provider condition classes are retained, not recomputed. They are distinct from KFM acceptance, source admission, AI review and permission to publish.',
+ 'Route numbers, LRS identifiers, agency types, service/design categories and coded flags are metadata even when they contain only digits. No identifier completion, new joins or category averages are inferred.',
+ 'The posted guide leaves former item 6B blank. On/under service tables differ; main-span type 43B does not use approach-only mixed code 20, and combined approach code 000 needs both segments for interpretation.',
+ 'Source-era operational, network, ownership, historical-significance and standards-conformance labels do not establish current status, safety, ownership, eligibility or permission. Unrecognized and padded codes remain literal.',
+ 'Scour item 113 has its own N/U/T and numeric categories, revised in 2001. Code 7 must not be converted into a current conclusion that the bridge is no longer scour critical.',
+ 'Historical CAT/admin summary aliases, physical dimensions and rating magnitudes need separate source evidence.',
+ 'Span summaries use documented integer encodings, including source zero padding; invalid count encodings are reported separately. Main and approach counts retain archive year, route relationship and their respective material/type context. Rows are not unique bridges and are not summed into a bridge total.',
+ 'Packed source coordinates are metadata, not numeric measurements. Derived decimal coordinates and stored geometry retain their capture lineage; this dictionary performs no conversion and establishes no datum or positional accuracy.',
+ 'Skew and border responsibility exclude field-specific code 99 from numeric comparisons. Source records retain the original code and padded digits. Browse archive and route contexts separately, and keep neighboring jurisdictions separate for funding shares.',
+ 'Compare lane counts within their archive, route and service context. Under-route records and on-route totals can overlap. Recorded daily traffic and truck share retain their traffic year and archived status, while forecasts use the forecast year. Missing context remains visible as not supplied.',
+];
+
+export function nbiDictionary(collectionId:string|undefined){
+ return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-28-v5',notes}:undefined;
+}

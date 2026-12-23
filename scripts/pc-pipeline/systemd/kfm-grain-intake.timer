@@ -1,0 +1,9 @@
+[Unit]
+Description=Review the current USDA Kansas grain report after the usual publication window
+
+[Timer]
+OnCalendar=*-*-* 18:15:00 America/Chicago
+Persistent=true
+
+[Install]
+WantedBy=timers.target

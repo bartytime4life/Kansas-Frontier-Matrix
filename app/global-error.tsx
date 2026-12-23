@@ -9,6 +9,8 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
         <h1>The Explorer could not finish loading</h1>
         <p style={{ color: "#b8cbc4", lineHeight: 1.6 }}>The failure is visible and no map data has been inferred. Retry the Explorer.</p>
         <button type="button" onClick={retry} style={{ border: 0, borderRadius: 10, padding: "11px 16px", background: "#e0ba6d", color: "#102022", fontWeight: 800 }}>Retry Explorer</button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- The root layout failed, so a full document load is the reliable exit. */}
+        <a href="/" style={{ marginLeft: 14, color: "#e0ba6d", fontWeight: 800 }}>Go to the Kansas map</a>
       </section>
     </main>
   </body></html>;

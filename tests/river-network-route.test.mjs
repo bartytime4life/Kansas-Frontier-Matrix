@@ -187,3 +187,18 @@ test('an ambiguous network batch stays unavailable while separate healthy batche
   assert.match(body.limitation, /batches failed/);
  } finally { globalThis.fetch = original; }
 });
+
+test('station refuses mixed units and conflicting newest revisions in either order', async () => {
+ const original = observation(ids[0], 0);
+ for (const patch of [{ unit_of_measure: 'm3/s' }, { value: null }, { approval_status: 'Approved' }, { qualifier: ['e'] }]) {
+  const other = withSeries(original, ids[0], patch);
+  for (const pair of [[original, other], [other, original]]) assertSeriesRefused(await stationIdentityRun(pair));
+ }
+ const newer = withSeries(original, ids[0], { value: 12, last_modified: new Date(Date.parse(time) + 1000).toISOString() });
+ const conflict = observation(ids[0], 22);
+ for (const rows of [[original, conflict, newer], [newer, original, conflict], [newer, newer]]) {
+  const result = await stationIdentityRun(rows);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.observations.map(row => row.value), [12]);
+ }
+});

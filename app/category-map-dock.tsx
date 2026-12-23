@@ -1,11 +1,13 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
+import type { DroughtComparison, DroughtComparisonChoice, DroughtComparisonSlot, DroughtSeriesFailure, droughtComparisonDates } from "./drought-monitor";
 import type { CategoryMap, CategoryScene } from "./category-maps";
 import type { SceneLight } from "./scene-effects";
 import type { KansasDensityGroup } from "./population-prisms";
 import type { PhotorealLandscape } from "./photoreal-landscapes";
 import type { MapKey } from "./map-keys";
+import type { OfficialContextSource } from "./live-context";
 import type { DepthSection, EarthquakeRecordEvent, MagnitudeFrequency, MonthCadence, YearCount } from "./earthquake-record";
 import type { FloodGauge, FloodHydrograph } from "./flood-forecast";
 import type { FemaYear, HAZARD_FAMILIES, HazardFamilyId } from "./fema-record";
@@ -103,7 +105,7 @@ export const renderMapKeys = (keys: readonly MapKey[]) => (
       </div>
 );
 
-export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
+export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, terrainSource, onTerrainProvider, onTerrainPlace, onTerrainRetry, sourceCatalog, lidarLayers, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, fauna, onFauna, onFaunaYear, onFaunaOpacity, onFaunaRetry, wildlifeAreas, onWildlifeAreas, onWildlifeAreasRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, onCropHistory, cropConditions, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
   civic?: Readonly<{ visible: boolean; state: string; day?: string | null; congress?: number | null; options?: readonly Readonly<{ value: number; label: string }>[]; items: readonly Readonly<{ id: string; label: string }>[] }>;
   onCivicCongress?: (congress: number) => void;
   onCivicPresent?: () => void;
@@ -112,6 +114,7 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
   look: CategoryMap;
   /** Tool navigation keeps a different existing basemap instead of claiming this preset is displayed. */
   currentMapOnly?: boolean;
+  fieldTools?: ReactNode;
   mode: CategoryScene;
   depth: number;
   azimuth: number;
@@ -130,6 +133,12 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
   terrainAvailable: boolean;
   onMode: (mode: CategoryScene) => void;
   onDepth: (value: number) => void;
+  terrainSource?: Readonly<{ provider: "mapzen" | "usgs-3dep"; state: string; landscapes: readonly PhotorealLandscape[] }>;
+  onTerrainProvider?: (provider: "mapzen" | "usgs-3dep") => void;
+  onTerrainPlace?: (id: string | null) => void;
+  onTerrainRetry?: () => void;
+  sourceCatalog?: ReactNode;
+  lidarLayers?: ReactNode;
   onAzimuth: (value: number) => void;
   onRealSun: (on: boolean) => void;
   /** A time of day as a fraction of today in Kansas, or null to follow the clock again. */
@@ -239,7 +248,7 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
     year: number | null;
     minRating: number;
     list: readonly Readonly<{ id: string; label: string }>[];
-    picked: Readonly<{ id: string; detail: string }> | null;
+    picked: Readonly<{ id: string; detail: string; study?: ReactNode }> | null;
   }>;
   onTornadoes?: (on: boolean) => void;
   onTornadoYear?: (year: number | null) => void;
@@ -254,12 +263,10 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
   onLegislatureClear?: () => void;
   /** The USDA Cropland Data Layer, for looks that offer it: a year, and the crop at the point last clicked with CropScape's colour for it. */
   crops?: Readonly<{ on: boolean; year: number; years: readonly number[]; reading: string; swatch: string | null }>;
-  /**
-   * The crop history at the point last clicked: loading or failed, or the
-   * year-by-year bars, the pattern read from them and its line.
-   */
   /** Explicit keyboard equivalent of choosing a crop point on the map. */
   onCropCentre?: () => void;
+  onCropHistory?: () => void;
+  cropConditions?: Readonly<{ load: () => void; label: string; disabled: boolean }>;
   seasonRain?: Readonly<{ state: "loading" | "failed" | "ready" | "none"; year: number; line: string | null }> | null;
   frost?: Readonly<{ state: "loading" | "failed" | "ready" | "none"; year: number; line: string | null }> | null;
   degreeDays?: Readonly<{ state: "loading" | "failed" | "ready" | "none"; year: number; line: string | null; rain: string | null }> | null;
@@ -274,6 +281,15 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
   onFloraYear?: (year: number) => void;
   onFloraOpacity?: (opacity: number) => void;
   onFloraRetry?: () => void;
+  /** Coarse annual Animalia records, independent of the map calendar. */
+  fauna?: Readonly<{ on: boolean; year: number; years: readonly number[]; opacity: number; failed: boolean; reading: string }>;
+  onFauna?: (on: boolean) => void;
+  onFaunaYear?: (year: number) => void;
+  onFaunaOpacity?: (opacity: number) => void;
+  onFaunaRetry?: () => void;
+  wildlifeAreas?: Readonly<{ on: boolean; state: string; reading: string; source: Pick<OfficialContextSource, "title" | "sourceUrl" | "freshness" | "legend" | "boundary">; retrievedAt: string | null; upstreamUpdatedAt: string | null; limitation: string | null }>;
+  onWildlifeAreas?: (on: boolean) => void;
+  onWildlifeAreasRetry?: () => void;
   landCover?: Readonly<{ on: boolean; reading: string }>;
   onLandCover?: (on: boolean) => void;
   onRainfall?: (on: boolean) => void;
@@ -314,6 +330,7 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
    * drawn (null for all), and the event a visitor selected on the map.
    */
   quakes?: Readonly<{
+    study?: ReactNode;
     on: boolean; loading: boolean; failed: boolean; counts: readonly (YearCount & { color: string })[] | null; total: number; startYear: number; endYear: number;
     minMagnitude: number; truncated: boolean; year: number | null; month?: number | null; months?: readonly MonthCadence[] | null; selected: EarthquakeRecordEvent | null; selectedUrl: string | null;
     /** The chosen year's events newest first, or the largest across all years, so an event can be picked without the map. */
@@ -368,7 +385,9 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
     on: boolean; loading: boolean; failed: boolean; reading: string | null; url: string;
     date: string | null; label: string | null; previous: string | null; next: string | null; newest: boolean;
     categories: readonly Readonly<{ id: string; name: string; color: string }>[];
-    weeks: readonly DroughtChartWeek[] | null; seriesFailed: boolean;
+    weeks: readonly DroughtChartWeek[] | null; seriesFailed: boolean | DroughtSeriesFailure;
+    seriesRetained?: Readonly<{ reason: DroughtSeriesFailure; retrievedAt: string }>;
+    comparison?: Readonly<{ state: DroughtComparison; dates: ReturnType<typeof droughtComparisonDates>; onChange: (state: DroughtComparison) => void }>;
     /** Whether Play is stepping through the weeks, and whether motion is allowed at all. */
     playing?: boolean; motionAllowed?: boolean;
     /** The change view: 0 for the categories, or the weeks the change is measured over, with what it says for Kansas. */
@@ -446,16 +465,56 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
   onClose: () => void;
 }>) {
   const swatch = { "--m0": look.swatch[0], "--m1": look.swatch[1], "--m2": look.swatch[2] } as CSSProperties;
-  return <section className="category-map-dock" aria-label={`${look.name} controls`} tabIndex={-1} data-mode={mode} style={swatch}>
-    <header>
-      <span className="category-map-dock-swatch" aria-hidden="true" />
-      <div><strong>{look.name}{currentMapOnly ? " tools" : ""}</strong><small>{mode === "terrain" ? "3D terrain" : mode === "globe" ? "Globe" : "2D map"} · display context</small></div>
-      <button type="button" className="category-map-dock-close" aria-label={`Hide ${look.name} controls`} onClick={onClose}>×</button>
-    </header>
-    {keys && keys.length > 0 && <details className="category-map-dock-map-key">
+  const groundShortcuts = terrainSource?.landscapes.filter(place => place.id === "konza" || place.id === "red-hills") ?? [];
+  const moreGroundLandscapes = terrainSource?.landscapes.filter(place => place.id !== "konza" && place.id !== "red-hills") ?? [];
+  const cameraControls = <>
+    <div className="category-map-dock-modes" role="group" aria-label="View">
+      {MODES.map(([value, label, title]) => <button key={value} type="button" aria-pressed={mode === value} title={title}
+        disabled={value === "terrain" && !terrainAvailable} onClick={() => onMode(value)}>{label}</button>)}
+    </div>
+    {mode === "terrain" && <label className="category-map-dock-range"><span>Relief</span>
+      <input type="range" min={0.5} max={3} step={0.1} value={depth} aria-valuetext={`${depth.toFixed(1)} times vertical exaggeration`} onChange={event => onDepth(Number(event.target.value))} />
+      <output>{depth.toFixed(1)}×</output></label>}
+    {mode !== "globe" && sunAvailable && (sun
+      ? <>
+        <p className="category-map-dock-sun-reading" aria-live="polite"><span>{sun.live ? "Real sun" : "Sun at"}</span><output>{sunReading(sun.light, sun.at)}</output></p>
+        <div className="category-map-dock-range category-map-dock-sun-time"><span id="category-map-dock-sun-time">Time</span>
+          <input type="range" min={0} max={SUN_TIME_STEPS - 1} step={1} value={Math.min(SUN_TIME_STEPS - 1, Math.round(sun.dayFraction * SUN_TIME_STEPS))} aria-labelledby="category-map-dock-sun-time"
+            aria-valuetext={sunReading(sun.light, sun.at)} onChange={event => onSunTime(Number(event.target.value) / SUN_TIME_STEPS)} />
+          <button type="button" disabled={sun.live} onClick={() => onSunTime(null)} title="Follow the clock again">Now</button></div>
+      </>
+      : <label className="category-map-dock-range"><span>Sun from</span>
+        <input type="range" min={0} max={355} step={5} value={Math.round(azimuth) % 360} aria-valuetext={`Light from ${azimuthLabel(azimuth)}, ${Math.round(azimuth)} degrees`} onChange={event => onAzimuth(Number(event.target.value))} />
+        <output>{azimuthLabel(azimuth)}</output></label>)}
+    {mode !== "globe" && sunAvailable && (sun
+      ? <div className="category-map-dock-sun-actions">
+        <button type="button" className="category-map-dock-sun" aria-pressed={sunPlaying && motionAllowed} disabled={!motionAllowed} onClick={() => onSunPlay(!sunPlaying)}
+          title={motionAllowed ? "Sweep the sun through the rest of today in quarter-hour steps" : "Reduced motion is on; move Time by hand"}>{sunPlaying && motionAllowed ? "Pause" : "Play the day"}</button>
+        <button type="button" className="category-map-dock-sun" aria-pressed={true} onClick={() => onRealSun(false)} title="Set the light direction by hand">Set light by hand</button>
+      </div>
+      : <button type="button" className="category-map-dock-sun" aria-pressed={false} onClick={() => onRealSun(true)} title="Light the map from where the sun is now over the map center">Use the real sun now</button>)}
+  </>;
+  const dockContent = <>
+    {look.topic === "terrain" && terrainSource && <section className="category-map-dock-terrain" aria-label="Continuous Kansas ground model">
+      {lidarLayers}
+      <details className="category-map-dock-ground"><summary>Base elevation &amp; Kansas landscapes</summary>
+      <strong>Kansas ground model</strong>
+      <p className="category-map-dock-reading">{terrainSource.provider === "usgs-3dep" ? "USGS 3DEP · mixed-date ground model" : "Mapzen · coarse display DEM"} · {terrainSource.state === "READY" ? "DEM ready" : terrainSource.state === "ERROR" ? "DEM unavailable" : terrainSource.state === "OFF" ? "3D off" : "DEM loading"}</p>
+      {onTerrainProvider && <label>Elevation source<select aria-label="Terrain card elevation source" value={terrainSource.provider} onChange={event => onTerrainProvider(event.target.value as "mapzen" | "usgs-3dep")}><option value="usgs-3dep">USGS 3DEP · continuous ground</option><option value="mapzen">Mapzen · coarse display context</option></select></label>}
+      <div className="category-map-dock-actions"><button type="button" aria-pressed={Math.abs(depth - 1) < .001} onClick={() => onDepth(1)}>True vertical scale · 1×</button><button type="button" onClick={() => onTerrainPlace?.(null)}>Whole Kansas</button></div>
+      <p className="category-map-dock-reading">{Math.abs(depth - 1) < .001 ? "1× true vertical scale" : depth.toFixed(1) + "× display exaggeration"} · source elevations stay unscaled. Resolution, acquisition dates, datum and accuracy vary; this is not statewide 1 m LiDAR.</p>
+      {terrainSource.state === "ERROR" && onTerrainRetry && <button type="button" className="category-map-dock-tool" onClick={onTerrainRetry}>Retry selected DEM</button>}
+      {onTerrainPlace && <div className="category-map-dock-places" role="group" aria-label="Ground model landscape shortcuts">{groundShortcuts.map(place => <button type="button" key={place.id} onClick={() => onTerrainPlace(place.id)}>{place.name}</button>)}</div>}
+      {onTerrainPlace && moreGroundLandscapes.length > 0 && <details><summary>More Kansas landscapes</summary><div className="category-map-dock-places" role="group" aria-label="More ground model landscapes">{moreGroundLandscapes.map(place => <button type="button" key={place.id} onClick={() => onTerrainPlace(place.id)}>{place.name}</button>)}</div></details>}
+      {sourceCatalog}
+      </details>
+    </section>}
+    {(look.topic === "agriculture" || Boolean(keys?.length)) && <details className="category-map-dock-map-key">
       <summary>Map key <span>Colors &amp; symbols</span></summary>
-      {renderMapKeys(keys)}
+      {look.topic === "agriculture" && <p className="category-map-dock-reading">Crop colors identify satellite classes for the selected year. Soil survey values describe a map unit. SMAP estimates moisture over about 9 km. Station rain is measured at the named airport.</p>}
+      {keys?.length ? renderMapKeys(keys) : <p className="category-map-dock-reading">Turn on a map layer to see its colors, symbols and units.</p>}
     </details>}
+    {look.topic === "agriculture" && fieldTools}
     {look.topic === "government" && civic && <section className="category-map-dock-layer-set" aria-label="Kansas congressional districts">
       <strong>U.S. House · {civic.congress ? `Congress ${civic.congress}` : "history"}</strong>
       <small>{civic.day ? `${civic.day} · congressional term, not election date` : "Choose a Congress or a supported calendar date"}</small>
@@ -494,31 +553,7 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
         </div>)}
       </details>
     </div>}
-    <div className="category-map-dock-modes" role="group" aria-label="View">
-      {MODES.map(([value, label, title]) => <button key={value} type="button" aria-pressed={mode === value} title={title}
-        disabled={value === "terrain" && !terrainAvailable} onClick={() => onMode(value)}>{label}</button>)}
-    </div>
-    {mode === "terrain" && <label className="category-map-dock-range"><span>Relief</span>
-      <input type="range" min={0.5} max={3} step={0.1} value={depth} aria-valuetext={`${depth.toFixed(1)} times vertical exaggeration`} onChange={event => onDepth(Number(event.target.value))} />
-      <output>{depth.toFixed(1)}×</output></label>}
-    {mode !== "globe" && sunAvailable && (sun
-      ? <>
-        <p className="category-map-dock-sun-reading" aria-live="polite"><span>{sun.live ? "Real sun" : "Sun at"}</span><output>{sunReading(sun.light, sun.at)}</output></p>
-        <div className="category-map-dock-range category-map-dock-sun-time"><span id="category-map-dock-sun-time">Time</span>
-          <input type="range" min={0} max={SUN_TIME_STEPS - 1} step={1} value={Math.min(SUN_TIME_STEPS - 1, Math.round(sun.dayFraction * SUN_TIME_STEPS))} aria-labelledby="category-map-dock-sun-time"
-            aria-valuetext={sunReading(sun.light, sun.at)} onChange={event => onSunTime(Number(event.target.value) / SUN_TIME_STEPS)} />
-          <button type="button" disabled={sun.live} onClick={() => onSunTime(null)} title="Follow the clock again">Now</button></div>
-      </>
-      : <label className="category-map-dock-range"><span>Sun from</span>
-        <input type="range" min={0} max={355} step={5} value={Math.round(azimuth) % 360} aria-valuetext={`Light from ${azimuthLabel(azimuth)}, ${Math.round(azimuth)} degrees`} onChange={event => onAzimuth(Number(event.target.value))} />
-        <output>{azimuthLabel(azimuth)}</output></label>)}
-    {mode !== "globe" && sunAvailable && (sun
-      ? <div className="category-map-dock-sun-actions">
-        <button type="button" className="category-map-dock-sun" aria-pressed={sunPlaying && motionAllowed} disabled={!motionAllowed} onClick={() => onSunPlay(!sunPlaying)}
-          title={motionAllowed ? "Sweep the sun through the rest of today in quarter-hour steps" : "Reduced motion is on; move Time by hand"}>{sunPlaying && motionAllowed ? "Pause" : "Play the day"}</button>
-        <button type="button" className="category-map-dock-sun" aria-pressed={true} onClick={() => onRealSun(false)} title="Set the light direction by hand">Set light by hand</button>
-      </div>
-      : <button type="button" className="category-map-dock-sun" aria-pressed={false} onClick={() => onRealSun(true)} title="Light the map from where the sun is now over the map center">Use the real sun now</button>)}
+    {look.topic === "terrain" ? <details className="category-map-dock-camera"><summary>Camera &amp; sunlight</summary>{cameraControls}</details> : cameraControls}
     {look.tools?.includes("flow") && flow && onFlow && <>
       <button type="button" data-category-tool="flow" className="category-map-dock-tool" aria-pressed={flow.on} onClick={() => onFlow(!flow.on)}
         title="Rivers flow downstream where USGS 3DHP maps a direction; a USGS gauge reading lights its own reach">{flow.on ? "Hide river flow" : "Show river flow"}</button>
@@ -664,8 +699,9 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
         </div>}
         {onTornadoPick && tornadoes.list.length > 0 && <PickList summary={`Strongest and deadliest (${tornadoes.list.length})`} label="Kansas tornadoes, strongest first, then deadliest"
           items={tornadoes.list} selected={tornadoes.picked?.id ?? null} onPick={onTornadoPick} />}
-        {tornadoes.picked && <div className="category-map-dock-quake-event" aria-live="polite">
-          <p>{tornadoes.picked.detail}</p>
+        {tornadoes.picked && <div className="category-map-dock-quake-event">
+          <p aria-live="polite">{tornadoes.picked.detail}</p>
+          {tornadoes.picked.study}
           <div><button type="button" onClick={onTornadoClear} aria-label="Clear the selected tornado">Clear</button></div>
         </div>}
       </div>}
@@ -684,29 +720,32 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
       </div>}
     </>}
     {look.tools?.includes("crops") && crops && onCrops && <>
-      <p className="category-map-dock-reading">Farming tools: show crops, then choose a point for crop history, SSURGO soil, growing degree days, frost dates and seasonal rain. Each source keeps its own scale and dates.</p>
+      <p className="category-map-dock-reading">Choose a point for its mapped crop class. Load annual crop history or soil and season readings when you need them.</p>
       <button type="button" data-category-tool="crops" className="category-map-dock-tool" aria-pressed={crops.on} onClick={() => onCrops(!crops.on)}
-        title="USDA NASS Cropland Data Layer: what was planted in each 30 m cell, year by year since 2008">{crops.on ? "Hide crops" : "Show crops (USDA CDL)"}</button>
+        title="USDA NASS Cropland Data Layer: classified crops and land cover by year since 2008">{crops.on ? "Hide crops" : "Show crops (USDA CDL)"}</button>
       {crops.on && <div className="category-map-dock-quakes">
-        {onCropCentre && <button type="button" className="category-map-dock-tool" onClick={onCropCentre}>Inspect crops &amp; season at map center</button>}
+        {onCropCentre && <button type="button" className="category-map-dock-tool" onClick={onCropCentre}>Inspect crop at map center</button>}
         <label className="category-map-dock-range category-map-dock-quake-year"><span>Year</span>
           <select value={crops.year} onChange={event => onCropsYear?.(Number(event.target.value))}>
             {crops.years.map(year => <option key={year} value={year}>{year}</option>)}
           </select></label>
         <p className="category-map-dock-reading" aria-live="polite">{crops.swatch && <i className="category-map-dock-crop-swatch" style={{ background: crops.swatch }} aria-hidden="true" />}{crops.reading}</p>
+        {onCropHistory && <button type="button" className="category-map-dock-tool" onClick={onCropHistory}
+          aria-disabled={history?.state === "loading" || history?.state === "ready"}>{history?.state === "loading" ? "Loading crop history…" : history?.state === "ready" ? "Crop history loaded" : history ? "Retry crop history" : "Load crop history"}</button>}
+        {cropConditions && <button type="button" className="category-map-dock-tool" onClick={cropConditions.load} aria-disabled={cropConditions.disabled}>{cropConditions.label}</button>}
         {history && <div className="category-map-dock-crop-history" aria-live="polite">
           {history.state === "loading" && <p className="category-map-dock-reading">Reading every CDL year at this point…</p>}
-          {history.state === "failed" && <p className="category-map-dock-reading">CropScape did not answer for this point. No pattern is read; click the point again to retry.</p>}
+          {history.state === "failed" && <p className="category-map-dock-reading">CropScape did not answer for this point. No pattern is available.</p>}
           {(history.state === "ready" || history.state === "partial") && history.bars.length > 0 && <>
             <CropHistoryTimeline bars={history.bars} />
-            {history.state === "partial" && <p className="category-map-dock-reading">CropScape did not answer for {history.bars.filter(b => b.state === "failed").length} year{history.bars.filter(b => b.state === "failed").length === 1 ? "" : "s"} (dashed). No pattern is read from a partial history; click the point again to retry.</p>}
+            {history.state === "partial" && <p className="category-map-dock-reading">CropScape did not answer for {history.bars.filter(b => b.state === "failed").length} year{history.bars.filter(b => b.state === "failed").length === 1 ? "" : "s"} (dashed). A pattern requires complete history.</p>}
             {history.reading && <p className="category-map-dock-reading">{history.reading}</p>}
           </>}
         </div>}
         {surveySoil && <div className="category-map-dock-crop-history" aria-live="polite">
           <p className="category-map-dock-reading">Soil survey at this point (SSURGO){surveySoil.mapUnit ? ` · ${surveySoil.mapUnit}` : ""}</p>
           {surveySoil.state === "loading" && <p className="category-map-dock-reading">Reading the soil-map unit…</p>}
-          {surveySoil.state === "failed" && <p className="category-map-dock-reading">USDA Soil Data Access did not answer for this point. No soil is inferred; click the point again to retry.</p>}
+          {surveySoil.state === "failed" && <p className="category-map-dock-reading">USDA Soil Data Access did not answer for this point. No soil is inferred.</p>}
           {surveySoil.state === "none" && <p className="category-map-dock-reading">No SSURGO soil-map unit covers this point.</p>}
           {surveySoil.state === "ready" && <>
             {surveySoil.water && <p className="category-map-dock-reading">Map-unit average: {surveySoil.water}</p>}
@@ -715,9 +754,9 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
           </>}
         </div>}
         {degreeDays && <div className="category-map-dock-crop-history" aria-live="polite">
-          <p className="category-map-dock-reading">Growing degree days, {degreeDays.year} (click the point again for another year)</p>
+          <p className="category-map-dock-reading">Growing degree days, {degreeDays.year}</p>
           {degreeDays.state === "loading" && <p className="category-map-dock-reading">Reading the season at the nearest Kansas station…</p>}
-          {degreeDays.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No growing degree days are inferred; click the point again to retry.</p>}
+          {degreeDays.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No growing degree days are inferred.</p>}
           {degreeDays.state === "none" && <p className="category-map-dock-reading">No Kansas airport station is within 150 km of this point, or it has no readings for the season.</p>}
           {degreeDays.state === "ready" && degreeDays.line && <p className="category-map-dock-reading">{degreeDays.line}</p>}
           {degreeDays.state === "ready" && degreeDays.rain && <p className="category-map-dock-reading">{degreeDays.rain}</p>}
@@ -725,17 +764,17 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
           <a href="https://mesonet.agron.iastate.edu/request/daily.phtml?network=KS_ASOS" target="_blank" rel="noreferrer">IEM daily-summary source and methods</a>
         </div>}
         {frost && <div className="category-map-dock-crop-history" aria-live="polite">
-          <p className="category-map-dock-reading">Frost dates, {frost.year} (click the point again for another year)</p>
+          <p className="category-map-dock-reading">Frost dates, {frost.year}</p>
           {frost.state === "loading" && <p className="category-map-dock-reading">Reading the year at the nearest Kansas station…</p>}
-          {frost.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No frost dates are inferred; click the point again to retry.</p>}
+          {frost.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No frost dates are inferred.</p>}
           {frost.state === "none" && <p className="category-map-dock-reading">No Kansas airport station is within 150 km of this point.</p>}
           {frost.state === "ready" && frost.line && <p className="category-map-dock-reading">{frost.line}</p>}
           {frost.state === "ready" && <p className="category-map-dock-reading">A low at an airport station, not the field: a freeze can differ across a county.</p>}
         </div>}
         {seasonRain && <div className="category-map-dock-crop-history" aria-live="polite">
-          <p className="category-map-dock-reading">Season rain, {seasonRain.year} (click the point again for another year)</p>
+          <p className="category-map-dock-reading">Season rain, {seasonRain.year}</p>
           {seasonRain.state === "loading" && <p className="category-map-dock-reading">Reading the season and the ten years before it at the nearest Kansas station…</p>}
-          {seasonRain.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No rain normal is inferred; click the point again to retry.</p>}
+          {seasonRain.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No rain normal is inferred.</p>}
           {seasonRain.state === "none" && <p className="category-map-dock-reading">No eligible Kansas airport station is within 150 km, or precipitation readings are unavailable for the season.</p>}
           {seasonRain.state === "ready" && seasonRain.line && <p className="category-map-dock-reading">{seasonRain.line}</p>}
           {seasonRain.state === "ready" && <p className="category-map-dock-reading">A station&apos;s precipitation, not the field. This is an average of available complete years among the previous ten, not a standard 30-year climate normal. Trace days are excluded from measured inches. At least five complete earlier years are required.</p>}
@@ -763,9 +802,36 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
         <p><a href="https://www.usgs.gov/centers/eros/science/national-land-cover-database" target="_blank" rel="noreferrer">USGS land cover</a> · <a href="/observatory/sources#ecology">GBIF source notes</a> · <a href="https://www.gbif.org/terms/data-user" target="_blank" rel="noreferrer">GBIF data terms</a></p>
       </details>
     </>}
+    {look.tools?.includes("animals") && fauna && onFauna && <>
+      <button type="button" data-category-tool="animals" className="category-map-dock-tool" aria-pressed={fauna.on} onClick={() => onFauna(!fauna.on)}>{fauna.on ? "Hide animal records" : "Show animal records (GBIF)"}</button>
+      {fauna.on && <div className="category-map-dock-quakes">
+        <label className="category-map-dock-flora-control">Animal record year
+          <select value={fauna.year} onChange={event => onFaunaYear?.(Number(event.target.value))}>{fauna.years.map(year => <option key={year} value={year}>{year}</option>)}</select>
+        </label>
+        <label className="category-map-dock-flora-control">Animal layer opacity · {Math.round(fauna.opacity * 100)}%
+          <input type="range" min="0.1" max="1" step="0.05" value={fauna.opacity} onChange={event => onFaunaOpacity?.(Number(event.target.value))} />
+        </label>
+        <p className="category-map-dock-reading" aria-live="polite">{fauna.reading}</p>
+        {fauna.failed && <button type="button" className="category-map-dock-tool" onClick={onFaunaRetry}>Retry animal records</button>}
+        <p className="category-map-dock-reading">Compare documented record coverage with management areas to plan further investigation. The animal year is independent of the map calendar; it does not date the KDWP boundaries.</p>
+      </div>}
+      {wildlifeAreas && onWildlifeAreas && <div className="category-map-dock-quakes" data-state={wildlifeAreas.state}>
+        <strong>{wildlifeAreas.source.title}</strong>
+        <button type="button" className="category-map-dock-tool" aria-pressed={wildlifeAreas.on} onClick={() => onWildlifeAreas(!wildlifeAreas.on)}>{wildlifeAreas.on ? "Hide KDWP wildlife areas" : "Show KDWP wildlife areas"}</button>
+        <p className="category-map-dock-reading" aria-live="polite">{wildlifeAreas.reading}</p>
+        {wildlifeAreas.on && ["error", "partial"].includes(wildlifeAreas.state) && <button type="button" className="category-map-dock-tool" onClick={onWildlifeAreasRetry}>Retry KDWP areas</button>}
+      </div>}
+      <details className="category-map-dock-context"><summary>Wildlife sources &amp; limits</summary>
+        <p>GBIF Animalia records include specimens and observations in coarse hexagons, source zoom ≤6. Uneven collecting effort prevents abundance, population-trend or effort-adjusted inventory claims. Blank or unavailable tiles do not prove absence. Border cells can include records from neighboring US states.</p>
+        <p>KDWP polygons show management areas, not actual animal habitat or presence, exact legal boundaries or permission to enter. Check KDWP rules, closures and access records. Optional NLCD 2021 is vegetation context, not a habitat model.</p>
+        {wildlifeAreas && <><p>Source freshness note: {wildlifeAreas.source.freshness}</p><p>{wildlifeAreas.upstreamUpdatedAt ? <>Source update <time dateTime={wildlifeAreas.upstreamUpdatedAt}>{wildlifeAreas.upstreamUpdatedAt}</time>. A source update is not a boundary survey date.</> : "Boundary update time unknown."}</p><p>{wildlifeAreas.retrievedAt ? <>KDWP response retrieved <time dateTime={wildlifeAreas.retrievedAt}>{wildlifeAreas.retrievedAt}</time>. Retrieval is not a boundary observation date.</> : "Response retrieval time unavailable."}</p>{wildlifeAreas.source.legend && <p>{wildlifeAreas.source.legend}</p>}<p>{wildlifeAreas.source.boundary}</p>{wildlifeAreas.limitation && <p>{wildlifeAreas.limitation}</p>}</>}
+        <p>Exact occurrence sites are not requested. Reviewed Fauna evidence and species checklists are not connected.</p>
+        <p><a href={`https://www.gbif.org/occurrence/search?taxon_key=1&year=${fauna.year}&country=US`} target="_blank" rel="noreferrer">GBIF Animalia records · {fauna.year} · US</a> · <a href="https://techdocs.gbif.org/en/openapi/v2/maps" target="_blank" rel="noreferrer">GBIF map method</a> · {wildlifeAreas && <><a href={wildlifeAreas.source.sourceUrl} target="_blank" rel="noreferrer">KDWP area records &amp; access</a> · </>}<a href="/observatory/sources#ecology">Source notes</a></p>
+      </details>
+    </>}
     {look.tools?.includes("landcover") && landCover && onLandCover && <>
       <button type="button" data-category-tool="landcover" className="category-map-dock-tool" aria-pressed={landCover.on} onClick={() => onLandCover(!landCover.on)}
-        title="USGS National Land Cover Database 2021: land cover classified from Landsat at 30 m, in NLCD's own colours">{landCover.on ? "Hide land cover" : "Show land cover (NLCD 2021)"}</button>
+        title="USGS National Land Cover Database 2021: land cover classified from Landsat at 30 m, in NLCD's own colours">{look.tools?.includes("animals") ? landCover.on ? "Hide vegetation context" : "Add vegetation context (NLCD 2021)" : landCover.on ? "Hide land cover" : "Show land cover (NLCD 2021)"}</button>
       {landCover.on && <p className="category-map-dock-reading" aria-live="polite">{landCover.reading}</p>}
     </>}
     {look.tools?.includes("rainfall") && rainfall && onRainfall && <>
@@ -859,6 +925,7 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
         {quakes.selected && <div className="category-map-dock-quake-event" aria-live="polite">
           <p><b>M {quakes.selected.magnitude.toFixed(1)}{quakes.selected.magnitudeType ? ` ${quakes.selected.magnitudeType}` : ""}</b> · {quakes.selected.time.slice(0, 16).replace("T", " ")} UTC<br />
             {quakes.selected.place ?? "Kansas"}{quakes.selected.depthKilometers !== null ? ` · depth ${quakes.selected.depthKilometers} km` : ""}{quakes.selected.status ? ` · ${quakes.selected.status}` : ""}</p>
+          {quakes.study}
           <div>{quakes.selectedUrl && <a href={quakes.selectedUrl} target="_blank" rel="noreferrer">USGS event page ↗</a>}
             <button type="button" onClick={onQuakeClear} aria-label="Clear the selected earthquake">Clear</button></div>
         </div>}
@@ -902,6 +969,7 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
       <button type="button" data-category-tool="drought" className="category-map-dock-tool" aria-pressed={drought.on} onClick={() => onDrought(!drought.on)}
         title="The weekly U.S. Drought Monitor over Kansas, D0 abnormally dry to D4 exceptional drought, with Kansas's share in each since 2000">{drought.on ? "Hide the Drought Monitor" : "Show the Drought Monitor"}</button>
       {drought.on && <div className="category-map-dock-drought">
+        {!drought.weeks && !drought.seriesFailed && <p className="category-map-dock-scale-note" role="status">Loading Kansas drought history…</p>}
         {drought.weeks && drought.weeks.length > 1 && <DroughtChart weeks={drought.weeks} date={drought.date} categories={drought.categories} onWeek={onDroughtWeek} />}
         {drought.weeks && drought.weeks.length > 1 && (() => {
           const weeks = drought.weeks, index = drought.date ? weeks.findIndex(week => week.date === drought.date) : weeks.length - 1;
@@ -917,9 +985,18 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
           {onDroughtPlay && <button type="button" aria-pressed={Boolean(drought.playing && drought.motionAllowed)} disabled={drought.motionAllowed === false} onClick={() => onDroughtPlay(!drought.playing)}
             title={drought.motionAllowed === false ? "Reduced motion is on; step the weeks by hand" : drought.newest ? "Play the past year, a week at a time" : "Play forward a week at a time to the newest"}>{drought.playing && drought.motionAllowed !== false ? "Pause" : "Play"}</button>}
         </div>
-        <p className="category-map-dock-reading" aria-live={drought.playing ? "off" : "polite"}>{drought.failed ? <>The Drought Monitor did not answer for this week. <a href={drought.url} target="_blank" rel="noreferrer">USDM ↗</a></>
+        <p className="category-map-dock-reading" aria-live={drought.playing ? "off" : "polite"}>{drought.failed ? "The Drought Monitor did not answer for this week."
           : drought.loading ? `Reading the Drought Monitor${drought.label ? ` for ${drought.label}` : ""}…` : drought.reading}</p>
-        {drought.seriesFailed && <p className="category-map-dock-scale-note">The USDM statistics did not answer; the shares are measured on the map.</p>}
+        {drought.seriesFailed && <p className="category-map-dock-scale-note">{drought.seriesFailed === "incomplete"
+          ? "The USDM returned an incomplete Kansas history. The shares are measured on the map."
+          : "The USDM statistics did not answer; the shares are measured on the map."}</p>}
+        {drought.seriesRetained && <p className="category-map-dock-scale-note" role="status">{drought.seriesRetained.reason === "incomplete"
+          ? "The USDM returned an incomplete Kansas history. " : "The USDM history could not be refreshed. "}
+          Showing the archive retrieved <time dateTime={drought.seriesRetained.retrievedAt}>
+            {new Date(drought.seriesRetained.retrievedAt).toLocaleString("en-US", { timeZone: "UTC", timeZoneName: "short" })}
+          </time>.</p>}
+        <p className="category-map-dock-reading"><a href={drought.url} target="_blank" rel="noreferrer">U.S. Drought Monitor source ↗</a></p>
+        {drought.weeks && drought.weeks.length > 1 && drought.comparison && <DroughtWeekComparison weeks={drought.weeks} {...drought.comparison} />}
         {onDroughtChange && drought.change && <>
           <div className="category-map-dock-modes" role="group" aria-label="Drought map view">
             {([[0, "Categories", "The USDM categories, D0 to D4"], [4, "4-week change", "Each county's change in drought over the 4 weeks before the week shown"], [12, "12-week change", "Each county's change in drought over the 12 weeks before the week shown"]] as const).map(([weeks, label, title]) =>
@@ -994,6 +1071,14 @@ export function CategoryMapDock({ onReviewedDate, civic, onCivicPick, onCivicCon
       <button type="button" onClick={onReset}>{currentMapOnly ? "Open default view" : "Reset view"}</button>
       <button type="button" onClick={onLayers}>Layers for this map</button>
     </div>
+  </>;
+  return <section className="category-map-dock" aria-label={`${look.name} controls`} tabIndex={-1} data-mode={mode} data-topic={look.topic} style={swatch}>
+    <header>
+      <span className="category-map-dock-swatch" aria-hidden="true" />
+      <div><strong>{look.name}{currentMapOnly ? " tools" : ""}</strong><small>{mode === "terrain" ? "3D terrain" : mode === "globe" ? "Globe" : "2D map"} · display context</small></div>
+      <button type="button" className="category-map-dock-close" aria-label={`Hide ${look.name} controls`} onClick={onClose}>×</button>
+    </header>
+    {look.topic === "terrain" ? <div className="category-map-dock-body">{dockContent}</div> : dockContent}
   </section>;
 }
 
@@ -1017,12 +1102,94 @@ export function quakeReading(quakes: Pick<QuakeDockState, "loading" | "failed" |
   return `${quakes.total.toLocaleString("en-US")} earthquakes M${quakes.minMagnitude}+ inside Kansas, ${quakes.startYear}–${quakes.endYear}${peak.count ? ` · most in ${peak.year} (${peak.count})` : ""}${cut}`;
 }
 
-/**
- * Events per year as bars in each year's map colour, so the chart is also the
- * colour key. A bar selects its year; the select beside it does the same from
- * the keyboard.
- */
 export type DroughtChartWeek = Readonly<{ date: string; label: string; /** Percent of Kansas in D0 or worse … D4. */ shares: readonly number[] }>;
+
+const DROUGHT_COMPARISON_THRESHOLDS = [
+  "D0+ · Abnormally dry or worse",
+  "D1+ · Moderate drought or worse",
+  "D2+ · Severe drought or worse",
+  "D3+ · Extreme drought or worse",
+  "D4 · Exceptional drought",
+] as const;
+function droughtDateInput(date: string): string {
+  return `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
+}
+
+/** Compare published statewide statistics independently of the week on the map. */
+export function DroughtWeekComparison({ weeks, state, dates, onChange }: Readonly<{
+  weeks: readonly DroughtChartWeek[];
+  state: DroughtComparison;
+  dates: ReturnType<typeof droughtComparisonDates>;
+  onChange: (state: DroughtComparison) => void;
+}>) {
+  const id = useId();
+  const { open, severity, choices } = state;
+  if (weeks.length < 2 || !dates.a || !dates.b) return null;
+  const first = weeks[0], latest = weeks[weeks.length - 1];
+  const selectedDates = { a: dates.a, b: dates.b };
+  const slots = (["a", "b"] as const).map(slot => {
+    const choice = choices[slot];
+    const date = selectedDates[slot];
+    const index = weeks.findIndex(week => week.date === date);
+    const week = weeks[index];
+    return { slot, date, index, week, invalidInput: choice.invalidInput, share: week?.shares[severity] };
+  });
+  const [a, b] = slots;
+  const difference = a.share === undefined || b.share === undefined ? null : Math.round((b.share - a.share) * 100) / 100;
+  const result = difference === null ? "Choose two recorded weeks to calculate the difference."
+    : difference === 0 ? "Both weeks cover the same share of Kansas."
+    : `Week B is ${Math.abs(difference).toFixed(2)} percentage points ${difference > 0 ? "higher" : "lower"} than week A.`;
+
+  function setChoice(slot: DroughtComparisonSlot, choice: DroughtComparisonChoice) {
+    onChange({ ...state, choices: { ...choices, [slot]: choice } });
+  }
+
+  return <details className="category-map-dock-drought-compare" open={open}
+    onToggle={event => { if (event.currentTarget.open !== open) onChange({ ...state, open: event.currentTarget.open }); }}>
+    <summary>Compare two weeks</summary>
+    {open && <div className="category-map-dock-drought-compare-body">
+      <p>Kansas area in the selected category or worse. D0 means abnormally dry. The map has its own week control.</p>
+      <label className="category-map-dock-drought-threshold">
+        Severity threshold
+        <select value={severity} onChange={event => onChange({ ...state, severity: Number(event.target.value) })}>
+          {DROUGHT_COMPARISON_THRESHOLDS.map((label, index) => <option key={label} value={index}>{label}</option>)}
+        </select>
+      </label>
+      {slots.map(({ slot, date, index, week, share, invalidInput }) => {
+        const label = slot.toUpperCase();
+        const error = invalidInput !== undefined || !week;
+        const previous = index > 0 ? weeks[index - 1] : undefined;
+        const next = index >= 0 ? weeks[index + 1] : undefined;
+        const inputId = `${id}-${slot}`;
+        const errorId = `${inputId}-error`;
+        return <div key={slot} className="category-map-dock-drought-compare-week" data-comparison-week={slot}>
+          <label htmlFor={inputId}>Week {label}</label>
+          <div className="category-map-dock-drought-compare-controls">
+            <input id={inputId} type="date" min={droughtDateInput(first.date)} max={droughtDateInput(latest.date)} step={7}
+              value={invalidInput ?? droughtDateInput(date)} aria-invalid={error || undefined}
+              aria-describedby={error ? errorId : undefined}
+              onChange={event => {
+                const input = event.target.value;
+                const candidate = input.replaceAll("-", "");
+                setChoice(slot, weeks.some(entry => entry.date === candidate) ? { date: candidate } : { ...choices[slot], invalidInput: input });
+              }} />
+            <button type="button" aria-label={`Previous recorded week for ${label}`} aria-disabled={!previous}
+              onClick={() => { if (previous) setChoice(slot, { date: previous.date }); }}>←</button>
+            <button type="button" aria-label={`Next recorded week for ${label}`} aria-disabled={!next}
+              onClick={() => { if (next) setChoice(slot, { date: next.date }); }}>→</button>
+          </div>
+          {error && <p id={errorId} aria-live="polite">Choose a recorded Tuesday.{week ? ` Showing ${week.label}.` : ""}</p>}
+          {share !== undefined && <div className="category-map-dock-drought-compare-share">
+            <b>{share.toFixed(2)}%</b>
+            <span aria-hidden="true"><i style={{ width: `${share}%` }} /></span>
+          </div>}
+        </div>;
+      })}
+      <p data-comparison-result role="status">{result}</p>
+      <p><a href="/api/drought-series">Kansas weekly statistics</a> · <a href="https://droughtmonitor.unl.edu/About/AbouttheData/StatisticsExplanation.aspx" target="_blank" rel="noreferrer">USDM methods ↗</a></p>
+    </div>}
+  </details>;
+}
 /**
  * Kansas's weekly share of area in each Drought Monitor category or worse,
  * drawn as the USDM draws its time series: each category's area over the
@@ -1139,7 +1306,10 @@ export function CropHistoryTimeline({ bars }: Readonly<{ bars: readonly Readonly
     <p className="category-map-dock-fema-families">{families.map(f => <span key={f}><i style={{ background: CROP_FAMILY_COLORS[f] }} aria-hidden="true" />{CROP_FAMILY_LABELS[f]}</span>)}</p>
   </figure>;
 }
-const CROP_FAMILY_COLORS: Readonly<Record<CropFamily, string>> = { corn: "#ffd300", sorghum: "#ff9e0b", soybeans: "#267000", sunflower: "#ffff00", wheat: "#a87000", "double-crop": "#707000", hay: "#ffa5e2", fallow: "#bfbf77", grass: "#e8ffbf", other: "#8a8a8a" };
+const CROP_FAMILY_COLORS: Readonly<Record<CropFamily, string>> = {
+  corn: "#ffd400", sorghum: "#ff9e0f", soybeans: "#267300", sunflower: "#ffff00", wheat: "#a87000",
+  "double-crop": "#737300", hay: "#ffa8e3", fallow: "#bfbf7a", grass: "#e9ffbe", other: "#8a8a8a",
+};
 const CROP_FAMILY_LABELS: Readonly<Record<CropFamily, string>> = { corn: "Corn", sorghum: "Sorghum", soybeans: "Soybeans", sunflower: "Sunflower", wheat: "Winter wheat", "double-crop": "Double crop", hay: "Alfalfa or hay", fallow: "Fallow", grass: "Grass or pasture", other: "Other" };
 
 /**

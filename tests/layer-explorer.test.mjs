@@ -12,7 +12,7 @@ const ast = ts.createSourceFile("page.tsx", page, ts.ScriptTarget.ES2022, true, 
 const declarations = new Map();
 function walk(node) { if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) declarations.set(node.name.text, node.initializer.getText(ast)); ts.forEachChild(node, walk); }
 walk(ast);
-const project = new Function("bindings", compile(`function project(bindings: any) { const { ARCHIVE_LAYERS, archiveSelection, OFFICIAL_CONTEXT_SOURCES, officialSourceTopics, specialtyLayerTopics, registryLayerTopics, officialVisibility, daylightEnabled, soilMapState, cropSelected, reviewedWaterSelected, reviewedWeatherSelected, aviationSelected, EARTH_ENGINE_CONTEXT_LAYERS, imageryTopics, earthEngineDisplay, LAYER_REGISTRY, visibility, selectedCatalogCount, layerEntryMatches, layerCatalogView, officialWorkspace, officialSourceQuery } = bindings;
+const project = new Function("bindings", compile(`function project(bindings: any) { const { terrainCellsEnabled, faunaOn, ARCHIVE_LAYERS, archiveSelection, OFFICIAL_CONTEXT_SOURCES, officialSourceTopics, specialtyLayerTopics, registryLayerTopics, officialVisibility, daylightEnabled, soilMapState, cropSelected, reviewedWaterSelected, reviewedWeatherSelected, aviationSelected, EARTH_ENGINE_CONTEXT_LAYERS, imageryTopics, earthEngineDisplay, LAYER_REGISTRY, visibility, selectedCatalogCount, layerEntryMatches, layerCatalogView, officialWorkspace, officialSourceQuery } = bindings;
 const catalogEntries = ${declarations.get("catalogEntries")};
 const selectedMapLayerCount = ${declarations.get("selectedMapLayerCount")};
 const matchingCatalogEntries = ${declarations.get("matchingCatalogEntries")};
@@ -20,23 +20,24 @@ return { catalogEntries, selectedMapLayerCount, matchingCatalogEntries }; }`) + 
 
 test("actual page catalog includes every selected family; all tab/topic/search projections preserve state", () => {
   const state = {
-    ...catalog, ...archive, archiveSelection:["archive-prism"], OFFICIAL_CONTEXT_SOURCES: [{ id: "usgs-streamflow", title: "River streamflow", shortTitle: "River Pulse", organization: "USGS", domain: "Living waters", defaultVisibility: true }, { id: "nws-radar", title: "Weather radar", shortTitle: "Radar", organization: "NOAA", domain: "Weather & hazards", defaultVisibility: false }],
+    ...catalog, ...archive, terrainCellsEnabled:true, faunaOn:true, faunaYear:2020, faunaOpacity:.4, faunaState:"failed", archiveSelection:["archive-prism"], OFFICIAL_CONTEXT_SOURCES: [{ id: "usgs-streamflow", title: "River streamflow", shortTitle: "River Pulse", organization: "USGS", domain: "Living waters", defaultVisibility: true }, { id: "nws-radar", title: "Weather radar", shortTitle: "Radar", organization: "NOAA", domain: "Weather & hazards", defaultVisibility: false }],
     officialVisibility: { "usgs-streamflow": true, "nws-radar": true }, daylightEnabled: true, soilMapState: { visible: true, day: "2026-09-28", opacity: .67 }, cropSelected: true, reviewedWaterSelected: true, reviewedWeatherSelected: true, aviationSelected: true,
     EARTH_ENGINE_CONTEXT_LAYERS: [{ id: "ee-cdl", title: "crop classes", source: "USDA", attribution: "NASS" }], earthEngineDisplay: { visible: { "ee-cdl": true }, years: { "ee-cdl": 1999 } },
     LAYER_REGISTRY: [{ id: "registry", title: "Historical places", domain: "History", description: "Dated anchors" }], visibility: { registry: true },
     layerCatalogView: "selected", officialWorkspace: "all", officialSourceQuery: "",
   };
   const before = JSON.stringify(state), result = project(state);
-  assert.equal(result.selectedMapLayerCount, 11, "includes archive, held crop/water/weather, daylight, soil, aviation, selected uninstalled imagery, official and registry");
+  assert.equal(result.selectedMapLayerCount, 13, "includes selected animal records even after a tile failure, archive, held crop/water/weather, daylight, soil, aviation, selected uninstalled imagery, official and registry");
+  assert.equal(project({ ...state, faunaOn:false }).selectedMapLayerCount,12,"turning off animal records removes only their selection");
   assert.equal(result.matchingCatalogEntries.length, result.selectedMapLayerCount);
-  for (const [query, topic, expected] of [["PRISM", "weather", ["archive-prism"]], ["USGS river", "water", ["usgs-streamflow"]], ["moisture", "water", ["soil", "crop"]], ["solar", "terrain", ["daylight"]], ["GHCN", "disaster", ["reviewed-weather"]], ["nass", "land", ["crop", "ee-cdl"]], ["airspace", "aviation", ["aviation"]], ["not present", "all", []]]) {
+  for (const [query, topic, expected] of [["terrain cells", "terrain", ["terrain-cells"]], ["animal", "fauna", ["fauna-records"]], ["PRISM", "weather", ["archive-prism"]], ["USGS river", "water", ["usgs-streamflow"]], ["moisture", "water", ["soil", "crop"]], ["solar", "terrain", ["daylight"]], ["GHCN", "disaster", ["reviewed-weather"]], ["nass", "land", ["crop", "ee-cdl"]], ["airspace", "aviation", ["aviation"]], ["not present", "all", []]]) {
     const filtered = project({ ...state, officialWorkspace: topic, officialSourceQuery: query });
-    assert.equal(filtered.matchingCatalogEntries.length,11,"On map ignores the hidden Browse filters");
+    assert.equal(filtered.matchingCatalogEntries.length,13,"On map ignores the hidden Browse filters");
     assert.deepEqual(result.catalogEntries.filter(entry=>catalog.layerEntryMatches(entry,"selected",topic,query)).map(entry=>entry.id),expected);
-    assert.equal(filtered.selectedMapLayerCount, 11, "count remains total selection, independent of search");
+    assert.equal(filtered.selectedMapLayerCount, 13, "count remains total selection, independent of search");
   }
   assert.deepEqual(project({ ...state, layerCatalogView: "local" }).matchingCatalogEntries.map(entry => entry.id), ["ee-cdl"]);
-  assert.equal(project({ ...state, layerCatalogView: "official" }).matchingCatalogEntries.length, 9 + archive.ARCHIVE_LAYERS.length);
+  assert.equal(project({ ...state, layerCatalogView: "official" }).matchingCatalogEntries.length, 11 + archive.ARCHIVE_LAYERS.length);
   assert.equal(JSON.stringify(state), before, "filter projections cannot mutate any owner selection, date or opacity");
 });
 
@@ -126,7 +127,7 @@ test("reviewed water remains selected and hideable when a refresh withholds its 
     fetch: url => new Promise(resolve => requests.push({ url, resolve })),
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
   });
-  const props = { mapRef: { current: null }, styleReady: false, onSelectionChange: value => selections.push(value) };
+  const props = { mapRef: { current: null }, styleReady: false, shown: true, onSelectionChange: value => selections.push(value) };
   const render = () => { const tree = h.render(h.exports.GovernedWaterControl, props); h.commit(); return tree; };
   render(); timers.find(timer => timer.ms === 0).fn();
   requests[0].resolve({ ok: true, body: layers }); await settle(); let tree = render();

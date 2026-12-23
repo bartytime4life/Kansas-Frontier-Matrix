@@ -60,6 +60,31 @@ transitions and explicit breaks disconnect tracks. No positions appear before
 the first or after the last observation. Replay airspace/weather elsewhere on
 the map remains current context, explicitly not reconstructed historical context.
 
+## Observed phase and type decoding (2026-11-06)
+
+The instruments block opens with an **observed phase** row, computed by
+`app/aviation-phase.ts` from the selected record alone plus the pinned NASR
+list of public-use, non-heliport facilities: *on surface* from the feed's
+surface flag; *climbing*, *level* or *descending* from the reported vertical
+rate (±300 ft/min is the level band); *low near KSLN, descending* when the
+aircraft is within 10 NM of a public-use facility and no more than 3,000 ft
+above its field elevation (reported WGS84 height, else pressure altitude,
+minus the NASR elevation); *phase not derivable* when no vertical rate is
+reported. A basis line under the instruments states the numbers it came from.
+The same label is appended, as "observed phase", to the zoom-8+ map text that
+the Aviation layer draws at each aircraft's ground position, and to the point
+inspector's nearby-aircraft list. The label describes the observation only:
+it is not "arriving", "departing", "en route to" or any other intent, and the
+site still knows no flight plan, schedule or ETA. Replay samples use the same
+function on the retained measurements, so a replay phase is as approximate as
+its interpolated inputs.
+
+The raw ICAO type code is kept and expanded beside it from the static table in
+`app/aircraft-types.ts` (manufacturer, model, engine class, wake category,
+marked "static table"); a code not in the table stays raw. See
+[aviation-layers.md](aviation-layers.md) for the airport dossier and the
+observed activity board that use the same phase rules around one airport.
+
 ## Memory and rendering bounds
 
 The browser retains ten minutes regionally and up to one hour for the selected
@@ -100,7 +125,7 @@ Preparation is offline:
 
 ```sh
 python3 scripts/prepare-kansas-sky-replay.py TRACE.json.gz SOURCE_URL MEMBER OUTPUT.json
-node --test tests/kansas-sky.test.mjs tests/aviation-route-cache.test.mjs tests/aviation-layer.test.mjs
+node --test tests/kansas-sky.test.mjs tests/aviation-route-cache.test.mjs tests/aviation-layer.test.mjs tests/aviation-phase.test.mjs tests/aviation-dossier.test.mjs
 node scripts/benchmark-kansas-sky.mjs
 ```
 
@@ -620,3 +645,47 @@ constructor throws the same error. Padding now reserves a nonnegative
 intersection within the current canvas, including transient hidden/narrow sizes;
 the error banner and exception handling remain intact. Grow/shrink and ownership
 cleanup are checked separately from browser revalidation and hosted acceptance.
+
+
+## Browser startup diagnostics — 2026-11-17 UTC
+
+The Kansas Sky browser harness gives its first `Browser.getVersion` command up
+to 90 seconds for Chrome cold start, following the existing fire-display harness.
+Subsequent protocol commands keep their 20-second default, and all seven browser
+cases keep their 120-second test limit and application assertions. There is no
+automatic retry or skip. This handles a timeout before page creation; it is not
+a correction or acceptance claim for the unresolved layer-absence issue #5737.
+Run the complete browser file against a built loopback candidate with synthetic
+fixtures, retaining the tested commit, browser version and individual results.
+
+## Keep aircraft visible while a replacement basemap loads
+
+On November 28, 2026, a disposable browser observer inspected the published
+Explorer whose application inputs matched
+`ce4c7257e85a6297452b9c1b3053b3613e138458`. It read the actual
+`kfm-kansas-sky` layer and counted aircraft triangle vertices. The aircraft
+control still displayed zero during the first observed nonzero draw. Its
+sampled counter updated on a later frame.
+
+The observer also found two intervals where the layer was absent after
+`style.load`. It returned after about 2.24 seconds on Aviation chart and
+0.54 seconds on Midnight navy. The app issued no explicit aircraft layer
+removal during either transition. At both points, the style definition had
+loaded and the renderer was still waiting for MapLibre's aggregate
+`isStyleLoaded()` result. This result includes pending work for unrelated
+sources.
+
+An attached Kansas Sky renderer now reinstalls the custom layer when
+MapLibre exposes the replacement style definition through
+[`getStyle()`](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#getstyle).
+It can draw before pending basemap tiles settle. The isolated browser
+regression holds real MapLibre raster requests in the test harness and
+requires a fresh aircraft draw while they remain pending. The same check
+failed on the published source. Basemap failure notices remain available
+through the existing map diagnostics.
+
+The published observation covers the later reproduction for
+[#5737](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/5737).
+It leaves the exact cause of the original screenshot failure and earlier
+zero-counter samples unresolved. The repaired behavior is verified on the
+isolated build.

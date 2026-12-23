@@ -33,6 +33,7 @@ export const decodeStreamflowTransport = (value: unknown): unknown => {
       && index >= 0 && index < values[column].length)) throw new Error("Invalid compact streamflow observation index.");
     return Object.fromEntries(KEYS.map((key, column) => [key, values[column][row[column]]]));
   });
-  const { transport: _transport, ...bundle } = value;
+  const bundle = { ...value };
+  delete bundle.transport;
   return { ...bundle, observations };
 };

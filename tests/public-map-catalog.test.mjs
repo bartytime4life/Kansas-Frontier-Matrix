@@ -8,7 +8,7 @@ const modelUrl = moduleUrl(await compile('public-map-catalog.ts'));
 const model = await import(modelUrl);
 const boundedUrl = moduleUrl(await compile('bounded-json.ts'));
 const client = await import(moduleUrl((await compile('public-map-client.ts')).replace('"./bounded-json"', JSON.stringify(boundedUrl)).replace('"./public-map-catalog"', JSON.stringify(modelUrl))));
-const seed = JSON.parse(await readFile('app/public-map-catalog.json', 'utf8'));
+const seed = JSON.parse(await readFile('tests/fixtures/public-map-catalog.json', 'utf8'));
 const all = { text: '', publisher: 'all', county: 'all', year: 'all', format: 'all' };
 const catalog = overrides => ({ schema: 'kfm-public-map-catalog/v1', generatedAt: '2026-10-08T18:00:00Z', coverage: [{ sourceId: 'test', title: 'Synthetic catalog', state: 'complete', recordCount: 1, expectedCount: 1, reason: '', checkedAt: null }], records: [{ id: 'test-map', sourceId: 'test', publisher: 'USGS', title: 'Synthetic Kansas map', counties: ['Allen'], mapYear: 1930, digitalYear: 2020, scale: '1:24,000', scaleUnit: 'denominator', metadataUrl: 'https://pubs.usgs.gov/test/', rights: { status: 'unknown', text: 'Synthetic fixture only.', url: null }, description: 'A test record.', geometryRole: 'catalog extent, not workings', bbox: [-96,37,-95,38], point: null, assets: [{ id: 'test-pdf', title: 'Synthetic PDF', format: 'PDF', url: 'https://pubs.usgs.gov/test/map.pdf', expectedBytes: 100, kind: 'download', availability: 'verified', checkedAt: null }] }], ...overrides });
 test('checked seed is a bounded reference catalog, preserving unknown sizes, dates and source rights', () => {

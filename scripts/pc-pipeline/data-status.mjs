@@ -56,18 +56,45 @@ async function intakeStatus(path) {
     for (const row of db.prepare('SELECT status,COUNT(*) AS files FROM items WHERE present=1 GROUP BY status').all()) {
       counts[STATUSES.includes(row.status) ? row.status : 'other'] += Number(row.files);
     }
-    const reasons = new Map();
-    const rows = db.prepare(`SELECT CASE WHEN j.value IN (${[...HOLDS].map(() => '?').join(',')}) THEN j.value ELSE 'OTHER' END AS reason,COUNT(DISTINCT i.id) AS files FROM items i,
-      json_each(CASE WHEN json_valid(i.decision_json) THEN i.decision_json ELSE '{}' END, '$.holds') j
-      WHERE i.present=1 GROUP BY 1`).all(...HOLDS);
-    for (const row of rows) {
-      const code = HOLDS.has(row.reason) ? row.reason : 'OTHER';
-      // Unknown reasons are grouped without returning free text, paths or source identities.
-      reasons.set(code, (reasons.get(code) ?? 0) + Number(row.files));
+    // Partition present files once, independently of overlapping hold reasons.
+    // Guard JSON functions before expansion. A damaged decision is unknown.
+    const rows = db.prepare(`
+      WITH decisions AS (
+        SELECT id, CASE WHEN json_valid(decision_json) THEN decision_json ELSE '{}' END AS doc
+        FROM items WHERE present=1
+      ), classified AS (
+        SELECT id, CASE
+          WHEN json_type(doc, '$.holds') IS NOT 'array'
+            OR (SELECT count(*) FROM json_each(doc) WHERE key='holds') <> 1
+            OR EXISTS (SELECT 1 FROM json_each(doc, '$.holds') WHERE type <> 'text' OR trim(value) = '')
+          THEN NULL ELSE json_extract(doc, '$.holds') END AS reasons
+        FROM decisions
+      ), totals AS (
+        SELECT CASE WHEN reasons IS NULL THEN 'unreadable'
+                    WHEN json_array_length(reasons)=0 THEN 'empty' ELSE 'withHolds' END AS category,
+               count(DISTINCT id) AS files
+        FROM classified GROUP BY 1
+        UNION ALL
+        SELECT 'identities', count(DISTINCT id) FROM decisions
+        UNION ALL
+        SELECT CASE WHEN j.value IN (${[...HOLDS].map(() => '?').join(',')}) THEN j.value ELSE 'OTHER' END,
+               count(DISTINCT c.id)
+        FROM classified c, json_each(c.reasons) j GROUP BY 1
+      )
+      SELECT category, files FROM totals ORDER BY files DESC, category
+    `).all(...HOLDS);
+    const coverage = { withHolds: 0, empty: 0, unreadable: 0 };
+    const holds = [];
+    let identities;
+    for (const { category, files } of rows) {
+      if (category === 'identities') identities = files;
+      else if (Object.hasOwn(coverage, category)) coverage[category] = files;
+      else holds.push({ code: category, files });
     }
+    const files = Object.values(counts).reduce((a, b) => a + b, 0);
+    if (identities !== files || coverage.withHolds + coverage.empty + coverage.unreadable !== files) throw new Error('INTAKE_IDENTITY_INVALID');
     db.exec('ROLLBACK');
-    return { state: 'measured', files: Object.values(counts).reduce((a, b) => a + b, 0), counts,
-      holds: [...reasons].map(([code, files]) => ({ code, files })) };
+    return { state: 'measured', files, counts, holds, coverage };
   } catch { return { state: 'unavailable', files: null, counts: null, holds: [] }; }
   finally { db?.close(); }
 }

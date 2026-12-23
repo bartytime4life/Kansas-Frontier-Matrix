@@ -175,7 +175,7 @@ test('the drawn release carries each feature id, and the selection outlines only
  assert.equal(layers.taggedSnapshot(data),tagged,'computed once per release');
  assert.equal(data.features[0].properties.kfmFeatureId,undefined,'the release itself is not changed');
  const filters={},added=[];let source;
- const map={getSource:()=>source,addSource:(id,spec)=>{source={setData(){} };},getLayer:id=>added.includes(id),addLayer:l=>added.push(l.id),setLayoutProperty(){},setFilter:(id,f)=>{filters[id]=f;}};
+  const map={getSource:()=>source,addSource:()=>{source={setData(){} };},getLayer:id=>added.includes(id),addLayer:l=>added.push(l.id),setLayoutProperty(){},setFilter:(id,f)=>{filters[id]=f;}};
  layers.setReviewedSnapshot(map,data,'ks1');layers.drawReviewedSnapshot(map);
  assert.deepEqual(filters['external-reviewed-snapshot-selected-point'],['all',['==',['geometry-type'],'Point'],['==',['get','kfmFeatureId'],'ks1']]);
  assert.deepEqual(filters['external-reviewed-snapshot-selected-area'][2],['==',['get','kfmFeatureId'],'ks1']);

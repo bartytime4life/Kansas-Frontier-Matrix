@@ -23,17 +23,17 @@ new Function('exports','require','document',code)(exports,name=>{
 const {attachKansasSky,pickKansasSkyAircraft,attachKansasSkyFocus}=exports;
 function fixture(loaded=true,{failStroke=false}={}){
   const layers=new Map(),events=[],listeners=new Map();
-  let styleLoaded=loaded,vertices=new Float32Array(),bufferSerial=0,boundBuffer;const uploads=[],draws=[],blends=[],shaderSources=new Map();
+  let styleReady=loaded,vertices=new Float32Array(),bufferSerial=0,boundBuffer;const uploads=[],draws=[],blends=[],shaderSources=new Map();
   const gl=new Proxy({createBuffer:()=>({id:++bufferSerial}),bindBuffer:(_target,buffer)=>{boundBuffer=buffer;},LINES:1,TRIANGLES:4,POINTS:0,SRC_ALPHA:770,ONE_MINUS_SRC_ALPHA:771,ONE:1,createShader:()=>({}),shaderSource:(shader,source)=>shaderSources.set(shader,source),drawArrays:(...args)=>draws.push(args),blendFuncSeparate:(...args)=>blends.push(args),bufferSubData:(_target,_offset,value)=>{vertices=new Float32Array(value);uploads.push({buffer:boundBuffer?.id,offset:_offset,data:vertices});},getShaderParameter:shader=>!(failStroke&&shaderSources.get(shader)?.includes("in float a_edge")),getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>null},
     {get:(target,key)=>key in target?target[key]:()=>({})});
-  const map={isStyleLoaded:()=>styleLoaded,getLayer:id=>layers.get(id),getZoom:()=>0,getProjection:()=>({type:'mercator'}),getCanvas:()=>({clientWidth:100,clientHeight:100}),
+  const map={getStyle:()=>styleReady?{version:8,sources:{},layers:[]}:undefined,getLayer:id=>layers.get(id),getZoom:()=>0,getProjection:()=>({type:'mercator'}),getCanvas:()=>({clientWidth:100,clientHeight:100}),
     on(name,fn){events.push(['on',name]);if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},
     off(name,fn){events.push(['off',name]);listeners.get(name)?.delete(fn);},triggerRepaint(){},queryTerrainElevation:()=>0,
     addLayer(layer){layers.set(layer.id,layer);layer.onAdd(map,gl);},removeLayer(id){layers.get(id)?.onRemove();layers.delete(id);}};
   const matrix=[1/512,0,0,0,0,1/512,0,0,0,0,0,0,-.25,-.5,0,1];
   // The public world-tile contract uses 0..8192 XY, separately from world pixels.
   const tileMatrix=[1/8192,0,0,0,0,1/8192,0,0,0,0,0,0,-.25,-.5,0,1];
-  return {map,events,uploads,draws,blends,vertices:()=>vertices,setStyleLoaded:value=>{styleLoaded=value;},emit:(name,event)=>{for(const fn of [...(listeners.get(name)??[])])fn(event);},listenerCount:name=>listeners.get(name)?.size??0,draw:()=>layers.get('kfm-kansas-sky').render(gl,{modelViewProjectionMatrix:matrix,shaderData:{variantName:'mercator',vertexShaderPrelude:'uniform mat4 u_projection_matrix;',define:'#define PROJECTION_MERCATOR'},getProjectionData:()=>({mainMatrix:tileMatrix,fallbackMatrix:tileMatrix,tileMercatorCoords:[0,0,1/8192,1/8192],clippingPlane:[0,0,0,1],projectionTransition:0})})};
+  return {map,events,uploads,draws,blends,vertices:()=>vertices,setStyleReady:value=>{styleReady=value;},emit:(name,event)=>{for(const fn of [...(listeners.get(name)??[])])fn(event);},listenerCount:name=>listeners.get(name)?.size??0,draw:()=>layers.get('kfm-kansas-sky').render(gl,{modelViewProjectionMatrix:matrix,shaderData:{variantName:'mercator',vertexShaderPrelude:'uniform mat4 u_projection_matrix;',define:'#define PROJECTION_MERCATOR'},getProjectionData:()=>({mainMatrix:tileMatrix,fallbackMatrix:tileMatrix,tileMercatorCoords:[0,0,1/8192,1/8192],clippingPlane:[0,0,0,1],projectionTransition:0})})};
 }
 const aircraft={hex:'abc123',lon:-90,lat:0,onGround:false,altGeomFt:5000,altBaroFt:4800,trackDeg:90,rollDeg:null,emergency:null};
 for(const readyEvent of ['render','error'])for(const phase of ['initial attachment','replacement style'])test(`aircraft renderer recovers after pending ${phase} on ${readyEvent} and cancels disposed work`,()=>{
@@ -43,20 +43,20 @@ for(const readyEvent of ['render','error'])for(const phase of ['initial attachme
   if(phase==='replacement style'){
     f.draw();
     f.map.removeLayer('kfm-kansas-sky');
-    f.setStyleLoaded(false);
+    f.setStyleReady(false);
     f.emit('style.load');
   }
-  assert.equal(f.map.getLayer('kfm-kansas-sky'),undefined,'pending source work cannot install the layer');
-  f.setStyleLoaded(true);
+  assert.equal(f.map.getLayer('kfm-kansas-sky'),undefined,'an unavailable style definition cannot accept the layer');
+  f.setStyleReady(true);
   f.emit(readyEvent);
-  assert.ok(f.map.getLayer('kfm-kansas-sky'),'a ready frame installs the retained renderer without another style.load');
+  assert.ok(f.map.getLayer('kfm-kansas-sky'),'a frame with an initialized style installs the retained renderer without another style.load');
   f.draw();
   assert.equal(pickKansasSkyAircraft(f.map,{x:50,y:50}),true,'observations received while waiting become pickable');
   assert.deepEqual(selected,['abc123']);
   assert.equal(f.listenerCount('render'),0,'the completed install releases its frame listener');
   assert.equal(f.listenerCount('error'),0,'the completed install releases its settlement listener');
-  f.map.removeLayer('kfm-kansas-sky');f.setStyleLoaded(false);f.emit('style.load');
-  renderer.dispose();f.setStyleLoaded(true);f.emit('render');f.emit('error');f.emit('style.load');
+  f.map.removeLayer('kfm-kansas-sky');f.setStyleReady(false);f.emit('style.load');
+  renderer.dispose();f.setStyleReady(true);f.emit('render');f.emit('error');f.emit('style.load');
   assert.equal(f.map.getLayer('kfm-kansas-sky'),undefined,'disposal cannot resurrect a pending renderer');
   assert.equal(f.listenerCount('render'),0,'disposal removes pending frame work');
   assert.equal(f.listenerCount('error'),0,'disposal removes pending settlement work');
@@ -89,14 +89,17 @@ test('page dispatch respects dedicated pick modes, aircraft hits and ordinary-co
   visit(ast);assert.ok(callback,'actual map dispatcher includes aircraft ownership');
   for(const mode of ['aviation','underground','measure','aircraft','miss']){
     let picks=0;
-    const scope={aviationPickingRef:{current:mode==='aviation'},undergroundOpenRef:{current:mode==='underground'},measureModeRef:{current:mode==='measure'?'point':null},
+    const scope={neonClaimedMapClicksRef:{current:new WeakSet()},aviationPickingRef:{current:mode==='aviation'},undergroundOpenRef:{current:mode==='underground'},measureModeRef:{current:mode==='measure'?'point':null},
       measureCoordinatesRef:{set current(_value){throw Error('measurement owns click');}},
+      appendMeasurementPoint(_map,coordinate){scope.measureCoordinatesRef.current=[coordinate];},
       pickKansasSkyAircraft:()=>{picks++;return mode==='aircraft';},GEOLOGY_POINT_LAYER_IDS:[],map:{queryRenderedFeatures(){throw Error('ordinary context owns click');}}};
     const output=ts.transpileModule(`return ${callback};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
     const click=new Function(...Object.keys(scope),output)(...Object.values(scope));
-    if(mode==='measure')assert.throws(()=>click({point:{x:50,y:50},lngLat:{lng:-90,lat:0}}),/measurement owns click/);
-    else if(mode==='miss')assert.throws(()=>click({point:{x:0,y:0}}),/ordinary context owns click/);
-    else click({point:{x:50,y:50}});
+    const event={point:mode==='miss'?{x:0,y:0}:{x:50,y:50},lngLat:{lng:-90,lat:0}};
+    if(mode==='measure')assert.throws(()=>click(event),/measurement owns click/);
+    else if(mode==='miss')assert.throws(()=>click(event),/ordinary context owns click/);
+    else click(event);
+    assert.equal(scope.neonClaimedMapClicksRef.current.has(event),mode!=='miss','priority tools claim the event before later local probes');
     assert.equal(picks,mode==='aircraft'||mode==='miss'?1:0,'higher-priority tools prevent aircraft inspection');
   }
 });
@@ -120,7 +123,7 @@ const fittingFunction=mapCameraAst.statements.find(node=>ts.isFunctionDeclaratio
 const cameraForBounds=executeCamera(fittingFunction.getText(mapCameraAst).replace(/^export /,''),{Point,degreesToRadians:value=>value*Math.PI/180,scaleZoom:Math.log2,zoomScale:value=>2**value,cameraBoundsWarning:()=>{},projectToWorldCoordinates:(size,location)=>{const p=MercatorCoordinate.fromLngLat(location);return new Point(p.x*size,p.y*size);},unprojectFromWorldCoordinates:(size,point)=>new MercatorCoordinate(point.x/size,point.y/size).toLngLat()});
 // Execute the installed renderer's Camera + MercatorTransform, including pitch,
 // altitude projection, minZoom and maxBounds constraints. No GPU/FPS claim.
-const cameraBundle=await build({stdin:{contents:"export {Camera} from './node_modules/maplibre-gl/src/ui/camera.ts'; export {LngLatBounds} from './node_modules/maplibre-gl/src/geo/lng_lat_bounds.ts'; export {MapMovementEvent} from './node_modules/maplibre-gl/src/ui/events.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022',tsconfigRaw:{compilerOptions:{useDefineForClassFields:false}}}),cameraModule={exports:{}};
+const cameraBundle=await build({stdin:{contents:"export {Camera} from './node_modules/maplibre-gl/src/ui/camera.ts'; export {LngLatBounds} from './node_modules/maplibre-gl/src/geo/lng_lat_bounds.ts'; export {MapMovementEvent,MapTerrainEvent} from './node_modules/maplibre-gl/src/ui/events.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022',tsconfigRaw:{compilerOptions:{useDefineForClassFields:false}}}),cameraModule={exports:{}};
 new Function('module','exports','require','matchMedia',cameraBundle.outputFiles[0].text)(cameraModule,cameraModule.exports,createRequire(import.meta.url),()=>({matches:false,addEventListener(){}}));
 const mapSourceAst=ts.createSourceFile('map.ts',await readFile('node_modules/maplibre-gl/src/ui/map.ts','utf8'),ts.ScriptTarget.ES2022,true);
 const styleSourceAst=ts.createSourceFile('style.ts',await readFile('node_modules/maplibre-gl/src/style/style.ts','utf8'),ts.ScriptTarget.ES2022,true);
@@ -233,6 +236,49 @@ test('closing Layers preserves the camera while navigation and canvas input rele
  assert.equal(listeners.size,0);assert.equal(canvasListeners.size,0);
 });
 
+test('terrain elevation maintenance preserves Follow and Orbit without masking navigation',async()=>{
+ const terrainBundle=await build({stdin:{contents:"export {setTerrainPresentation} from './app/map-runtime.ts'; export {terrainSourceFor} from './app/terrain-sources.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022'}),terrainModule={exports:{}};
+ new Function('module','exports','require',terrainBundle.outputFiles[0].text)(terrainModule,terrainModule.exports,createRequire(import.meta.url));
+ const {setTerrainPresentation,terrainSourceFor}=terrainModule.exports;
+ const releaseEffect=cameraEffects.find(text=>text.includes('addEventListener("pointerdown",release)'));
+ for(const initialMode of ['follow','orbit'])for(const provider of ['mapzen','usgs-3dep']){
+  const map=new cameraModule.exports.Camera({minZoom:0,maxZoom:20,maxPitch:72,renderWorldCopies:false,transformConstrain:null,centerClampedToGround:false,requestRenderFrame:()=>0,cancelRenderFrame:()=>{}});
+  map.transform.resize(1280,720);
+  const sources=new Map(),layers=new Map(),canvasListeners=new Map(),movement=[];let currentTerrain=null,mode=initialMode;
+  Object.assign(map,{
+   getSource:id=>sources.get(id),addSource:(id,value)=>sources.set(id,value),removeSource:id=>sources.delete(id),
+   getLayer:id=>layers.get(id),addLayer:layer=>layers.set(layer.id,layer),removeLayer:id=>layers.delete(id),setLayoutProperty(){},
+   getStyle:()=>({sources:Object.fromEntries(sources),layers:[...layers.values()]}),getTerrain:()=>currentTerrain,
+   // Mirror the installed Map.setTerrain reset; Camera.setCenterElevation and
+   // its movestart/move/moveend events below use the actual installed renderer.
+   setTerrain:value=>{currentTerrain=value;if(value||map.getCenterClampedToGround())map.transform.setElevation(0);map.fire('terrain',{terrain:value});return map;},
+   queryTerrainElevation:()=>0,getCanvas:()=>({addEventListener:(name,fn)=>canvasListeners.set(name,fn),removeEventListener:name=>canvasListeners.delete(name)}),
+  });
+  map.jumpTo({center:[-96.585,39.09],zoom:14,pitch:52,elevation:900});
+  setTerrainPresentation(map,true,1,terrainSourceFor('mapzen'));
+  const view=()=>({center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}),before=view();
+  const cleanup=executeCamera(releaseEffect,{mapRef:{current:map},enabled:true,ownCameraMove:{current:false},setCamera:value=>{mode=value;},setOverview(){}})();
+  map.on('movestart',event=>movement.push(event));
+  try{
+   assert.equal(setTerrainPresentation(map,true,3,terrainSourceFor(provider)),'LOADING');
+   await Promise.resolve();
+   assert.equal(mode,initialMode,`${initialMode} survives ${provider} terrain maintenance`);
+   assert.equal(map.getCenterElevation(),900);assert.equal(map.getCenterClampedToGround(),false);
+   assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true),'the real renderer propagates the narrowly scoped maintenance marker');
+   assert.deepEqual(view(),before,'elevation maintenance preserves the rest of the active camera');
+   for(const marker of [undefined,false,'true']){
+    mode=initialMode;map.jumpTo({center:[-96.58,39.09],elevation:900},{kfmTerrainElevationRestore:marker});await Promise.resolve();
+    assert.equal(mode,'free','ordinary navigation and nonmatching markers still release the camera');
+   }
+   for(const gesture of ['pointerdown','wheel','keydown']){
+    mode=initialMode;setTerrainPresentation(map,true,1,terrainSourceFor(provider));canvasListeners.get(gesture)();await Promise.resolve();
+    assert.equal(mode,'free',`${gesture} during the same maintenance batch still releases the camera`);
+   }
+  }finally{cleanup();}
+  assert.equal(canvasListeners.size,0);
+ }
+});
+
 test('selected aircraft has bounded raised geometry while ordinary and 2D symbols remain compact',()=>{
  const f=fixture();const renderer=attachKansasSky(f.map,()=>{},message=>assert.fail(message));
  renderer.update([aircraft],[],null);f.draw();
@@ -262,6 +308,61 @@ test('terrain guide stems use bounded cached DEM heights and plane-only frames d
  renderer.update([aircraft],trails,aircraft.hex,false,true,false);f.draw();assert.equal(renderer.metrics().heightGuides,0);
  renderer.dispose();
  const absent=fixture();absent.map.queryTerrainElevation=()=>null;const missing=attachKansasSky(absent.map,()=>{},message=>assert.fail(message));missing.update([aircraft],trails,aircraft.hex);absent.draw();assert.equal(missing.metrics().heightGuides,0,'missing DEM is not silently replaced with sea level');missing.dispose();
+});
+
+function rendererWithClock(now){
+ const isolated={};
+ new Function('exports','require','document','performance',code)(isolated,name=>{
+  if(name==='./kansas-sky')return skyHelpers;
+  if(name==='./aviation-traffic')return {TRAFFIC_ALTITUDE_COLORS:[[0,'#7d8a96']]};
+  throw Error(`Unexpected renderer dependency ${name}`);
+ },{hidden:false},{now});
+ return isolated.attachKansasSky;
+}
+
+test('finite terrain caches retain trail GPU buffers across retry clock boundaries and refresh on terrain events',()=>{
+ let stamp=4999,height=333,queries=0;
+ const f=fixture();f.map.getTerrain=()=>({source:'terrain-dem'});f.map.queryTerrainElevation=()=>{queries++;return height;};
+ const renderer=rendererWithClock(()=>stamp)(f.map,()=>{},message=>assert.fail(message));
+ const points=Array.from({length:2000},(_,i)=>({...aircraft,lon:-98+i*.0001,lat:38,observedAt:1000000+i*1000,providerId:'adsb-lol'}));
+ renderer.update([aircraft],[{hex:aircraft.hex,points}],aircraft.hex);f.draw();
+ const before=queries,trailUploads=()=>f.uploads.filter(upload=>upload.offset>0).length,initialUploads=trailUploads();
+ assert.ok(before>1&&before<=96);assert.equal(renderer.metrics().heightGuides,before);
+ for(stamp of [5001,10002,15003]){
+  renderer.updateAircraft([{...aircraft,lon:-97.9}]);f.draw();
+  assert.equal(queries,before,'elapsed retry intervals preserve finite DEM values');
+  assert.equal(trailUploads(),initialUploads,'elapsed retry intervals preserve cached path GPU geometry');
+ }
+ const idleUploads=f.uploads.length;stamp=20004;f.draw();
+ assert.equal(f.uploads.length,idleUploads,'an idle frame does not upload unchanged aircraft or trails');
+ f.emit('sourcedata',{sourceId:'radar'});f.draw();assert.equal(f.uploads.length,idleUploads);
+ for(const event of ['sourcedata','terrain','style.load']){
+  const previousQueries=queries,previousUploads=trailUploads();height+=111;
+  f.emit(event,{sourceId:'terrain-dem'});f.draw();
+  assert.equal(queries-previousQueries,before,`${event} invalidates retained DEM heights`);
+  assert.equal(trailUploads(),previousUploads+1,`${event} refreshes retained trail geometry`);
+  assert.ok(Array.from(f.uploads.findLast(upload=>upload.offset>0).data).some((value,index)=>index%6===2&&value===height));
+ }
+ renderer.dispose();
+});
+
+test('missing terrain retries stay bounded and preserve successful cached heights',()=>{
+ let stamp=4999,available=false;const queries=[];
+ const f=fixture();f.map.queryTerrainElevation=([lon,lat])=>{const missing=lon<-97.9&&!available;queries.push({key:`${lon},${lat}`,missing});return missing?null:333;};
+ const renderer=rendererWithClock(()=>stamp)(f.map,()=>{},message=>assert.fail(message));
+ const points=Array.from({length:2000},(_,i)=>({...aircraft,lon:-98+i*.0001,lat:38,observedAt:1000000+i*1000,providerId:'adsb-lol'}));
+ renderer.update([aircraft],[{hex:aircraft.hex,points}],aircraft.hex);f.draw();
+ const initial=queries.length,missing=queries.filter(query=>query.missing).length,finite=new Set(queries.filter(query=>!query.missing).map(query=>query.key));
+ assert.ok(initial>1&&initial<=96);assert.ok(missing>0&&missing<initial);
+ assert.equal(renderer.metrics().heightGuides,initial-missing,'missing DEM omits guides instead of supplying sea level');
+ stamp=5000;const uploads=f.uploads.length;f.draw();assert.equal(queries.length,initial);assert.equal(f.uploads.length,uploads);
+ stamp=5001;f.draw();assert.equal(queries.length,initial+missing,'the retry queries only missing retained locations');
+ available=true;stamp=10001;f.draw();assert.equal(queries.length,initial+missing,'missing DEM is not retried before the next interval');
+ stamp=10002;f.draw();assert.equal(queries.length,initial+missing*2);assert.equal(renderer.metrics().heightGuides,initial);
+ for(const key of finite)assert.equal(queries.filter(query=>query.key===key).length,1,'successful heights survive each missing-value retry');
+ const settledUploads=f.uploads.length;stamp=15003;f.draw();
+ assert.equal(queries.length,initial+missing*2);assert.equal(f.uploads.length,settledUploads,'completed missing-value recovery leaves geometry cached');
+ renderer.dispose();
 });
 
 test('explicit flight focus restores owned context opacity without altering restrictions or another layer owner',()=>{
@@ -383,7 +484,7 @@ test('slower React readout cannot rewind a newer shared-clock aircraft frame',()
 test('flight focus terrain leases keep one display scale and restore the latest requested terrain',()=>{
  let terrain={source:'dem-a',exaggeration:2.5};const listeners=new Map(),writes=[];
  const emit=name=>{for(const listener of [...(listeners.get(name)??[])])listener();};
- const map={getTerrain:()=>terrain,setTerrain:value=>{terrain=value;writes.push(value);emit('terrain');},on:(name,fn)=>{if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},off:(name,fn)=>listeners.get(name)?.delete(fn)};
+ const map={getCenterClampedToGround:()=>true,getTerrain:()=>terrain,setTerrain:value=>{terrain=value;writes.push(value);emit('terrain');},on:(name,fn)=>{if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},off:(name,fn)=>listeners.get(name)?.delete(fn)};
  const first=exports.leaseKansasSkyTerrain(map),second=exports.leaseKansasSkyTerrain(map);
  assert.equal(terrain.exaggeration,1);emit('style.load');first();first();assert.equal(terrain.exaggeration,1,'other focus owner remains active');
  second();assert.equal(terrain.exaggeration,2.5,'a style event does not overwrite the original requested scale');
@@ -391,6 +492,80 @@ test('flight focus terrain leases keep one display scale and restore the latest 
  const fourth=exports.leaseKansasSkyTerrain(map);map.setTerrain({source:'dem-b',exaggeration:1});fourth();assert.equal(terrain.exaggeration,1,'a new explicit1× preference is preserved');
  const fifth=exports.leaseKansasSkyTerrain(map);map.setTerrain(null);fifth();assert.equal(terrain,null,'focus cleanup never reactivates disabled terrain');
  assert.equal(listeners.get('terrain').size,0);assert.equal(listeners.get('style.load').size,0);
+});
+
+// Use the installed Map.setTerrain body and Camera, replacing only the GPU
+// terrain objects with a deterministic DEM sampler. No shader/browser claim.
+class FocusTerrainFixture {
+ constructor(_painter,_manager,options){this.options=options;}
+ destroy(){}
+ getElevationForLngLat(){return 372*(this.options.exaggeration??1);}
+ getElevationForLngLatZoom(){return this.getElevationForLngLat();}
+ getMinTileElevationForLngLatZoom(){return 0;}
+}
+const actualMapTerrain=actualMethod(mapSourceAst,'setTerrain',{validateAndEmit:()=>false,validateStyle:{terrain:{}},Terrain:FocusTerrainFixture,RenderToTexture:class{},warnOnce:()=>{},MapTerrainEvent:cameraModule.exports.MapTerrainEvent});
+function focusCameraFixture(clamped=false){
+ const map=new cameraModule.exports.Camera({minZoom:0,maxZoom:20,maxPitch:72,renderWorldCopies:false,transformConstrain:null,centerClampedToGround:clamped,requestRenderFrame:()=>0,cancelRenderFrame:()=>{}}),movement=[],canvasListeners=new Map();
+ map.transform.resize(1280,720);
+ Object.assign(map,{_camera:map,terrain:null,painter:{},style:{_checkLoaded(){},off(){},on(){},triggerSymbolPlacement(){},tileManagers:{'dem-a':{reload(){}},'dem-b':{reload(){}}},_layers:{}},
+  getTerrain(){return this.terrain?.options??null;},setTerrain:actualMapTerrain,getStyle:()=>({version:8,sources:{},layers:[]}),
+  getCanvas:()=>({clientWidth:1280,clientHeight:720,getBoundingClientRect:()=>({top:0,right:1280,bottom:720}),addEventListener:(name,fn)=>canvasListeners.set(name,fn),removeEventListener:name=>canvasListeners.delete(name)}),getContainer:()=>({querySelector:()=>null}),queryTerrainElevation(){return this.terrain?.getElevationForLngLat()??0;}});
+ map.setTerrain({source:'dem-a',exaggeration:3});map.jumpTo({center:[-98,38],zoom:9.7,pitch:60,elevation:1116});
+ map.on('movestart',event=>movement.push(event));
+ const pose=()=>({center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing(),padding:map.getPadding()});
+ return {map,movement,pose,canvasListeners};
+}
+
+test('reduced-motion static flight framing survives actual focus terrain entry and release',()=>{
+ const {map,pose,movement}=focusCameraFixture();
+ const frame=cameraEffects.find(text=>text.includes('framedRequest.current')),focus=cameraEffects.find(text=>text.includes('restorePaint=attachKansasSkyFocus(map)'));
+ assert.ok(frame);assert.ok(focus);
+ const scope={mapRef:{current:map},enabled:true,hidden:false,flat:false,flightView:true,overview:false,frameRequest:1,framedRequest:{current:-1},latestPicked:{current:{...aircraft,lon:-98,lat:38,altGeomFt:30000}},ownCameraMove:{current:false},reduced:true,camera:'free',focusFlight:true,leaseBorderCurtainSuppression:()=>()=>{},attachKansasSkyFocus};
+ const requestFrame=executeCamera(frame,scope);requestFrame();
+ const expected=30000*.3048,before=pose();assert.equal(map.getCenterElevation(),expected);movement.length=0;
+ const cleanup=executeCamera(focus,scope)();
+ try{
+  assert.equal(map.getCenterElevation(),expected,'focus at 1× must retain the explicit static aircraft height');
+  assert.equal(map.getTerrain().exaggeration,1);assert.equal(map.getCenterClampedToGround(),false);assert.deepEqual(pose(),before);
+  assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true),'actual MapLibre dispatches the maintenance marker');
+  requestFrame();assert.equal(map.getCenterElevation(),expected,'the consumed framing request cannot be relied on to repair a focus reset');
+  map.setCenterElevation(4200);movement.length=0;
+ }finally{cleanup();}
+ assert.equal(map.getCenterElevation(),4200,'focus exit retains the newer owner height instead of the entry height');
+ assert.equal(map.getTerrain().exaggeration,3);assert.equal(map.getCenterClampedToGround(),false);assert.deepEqual(pose(),before);
+ assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true));
+});
+
+for(const [entry,exit] of [[900,1200],[0,-25],[-25,0]])test(`focus terrain preserves independent ${entry}m entry and newer ${exit}m exit height`,()=>{
+ const {map,pose}=focusCameraFixture();map.setCenterElevation(entry);const before=pose();
+ const first=exports.leaseKansasSkyTerrain(map),second=exports.leaseKansasSkyTerrain(map);
+ try{
+  assert.equal(map.getCenterElevation(),entry);assert.equal(map.getTerrain().exaggeration,1);
+  map.setCenterElevation(exit);first();first();assert.equal(map.getCenterElevation(),exit);assert.equal(map.getTerrain().exaggeration,1,'the second focus owner retains the 1× display');
+ }finally{first();second();}
+ assert.equal(map.getCenterElevation(),exit);assert.equal(map.getCenterClampedToGround(),false);assert.equal(map.getTerrain().exaggeration,3);assert.deepEqual(pose(),before);
+});
+
+test('focus terrain leaves ground-clamped camera height to the installed renderer',()=>{
+ const {map,movement}=focusCameraFixture(true),release=exports.leaseKansasSkyTerrain(map);
+ assert.equal(map.getCenterElevation(),372);assert.equal(map.getCenterClampedToGround(),true);release();
+ assert.equal(map.getCenterElevation(),1116);assert.equal(map.getCenterClampedToGround(),true);assert.equal(movement.length,0,'a clamped camera requires no maintenance restoration');
+ const free=focusCameraFixture(),releaseFree=exports.leaseKansasSkyTerrain(free.map);free.map.setCenterElevation(900);free.map.setCenterClampedToGround(true);releaseFree();
+ assert.equal(free.map.getCenterElevation(),1116,'reclamping during focus hands the exit height back to the DEM');assert.equal(free.map.getCenterClampedToGround(),true);
+});
+
+for(const initialMode of ['follow','orbit'])test(`focus terrain maintenance retains ${initialMode} while real navigation still releases it`,async()=>{
+ const {map,canvasListeners}=focusCameraFixture();map.setCenterElevation(900);let mode=initialMode;
+ const releaseEffect=cameraEffects.find(text=>text.includes('addEventListener("pointerdown",release)'));
+ const cleanup=executeCamera(releaseEffect,{mapRef:{current:map},enabled:true,ownCameraMove:{current:false},setCamera:value=>{mode=value;},setOverview(){}})();
+ let release;
+ try{
+  release=exports.leaseKansasSkyTerrain(map);await Promise.resolve();assert.equal(mode,initialMode);assert.equal(map.getCenterElevation(),900);
+  release();await Promise.resolve();assert.equal(mode,initialMode);assert.equal(map.getCenterElevation(),900);
+  for(const marker of [undefined,false,'true']){mode=initialMode;map.jumpTo({elevation:900},{kfmTerrainElevationRestore:marker});await Promise.resolve();assert.equal(mode,'free','only a strict maintenance marker suppresses navigation release');}
+  for(const gesture of ['pointerdown','wheel','keydown']){mode=initialMode;release=exports.leaseKansasSkyTerrain(map);canvasListeners.get(gesture)();await Promise.resolve();assert.equal(mode,'free',`${gesture} still wins in the same maintenance batch`);release();}
+ }finally{release?.();cleanup();}
+ assert.equal(canvasListeners.size,0);
 });
 
 test('flight framing reserves measured phone overlays and dock with a usable focal viewport',()=>{
@@ -419,14 +594,17 @@ test('paused flight framing refreshes owned padding when status or dock layout c
 
 
 test('Kansas Sky topic launch explicitly enables aviation and opens the existing filtered inspector',async()=>{
- const page=await readFile('app/page.tsx','utf8'),ast=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);let launch;
- function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='openKansasSky')launch=node.initializer.arguments[0].getText(ast);ts.forEachChild(node,visit);}visit(ast);
+ const page=await readFile('app/page.tsx','utf8'),ast=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);let launch,topicLaunch;
+ function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='openKansasSky')launch=node.initializer.arguments[0].getText(ast);if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(ast)==='button'&&node.openingElement.attributes.properties.some(attribute=>attribute.name?.getText(ast)==='className'&&attribute.initializer?.text==='sky-topic-launch'))topicLaunch=node;ts.forEachChild(node,visit);}visit(ast);
  assert.ok(launch,'the Aviation topic exposes a direct Kansas Sky entry');
  let request=7,aircraftRequest=3;const events=[],scope={setAircraftShowRequest:fn=>{aircraftRequest=fn(aircraftRequest);},setOfficialWorkspace:v=>events.push(['workspace',v]),setOfficialSourceQuery:v=>events.push(['query',v]),setOfficialCatalogFilter:v=>events.push(['filter',v]),setSourceStatusOpen:v=>events.push(['status',v]),setStarterPanelOpen:v=>events.push(['starter',v]),setLayerCatalogView:v=>events.push(['view',v]),setAviationShowRequest:fn=>{request=fn(request);},openAtlasPanel:(...args)=>events.push(['panel',...args]),announce:v=>events.push(['announce',v])};
  const click=executeCamera(launch,scope);assert.equal(request,7,'rendering or preparing a callback does not activate the feed');click();
  assert.equal(request,8,'one deliberate launch requests the existing aviation layer');assert.equal(aircraftRequest,4,'the same explicit action reveals the aircraft controls');assert.ok(events.some(([kind,value])=>kind==='view'&&value==='selected'));
  assert.deepEqual(events.find(([kind])=>kind==='panel'),['panel','layers',null,'[aria-label="Kansas Sky aircraft"]']);
- assert.match(page,/welcomeTopics\.includes\("aviation"\)&&<button[^>]+className="sky-topic-launch"[^>]+onClick={openKansasSky}/,'entry is scoped to the selected Aviation topic');
+ assert.ok(topicLaunch,'the topic action remains a button inside the current header');
+ const handler=topicLaunch.openingElement.attributes.properties.find(attribute=>attribute.name?.getText(ast)==='onClick');assert.equal(handler.initializer.expression.getText(ast),'openKansasSky');
+ assert.ok(ts.isBinaryExpression(topicLaunch.parent)&&topicLaunch.parent.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken);
+ assert.equal(topicLaunch.parent.left.getText(ast),'welcomeTopics.includes("aviation")','entry is scoped to the selected Aviation topic regardless of header grouping or whitespace');
 });
 
 

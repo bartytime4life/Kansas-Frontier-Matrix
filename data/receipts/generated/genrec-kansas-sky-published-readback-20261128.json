@@ -1,0 +1,115 @@
+{
+  "receipt_id": "genrec-kansas-sky-published-readback-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/basemap-warning-investigation.md"
+  ],
+  "artifact_hashes": {
+    "docs/basemap-warning-investigation.md": "sha256:b11305373a19340a41207f8e2dc238d65556d189ed83e25f7220c73805ba6be6"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:18080077ca69687f1ab3ce626778fda9a93a85f5639612b4096dc58456995396",
+  "parameters": {
+    "tools_enabled": [
+      "Git",
+      "GitHub readback",
+      "Node browser regression tests",
+      "Chrome DevTools pipe and browser-local map diagnostic"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:309b198766d1ca3eb06c1de61a65d9348fae4f00fa75f66435fe31aaa56df1a3",
+      "sha256:d115f31c5252c45dc65791d80147f49ae142f2aff791aafec5b099fb8c2ce6b3",
+      "sha256:d115f31c5252c45dc65791d80147f49ae142f2aff791aafec5b099fb8c2ce6b3",
+      "sha256:db58fe90b9cdd5827bc672c68603e5598469df5da1224f634f2c036c59a2f4f9",
+      "sha256:1967991f648f72b8550ada9133b99d489383259280c974f4176a6840641417f7",
+      "sha256:c9d7c9d42f18a31e3dee7c2eb784d3086bc5138d7180ae907746f568b41fb817",
+      "sha256:937fcdc90a0663c983512b8fe1984644b265902e84f7e8b0cd2ba2eec2378e05",
+      "sha256:2c160b8135e51ef214a266ffe826807a330b449062ad873e7429668c9cae7d5e",
+      "sha256:1204af4910485a36f79978ebdf98d8473536b60dde76889961252e834760d552",
+      "sha256:1ca04d19dd1cc85776e597852fa873137d3d07d0bcc380ca753fabd400ecd826",
+      "sha256:7847576f3ed2ec1e3f9f368e2fe039a5ddbfb836746e0535c3d407b9f9987f7a",
+      "sha256:7ccbfb8bf26fe061d2ee9e475fb1c2887dcdb51e638a3672a9955abb8f1db03b",
+      "sha256:a52dc760d9789593934a7e662f0e825c66d3ea200abf102cc351e974a2c94186",
+      "sha256:9f6fd546fbeb17b74b46796b53cec6869511a17f9b461479ff2d0de2287c5bf4"
+    ],
+    "evidence_refs": [
+      "repo:a0-hosted-ai-web-20261017@ce4c7257e85a6297452b9c1b3053b3613e138458",
+      "local:kansas-sky-published-readback-20261128/branch-identity.json",
+      "local:kansas-sky-published-readback-20261128/public-build-before.json",
+      "local:kansas-sky-published-readback-20261128/public-build-after.json",
+      "local:kansas-sky-published-readback-20261128/loopback-identity.json",
+      "local:kansas-sky-published-readback-20261128/attempt-1/live-probe.json",
+      "local:kansas-sky-published-readback-20261128/attempt-2/live-probe.json",
+      "local:kansas-sky-published-readback-20261128/attempt-2/trace-aviation-globe-ready.json",
+      "local:kansas-sky-published-readback-20261128/attempt-2/trace-desktop-return.json",
+      "local:kansas-sky-published-readback-20261128/attempt-2/trace-midnight.json",
+      "local:kansas-sky-published-readback-20261128/focused-unit.log",
+      "local:kansas-sky-published-readback-20261128/synthetic-sky.log",
+      "local:kansas-sky-published-readback-20261128/synthetic-basemap.log",
+      "local:kansas-sky-published-readback-20261128/docs-links.json",
+      "local:kansas-sky-published-readback-20261128/docs-structure.json"
+    ]
+  },
+  "truth_labels": {
+    "docs/basemap-warning-investigation.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "publication_input_identity",
+      "outcome": "PASS",
+      "reason": "The 1,594 application-input files and source digest match the clean branch, local build and public build readbacks before and after the browser sessions."
+    },
+    {
+      "gate": "bounded_live_warning_reproduction",
+      "outcome": "PASS",
+      "reason": "Second session reproduced the warning after two current relief tile errors. The first session was partial due to an obsolete probe selector. AAL1179 was unavailable and a different aircraft was selected. Public draw counters and a page network trace do not determine layer presence or the provider root cause."
+    },
+    {
+      "gate": "native_and_isolated_regression",
+      "outcome": "PASS",
+      "reason": "Frozen npm installation and build passed. 45 focused Node tests, seven Kansas Sky browser cases, two MapLibre basemap browser tests passed. Six local screenshot checkpoints found the custom layer, each with zero app removals during style replacement."
+    },
+    {
+      "gate": "changed_document_quality",
+      "outcome": "PASS",
+      "reason": "Local link and critical-structure checks pass, with two external links classified."
+    },
+    {
+      "gate": "hosted_ci_and_independent_review",
+      "outcome": "SKIPPED",
+      "reason": "PR workflow pending at authoring. Human review pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "public-build-identity",
+      "validated": true,
+      "evidence_ref": "https://kansasfrontiermatrix.com/api/build"
+    },
+    {
+      "id": "predecessor-lifecycle-repair",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5833"
+    },
+    {
+      "id": "baseline-browser-source",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/ce4c7257e85a6297452b9c1b3053b3613e138458"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-11-28T23:16:15.340604+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "The tracked document summarizes a public browser check and synthetic local conformance at a pinned input digest. The local packet retains both attempts and screenshots. Camera movement, visible warning and sampled render counts have separate evidentiary limits. No aircraft identifiers, raw network targets or positions are present in the tracked contribution."
+}

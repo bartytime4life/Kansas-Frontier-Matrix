@@ -18,6 +18,9 @@ assert.equal(origin.search, '');
 assert.equal(origin.username + origin.password, '');
 const chrome = process.env.KFM_TEST_CHROME ?? 'google-chrome';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const pendingStyleTilePath = '/__test-kansas-sky-style-tile__/';
+// Transparent single-pixel PNG. The fixture tests request timing.
+const pendingStyleTileBody = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
 // Explicit synthetic browser fixtures. Never provider or physical-device evidence.
 const at = Date.parse('2026-11-03T12:00:00Z');
 const aircraft = {hex:'abc123',callsign:'TEST123',registration:null,type:'C172',category:'A1',lon:-98.35,lat:38.5,onGround:false,altBaroFt:5000,altGeomFt:5200,groundSpeedKt:100,trackDeg:90,verticalRateFpm:200,squawk:null,emergency:null,positionAgeS:0,military:false,rollDeg:null,positionMethod:'adsb_icao'};
@@ -66,10 +69,10 @@ async function browser(t) {
       } else for (const listener of listeners) listener(message);
     }
   });
-  const call = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  const call = (method, params = {}, sessionId, timeoutMs = 20000) => new Promise((resolve, reject) => {
     if (closed) { reject(new Error(`Chrome unavailable: ${stderr}`)); return; }
     const id = ++sequence;
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}; ${stderr}`)); }, 20000);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timeout: ${method}; ${stderr}`)); }, timeoutMs);
     pending.set(id, { resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); } });
     child.stdio[3].write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0');
   });
@@ -81,7 +84,9 @@ async function browser(t) {
       await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     }
   });
-  t.diagnostic(JSON.stringify(await call('Browser.getVersion')));
+  // Only the first command waits for Chrome's cold start on a busy CI runner.
+  // Page commands and application assertions keep their existing deadlines.
+  t.diagnostic(JSON.stringify(await call('Browser.getVersion', {}, undefined, 90000)));
   return { call, listeners, checks };
 }
 
@@ -91,9 +96,15 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
   const { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
   const call = (method, params = {}) => b.call(method, params, sessionId);
+  const completeStyleTile = requestId => call('Fetch.fulfillRequest', {
+    requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/png' }],
+    body: pendingStyleTileBody,
+  });
   const interceptions = createInterceptionErrorTracker();
   let feedFailed=false, countyRequests=0;
   const archiveRequests=[];
+  const pendingStyleTiles = [];
+  let releasedStyleTiles = false;
   const network=[],requests=new Map();let droppedNetworkEvents=0,firstNetworkFailure=null;
   // This listener exists before Network.enable and the first Page.navigate.
   // Synthetic fixture traffic only; exported rows contain no URLs/coordinates.
@@ -124,6 +135,12 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
     if (message.method === 'Page.frameNavigated') interceptions.frameNavigated(message.params);
     if (message.method !== 'Fetch.requestPaused') return;
     const { requestId, request, networkId } = message.params, url = new URL(request.url);
+    if (url.origin === origin.origin && url.pathname.startsWith(pendingStyleTilePath)) {
+      if (!releasedStyleTiles) pendingStyleTiles.push(requestId);
+      else void completeStyleTile(requestId)
+        .catch(error => interceptions.failed(error, { requestNavigation: 0, navigation: 0, networkId, url: request.url }));
+      return;
+    }
     if(url.origin===origin.origin&&url.pathname.startsWith('/api/')&&/count(?:y|ies)|census-counties/i.test(url.pathname+url.search))countyRequests++;
     if(url.origin===origin.origin && /^\/assets\/maplibre-gl-[\w-]+\.js$/.test(url.pathname)){
       void readFile(`dist/client${url.pathname}`,'utf8').then(js=>{
@@ -211,7 +228,13 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
   })()`);
   await call('Page.navigate', { url: new URL(basemapTrace?'?l=&ctx=&base=midnight&mapui=open&maptab=scene&basemapTrace=1':'?l=&ctx=', origin).href });
   await wait(`history.state?.kfmExplorerView && document.querySelector('.map-chrome-dock')`, 'hydration');
-  return { call, evaluate, wait, key, rect, activate, visibleFocus, failFeed:()=>{feedFailed=true;}, countyRequestCount:()=>countyRequests, archiveRequests:()=>[...archiveRequests], networkSnapshot:()=>({events:[...network],firstFailure:firstNetworkFailure,droppedEvents:droppedNetworkEvents,boundary:'SYNTHETIC loopback fixture; capture enabled before initial navigation. Provider lanes and catalog remain separate.'}) };
+  const releaseStyleTiles = async () => {
+    releasedStyleTiles = true;
+    for (const requestId of pendingStyleTiles.splice(0)) {
+      await completeStyleTile(requestId);
+    }
+  };
+  return { call, evaluate, wait, key, rect, activate, visibleFocus, failFeed:()=>{feedFailed=true;}, countyRequestCount:()=>countyRequests, archiveRequests:()=>[...archiveRequests], pendingStyleTileCount:()=>pendingStyleTiles.length, releaseStyleTiles, networkSnapshot:()=>({events:[...network],firstFailure:firstNetworkFailure,droppedEvents:droppedNetworkEvents,boundary:'SYNTHETIC loopback fixture; capture enabled before initial navigation. Provider lanes and catalog remain separate.'}) };
 }
 
 
@@ -228,10 +251,14 @@ test('Kansas Sky basemap warning lifecycle records first failure and preserves r
   await p.wait(warning,'actual deliberately blocked relief source remains visibly warned');
   const first=await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailure`);
   assert.ok(first,'first map error retained before recovery');
+  assert.equal(first.source,'basemap-relief-dem','the actual blocked provider tile has a known display source');
+  assert.ok(['intersects','outside'].includes(first.viewRelation),'actual MapLibre tile and bounds permit a view relation');
+  assert.equal(await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailureView.scope`),'current','first failure is bound to the captured source and style');
   const generation=await p.evaluate(`window.__kfmBasemapTrace.snapshot().events.at(-1).generation`);
   await p.evaluate(`(()=>{const s=document.querySelector('select[aria-label="Appearance basemap"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await p.wait(`window.__skyMap.isStyleLoaded() && !window.__skyMap.getSource('basemap-relief-dem') && !(${warning})`, 'successful blank fixture style retires abandoned relief warning');
   assert.deepEqual(await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailure`),first,'first failure survives style recovery');
+  assert.equal(await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailureView.scope`),'different','the retained failure is not assigned to the replacement style');
   await p.evaluate(`(()=>{const s=document.querySelector('select[aria-label="Appearance basemap"]');s.value='midnight';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await p.wait(warning,'new real fixture failure is not hidden by recovery reset');
   await p.call('Emulation.setDeviceMetricsOverride',{width:375,height:844,deviceScaleFactor:1,mobile:false});
@@ -241,6 +268,8 @@ test('Kansas Sky basemap warning lifecycle records first failure and preserves r
   assert.equal(await p.evaluate(`Boolean(${warning})`),true,'still-failed source stays warned after resizing');
   const trace=await p.evaluate(`window.__kfmBasemapTrace.snapshot()`),network=p.networkSnapshot();
   assert.ok(trace.events.some(e=>e.generation>generation));assert.equal(trace.collectorErrors,0);
+  assert.equal(trace.firstFailureView.scope,'different','recreating the same basemap does not rebind the old failure');
+  assert.equal(trace.firstFailureView.relation,'unknown');
   assert.ok(network.events.some(e=>e.lane==='basemap-relief'),'network capture includes provider lane from beginning');
   assert.ok(network.events.some(e=>e.event==='Network.requestWillBeSent'));
   if(process.env.KFM_SKY_SCREENSHOTS){await mkdir(process.env.KFM_SKY_SCREENSHOTS,{recursive:true});await writeFile(join(process.env.KFM_SKY_SCREENSHOTS,'basemap-warning-lifecycle.json'),JSON.stringify({fixture:'SYNTHETIC',trace,network},null,2));}
@@ -259,6 +288,18 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
   await p.evaluate(`(()=>{const visible=e=>e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;for(const selector of ['.map-dock-actions > button:nth-child(2)','.map-mobile-actions button:first-child']){const button=document.querySelector(selector);if(visible(button)){button.click();return;}}const menu=document.querySelector('.map-dock-map-menu');if(menu)menu.open=true;document.querySelector('.map-dock-menu-quick button:nth-child(2)')?.click();})()`);
   await p.wait(`document.querySelector('.layer-panel').getAttribute('aria-hidden')==='false'`,'normal Layers panel open');
 
+  // A clean URL opens Start here. Mounted catalog controls are hidden until Browse.
+  // aria-hidden changes at the start of the panel transition. Its button can
+  // have a layout box while its center is still outside the viewport.
+  await p.wait(`(()=>{
+    const button=document.querySelector('[data-layer-view="official"]'), panel=button?.closest('.layer-panel');
+    if (!panel || panel.getAnimations().some(a=>a.playState==='running')) return false;
+    const r=button.getBoundingClientRect();
+    return r.width>0 && r.height>0 && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })()`, 'Browse settled and reachable');
+  await p.activate('[data-layer-view="official"]');
+  await p.wait(`document.querySelector('[data-layer-view="official"]')?.getAttribute('aria-pressed')==='true' && !document.querySelector('[data-iss-launch]')?.closest('[hidden]')`, 'Browse exposes the aviation catalog');
+
   // Open real panel disclosures without changing app state, then activate the real visibility input.
   await p.evaluate(`(() => {for(const e of document.querySelectorAll('details')) if(e.querySelector('input[aria-label="Show airspace and aviation layers"]'))e.open=true; document.querySelector('input[aria-label="Show airspace and aviation layers"]').click();})()`);
   await p.wait(`document.querySelector('.kansas-sky')`,'sky control loaded from real NASR context');
@@ -268,6 +309,47 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
   await p.wait(`document.querySelector('.kansas-sky select[aria-label="Kansas Sky aircraft"] option[value="abc123"]')`,'observed synthetic aircraft');
   await p.evaluate(`(() => {const e=document.querySelector('.kansas-sky');for(let p=e.parentElement;p;p=p.parentElement){if(p.tagName==='DETAILS')p.open=true;}const panel=document.querySelector('.layer-panel');if(panel?.getAttribute('aria-hidden')==='true'){const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Layers');button?.click();}})()`);
   await pause(500);
+  if (!repaint && !tileErrorDelay) {
+    const launcher='[data-iss-launch]', modal='dialog[aria-label="Kansas ISS Atlas"]';
+    await p.activate(launcher);
+    await p.wait(`document.querySelector('${modal}')?.matches(':modal')`,'ISS Atlas opened in Explorer');
+    const state=await p.evaluate(`(()=>{
+      const d=document.querySelector('${modal}'), r=d.getBoundingClientRect();
+      return {hold:d.textContent.includes('HOLD'), file:!!d.querySelector('input[type=file]'),
+        fits:r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight && d.scrollWidth<=d.clientWidth};
+    })()`);
+    assert.deepEqual(state,{hold:true,file:false,fits:true},'production ISS dialog is contained and has no private input');
+    if(process.env.KFM_SKY_SCREENSHOTS){
+      await mkdir(process.env.KFM_SKY_SCREENSHOTS,{recursive:true});
+      const shot=await p.call('Page.captureScreenshot',{format:'png'});
+      await writeFile(join(process.env.KFM_SKY_SCREENSHOTS,`iss-hold-${layout.width}.png`),Buffer.from(shot.data,'base64'));
+    }
+    // Production has no private picker. Probe the global menu handlers with
+    // a disposable select in the real modal, without loading private frames.
+    const allowed=await p.evaluate(`(()=>{
+      const d=document.querySelector('${modal}'), probe=document.createElement('select');
+      probe.add(new Option('Synthetic','test'));
+      d.append(probe);
+      try {
+        if(probe.getBoundingClientRect().height<44) return [];
+        const init={bubbles:true,cancelable:true};
+        return [new PointerEvent('pointerdown',init),new MouseEvent('mousedown',init),
+          new MouseEvent('click',init),new KeyboardEvent('keydown',{...init,key:'Enter'})]
+          .map(event=>probe.dispatchEvent(event));
+      } finally { probe.remove(); }
+    })()`);
+    assert.deepEqual(allowed,[true,true,true,true],'modal selects retain a 44px target and native interaction');
+    for (const method of ['escape','close']) {
+      if (method==='close') {
+        await p.activate(launcher);
+        await p.wait(`document.querySelector('${modal}').matches(':modal')`,'ISS reopened');
+        await p.activate(modal+' button');
+      } else await p.key('Escape','Escape',27);
+      await p.wait(`!document.querySelector('${modal}').open && document.activeElement===document.querySelector('${launcher}')`,'ISS focus restoration via '+method);
+      assert.equal(await p.evaluate(`document.querySelector('.layer-panel').getAttribute('aria-hidden')`),'false','closing ISS preserves Layers');
+    }
+    console.log('ISS Atlas HOLD dialog, bounds and focus passed',layout.width);
+  }
   // A real map silhouette click must reveal its inspector from the inert, closed panel.
   await p.evaluate(`(()=>{window.__skyMap.jumpTo({center:[-98.35,38.5],zoom:7,pitch:0,bearing:0});document.querySelector('.kansas-sky').closest('details').open=false;})()`);
   await p.activate('[aria-label="Close Explorer navigation"]');
@@ -359,18 +441,57 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
   assert.equal(await p.evaluate(`(${airportToggle}).checked`),!airportState,'ordinary airport layer remains independently editable during replay');
   await p.evaluate(`(${airportToggle}).click()`);
 
+  await p.evaluate(`(()=>{const m=window.__skyMap;window.__skyLifecycle=[];const t0=performance.now();const remove=m.removeLayer.bind(m),add=m.addLayer.bind(m);
+    m.removeLayer=id=>{if(id==='kfm-kansas-sky')window.__skyLifecycle.push(['remove',Math.round(performance.now()-t0),m.isStyleLoaded()]);return remove(id);};
+    m.addLayer=(layer,...rest)=>{if(layer?.id==='kfm-kansas-sky')window.__skyLifecycle.push(['add',Math.round(performance.now()-t0),m.isStyleLoaded()]);return add(layer,...rest);};})()`);
   // Reload the actual style, not a fake event; the custom layer reinstalls.
+  const holdRaster = Boolean(tileErrorDelay && layout.width === 1440);
+  const replacementStyle = {
+    version: 8,
+    sources: holdRaster ? {
+      'pending-raster': { type: 'raster', tileSize: 256, tiles: [`${origin.origin}${pendingStyleTilePath}{z}/{x}/{y}.png`] },
+    } : {},
+    layers: [{ id: 'synthetic-style-reload', type: 'background', paint: { 'background-color': '#172832' } }],
+  };
+  if (holdRaster) replacementStyle.layers.push({ id: 'pending-raster-display', type: 'raster', source: 'pending-raster' });
   await p.evaluate(`new Promise(resolve=>{
     window.__skyMap.once('style.load',()=>{
       window.__skyReloadCheckpoint={render:window.__skyRender,frames:window.__skyRender.frames};
       resolve();
     });
-    window.__skyMap.setStyle({version:8,sources:{},layers:[{id:'synthetic-style-reload',type:'background',paint:{'background-color':'#172832'}}]});
+    window.__skyMap.setStyle(${JSON.stringify(replacementStyle)}${holdRaster ? ', {diff:false}' : ''});
   })`);
+  if (holdRaster) {
+    const deadline = Date.now() + 15000;
+    while (p.pendingStyleTileCount() === 0 && Date.now() < deadline) await pause(50);
+    try {
+      assert.ok(p.pendingStyleTileCount() > 0, 'replacement style requested the held raster tiles');
+      await p.wait(`!window.__skyMap.isStyleLoaded() && window.__skyMap.getLayer('kfm-kansas-sky')
+        && window.__skyRender.aircraftVertices>0
+        && (window.__skyRender!==window.__skyReloadCheckpoint.render || window.__skyRender.frames>window.__skyReloadCheckpoint.frames)`,
+        'replacement style draws aircraft before unrelated raster tiles settle');
+    } finally {
+      await p.releaseStyleTiles();
+    }
+  }
   await p.wait(`window.__skyMap.getLayer('synthetic-style-reload') && window.__skyMap.isStyleLoaded()
     && window.__skyMap.getLayer('kfm-kansas-sky') && window.__skyRender.aircraftVertices>0
     && (window.__skyRender!==window.__skyReloadCheckpoint.render || window.__skyRender.frames>window.__skyReloadCheckpoint.frames)`,'settled replacement style renders a fresh aircraft frame');
   if(repaint)assert.equal(await p.evaluate(`window.__skyIdleCount`),0,'replacement style recovery also precedes idle');
+  // #5737: once the replacement style has re-installed the aircraft renderer,
+  // ordinary readiness changes (sources loading in the recovered style) must
+  // not tear it down again. Count removals across the settle window.
+  await p.evaluate(`(()=>{const m=window.__skyMap;window.__skyRemovals=0;const remove=m.removeLayer.bind(m);m.removeLayer=id=>{if(id==='kfm-kansas-sky')window.__skyRemovals++;return remove(id);};})()`);
+  await p.evaluate(`new Promise(r=>setTimeout(r,3000))`);
+  await p.wait(`window.__skyMap.loaded()`,'replacement style settled');
+  const lifecycle=await p.evaluate(`window.__skyLifecycle`);
+  t.diagnostic('sky lifecycle '+JSON.stringify(lifecycle));
+  // #5737: the replaced style drops the custom layer by itself and the renderer
+  // reinstalls it on style.load. The app must not additionally dispose it while
+  // the new style's sources load; that left a no-layer window after recovery.
+  assert.deepEqual(lifecycle.filter(([kind])=>kind==='remove'),[],'no app-initiated aircraft layer removal across a style replacement');
+  assert.equal(await p.evaluate(`window.__skyRemovals`),0,'the recovered aircraft renderer stays installed while the style settles');
+  assert.ok(await p.evaluate(`Boolean(window.__skyMap.getLayer('kfm-kansas-sky'))`),'the aircraft renderer is still installed after settling');
   await p.evaluate(`document.querySelector('.kansas-sky-clock').scrollIntoView({block:'center',behavior:'instant'})`);
   await p.wait(`document.querySelector('.toast')?.dataset.visible!=='true'`,'transient status toast settled before controls capture');
   if(process.env.KFM_SKY_SCREENSHOTS){

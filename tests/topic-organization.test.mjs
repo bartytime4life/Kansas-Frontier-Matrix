@@ -31,7 +31,7 @@ function nodes(tree, predicate) {
   visit(tree); return found;
 }
 
-test("requested subjects have grouped subtopics, inspectable limits and real internal routes", async () => {
+test("requested subjects have grouped subtopics, inspectable limits and real routes or official HTTPS sources", async () => {
   const required = ["engineering", "science", "weather", "history", "land", "people", "fauna", "public-safety"];
   const ids = topics.TOPIC_STRUCTURE.map(topic => topic.id);
   assert.equal(ids.length, 22);
@@ -39,15 +39,23 @@ test("requested subjects have grouped subtopics, inspectable limits and real int
   assert.ok(required.every(id => ids.includes(id)));
   assert.deepEqual(topics.LAYER_WORKSPACES.map(([id]) => id), ["all", ...ids]);
   assert.deepEqual(topics.TOPIC_GROUPS.flatMap(group => topics.TOPIC_STRUCTURE.filter(topic => topic.group === group).map(topic => topic.id)), ids, "topic order stays consistent across grouped welcome, index and selector");
+  const officialSourceUrls=new Set(context.OFFICIAL_CONTEXT_SOURCES.map(source=>new URL(source.sourceUrl).href));
   for (const topic of topics.TOPIC_STRUCTURE) {
     assert.ok(topics.TOPIC_GROUPS.includes(topic.group));
     assert.ok(topic.facets.length >= 3 && topic.description && topic.limitation);
     for (const resource of topic.resources) {
       const url = new URL(resource.href, "https://example.test");
-      await access(`app${url.pathname === "/" ? "" : url.pathname}/page.tsx`);
-      if (url.pathname === "/") {
-        assert.equal(url.searchParams.get("mapui"), "open");
-        assert.ok(["measure", "scene", "history", "inspect", "compare"].includes(url.searchParams.get("maptab")));
+      if (url.origin === "https://example.test") {
+        assert.ok(resource.href.startsWith("/")&&!resource.href.startsWith("//"),"internal resource is an explicit local route");
+        await access(`app${url.pathname === "/" ? "" : url.pathname}/page.tsx`);
+        if (url.pathname === "/") {
+          assert.equal(url.searchParams.get("mapui"), "open");
+          assert.ok(["measure", "scene", "history", "inspect", "compare"].includes(url.searchParams.get("maptab")));
+        }
+      } else {
+        assert.equal(url.protocol,"https:","external resources require HTTPS");
+        assert.equal(url.username+url.password,"");
+        assert.ok(officialSourceUrls.has(url.href),`${topic.id}: external resource matches a catalogued official source URL`);
       }
     }
   }
@@ -56,6 +64,22 @@ test("requested subjects have grouped subtopics, inspectable limits and real int
   assert.ok(topics.topicDefinition("land").resources.some(r => r.href === "/knowledge"));
   assert.match(topics.topicDefinition("people").limitation, /not individuals/);
   assert.match(topics.topicDefinition("ecology").limitation, /No species inventory/);
+  assert.ok(topics.topicDefinition("fauna").resources.some(resource=>resource.href===context.OFFICIAL_CONTEXT_BY_ID["kdwp-wildlife-areas"].sourceUrl),"Fauna links to the actual KDWP provider records");
+  for (const [topic, href] of [["weather", "/labs/heat-and-rain"], ["water", "/labs/county-drought"], ["agriculture", "/labs/soil-profile"], ["agriculture", "/labs/county-drought"], ["science", "/science"], ["science", "/labs/daily-air-quality"], ["weather", "/labs/daily-air-quality"], ["weather", "/labs/sunlight-and-sky"], ["science", "/labs/sunlight-and-sky"], ["sky", "/labs/sunlight-and-sky"]]) {
+    assert.ok(topics.topicDefinition(topic).resources.some(resource => resource.href === href), `${topic} joins ${href}`);
+  }
+  for (const href of ["/labs/drought-replay", "/labs/water-chemistry"]) assert.ok(topics.topicDefinition("water").resources.some(resource => resource.href === href), "existing water investigations remain reachable");
+});
+
+test("public-safety keeps its map identity and advertises connected context", () => {
+  const topic = topics.topicDefinition("public-safety");
+  assert.equal(topics.restoreTopic("public-safety"), "public-safety");
+  assert.equal(topic.title, "Public safety & civic geography");
+  assert.match(topic.description, /community-reported plate-reader areas/);
+  assert.doesNotMatch(topic.facets.join(" "), /crime|court/i);
+  assert.match(topic.limitation, /Crime and justice feeds are not connected/);
+  assert.match(topic.limitation, /no live incident feed/);
+  assert.deepEqual(topics.filterOfficialSources(context.OFFICIAL_CONTEXT_SOURCES, "public-safety", "").map(source => source.id), ["deflock-alpr"]);
 });
 
 test("complete current source, imagery, feature and investigation inventories retain identity and posture", () => {
@@ -134,9 +158,17 @@ test("rendered topic index binds counts to current inventories and opens valid t
   const cards = nodes(tree, node => node.type === "article");
   assert.equal(cards.length, topics.TOPIC_STRUCTURE.length);
   for (const card of cards) {
+    const topic = topics.topicDefinition(card.props.id);
     const summaries = nodes(card, node => node.type === "summary");
     assert.equal(summaries[0].props.children.at(-1), context.OFFICIAL_CONTEXT_SOURCES.filter(source => topics.officialSourceTopics(source.id).includes(card.props.id)).length);
-    assert.ok(findNode(card, node => node.props?.href === `/?topic=${card.props.id}`));
+    const layerLink = findNode(card, node => node.props?.href === `/?topic=${topic.id}`);
+    assert.equal(layerLink.props["aria-label"], `Browse map layers for ${topic.title}`);
+    const imageryLink = findNode(card, node => node.props?.href === `/?topic=${topic.id}&layerView=imagery`);
+    if (imagery.EARTH_ENGINE_CONTEXT_LAYERS.some(layer => topics.imageryTopics(layer.id).includes(topic.id))) {
+      assert.equal(imageryLink.props["aria-label"], `Browse related imagery for ${topic.title}`);
+    } else {
+      assert.equal(imageryLink, undefined);
+    }
   }
   for (const anchor of nodes(tree, node => typeof node.props?.href === "string" && node.props.href.startsWith("/?topic="))) {
     const params = new URLSearchParams(anchor.props.href.slice(2));

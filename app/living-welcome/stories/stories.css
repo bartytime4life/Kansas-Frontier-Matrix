@@ -12,6 +12,7 @@
 .story-card[data-status=planned]{background:linear-gradient(180deg,#0b2a39cc,#071c28cc)}
 .story-card-open{display:flex;flex-direction:column;width:100%;min-height:44px;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 .story-card-open:focus-visible{outline:2px solid #efd395;outline-offset:-3px;border-radius:13px}
+a.story-card-open{text-decoration:none}
 .story-thumb{display:block;position:relative;aspect-ratio:16/10;width:100%;background:var(--story-0);overflow:hidden}
 .story-canvas{display:block;width:100%;height:100%}
 .story-card[data-status=planned] .story-thumb{opacity:.82}
@@ -28,7 +29,7 @@
 
 /* Phone: one button on the map's caption row, top-right beside the preview caption; the record opens as a sheet. */
 .living-welcome .story-launcher{position:absolute;top:74px;right:14px;z-index:6;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:var(--welcome-record-width,168px);padding:8px 13px;white-space:nowrap;border:1px solid #d8c58f99;border-radius:22px;background:#0a2d3df2;color:#f6efe0;font-size:13px;font-weight:600;box-shadow:0 4px 18px #00121c88}
-.story-launcher i{width:18px;height:12px;border-radius:2px;background:linear-gradient(90deg,#2166ac 0 25%,#92c5de 25% 50%,#f4a582 50% 75%,#b2182b 75%)}
+.story-launcher i{width:22px;height:9px;border-radius:2px;background:linear-gradient(90deg,#08306b,#2166ac,#4393c3,#d6604d,#b2182b,#67001f)}
 .living-welcome .story-launcher:focus-visible,.story-sheet :focus-visible,.story-lab :focus-visible{outline:2px solid #efd395;outline-offset:2px}
 /* Landscape phone: the map is the left column, so the button keeps to that column's top-right corner. */
 @media(max-height:500px) and (max-width:1100px){.living-welcome .story-launcher{right:calc(48% + 14px)}}
@@ -123,3 +124,7 @@
 
 .story-atlas-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0;color:#ffe9b5;text-underline-offset:4px;font-size:13px;font-weight:650}
 .story-atlas-link:focus-visible{outline:2px solid #ffe9b5;outline-offset:4px}
+.story-waiting-real .kfm-full-figure{margin:8px 0 12px;max-width:100%}
+.story-waiting-real .kfm-full-figure figcaption{color:#deebde}
+.story-waiting-real .story-tool{margin:5px 0}
+.story-related-lenses a{min-height:44px;display:inline-flex;align-items:center;gap:4px;color:#c8e9de}

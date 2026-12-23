@@ -106,8 +106,27 @@ test("combined card setup enables the union and removes deselected topic layers"
   assert.equal(h.refs.officialVisibilityRef.current["usgs-streamflow"], true);
   assert.equal(h.values.setCategoryMapSession, 2, "one reset per complete selection, not one per card");
   h.open("agriculture", ["agriculture", "flora", "sky", "aviation"]);
-  assert.equal(h.values.setCropsOn, true);
+  assert.ok(h.calls.some(([name, on]) => name === "showCrops" && on === true));
   assert.equal(h.values.setAviationShowRequest > 0, true);
   assert.ok(h.calls.some(([name, on]) => name === "showLandCover" && on === true));
   assert.ok(h.calls.some(([name, on]) => name === "toggleDaylightVisibility" && on === true));
+});
+
+test("Terrain opens at true scale on the regional DEM and does not reload an attached Mapzen provider", () => {
+  const h = session();
+  const moves = [];
+  h.refs.terrainProviderRef = { current: "usgs-3dep" };
+  h.refs.mapRef = { current: { isStyleLoaded: () => false, jumpTo: camera => moves.push(camera), flyTo() {} } };
+  const providerCalls = () => h.calls.filter(([name]) => name === "chooseTerrainProvider");
+  h.open("water", ["water", "terrain"]);
+  assert.deepEqual(providerCalls(), []);
+  h.open("terrain");
+  assert.deepEqual(providerCalls(), [["chooseTerrainProvider", "mapzen"]]);
+  assert.deepEqual(h.refs.terrainDetailRef.current, { auto: false, failed: false, byHand: false });
+  assert.deepEqual(moves, [mapsExports.CATEGORY_MAPS.terrain.camera]);
+  assert.deepEqual(h.calls.filter(([name]) => name === "changeTerrainDepth"), [["changeTerrainDepth", 1]]);
+  h.refs.terrainProviderRef.current = "mapzen";
+  h.open("terrain", ["terrain", "water"]);
+  assert.equal(providerCalls().length, 1, "opening the same provider preserves its loaded source");
+  assert.deepEqual(moves, [mapsExports.CATEGORY_MAPS.terrain.camera, mapsExports.CATEGORY_MAPS.terrain.camera]);
 });

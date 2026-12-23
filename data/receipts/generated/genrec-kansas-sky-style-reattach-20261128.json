@@ -1,0 +1,133 @@
+{
+  "receipt_id": "genrec-kansas-sky-style-reattach-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/kansas-sky-layer.ts",
+    "tests/kansas-sky.browser.mjs",
+    "tests/kansas-sky-picking.test.mjs",
+    "tests/kansas-sky-projection.test.mjs",
+    "docs/kansas-sky.md"
+  ],
+  "artifact_hashes": {
+    "app/kansas-sky-layer.ts": "sha256:fb08f61a9a9a2f6d043a2969641f7b6d66da3fa0af388af696f33101240e6ddf",
+    "tests/kansas-sky.browser.mjs": "sha256:db588d96ab683e125f492bd1030b11b7ad9a744e4e1fdb04e087357d2d20a587",
+    "tests/kansas-sky-picking.test.mjs": "sha256:88ffb9801d733e9601ebc49fb4683686a7f1f3b0e99bbdd8a85fba8f6fd3474b",
+    "tests/kansas-sky-projection.test.mjs": "sha256:b02284dbe871d2ec6eaca9512c3efecb7c5cdccde31a0527437d6fe72613e225",
+    "docs/kansas-sky.md": "sha256:fe28846a4bd1bb625b9a4fad38d6bdb1dd71b6720417ea1656f8c01eb774e97d"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:50988dbd1c9b8daf31218acfa086bbd64ac6df43b5d3a9c8f3d330311ba32d6f",
+  "parameters": {
+    "tools_enabled": [
+      "Git",
+      "GitHub",
+      "Node and locked npm",
+      "Chrome DevTools and repository browser fixtures",
+      "documentation and generated receipt validators"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:a0-hosted-ai-web-20261017@ce4c7257e85a6297452b9c1b3053b3613e138458",
+      "local:kansas-sky-layer-readback-20261128/evidence-summary.json",
+      "local:kansas-sky-layer-readback-20261128/public-before.json",
+      "local:kansas-sky-layer-readback-20261128/public-after.json",
+      "local:kansas-sky-layer-readback-20261128/live-probe.json",
+      "local:kansas-sky-layer-readback-20261128/baseline-identity.json",
+      "local:kansas-sky-layer-readback-20261128/candidate-identity.json",
+      "local:kansas-sky-layer-readback-20261128/baseline-browser.log",
+      "local:kansas-sky-layer-readback-20261128/candidate-focused-browser.log",
+      "local:kansas-sky-layer-readback-20261128/candidate-full-browser.log",
+      "local:kansas-sky-layer-readback-20261128/focused-unit.log",
+      "local:kansas-sky-layer-readback-20261128/candidate-build.log",
+      "local:kansas-sky-layer-readback-20261128/typecheck.log",
+      "local:kansas-sky-layer-readback-20261128/docs-links.json",
+      "local:kansas-sky-layer-readback-20261128/docs-structure.json"
+    ],
+    "evidence_hashes": [
+      "sha256:855badb219fae834eadd948638027d77652a4e03aca7d604270259dccfabc560",
+      "sha256:d115f31c5252c45dc65791d80147f49ae142f2aff791aafec5b099fb8c2ce6b3",
+      "sha256:d115f31c5252c45dc65791d80147f49ae142f2aff791aafec5b099fb8c2ce6b3",
+      "sha256:c2ffa48e4894834250816651525af0dbd31f57481fce087955df4653f9aadcd9",
+      "sha256:db58fe90b9cdd5827bc672c68603e5598469df5da1224f634f2c036c59a2f4f9",
+      "sha256:42a53a6a2a129abf8b6058496467117943cbb177a05abadf1241ae7c5801110a",
+      "sha256:8d6d5a804ec30da476d97fa3037b4dbadf653d4586c8b585d2e6dc067d819b0c",
+      "sha256:3d34e8e20d58b81c61678072d277262a3ea8199c53f7266cc32eba52a16f1e40",
+      "sha256:275c3740807ba121ebec2ad71d26c8dac122b1da645bab4c5949f1fb44b6e03c",
+      "sha256:c291e56fce4c8e055db9227313bf203a6fed3e7fdb652ff30bef4be0be54a9fe",
+      "sha256:4cb6bf53d7c51f4f3b1fc1d71aa0bbe7c838350de8ffd62f91933289eb89d427",
+      "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256:40e541b64c6d6455d012f2328238c17471b8e61e7e0c47a4f2f748217d392a7c",
+      "sha256:6577e3af433f561d03ab6db3bbea2aa11a089c8d09deb8894249333d649bf6a5"
+    ]
+  },
+  "truth_labels": {
+    "app/kansas-sky-layer.ts": "CONFIRMED",
+    "tests/kansas-sky.browser.mjs": "CONFIRMED",
+    "tests/kansas-sky-picking.test.mjs": "CONFIRMED",
+    "tests/kansas-sky-projection.test.mjs": "CONFIRMED",
+    "docs/kansas-sky.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pinned_public_renderer_readback",
+      "outcome": "PASS",
+      "reason": "Before and after build identity matched the 1,594 exact source inputs at the baseline. The disposable observer saw two layer absences after style.load, 2239 ms and 544 ms, without explicit application removal. It also saw a nonzero aircraft draw while the sampled control showed zero."
+    },
+    {
+      "gate": "baseline_regression",
+      "outcome": "PASS",
+      "reason": "The real browser case on the published implementation fails at the expected assertion while the controlled raster requests remain held. The fixture completed its cleanup."
+    },
+    {
+      "gate": "candidate_replacement_style",
+      "outcome": "PASS",
+      "reason": "The same browser case passes. It observes a subsequent aircraft frame, a custom layer add while aggregate style state is false, and held replacement raster requests."
+    },
+    {
+      "gate": "candidate_build_and_native_proof",
+      "outcome": "PASS",
+      "reason": "Locked install, production build, TypeScript check, 137 focused Node tests and all seven real-browser Sky fixture cases pass, including the independent basemap warning and the delayed raster case."
+    },
+    {
+      "gate": "runbook_quality",
+      "outcome": "PASS",
+      "reason": "One local target resolves and the changed Markdown has zero structure findings. Ten external links were classified by the offline validator."
+    },
+    {
+      "gate": "hosted_and_human_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Pending at authoring. The original intermittent screenshot and earlier zero samples remain historically unresolved. Candidate publication acceptance and human review are separate."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "public-explorer-input-identity",
+      "validated": true,
+      "evidence_ref": "https://kansasfrontiermatrix.com/api/build"
+    },
+    {
+      "id": "maplibre-style-interface",
+      "validated": true,
+      "evidence_ref": "https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#getstyle"
+    },
+    {
+      "id": "prior-layer-lifecycle-repair",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5833"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-11-28T23:27:14.370585+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "One runtime guard changes the installation boundary for the retained custom layer. Observational browser records contain finite renderer and timing data. The private local packet retains screenshots. The earlier fixture returned failed tiles after releasing the gate and caused a downstream layout failure. The corrected fixture completes the held raster response successfully and preserves the downstream layout assertion."
+}

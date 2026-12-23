@@ -17,20 +17,22 @@ export default function DataStatus() {
   const [capacity, setCapacity] = useState<Capacity | null>(null), [loading, setLoading] = useState(true), [failed, setFailed] = useState(false);
   const [local, setLocal] = useState<LocalReport | null>(null), [fileError, setFileError] = useState(''), [reading, setReading] = useState(false);
   const request = useRef<AbortController | null>(null), fileVersion = useRef(0);
-  const refresh = useCallback(async () => {
+  const advanceFileVersion = useCallback(() => ++fileVersion.current, []);
+  const readCapacity = useCallback(() => {
     request.current?.abort(); const controller = new AbortController(); request.current = controller;
-    setLoading(true); setFailed(false);
-    try {
-      const result = await browserJsonRequest('/api/database-capacity', { signal: controller.signal, maxBytes: 16_384, timeoutMs: 10_000 });
+    void browserJsonRequest('/api/database-capacity', { signal: controller.signal, maxBytes: 16_384, timeoutMs: 10_000 }).then(result => {
       if (!result.response.ok) throw new Error('Status unavailable');
       const checked = parseCapacity(result.body);
       if (!controller.signal.aborted && request.current === controller) setCapacity(checked);
-    } catch { if (!controller.signal.aborted && request.current === controller) setFailed(true); }
-    finally { if (!controller.signal.aborted && request.current === controller) setLoading(false); }
+    }).catch(() => { if (!controller.signal.aborted && request.current === controller) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted && request.current === controller) setLoading(false); });
   }, []);
-  useEffect(() => { void refresh(); return () => { request.current?.abort(); fileVersion.current++; }; }, [refresh]);
+  const refresh = () => { setLoading(true); setFailed(false); void readCapacity(); };
+  // Initial state already describes the first read; only explicit refreshes
+  // transition retained measurements back to loading.
+  useEffect(() => { void readCapacity(); return () => { request.current?.abort(); advanceFileVersion(); }; }, [readCapacity, advanceFileVersion]);
   const openReport = async (file: File | undefined) => {
-    const version = ++fileVersion.current;
+    const version = advanceFileVersion();
     setFileError(''); setReading(Boolean(file));
     if (!file) return;
     try {
@@ -40,6 +42,7 @@ export default function DataStatus() {
     } catch { if (version === fileVersion.current) setFileError('That file is not a supported status report. Any previously opened report remains below.'); }
     finally { if (version === fileVersion.current) setReading(false); }
   };
+  const coverage = local?.intake.coverage;
   return <main className={styles.page}>
     <Link href="/?layers=sources">← Sources on the map</Link>
     <h1>Database &amp; intake status</h1>
@@ -66,10 +69,26 @@ export default function DataStatus() {
           <p className={styles.note}>{local.sql.catalogCount ?? 'Unknown'} selected catalogs; {gigabytes(local.sql.journalBytes)} in journal and shared-memory files. Exports, backups and unselected databases are excluded.</p>
           <h3>Intake · {local.intake.files?.toLocaleString() ?? 'Unknown'} indexed files</h3>
           {local.intake.counts ? <dl className={styles.metrics}>{Object.entries(INTAKE_LABELS).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{local.intake.counts![key as keyof typeof INTAKE_LABELS].toLocaleString()}</dd></div>)}</dl> : <p>Intake could not be measured on the PC.</p>}
-          <h3>Reported review and sharing holds</h3>
-          {local.intake.holds.length ? <ul>{local.intake.holds.map(hold => <li key={hold.code}><strong>{hold.files.toLocaleString()} files:</strong> {HOLD_LABELS[hold.code]}</li>)}</ul> : <p>No specific hold details are included in this report.</p>}
-          <p className={styles.note}>One file can have several holds. Local review and stored bytes do not establish approval for public map display.</p>
-          <button type="button" onClick={() => { fileVersion.current++; setLocal(null); setFileError(''); setReading(false); }}>Clear local report</button>
+          <h3>Review and sharing holds</h3>
+          {coverage ? <>
+            {coverage.unreadable > 0 && <p className={styles.warning} role="status">
+              <strong>Files with incomplete hold information · {coverage.unreadable.toLocaleString()}</strong> Check their decision records in the local Intake Desk before routing. The reason counts below exclude these files.
+            </p>}
+            <div className={styles.distribution} aria-hidden="true">
+              <span style={{ flexGrow: coverage.withHolds }} />
+              <span style={{ flexGrow: coverage.empty }} />
+              <span style={{ flexGrow: coverage.unreadable }} />
+            </div>
+            <dl className={styles.coverage}>
+              <div><dt>With holds</dt><dd>{coverage.withHolds.toLocaleString()}</dd></div>
+              <div><dt>Empty hold list</dt><dd>{coverage.empty.toLocaleString()}</dd></div>
+              <div><dt>Unreadable</dt><dd>{coverage.unreadable.toLocaleString()}</dd></div>
+            </dl>
+          </> : <p className={styles.note}>Decision coverage is unknown. Generate a new report on the PC to check for unreadable hold lists.</p>}
+          {local.intake.holds.length > 0 && <ul className={styles.reasons}>{local.intake.holds.map(hold =>
+            <li key={hold.code}><strong>{hold.files.toLocaleString()}</strong> {HOLD_LABELS[hold.code]}</li>)}</ul>}
+          <p className={styles.note}>One file can have several holds. An empty list or completed local review does not authorize public map display.</p>
+          <button type="button" onClick={() => { advanceFileVersion(); setLocal(null); setFileError(''); setReading(false); }}>Clear local report</button>
         </> : <p role="status">Local database size and intake counts: unknown until a report is opened.</p>}
         <details><summary>How to create a status report</summary><p>On the operator PC, run the repository’s <code>scripts/pc-pipeline/data-status.mjs</code> with the intake index and the SQL catalogs you want measured. See the database status guide in the repository. The report contains totals and fixed hold categories, without file paths or source records.</p></details>
       </section>

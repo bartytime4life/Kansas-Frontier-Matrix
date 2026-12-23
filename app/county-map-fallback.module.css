@@ -1,0 +1,82 @@
+.viewport {
+  position: absolute;
+  inset: var(--map-overlay-top) 0 52px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+}
+
+.panel {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: clamp(12px, 2.5cqw, 24px);
+  border: 1px solid #496765;
+  border-radius: 12px;
+  background: #102527;
+  color: var(--ink);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: clamp(18px, 3cqw, 25px);
+}
+
+.panel p, .panel small {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  max-height: max(160px, 43dvh);
+  margin: 8px 0;
+}
+
+.map path {
+  fill: #244849;
+  stroke: #86a5a0;
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+.map path:hover, .map path[data-selected="true"] {
+  fill: #d5ad5b;
+  stroke: #fff0c3;
+  stroke-width: 1.6;
+}
+
+.message {
+  margin: 16px 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.panel button, .panel select, .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid #5a7b78;
+  border-radius: 6px;
+  background: #102c30;
+  color: var(--ink);
+}
+
+.actions a {
+  color: var(--gold-soft);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.panel :is(a, button, select):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

@@ -51,6 +51,35 @@ export function isUsdmDate(value: unknown): value is string {
   const ms = typeof value === "string" ? compactMs(value) : null;
   return ms !== null && new Date(ms).getUTCDay() === 2 && value as string >= USDM_FIRST_DATE;
 }
+export type DroughtComparisonSlot = "a" | "b";
+export type DroughtComparisonChoice = Readonly<{ date?: string; invalidInput?: string }>;
+export type DroughtComparison = Readonly<{
+  open: boolean;
+  severity: number;
+  choices: Readonly<Record<DroughtComparisonSlot, DroughtComparisonChoice>>;
+}>;
+
+export const DEFAULT_DROUGHT_COMPARISON: DroughtComparison = { open: false, severity: 2, choices: { a: {}, b: {} } };
+
+export function droughtComparisonDates(comparison: DroughtComparison, weeks: readonly { date: string }[]) {
+  return {
+    a: comparison.choices.a.date ?? weeks.find(week => week.date === "20120807")?.date ?? weeks[0]?.date,
+    b: comparison.choices.b.date ?? weeks.at(-1)?.date,
+  };
+}
+
+export function writeDroughtComparison(params: URLSearchParams, comparison: DroughtComparison, dates: ReturnType<typeof droughtComparisonDates>) {
+  const { open, severity, choices } = comparison;
+  if (!open && !choices.a.date && !choices.b.date && severity === DEFAULT_DROUGHT_COMPARISON.severity) return;
+  if (dates.a && dates.b) params.set("droughtCompare", `${dates.a},${dates.b},${severity},${open ? 1 : 0}`);
+}
+
+export function readDroughtComparison(value: string | null): DroughtComparison {
+  const match = /^(\d{8}),(\d{8}),([0-4]),([01])$/.exec(value ?? "");
+  if (!match || !isUsdmDate(match[1]) || !isUsdmDate(match[2])) return DEFAULT_DROUGHT_COMPARISON;
+  return { open: match[4] === "1", severity: Number(match[3]), choices: { a: { date: match[1] }, b: { date: match[2] } } };
+}
+
 /**
  * The newest map released by `now`: maps come out Thursdays at 8:30 a.m.
  * Eastern (13:30 UTC in winter, 12:30 in summer; the later is taken) and are
@@ -81,8 +110,14 @@ export const usdmDateLabel = (date: string): string => { const ms = compactMs(da
 
 export const usdmMapProviderUrl = (date: string): string => `https://droughtmonitor.unl.edu/data/json/usdm_${date}.json`;
 /** Kansas's weekly share of area in each category since the first map, from the USDM data services. */
-export const usdmSeriesProviderUrl = (now: Date): string =>
-  `https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=KS&startdate=1/1/2000&enddate=${now.getUTCMonth() + 1}/${now.getUTCDate()}/${now.getUTCFullYear()}&statisticsType=1`;
+/**
+ * Kansas as the USDM data services name it: the state FIPS code, then the postal code. On 2026-11-22 the
+ * service answered the postal code with an empty list and the FIPS code with every week, so the read asks
+ * for the FIPS code first and the postal code only when that answer holds no Kansas weeks.
+ */
+export const USDM_SERIES_AREAS = Object.freeze(["20", "KS"] as const);
+export const usdmSeriesProviderUrl = (now: Date, area: string = USDM_SERIES_AREAS[0]): string =>
+  `https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=${area}&startdate=1/1/2000&enddate=${now.getUTCMonth() + 1}/${now.getUTCDate()}/${now.getUTCFullYear()}&statisticsType=1`;
 
 /** Kansas with a degree or so around it: the national map is cut to this before it is sent. */
 export const DROUGHT_REGION = Object.freeze([-103.2, 36.2, -93.6, 40.8] as const);
@@ -361,7 +396,10 @@ export function droughtChangeKey(weeks: number, fromDate: string, toDate: string
 }
 
 export type DroughtWeek = Readonly<{ date: string; /** Percent of Kansas in D0 or worse … D4. */ shares: readonly number[] }>;
-export type DroughtSeries = Readonly<{ weeks: readonly DroughtWeek[]; retrievedAt: string; source: string }>;
+export type DroughtSeriesFailure = "incomplete" | "unavailable";
+export type DroughtSeries = Readonly<{
+  weeks: readonly DroughtWeek[]; retrievedAt: string; source: string; retained?: DroughtSeriesFailure;
+}>;
 
 const toCompact = (value: unknown): string | null => {
   if (typeof value !== "string" && typeof value !== "number") return null;
@@ -425,12 +463,14 @@ export function validDroughtMap(value: unknown): value is DroughtMap {
 export function validDroughtSeries(value: unknown): value is DroughtSeries {
   const candidate = record(value);
   return Boolean(candidate) && typeof candidate!.retrievedAt === "string" && Array.isArray(candidate!.weeks) && candidate!.weeks.length > 0
+    && (candidate!.retained === undefined || candidate!.retained === "incomplete" || candidate!.retained === "unavailable")
     && candidate!.weeks.every(week => { const w = record(week); return isUsdmDate(w?.date) && shareList(w?.shares); });
 }
 
 /** While shown, the newest map is read again once it is an hour old, and the Kansas series once it is six hours old; past weeks are kept as published. */
 export const DROUGHT_NEWEST_REFRESH_MS = 60 * 60 * 1000;
 export const DROUGHT_SERIES_REFRESH_MS = 6 * 60 * 60 * 1000;
+export const DROUGHT_SERIES_RETRY_MS = 5 * 60 * 1000;
 /**
  * The maps kept in the page after `id` is read: the newest, and the `limit`
  * dated weeks read most recently, `id` among them. A Map keeps the order the

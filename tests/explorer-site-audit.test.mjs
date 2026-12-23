@@ -69,6 +69,7 @@ test("unknown and withheld paths share one accessible 404", async () => {
     await assert.doesNotReject(read(page), `${href} exists`);
   }
   const theme = await read("app/explorer-theme.css");
+  assert.match(theme, /body:has\(> \.kfm-not-found\)\s*\{[^}]*overflow:\s*auto;/);
   assert.match(theme, /\.kfm-not-found \{/);
   assert.match(theme, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.kfm-not-found-card \{ animation: none; \}/);
 });
@@ -95,11 +96,6 @@ test("audit fixes keep landmarks, roles and in-text links valid", async () => {
   for (const attribute of ["aria-live='polite'", "aria-label='KFM chat conversation'", "tabIndex={0}"]) assert.ok(conversation.includes(attribute), attribute);
   assert.match(await read("app/globals.css"), /\.timeline-detail > section > :is\(header, \.timeline-frame-status\) \{/);
   assert.match(await read("app/observatory/sources/page.tsx"), /return <main className="event-research">/);
-
-  const downloads = await read("app/download-library.tsx");
-  const summary = downloads.slice(downloads.indexOf("<dl className={s.librarySummary}"), downloads.indexOf("</dl>"));
-  assert.doesNotMatch(summary, /<small>/, "dl groups hold only dt and dd");
-  assert.equal((summary.match(/<dd className=\{s\.summaryNote\}>/g) ?? []).length, 2);
 
   assert.match(await read("app/acquisition/workspace.module.css"), /\.page :is\(p,li,dd,td\)>a\{text-decoration:underline\}/);
   assert.match(await read("app/downloads/workspace.module.css"), /\.page :is\(p,li,dd,td\)>a:not\(\.primaryLink\) \{ text-decoration:underline; \}/);

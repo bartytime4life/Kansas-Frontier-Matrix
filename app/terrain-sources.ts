@@ -24,6 +24,13 @@ export type TerrainSourceRecord = Readonly<{
 
 const activeTerrainContext = externalContextSource("aws-mapzen-terrarium");
 
+// Individual exports may finish after the Explorer has recovered to a usable map.
+export const USGS_DEM_TILE_TIMEOUT_MS = 40_000;
+// Recover promptly when no current mesh tile has decoded. A progressing mesh
+// gets one bounded startup allowance, independent of the per-export timeout.
+export const USGS_DEM_STARTUP_WAIT_MS = 10_000;
+export const USGS_DEM_STARTUP_HARD_DEADLINE_MS = 25_000;
+
 /**
  * The upstream Terrarium pyramid contains isolated, implausible high-zoom
  * samples around the prior Smoky Hills investigation camera (including a sharp
@@ -64,7 +71,7 @@ export const TERRAIN_SOURCES: readonly TerrainSourceRecord[] = Object.freeze([
     organization: "U.S. Geological Survey",
     status: "ACTIVE_CONTEXT",
     role: "Optional Kansas 3D relief from the provider's dynamic DEM mosaic",
-    resolution: "Mixed source resolutions and dates; rendered at 256 px per tile, through map zoom 15",
+    resolution: "Mixed source resolutions and dates; rendered at 256 px per tile through map zoom 17; display sampling is not native survey resolution",
     format: "USGS F32 LERC elevation converted to Terrarium PNG for MapLibre",
     coverage: "Kansas map area; source mosaics vary by location",
     sourceUrl: "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
@@ -72,7 +79,7 @@ export const TERRAIN_SOURCES: readonly TerrainSourceRecord[] = Object.freeze([
     encoding: "terrarium",
     tileSize: 256,
     minZoom: 6,
-    maxZoom: 15,
+    maxZoom: 17,
     bounds: [-104.8, 34.8, -92, 42.2] as const,
     attribution: "U.S. Geological Survey 3D Elevation Program · dynamic DEM mosaic",
     boundary: "This is a live visual carrier for the USGS mixed-resolution DEM mosaic, which can include LiDAR-derived work units where published. It does not identify an exact work unit, acquisition date, horizontal resolution, vertical datum, quality level, or certified accuracy for any rendered tile. The conversion quantizes elevation to 1/256 m for MapLibre but cannot improve source accuracy. Unavailable tiles remain unavailable rather than being replaced with inferred topography.",

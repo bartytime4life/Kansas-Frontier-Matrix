@@ -12,6 +12,8 @@ import {componentHarness,findNode,settle} from './component-harness.mjs';
 const source=await readFile(new URL('../app/assistant/workspace.tsx',import.meta.url),'utf8');
 const css=(await readFile(new URL('../app/assistant/workspace.module.css',import.meta.url),'utf8')).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s*([{}:;,])\s*/g,'$1').replace(/\s+/g,' ').trim();
 const investigation=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant-investigation.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const responseContract=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant/response-contract.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const boundedJson=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/bounded-json.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 const rule=selector=>{const match=css.match(new RegExp('(?:^|[}\\n])'+selector.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\{([^}]*)\\}'));assert.ok(match,'missing CSS rule '+selector);return match[1];};
 const text=node=>[node?.props?.children].flat(Infinity).map(value=>typeof value==='string'?value:typeof value==='object'?text(value):'').join('');
 const all=(node,predicate,found=[])=>{if(!node||typeof node!=='object')return found;if(predicate(node))found.push(node);for(const child of [node.props?.children].flat(Infinity))all(child,predicate,found);return found;};
@@ -21,7 +23,7 @@ const ready=()=>Response.json({configured:true,online:true,ready:true,evidenceSe
 const children=node=>[node?.props?.children].flat(Infinity).flatMap(child=>child&&typeof child==='object'?(child.type==='fragment'?children(child):[child]):[]);
 async function renderChat(fetch=async()=>ready(),props={focus,place:'Synthetic County'}){
  const classes=new Proxy({},{get:(_,key)=>key});
- const h=await componentHarness(new URL('../app/assistant/workspace.tsx',import.meta.url),{'./workspace.module.css':{default:classes},'../assistant-surfaces.mjs':surfaces,'../assistant-investigation':investigation},{fetch,Response,TextEncoder,crypto:{randomUUID},FormData:class {get(){return null;}},document:{hidden:false,addEventListener(){},removeEventListener(){}},queueMicrotask,setInterval:()=>1,clearInterval:()=>{}});
+ const h=await componentHarness(new URL('../app/assistant/workspace.tsx',import.meta.url),{'./workspace.module.css':{default:classes},'../assistant-surfaces.mjs':surfaces,'../assistant-investigation':investigation,'../bounded-json':boundedJson,'./response-contract':responseContract},{fetch,Response,TextEncoder,crypto:{randomUUID},FormData:class {get(){return null;}},document:{hidden:false,addEventListener(){},removeEventListener(){}},queueMicrotask,setInterval:()=>1,clearInterval:()=>{}});
  const render=(next=props)=>{const tree=h.render(h.exports.default,next);h.commit();return tree;};
  render();await settle();
  return {h,render};
@@ -223,6 +225,76 @@ test('opening requests apply before the first editable paint and never erase inp
    tree=h.render(h.exports.default,{...opened,draftRequest:{...opened.draftRequest}});h.commit();
    tree=h.render(h.exports.default,opened);
    assert.equal(findNode(tree,node=>node.type==='textarea').props.value,'Ellsworth');
+  }finally{h.dispose();}
+ }
+});
+
+test('page record Ask callbacks select Ask repeatedly without losing the draft, context or conversation or submitting',async()=>{
+ const page=ts.createSourceFile('page.tsx',await readFile(new URL('../app/page.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const nodes=[];const visit=node=>{nodes.push(node);ts.forEachChild(node,visit);};visit(page);
+ const attribute=(node,name)=>node.attributes.properties.find(item=>item.name?.getText(page)===name)?.initializer;
+ const evaluate=(node,scope)=>new Function(...Object.keys(scope),ts.transpileModule(`return (${node.getText(page)});`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(...Object.values(scope));
+ const declaration=name=>{const node=nodes.find(node=>ts.isVariableDeclaration(node)&&node.name.getText(page)===name);assert.ok(node,name);return node.initializer;};
+ const callbacks=nodes.filter(node=>ts.isJsxAttribute(node)&&node.name.getText(page)==='onAsk').map(node=>node.initializer.expression);
+ assert.equal(callbacks.length,2,'both Underground and SubsurfaceInspector page callbacks are exercised');
+ const record=nodes.find(node=>ts.isJsxElement(node)&&node.openingElement.tagName.getText(page)==='button'&&node.children.some(child=>ts.isJsxText(child)&&child.text.trim()==='Ask AI about this record'));
+ callbacks.push(attribute(record.openingElement,'onClick').expression);
+ const elements=nodes.filter(node=>ts.isJsxSelfClosingElement(node)||ts.isJsxOpeningElement(node));
+ const find=elements.find(node=>attribute(node,'aria-label')?.text==='Find a county or place');
+ const toggle=elements.find(node=>node.tagName.getText(page)==='InspectionPanelSwitch'&&attribute(node,'active')?.text==='evidence');
+ const recordFocus={...focus,context:{...focus.context,frame:2020,layers:['counties','geology']}};
+ for(const isCompact of [false,true]){
+  const calls=[],timers=[];let focused='';
+  const inputRef={current:{value:'',focus(){focused='composer';}}};
+  const props={focus:recordFocus,initialMode:'explore',inputRef,discovery:{query:'',items:[],status:'',busy:false,onQuery(){},onChoose(){}}};
+  const {h,render}=await renderChat(async(url,options)=>{
+   calls.push({url,method:options.method});
+   return url.endsWith('/status')?ready():options.method==='POST'?Response.json({id:'retained-turn'}):Response.json({id:'retained-turn',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',interpretation:'Retained county discussion.'}});
+  },props);
+  try{
+   const state={draftRequest:undefined};
+   const scope={useCallback:fn=>fn,isCompact,globalSearchInputRef:inputRef,qwenReturnRef:{current:null},mapUtilityReturnRef:{current:null},qwenPanelRef:{current:{querySelector:()=>({focus(){focused='close';}})}},document:{activeElement:null},HTMLElement:class {},window:{setTimeout:fn=>timers.push(fn)},setAssistantDraftRequest:update=>{state.draftRequest=update(state.draftRequest);},fetch(){assert.fail('opening a composer cannot request the network');}};
+   for(const key of ['PrimaryWorkspace','GuideOpen','WelcomeSourcesOpen','QwenOpen','ChatLayoutSuspended','HelpOpen','MapUtilityOpen','MapQueryCandidates','LeftOpen','RightOpen','TimelineOpen'])scope['set'+key]=value=>{state[key]=value;};
+   for(const name of ['dismissMapUtilityWithoutFocus','openQwenCompanion','openAtlasComposer'])scope[name]=evaluate(declaration(name),scope);
+   const draw=()=>render({...props,draftRequest:state.draftRequest});
+   const press=(tree,label)=>findNode(tree,node=>node.type==='button'&&node.props.children===label).props.onClick();
+   let tree=draw();
+   findNode(tree,node=>node.type==='textarea').props.onChange({target:{value:'Explain this county.'}});tree=draw();
+   await findNode(tree,node=>node.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});draw();await settle();tree=draw();
+   const conversation=text(findNode(tree,node=>node.props?.role==='log'));
+   assert.match(conversation,/Retained county discussion/);
+   for(const callback of callbacks)for(const previous of ['Find','Evidence']){
+    press(tree,previous);tree=draw();
+    const draft=`Unsent ${previous} question about the selected record`;
+    inputRef.current.value=draft;findNode(tree,node=>node.type==='textarea').props.onChange({target:{value:draft}});tree=draw();
+    const priorRequest=state.draftRequest;
+    evaluate(attribute(toggle,'onQwen').expression,scope)();tree=draw();
+    assert.equal(state.draftRequest,priorRequest,'generic panel toggle issues no mode request');
+    assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children===previous).props['aria-pressed'],true);
+    timers.splice(0).forEach(fn=>fn());
+    for(let repeat=0;repeat<2;repeat++){
+     if(repeat){press(tree,previous);tree=draw();}
+     const id=state.draftRequest?.id??0,before=calls.length;
+     evaluate(callback,scope)();
+     assert.equal(calls.length,before,'the actual page handler performs no request');
+     assert.deepEqual(state.draftRequest,{id:id+1,value:draft,intent:'explore'});
+     tree=draw();await settle();tree=draw();
+     assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children==='Ask').props['aria-pressed'],true);
+     assert.equal(findNode(tree,node=>node.type==='textarea').props.value,draft);
+     assert.equal(text(findNode(tree,node=>node.props?.role==='log')),conversation);
+     assert.match(text(findNode(tree,node=>node.props?.['aria-label']==='AI question context')),/Synthetic county.*Synthetic source context/);
+     assert.equal(props.focus,recordFocus);assert.deepEqual(recordFocus.context,{...focus.context,frame:2020,layers:['counties','geology']});
+     assert.equal(state.QwenOpen,true);assert.equal(state.PrimaryWorkspace,'map');
+     timers.splice(0).forEach(fn=>fn());assert.equal(focused,'composer');
+     // Passive effects retain the pre-existing readiness GET; opening never creates a job.
+     assert.ok(calls.slice(before).every(call=>call.url.endsWith('/status')&&call.method==='GET'));
+    }
+   }
+   evaluate(attribute(find,'onClick').expression,scope)();tree=draw();tree=draw();
+   assert.equal(state.draftRequest.intent,'find');
+   assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children==='Find').props['aria-pressed'],true);
+   assert.equal(findNode(tree,node=>node.type==='textarea').props.value,inputRef.current.value);
+   assert.equal(calls.filter(call=>call.method==='POST').length,1,'only the explicitly submitted setup conversation sent a question');
   }finally{h.dispose();}
  }
 });

@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {newSecret,decodeSecret,signRequest,RESPONSE_SIGNATURE_HEADER} from '../scripts/home-inference/signature.mjs';
+import {newSecret,decodeSecret,signRequest,signResponse,RESPONSE_SIGNATURE_HEADER} from '../scripts/home-inference/signature.mjs';
 import {createGateway} from '../scripts/local-data/gateway.mjs';
 import {SOURCES_INDEX} from '../scripts/local-data/freshness.mjs';
 import {createLocalDataService,LOCAL_DATA_CACHE} from '../server/local-data.mjs';
@@ -58,13 +58,13 @@ test('the catalog carries readiness and freshness from one cached health trip, a
  assert.ok(!('gateway' in body.status));
 
  // Within freshMs the cached health answers; no second trip.
- now+=60_000;({body}=await get());
+ now+=60_000;relay.lastSeen=now;({body}=await get());
  assert.equal(relay.calls,1);assert.equal(body.status.state,'fresh');
 
- // The PC goes away: the cached health is served stale, marked, and the catalog is still complete.
- now+=LOCAL_DATA_CACHE.freshMs;relay.down=true;relay.lastSeen=now-LOCAL_DATA_CACHE.workerSeenMs-1;
+ // The PC goes away while the health answer is still fresh by age alone.
+ relay.down=true;relay.lastSeen=now-LOCAL_DATA_CACHE.workerSeenMs-1;
  ({body}=await get());
- assert.equal(body.online,false);assert.equal(body.status.state,'stale');assert.equal(body.datasets.length,22);
+ assert.equal(body.online,false);assert.equal(body.status.state,'stale');assert.equal(body.datasets.length,23);
  assert.equal(body.datasets.find(d=>d.id==='storm-events').freshness.file,14);
 
  // Beyond staleMs nothing is left to serve: the catalog without status, as before.
@@ -82,5 +82,20 @@ test('a catalog asked while the PC has never answered has no status and takes no
  const service=createLocalDataService({config,relay,clock});
  const body=await (await service.catalog(new Request(SITE+'/api/local-data'))).json();
  assert.equal(body.online,false);assert.equal('status' in body,false);assert.equal(relay.calls,0);
- assert.equal(body.datasets.length,22);
+ assert.equal(body.datasets.length,23);
+});
+
+test('the website filters a previously registered collection from an older gateway health reply',async()=>{
+ const clock=()=>1_700_000_000_000;
+ const freshness={file:14,sourceId:'test',retrievedAt:'2026-11-01T00:00:00.000Z',modifiedAt:null};
+ const relay=fakeRelay(({method,path,headers,body})=>{
+  const reply=Buffer.from(JSON.stringify({gateway:'kfm-local-data/1',datasets:[],collections:{
+   'observations-ahcb-changes':freshness,
+   'observations-asr-entities':freshness,
+  }}));
+  return {status:200,body:reply,signature:signResponse({secret:config.secret,requestHeaders:headers,method,path,requestBody:body,status:200,body:reply})};
+ },clock);
+ const service=createLocalDataService({config,relay,clock});
+ const body=await (await service.catalog(new Request(SITE+'/api/local-data'))).json();
+ assert.deepEqual(body.status.collections,{'observations-ahcb-changes':freshness});
 });

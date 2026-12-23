@@ -3,9 +3,135 @@
 The owner removed all application login on 2026-10-19. ChatGPT redirects, PC
 accounts/invitations/passwords, GitHub owner OAuth, session endpoints, and browser
 capture controls are removed. Public chat/map/export remain available. Retired private browser destinations
-and their navigation links are removed. `login-removal-20261019.md` supersedes the historical
+and their navigation links are removed. [Login removal](login-removal-20261019.md) supersedes the historical
 account/access descriptions below. No previous account or session cookie grants
 access. The original private Sites project is unchanged.
+
+## Check the source before publication
+
+Open the [GoDaddy dashboard](https://host.godaddy.com/nodejs/projects/urdng3v1vk)
+for Kansas-Frontier-Matrix (`urdng3v1vk`). Record the connected branch, Preview
+revision and Published revision separately. The [operator runbook](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/1823efbb4d995dd97f02cd9dc5a9b56f830aa195/docs/runbooks/godaddy-node-hosting.md#provider-readback-2026-10-20)
+records a change to `a0-hosted-ai-web-20261017` after the October 19 snapshot
+below. Recheck the connection before acting. A GitHub merge alone cannot
+confirm what visitors receive.
+
+Follow the [build identity guide](build-identity-checkout-counts-20261121.md)
+to compare the public application inputs and declared commit with a clean
+checkout of the tested revision. If the digest differs or the commit is missing,
+see the [December 14 investigation](build-identity-checkout-counts-20261121.md#december-14-readback).
+Keep live browser, recovery and release checks separate.
+
+## Assess candidate and retained assets
+
+With staging and builds idle, from the hosted checkout containing the candidate build and the retained assets you intend to evaluate, run the read-only forecast:
+
+```sh
+node scripts/stage-public-client-assets.mjs --forecast
+```
+
+Inspect the counts, byte headroom, immutable conflicts and HOLD reasons in the JSON. A HOLD produces a nonzero exit. A fresh checkout can omit the assets an existing host retains. Record which inventory the forecast observed before drawing conclusions. Compare the [served build identity](build-identity-checkout-counts-20261121.md) separately, then test the affected map or report on the delivered build. [Forecast implementation](../scripts/stage-public-client-assets.mjs) · [capacity tests](../tests/public-client-assets.test.mjs)
+
+## Browser asset capacity recovery — 2026-12-01
+
+The owner reported a GoDaddy build stopping with `CLIENT_ASSET_COUNT_LIMIT`
+under Node 22.23.5. The recovery candidate increases the entry allowance from
+4,096 to 8,192, while preserving the 256 MiB combined byte ceiling, 64 MiB
+per-file ceiling, immutable-content checks, and all retained assets. The raw
+`dist/client/assets` count includes source maps even though staging skips them.
+Accepted and compressed candidate assets and their union with `public/assets`
+must also fit. Capacity failures now identify the checked scope, observed
+quantity, and limit without changing the existing error message.
+
+This is temporary headroom, not a retention solution or evidence of GoDaddy
+memory capacity or recovery. The failed host's exact counts remain unknown.
+The previously served `/api/build` values of 4,026 entries and 143,874,968 bytes
+describe an earlier build-start snapshot. They are not a live inventory.
+While builds and staging are idle, run from the hosted application root:
+
+```sh
+node scripts/stage-public-client-assets.mjs --inventory
+```
+
+See [the recovery guidance](retained-client-assets-20261122.md#godaddy-recovery-guidance--2026-12-01)
+for the separate raw source-count check and failure example. No cleanup is part
+of this candidate. Never clear `public/assets` wholesale or remove online
+compressed variants; the folder can include archive and terrain caches as well
+as assets required by open tabs and rollback releases. Verify the exact served
+source identity, successful hosted build, and browser script/style responses
+after an authorized publication before declaring recovery.
+
+The separate npm warning comes from the obsolete project setting
+`onnxruntime-node-install`. The current manifest and lockfile contain no ONNX
+runtime dependency, so this candidate removes that unused setting without
+adding an install override. The warning about unreadable
+`/usr/local/share/golden-containers/private-roots.pem` is an independent
+container certificate configuration issue. If that extra CA bundle is required,
+the hosting environment must make the intended bundle readable by the application
+user before process startup. Preserve TLS certificate verification; changing
+that setting does not resolve the asset-count failure. Historical staging
+limits in the dated notes below remain records of those earlier revisions.
+
+## Reproducible standalone test dependencies — 2026-12-02
+
+The Earth Engine export-year and Kansas Sky projection/picking suites import
+`esbuild` directly to exercise TypeScript and installed MapLibre code. The fire
+browser comparison also imports it. A clean install can omit Vite's optional
+`esbuild` peer even when that peer appears in the lockfile, causing these test
+files to stop at `ERR_MODULE_NOT_FOUND` before any assertions run.
+
+The standalone manifest now declares `esbuild` as a development dependency,
+pinned to the existing lockfile's `0.28.1` version and package integrity. Keep
+the manifest and lockfile together. From this hosted composition, install the
+locked test dependencies and run the affected non-browser suites:
+
+```sh
+node --version
+npm --version
+npm ci --include=dev
+node --test tests/earth-engine-export-years.test.mjs tests/kansas-sky-projection.test.mjs tests/kansas-sky-picking.test.mjs
+```
+
+This repairs test-tool availability; application source and runtime dependencies
+are unchanged. Keep normal install-script policy in effect. Browser acceptance,
+the exact deployed Node runtime and live publication require their own evidence.
+No source admission, release approval or hosting change follows from passing
+these tests. Roll back the manifest and lockfile together and reinstall.
+
+## Verify SQLite support in the exact Node runtime
+
+The standalone suite exercises the pipeline PC's spatial queries and archive
+text search along with hosted application code. The three affected suites are
+`tests/local-data-datasets.test.mjs`, `tests/local-data-near.test.mjs` and
+`tests/local-data-texts.test.mjs`. [PR #6264](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6264)
+records the same 19 missing-module failures on Node 22.13.1 before and after
+the Labs fix. The package engine range admits that version. Hosted CI selects
+Node 22.23.3, so record the actual executable's capabilities for each environment.
+
+From a checkout containing this helper, invoke it with the Node binary used
+by the service or job being checked:
+
+```sh
+node scripts/check-sqlite-runtime.mjs
+```
+
+The JSON result records Node and SQLite versions, OS/architecture, and
+independent results for `node:sqlite`, intake JSON handling, an RTree lookup and an
+external-content FTS5 phrase query. The probe uses a disposable in-memory
+database, needs no npm dependencies and exits 1 on failure. Retain the
+result and exit code with the service, environment, source SHA and timestamp.
+For the PC relay, run it under the service's Node executable and flags. For
+GoDaddy, use a provider-supported execution path in the same app runtime if
+available. If only the selected Node version is observable, record that
+version and leave SQLite capabilities unverified. A local or GitHub result
+does not verify either installed service. Public Explorer identity requires
+the served-input comparison described above.
+
+Treat missing RTree or FTS5 as a failed capability check wherever those
+features are required. Require the relevant positive and refusal checks
+before accepting spatial or archive service behavior. Do not change
+package engines, hosting settings, configuration or source approvals on the
+strength of this result alone.
 
 # Local SQL data relay — 2026-11-01
 
@@ -75,6 +201,8 @@ after authorized integration to undo this candidate; do not use a vulnerable
 dependency version as an alert workaround.
 
 ## Private-workspace holding page · 2026-10-17
+
+> **Historical access model.** Apply the [October 19 decision](login-removal-20261019.md) when interpreting account or admission instructions below. Do not recreate retired sign-in flows.
 
 Public browser acceptance found `/stewards` redirecting to the unimplemented
 `/signin-with-chatgpt` address and showing a 404. The standalone identity adapter
@@ -150,16 +278,13 @@ This is a separate runtime composition of Explorer v259, source
 `441c3e29581ffb0293d8e643e5c37eed50319032`. It does not alter the
 preserved Sites deployment, its audience, storage, or source-data values.
 
-Current destination (verified 2026-10-19): GoDaddy Node.js app `urdng3v1vk`,
-named Kansas-Frontier-Matrix, on the owner's Web Hosting Plus Launch plan
-([dashboard](https://host.godaddy.com/nodejs/projects/urdng3v1vk)). It deploys
-branch `a0-qwen-ui-readiness-20261019`, which was fast-forwarded to
-`a0-hosted-ai-web-20261017` at `70af1b5225` and Published that day; merging into
-`a0-hosted-ai-web-20261017` alone deploys nothing. Plus Launch kills the Qwen
-model during load, so `KFM_HOSTED_AI=0` is set on Publish and live chat reports
-`HOSTED_AI_NOT_CONFIGURED`; Preview keeps it on. The second app in the account,
-`github-import` (`4s11gvd19s`), is an unrelated site. The operator runbook is
-monorepo `docs/runbooks/godaddy-node-hosting.md`.
+Historical deployment on 2026-10-19. GoDaddy Node.js app `urdng3v1vk` on Web
+Hosting Plus Launch published `70af1b5225` through the temporary branch
+`a0-qwen-ui-readiness-20261019`. At that time Plus Launch stopped Qwen during
+load. Publish used `KFM_HOSTED_AI=0` and reported `HOSTED_AI_NOT_CONFIGURED`
+while Preview kept it enabled. The second app, `github-import` (`4s11gvd19s`),
+was unrelated. See [source checks](#check-the-source-before-publication) above
+before selecting a branch or interpreting runtime settings.
 
 Historical destination: GoDaddy Node.js app `q9r9beo47t`, which no longer exists
 (its preview host returns 404), connected to
@@ -174,6 +299,10 @@ rendering path, uses a standalone package at the application root, keeps
 build/start dependencies in `dependencies`, and listens on the assigned
 `PORT` on `0.0.0.0`. It builds without the Cloudflare Vite plugin.
 Run `npm ci`, `npm run build`, then `npm start`.
+
+The build applies the [pinned MapLibre DEM retry correction](hosted-dem-retry.md)
+before bundling. Unknown dependency bytes fail the build; the native regression
+and removal procedure are documented there.
 
 Sites identity headers are untrusted outside Sites. They cannot sign in or
 grant a staff role here. Identity, staff assignments and D1/R2-compatible
@@ -428,6 +557,8 @@ identity rejection, and existing free report/map downloads. This is changed-area
 validation, not a claim that the legacy full test suite passes.
 
 ## Browser policy, public contact and login admission — October 16, 2026
+
+> **Historical access model.** Apply the [October 19 decision](login-removal-20261019.md) when interpreting account or admission instructions below. Do not recreate retired sign-in flows.
 
 This bounded repair starts from published crawler revision `2c10fd8`, preserving
 all unrelated development branches and the original Sites audience/bindings.

@@ -1,3 +1,47 @@
+# Kansas Frontier Matrix Explorer
+
+Explore Kansas by place and time. Choose a layer, check its source date and save enough context for someone else to repeat the investigation.
+
+[Open the map](https://kansasfrontiermatrix.com/) · [Browse all guides](docs/README.md) · [Read the map key](docs/map-key-and-source-dates-20261106.md) · [Check the hosted build](docs/godaddy-node-preview.md)
+
+**Which application is this?** This branch contains the public Node application. [Private Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-intake-studio.md) runs separately. The [preserved Site](docs/SITE_PRESERVATION.md) has its own history and recovery instructions.
+
+## Explore, investigate and export
+
+| Task | Where to begin | What to keep with the result |
+| --- | --- | --- |
+| Choose a question or inspect source rows | [Science directory](docs/science-custom-work.md) · [source desk](docs/kansas-source-desk-continuity-20261208.md) | Place, period, filters, units, page and source edition. A new source read may return different rows. |
+| Compare weather, pollen or biodiversity | [Weather runs and corn heat](docs/weather-study-reports-20261208.md) · [pollen core](docs/kansas-pollen-core-20261208.md) · [GBIF groups](docs/biodiversity-record-figures.md) | Observe the unit of analysis: a station-day, a sediment sample or an indexed record. Each has different coverage limits. |
+| Save or share an investigation | [Report guide](docs/scientific-reports.md) · [backup and recovery](docs/kansas-research-report-portability-20261207.md) | A local draft can carry the applied values, source references and limits. Use a JSON backup for later editing or HTML for a readable copy. |
+| Choose a dated map layer | [Satellite library](docs/satellite-library.md) · [Fauna map](docs/fauna-map.md) · [terrain diagnostics](docs/terrain-readiness-diagnostics.md) | Preserve provider, acquisition or event date, map extent and availability. A transparent tile can contain no usable observation. |
+| Identify the application that actually shipped | [Build readback](docs/build-identity-checkout-counts-20261121.md) · [asset forecast](docs/godaddy-node-preview.md#assess-candidate-and-retained-assets) | Match the served application inputs and exercise the affected view on desktop and phone. |
+
+## Before combining two sources
+
+[Compare pinned records](docs/collection-browser-usability.md#comparison-desk--november-11-2026) by their full identities. Check units, geographic coverage, observation intervals and collection methods. A missing field is unknown. If a passage changes on a return visit, reopen the source before quoting across parts. See the [reader limits](docs/collection-browser-usability.md#detect-changes-on-return-to-a-previously-read-part).
+
+## Run a focused check
+
+Use a disposable checkout with the locked dependencies and a Node version satisfying [package.json](package.json). From the application root on Linux, run
+
+```bash
+npm ci
+node --test tests/archive-field-reader.test.mjs tests/record-comparison-ui.test.mjs tests/collection-browser.test.mjs
+```
+
+For local development use `npm run dev:local`. The separate `npm run dev` command builds and starts the server. Keep private archives and credentials outside the checkout. The [hosting guide](docs/godaddy-node-preview.md) covers build identity and retained assets. These source checks leave deployment and release on **HOLD**.
+
+<details>
+<summary>Historical implementation, Sites setup and recovery records</summary>
+
+Use the dated material below to reproduce an earlier build. For access use the [login removal decision](docs/login-removal-20261019.md). For commands use the [package scripts](package.json). Historical service settings and publication steps require separate verification and authority.
+
+## Earlier implementation and preservation records
+
+> **Control lifecycle candidate — 2026-12-01:** Failed geology queries preserve the selected layer boundary, retired workers cannot stop current reads, and aviation context changes retire the old availability state. The hosted CI now checks application and test lint. [Behavior, regression evidence and compatibility](docs/hosted-control-lifecycle-20261201.md). Independent review and deployment remain separate.
+
+> **Konza source review — 2026-11-30:** The held microbiome candidate now carries its dataset, paper and acknowledgement correction together. [Reference chain, study limits and remaining checks](docs/konza-source-review.md). This source change does not admit the dataset or establish a deployment.
+
 > **Topic discovery candidate — 2026-11-10:** Search topics in any word order, keep the preview aligned with matching results, and clear filters without losing combined-map choices. Keyboard dismissal and phone empty-result recovery are improved. [Behavior and local verification](docs/explorer-topic-finder.md). Not deployed.
 
 > **Kansas Sky flight candidate — 2026-11-08:** Explore retained aircraft journeys in the existing Aviation layer with Follow/Orbit, source-backed briefs, guarded motion, cinematic paths and projection-aware framing. [Usage, mathematics and validation](docs/kansas-sky.md) distinguish local evidence from GitHub review, deployment and hosted archive activation.
@@ -33,9 +77,21 @@
 > activation even when the application is deployed. Dated sections below retain
 > their original scope and are not current runtime or dependency-audit results.
 
-# Kansas Frontier Matrix Explorer
+**Next.js runtime reconciliation — November 18, 2026.** This source candidate
+pins the runtime package to 16.4.6; the separate ESLint configuration stays at
+16.4.2. It addresses the package ranges in
+[GHSA-mfr8-8qww-v76h](https://github.com/advisories/GHSA-mfr8-8qww-v76h) and
+[GHSA-vc7v-qv4w-wrv8](https://github.com/advisories/GHSA-vc7v-qv4w-wrv8).
+The existing vendored vinext production server, React, starting-page source,
+provider contracts and hosting settings are unchanged. Run
+`node --test tests/next-runtime-compatibility.test.mjs` for the installed-package
+gate and actual Next/vinext request-response compatibility checks. This is a
+source dependency repair, not proof of advisory reachability, deployed package
+versions, independent security review or permission to publish. Reverting the
+four-file dependency/test/documentation change restores the previous source
+composition; no data migration is involved.
 
-**Next.js dependency candidate — October 22, 2026.** The standalone Node
+**Historical Next.js dependency candidate — October 22, 2026.** The standalone Node
 source pins Next and its ESLint configuration to 16.4.2, preserving the existing
 Vinext, React, Braces fork and hosting settings. See the
 [dependency verification boundary](docs/godaddy-node-preview.md#nextjs-dependency-candidate--2026-10-22).
@@ -45,14 +101,13 @@ The [2026-10-06 reliability review](docs/explorer-reliability-review-2026-10-06.
 
 See [the local PC reconciliation record](docs/local-pc-consolidation.md) for current local source, storage, validation, and recovery instructions and earlier dated checkpoints.
 
-A map-first Kansas explorer with real provider baselines, dated archive replay,
-source downloads, and private data contribution and steward review workflows.
+The preserved Site supported private contribution and steward review. The anonymous hosted application uses the access model in the [GoDaddy runbook](docs/godaddy-node-preview.md).
 
 The reviewed Crop-CASMA 1 km raster is shown only in 2D Mercator. Globe view holds
 it because its regional Web Mercator tiles cannot provide trustworthy globe
 placement. In 2D it uses the shared map layer order and raster opacity budget.
 
-The current reconciliation and rollback baseline is Site version 160. The older
+The October 6 reconciliation used Site version 160 as its rollback baseline. The older
 version-68 preservation record remains historical evidence in
 [preservation and recovery](docs/SITE_PRESERVATION.md); read it with root
 `AGENTS.md` before importing, replacing, synchronizing, or publishing another
@@ -186,6 +241,27 @@ The v216-to-candidate comparison reduced that JavaScript list by 46,290 bytes
 (14,293 bytes using gzip), around 2.8 percent of uncompressed code. This is a
 build-size comparison, not a startup timing or frame-rate result. Revert the
 page's loader import to restore eager loading; no data migration is required.
+
+Soil descriptions and published geophysical surveys use bounded, cancellable
+browser reads with an explicit retry after failure. Soil waits 400 ms after a
+probe change, allows 20 seconds for response headers and body (the route retains
+its 18-second upstream budget), and accepts at most 512 KiB with the expected
+14-cell rows, units, source metadata and 100-horizon partial marker. Failed HTTP,
+malformed responses and timeouts show unavailable rather than empty soil. A moved
+or closed probe cannot accept a late result; equivalent query coordinates reuse
+the current reading. Location privacy continues to withhold the soil request.
+
+The on-demand survey catalogue allows 15 seconds and 2 MiB, validates every entry
+and unique survey/profile identities, and distinguishes loading, failed, empty
+and filtered-empty states. A successful catalogue, including an empty one, stays
+cached across tool changes; retry clears the old error. Held and reference-only
+entries retain their status and interpretation limits. This public-composition
+port adapts the merged main fixes from #5930 and #5931; it changes no source
+assets, export contents, release/admission state, startup cards or settings.
+Synthetic hook/transport tests cover failure, retry, cancellation, byte limits
+and stale completions; they are not live-provider or rendered-browser acceptance.
+Rollback: revert the panel, bounded-reader, three regression modules and this
+paragraph together. No data migration or store operation is needed.
 
 Cutaway surface textures are uploaded again only when their image or sampling
 mode changes. Opacity, aquifer opacity, vertical scale, column visibility and
@@ -422,8 +498,8 @@ aligned through a small typed registry layer:
   replacing the handlers that own behavior.
 - `app/site-architecture.ts` maps coding surfaces and routes to verification
   paths.
-- `app/site-registry.ts` validates cross-file references and exposes counts used
-  by the Layer Catalog.
+- `app/site-registry.ts` validates cross-file references; the registry tests
+  read it, and no page imports it.
 
 The companion map is `docs/SITE_FEATURE_CONNECTION_ACTION_MAP.md`. It is a
 traceability surface, not a new source authority: alignment with the repository,
@@ -1040,6 +1116,13 @@ React, React DOM and RSC are pinned to 19.2.8 for
 Scoped dependency overrides install patched bytes: `vinext -> image-size@2.0.4`,
 `miniflare -> sharp@0.35.4`, and `@esbuild-kit/core-utils -> esbuild@0.25.12`
 ([esbuild advisory](https://github.com/advisories/GHSA-67mh-4wv8-2f99)).
+The public composition also scopes `minimatch@11.0.1` to
+`@typescript-eslint/typescript-estree` for
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249).
+Callable legacy `minimatch@3.1.5` remains separate; the advisory's affected range
+starts at version 7. Regression checks exercise the actual TypeScript project
+service's default-project allowlist, glob behavior and both installed APIs.
+This records a source dependency repair, not installed-host or exploitation proof.
 Other vulnerable transitive packages are updated within their existing ranges.
 These are package replacements, not audit suppressions. Revisit overrides when
 upstream dependency ranges incorporate these fixes. The Site uses a checked-in
@@ -1099,13 +1182,14 @@ Scripts that need writable project-scoped home, npm, XDG, and temporary paths us
 - `app/noaa-radar.ts` owns the NOAA nowCOAST product contract, explicit-time
   parsing, recent-window selection, and exact-time WMS request construction
 - `app/api/noaa-radar/frames/route.ts` exposes the bounded radar frame manifest
-- `app/noaa-satellite.ts` keeps exact GeoColor raster IDs and validates the
-  separately labeled, daylight-dependent nowCOAST GOES visible fallback times
+- `app/noaa-satellite.ts` validates exact GeoColor, infrared and water-vapor raster
+  IDs and the separately labeled nowCOAST visible fallback. True color uses the
+  same cached tiles as NOAA Earth in Real-Time, with image date unavailable
 - `app/daylight-layer.ts` computes solar day and twilight bands and clips them
   at the antimeridian so their boundaries stay continuous in map views
-- `app/api/noaa-satellite/frames/route.ts` tries the fixed NOAA GeoColor catalog
-  first, then the fixed dated visible WMS only if the catalog is unavailable;
-  neither path substitutes an undated image
+- `app/api/noaa-satellite/frames/route.ts` accepts only the four fixed NOAA products.
+  Only GeoColor can fall back to dated visible WMS; the other products never
+  substitute a different product. True color explicitly identifies its undated cache
 - `app/api/repository-status/route.ts` contains the fixed read-only GitHub
   currentness check
 - `server/capture-worker-access.mjs` scopes scheduled capture to its existing machine capability
@@ -1140,6 +1224,13 @@ record. Existing private stores and applied database migrations are preserved;
 old session rows and account files are no longer read by this runtime.
 
 ## Diagnostic Commands
+
+To identify the published Node application, follow the [build identity guide](docs/build-identity-checkout-counts-20261121.md).
+It shows how to compare a tested commit with `/api/build` and interpret the checkout-change counters.
+
+The [Evidence Drawer continuity journey](docs/evidence-drawer-continuity.md)
+checks native map selection, keyboard focus, camera changes, source refresh,
+failure, and recovery, with a diagram and a guide to its retained CI evidence.
 
 - `npm run install:ci`: perform the one bounded lockfile install
 - `npm run dev:local`: generate application build identity, prepare browser assets, and start the Vite/Vinext development server with hot reload; no prior production build is required
@@ -1178,3 +1269,31 @@ fallback, and desktop overflow. The test browser lacked WebGL2; terrain, globe,
 and rendered comparison remain unverified by this session.
 
 KML import admission also checks actual UTF-8 bytes and bounds XML depth (64) and elements (20,000). Balanced namespaced geometry and ExtendedData remain supported; malformed markup returns a local error. The focused input regressions, full 147-test suite, build, and TypeScript check passed locally for this alignment. Hosted interaction and telemetry acceptance require separate evidence.
+
+</details>
+
+### Vertical Atlas in Explorer → Appearance
+
+Switch between Ground, Earth, Air and Space. Earth and Space share a local
+clock initially following scene time. The slider changes only the study.
+The center of the orthographic grid follows the map center. Its gold line
+is the geometric terminator from the existing solar model. Space plots
+solar elevation over one America/Chicago day in 96 intervals. The selected
+minute is evaluated separately. Stars are decorative. This is independent
+of the ISS and historical map dates.
+
+For Ground, start a transect, finish the line and use Preview display
+profile in Terrain investigation. Bars show the last available display
+samples by distance, with a fitted vertical scale and no interpolation.
+Refresh after changing renderer or line. Air uses the existing 10 m GFS
+forecast frame only when selected, ready and in present context. Use the
+slider or tap a mark to inspect it. The grid fits each axis separately.
+Neither display is release evidence. No new endpoint or data storage.
+
+Expand **Explore ground, Earth, air & space** to start the study. Closing
+it discards the local controls. Compare four dates on the 15th of the
+selected scene year using elapsed minutes from Central midnight. DST days
+can have 23 or 25 hours. Check the UTC stamp for the exact time. The Earth
+marker for the subsolar point appears on the facing hemisphere only. Wind
+rings are relative to the fastest point in the displayed frame. Ground
+deltas use the first available sample, which may differ from the line start.

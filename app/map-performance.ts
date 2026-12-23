@@ -82,8 +82,6 @@ const CONTROL_OWNED_SOURCE_PREFIXES = [
   "external-nasa-smap-soil-",
   "external-crop-casma-1km",
   "kfm-ee-context-source-",
-  "kfm-device-geopdf-source",
-  "kfm-local-atlas-",
   "kfm-synthetic-living-waters",
   // Rainfall and land cover say in their own dock section what they show; a failed tile is not a map failure.
   "tool-mrms-rainfall",

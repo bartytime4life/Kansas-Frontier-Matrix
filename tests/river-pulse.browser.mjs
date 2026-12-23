@@ -77,7 +77,9 @@ async function browser(t, layout) {
 
 // Uses the actual production page/CSS with loopback-only synthetic observations.
 // External provider calls are blocked; these are interaction tests, not data acceptance.
-async function pageSession(b, { width, height, touch, motion }) {
+async function pageSession(b, { width, height, touch, motion }, observatory = false) {
+  const calendar = observatory === 'calendar';
+  const windows = [];
   const riverFixture=fixture();
   let riverResponses=0;
   const { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
@@ -94,9 +96,17 @@ async function pageSession(b, { width, height, touch, motion }) {
     if (message.method === 'Page.frameNavigated') interceptions.frameNavigated(message.params);
     if (message.method !== 'Fetch.requestPaused') return;
     const { requestId, request, networkId } = message.params, url = new URL(request.url);
+    if (calendar && url.pathname === '/api/event-atlas/manifest') windows.push(url.searchParams.get('hours'));
+    const manifest = observatory && url.pathname === '/api/event-atlas/manifest' ? {
+      format: 'kfm-event-atlas-v1',
+      start: calendar ? '2025-06-07T00:00:00.000Z' : '2025-06-02T23:30:00.000Z',
+      end: calendar ? (windows.at(-1) === '24' ? '2025-06-08T00:00:00.000Z' : '2025-06-07T01:00:00.000Z') : '2025-06-03T00:30:00.000Z',
+      retrievedAt: calendar ? '2025-06-09T00:00:00.000Z' : '2025-06-04T00:00:00.000Z', radar: { scans: [], gaps: [] },
+      smoke: { data: { type: 'FeatureCollection', features: [] }, gaps: [] }, imagery: { dates: [] },
+    } : null;
     const river = url.pathname === '/api/hydrology/streamflow';
     const operation = url.pathname.startsWith('/api/') && url.pathname !== '/api/build'
-      ? call('Fetch.fulfillRequest', { requestId, responseCode: river ? 200 : 503, responseHeaders: [{ name:'Content-Type',value:'application/json' }], body:Buffer.from(JSON.stringify(river ? riverFixture : {error:'Isolated dismissal test: unrelated provider unavailable'})).toString('base64') }).then(result=>{if(river) riverResponses++;return result;})
+      ? call('Fetch.fulfillRequest', { requestId, responseCode: river || manifest ? 200 : 503, responseHeaders: [{ name:'Content-Type',value:'application/json' }], body:Buffer.from(JSON.stringify(manifest ?? (river ? riverFixture : {error:'Isolated dismissal test: unrelated provider unavailable'}))).toString('base64') }).then(result=>{if(river) riverResponses++;return result;})
       : call('Fetch.continueRequest', {requestId});
     void operation
       .catch(error => interceptions.failed(error, { requestNavigation: 0, navigation: 0, networkId, url: request.url }));
@@ -150,6 +160,22 @@ async function pageSession(b, { width, height, touch, motion }) {
       await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     }
   };
+  if (observatory) {
+    // Hold only display tiles. The network allowlist still blocks all real providers.
+    await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+      const original = window.fetch;
+      window.heldTiles = 0;
+      window.fetch = function(input, init) {
+        if (new URL(input instanceof Request ? input.url : String(input), location.href).hostname === 'tile.openstreetmap.org') {
+          window.heldTiles++;
+          return new Promise(() => {});
+        }
+        return original.call(this, input, init);
+      };
+    })();` });
+    await call('Page.navigate', { url: new URL(calendar ? '/observatory?start=2025-06-07T00:00&hours=1&station=&layers=river' : '/observatory?start=2025-06-02T23:30&hours=1&station=&layers=river&resolution=daily', origin).href });
+    return { evaluate, wait, activate, rect, windows };
+  }
   await call('Page.navigate', { url: new URL('?l=&ctx=usgs-streamflow,nws-radar', origin).href });
   await wait(`history.state?.kfmExplorerView && document.querySelector('.map-chrome-dock')`, 'hydration');
   const waitForRiverResponseAfter=async count=>{
@@ -389,3 +415,70 @@ for (const layout of [
   }
 });
 
+
+test('Observatory commits without reference tiles and keeps Ask KFM clear of the mobile timeline', { timeout: 60000 }, async t => {
+  const layout = { width: 320, height: 568, touch: true, motion: 'reduce' };
+  const p = await pageSession(await browser(t, layout), layout, true);
+  await p.wait('window.heldTiles > 0', 'pending reference requests');
+  await p.wait("document.querySelector('.event-transport strong')?.textContent.includes('2025-06-02 · 23:30:00 UTC')", 'first committed frame with pending tiles');
+  const ask = '.event-map-toolbar button[aria-haspopup="dialog"]';
+  await p.wait("document.querySelector('.event-scrubber:enabled')", 'replay controls');
+  assert.equal(await p.evaluate("Array.from(document.querySelectorAll('button')).filter(e => e.textContent.startsWith('Ask KFM')).length"), 1);
+  await p.activate(ask);
+  await p.wait("document.querySelector('dialog[open][aria-label=\"KFM page assistant\"]')", 'assistant opened');
+  await p.activate('[aria-label="Close page assistant"]');
+  await p.wait("!document.querySelector('dialog[open]')", 'assistant closed');
+  await p.activate('#event-lanes-toggle');
+  await p.wait("document.querySelector('.event-support-tracks')", 'expanded lanes');
+  for (const fraction of [0, 0.5, 1]) {
+    const geometry = await p.evaluate(`(() => {
+      const panel = document.querySelector('.event-timeline');
+      panel.scrollTop = panel.scrollHeight * ${fraction};
+      const button = document.querySelector('${ask}').getBoundingClientRect();
+      return { clear: button.bottom <= panel.getBoundingClientRect().top, overflow: panel.scrollWidth - panel.clientWidth };
+    })()`);
+    assert.equal(geometry.clear, true);
+    assert.ok(geometry.overflow <= 1);
+  }
+});
+
+test('Observatory calendar requests the whole day before seeking outside a loaded hour on a phone', { timeout: 60000 }, async t => {
+  const layout = { width: 320, height: 568, touch: true, motion: 'reduce' };
+  const p = await pageSession(await browser(t, layout), layout, 'calendar');
+  await p.wait("document.querySelector('.event-transport strong')?.textContent.includes('2025-06-07 · 00:00:00 UTC')", 'one-hour replay');
+  // Editing the query is not a load. The calendar must still request the day.
+  await p.evaluate(`(() => {
+    const select = document.querySelector('.event-query select');
+    select.value = '24';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await p.activate('[aria-controls="archive-calendar"]');
+  await p.wait("document.querySelectorAll('.event-calendar-cell').length === 168", 'all seven days');
+  assert.equal(await p.evaluate("document.querySelector('.event-query select').value"), '24');
+  assert.equal(await p.evaluate(`Array.from(document.querySelectorAll('.event-calendar-cell')).every(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.width >= 44 && rect.height >= 44;
+  })`), true, 'all 168 mobile hour targets are at least 44 CSS pixels on both axes');
+  const noon = '.event-calendar-cell[aria-label*="Sat, Jun 7 12:00 UTC"]';
+  await p.activate(noon);
+  await p.wait("document.querySelector('.event-transport strong')?.textContent.includes('2025-06-07 · 12:00:00 UTC')", 'noon replay');
+  assert.deepEqual(p.windows, ['1', '24']);
+  assert.equal(await p.evaluate(`document.querySelector('${noon}').dataset.state`), 'gap');
+  assert.equal(await p.evaluate(`(() => {
+    const grid = document.querySelector('.event-calendar-scroll').getBoundingClientRect();
+    const date = document.querySelectorAll('.event-calendar-day')[6].getBoundingClientRect();
+    const hour = document.querySelectorAll('.event-calendar-hour')[12].getBoundingClientRect();
+    const cell = document.querySelector('${noon}').getBoundingClientRect();
+    return date.top >= grid.top - 1 && date.bottom <= cell.top + 1 && hour.left >= grid.left - 1
+      && hour.right <= cell.left + 1 && cell.bottom <= innerHeight && grid.top >= 0;
+  })()`), true, 'both time axes remain visible after scrolling');
+  await p.activate('.event-calendar-cell[aria-label*="Sat, Jun 7 13:00 UTC"]');
+  await p.wait("document.querySelector('.event-transport strong')?.textContent.includes('13:00:00 UTC')", 'in-range seek');
+  assert.deepEqual(p.windows, ['1', '24']);
+  // The synthetic relay deliberately responds with June 7 again for June 6.
+  // A mismatched day must never populate the selected day's ledger.
+  await p.activate('.event-calendar-cell[aria-label*="Fri, Jun 6 12:00 UTC"]');
+  await p.wait(`document.querySelector('.event-calendar-cell[aria-label*="Fri, Jun 6 12:00 UTC"]').dataset.state === 'failed'`, 'wrong-day response withheld');
+  assert.equal(await p.evaluate("document.querySelector('.event-transport strong').textContent"), 'No committed frame');
+  assert.deepEqual(p.windows, ['1', '24', '24']);
+});

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { parseTopoCatalog, TOPO_CATALOG_URL, type TopoSheet } from "./historical-topo";
+import type { TopoSheet } from "./historical-topo";
+import { topoSheetById } from "./historical-topo-catalog";
 import { parseTopoActivePointer, parseTopoOverlayManifest, topoActiveKey, topoManifestKey, type TopoActivePointer, type TopoOverlayManifest } from "./historical-topo-overlay";
 
 type Stored = { size: number; arrayBuffer(): Promise<ArrayBuffer> };
@@ -61,22 +62,9 @@ export async function topoActive(scanId: number): Promise<{ pointer: TopoActiveP
 }
 export async function topoCatalogSheet(id: number): Promise<TopoSheet> {
   if (!Number.isInteger(id) || id < 1 || id > 1e10) throw new TopoOverlayError("Invalid historical sheet ID.");
-  const url = new URL(TOPO_CATALOG_URL);
-  url.search = new URLSearchParams({ where: `OBJECTID = ${id} AND primary_state = 'KS'`, outFields: "OBJECTID,map_scale,map_name,primary_state,date_on_map,imprint_year,scan_id,series,datum", returnGeometry: "true", outSR: "4326", f: "json" }).toString();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
-  try {
-    const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: controller.signal, headers: { Accept: "application/json" } });
-    if (!response.ok || response.redirected || !response.headers.get("content-type")?.includes("json") || Number(response.headers.get("content-length") ?? 0) > 512_000) throw new Error("USGS catalog unavailable.");
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength > 512_000) throw new Error("USGS catalog response exceeded its limit.");
-    const sheets = parseTopoCatalog(topoJson(bytes)).sheets;
-    if (sheets.length !== 1 || sheets[0].id !== id) throw new TopoOverlayError("Kansas historical sheet not found.", 404);
-    return sheets[0];
-  } catch (error) {
-    if (error instanceof TopoOverlayError) throw error;
-    throw new TopoOverlayError("USGS catalog is temporarily unavailable.", 502);
-  } finally { clearTimeout(timeout); }
+  const sheet = topoSheetById(id);
+  if (!sheet) throw new TopoOverlayError("Kansas historical sheet not found.", 404);
+  return sheet;
 }
 export function topoFailure(error: unknown): Response {
   if (error instanceof TopoOverlayError) return Response.json({ error: error.message }, { status: error.status, headers: topoPrivateHeaders });

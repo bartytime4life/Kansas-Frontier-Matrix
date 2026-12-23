@@ -52,8 +52,10 @@ export default function AboutPage() {
         <span className="mark" aria-hidden="true">KFM</span>
         <span><strong>Kansas Frontier Matrix</strong><small>Explorer guide + boundaries</small></span>
       </div>
-      <Link href="/">Open the map</Link>
+      <Link href="/research">Research Discovery</Link>
+      <Link className="about-nav-primary" href="/">Open the map</Link>
       <Link href="/privacy">Privacy + contact</Link>
+      <Link href="/science/services">Custom science work</Link>
     </nav>
 
     <main className="about-content" id="about-main" tabIndex={-1}>

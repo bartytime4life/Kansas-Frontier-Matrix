@@ -19,7 +19,8 @@ export function HmsSmokePlayback({ enabled, sessionSignal, reducedMotion, displa
   const cache = useRef(new HmsFrameCache()), request = useRef<AbortController | null>(null), prefetch = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const valid = hmsValidDay(from, today) && hmsValidDay(through, today) && from <= through;
-  const stop = useCallback(() => { generation.current++; request.current?.abort(); prefetch.current?.abort(); setBusy(false); setPlaying(false); }, []);
+  const cancelRequests = useCallback(() => { generation.current++; request.current?.abort(); prefetch.current?.abort(); }, []);
+  const stop = useCallback(() => { cancelRequests(); setBusy(false); setPlaying(false); }, [cancelRequests]);
   useEffect(() => {
     let listening = true;
     // Catch a retirement before subscription without updating state in the effect.
@@ -36,8 +37,8 @@ export function HmsSmokePlayback({ enabled, sessionSignal, reducedMotion, displa
     const hidden = () => { if (document.hidden) stop(); };
     document.addEventListener("visibilitychange", hidden);
     const clock = setInterval(() => setToday(hmsToday()), 60_000);
-    return () => { request.current?.abort(); prefetch.current?.abort(); generation.current++; clearInterval(clock); document.removeEventListener("visibilitychange", hidden); };
-  }, [stop]);
+    return () => { cancelRequests(); clearInterval(clock); document.removeEventListener("visibilitychange", hidden); };
+  }, [cancelRequests, stop]);
   const show = useCallback(async (day: string) => {
     request.current?.abort(); prefetch.current?.abort();
     const token = ++generation.current, controller = new AbortController(); request.current = controller;

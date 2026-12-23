@@ -6,7 +6,6 @@ import test from 'node:test';
 import ts from 'typescript';
 const transportJs = ts.transpileModule(await readFile('app/streamflow-transport.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const transportUrl = `data:text/javascript;base64,${Buffer.from(transportJs).toString('base64')}`;
-const { decodeStreamflowTransport } = await import(transportUrl);
 
 const time = new Date(Date.now() - 600_000).toISOString();
 const ids = ['USGS-06800001', 'USGS-06800002', 'USGS-06800003'];

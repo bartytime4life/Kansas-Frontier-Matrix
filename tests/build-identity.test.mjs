@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { applicationIdentity, verifyHostedIdentity } from '../scripts/build-identity.mjs';
+import { applicationIdentity, verifyHostedIdentity, retainedClientAssets } from '../scripts/build-identity.mjs';
+import { CLIENT_ASSET_ENTRY_LIMIT, CLIENT_ASSET_BYTE_LIMIT } from '../scripts/stage-public-client-assets.mjs';
+import { fileURLToPath } from 'node:url';
 
 test('the normal hot-reload command creates identity before Vite on a fresh source tree', async t => {
   const root = await fixture(t);
@@ -13,8 +15,9 @@ test('the normal hot-reload command creates identity before Vite on a fresh sour
   await writeFile(join(root, 'package.json'), JSON.stringify({ type: 'module', scripts: pkg.scripts }));
   await mkdir(join(root, 'scripts'));
   await writeFile(join(root, 'scripts/build-identity.mjs'), await readFile('scripts/build-identity.mjs'));
-  // Asset preparation is independent of the prerequisite being exercised here.
-  for (const name of ['prepare-maplibre-assets.mjs', 'prepare-lightning-reader.mjs']) {
+  // Dependency/asset preparation has separate tests; this fixture checks that
+  // the real development command creates identity before handing off to Vite.
+  for (const name of ['apply-maplibre-dem-retry.mjs', 'prepare-maplibre-assets.mjs', 'prepare-lightning-reader.mjs']) {
     await writeFile(join(root, 'scripts', name), '');
   }
   await mkdir(join(root, 'node_modules/.bin'), { recursive: true });
@@ -74,6 +77,97 @@ test('a dirty checkout cannot advertise its parent commit as the source of its c
   const dirty = await applicationIdentity(root);
   assert.equal(dirty.sourceCommit, null); assert.equal(dirty.commitState, 'WORKTREE_MODIFIED');
   assert.notEqual(dirty.sourceDigest, clean.sourceDigest);
+});
+
+test('a changed checkout reports what kind of entries Git sees, by count and never by name', async t => {
+  const root = await fixture(t);
+  const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+  await writeFile(join(root, 'README.md'), 'about');
+  await writeFile(join(root, 'NOTICE.md'), 'notice');
+  git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+  const clean = await applicationIdentity(root);
+  assert.equal(clean.commitState, 'CLEAN_CHECKOUT');
+  assert.ok(!('worktreeChanges' in clean), 'a clean checkout has nothing to count');
+
+  // The case seen on the host: the application inputs are byte-identical to
+  // the commit, and something outside them is new in the checkout.
+  await writeFile(join(root, 'host-left-this-here.log'), 'not application source');
+  const outside = await applicationIdentity(root);
+  assert.equal(outside.sourceDigest, clean.sourceDigest);
+  assert.equal(outside.sourceFileCount, clean.sourceFileCount);
+  assert.equal(outside.sourceCommit, null); assert.equal(outside.commitState, 'WORKTREE_MODIFIED');
+  assert.deepEqual(outside.worktreeChanges, { trackedInputs: 0, trackedOther: 0, untrackedInputs: 0, untrackedOther: 1 });
+
+  await writeFile(join(root, 'README.md'), 'edited about');
+  git(['mv', 'NOTICE.md', 'RENAMED-NOTICE.md']);
+  await writeFile(join(root, 'app/page.tsx'), 'edited map');
+  await mkdir(join(root, 'app/extra'));
+  await writeFile(join(root, 'app/extra/one.ts'), '1'); await writeFile(join(root, 'app/extra/two.ts'), '2');
+  const mixed = await applicationIdentity(root);
+  assert.equal(mixed.commitState, 'WORKTREE_MODIFIED');
+  // Git reports a wholly new directory as one entry, and a rename as one entry.
+  assert.deepEqual(mixed.worktreeChanges, { trackedInputs: 1, trackedOther: 2, untrackedInputs: 1, untrackedOther: 1 });
+  const published = JSON.stringify(mixed);
+  for (const name of ['host-left-this-here', 'README', 'NOTICE', 'page.tsx', 'extra']) assert.ok(!published.includes(name), name);
+});
+
+test('renames count both sides of the application boundary once', async t => {
+  for (const [from, to] of [
+    ['app/page.tsx', 'docs/private-moved-page.tsx'],
+    ['app/page.tsx', 'public/assets/private-generated.js'],
+    ['app/page.tsx', 'app/private-renamed.tsx'],
+    ['notes.md', 'app/private-notes.md'],
+  ]) {
+    const root = await fixture(t);
+    const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    await writeFile(join(root, 'notes.md'), 'notes');
+    git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+    const before = await applicationIdentity(root);
+    await mkdir(join(root, dirname(to)), { recursive: true });
+    git(['mv', from, to]);
+    const after = await applicationIdentity(root);
+    assert.deepEqual(after.worktreeChanges, { trackedInputs: 1, trackedOther: 0, untrackedInputs: 0, untrackedOther: 0 }, to);
+    assert.notEqual(after.sourceDigest, before.sourceDigest);
+    assert.equal(after.sourceCommit, null);
+    assert.equal(after.commitState, 'WORKTREE_MODIFIED');
+    assert.ok(!JSON.stringify(after).includes('private-'));
+  }
+});
+
+test('a collapsed new application root is an input entry, not an unrelated directory', async t => {
+  for (const folder of ['worker', 'public']) {
+    const root = await fixture(t);
+    const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+    const before = await applicationIdentity(root);
+    await mkdir(join(root, folder), { recursive: true });
+    await writeFile(join(root, folder, 'private-first.js'), 'first input');
+    await writeFile(join(root, folder, 'private-second.js'), 'second input');
+    const after = await applicationIdentity(root);
+    assert.deepEqual(after.worktreeChanges, { trackedInputs: 0, trackedOther: 0, untrackedInputs: 1, untrackedOther: 0 }, folder);
+    assert.equal(after.sourceFileCount, before.sourceFileCount + 2);
+    assert.notEqual(after.sourceDigest, before.sourceDigest);
+    assert.equal(after.sourceCommit, null);
+    assert.ok(!JSON.stringify(after).includes('private-'));
+  }
+});
+
+test('collapsed directories containing only excluded files stay outside input counts', async t => {
+  for (const path of ['public/assets/private-client.js', 'app/support/.private', 'app/support/__pycache__/private.pyc']) {
+    const root = await fixture(t);
+    const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+    const before = await applicationIdentity(root);
+    await mkdir(join(root, dirname(path)), { recursive: true });
+    await writeFile(join(root, path), 'excluded bytes');
+    const after = await applicationIdentity(root);
+    assert.deepEqual(after.worktreeChanges, { trackedInputs: 0, trackedOther: 0, untrackedInputs: 0, untrackedOther: 1 }, path);
+    assert.equal(after.sourceDigest, before.sourceDigest);
+    assert.equal(after.sourceFileCount, before.sourceFileCount);
+    assert.equal(after.sourceCommit, null);
+    assert.equal(after.commitState, 'WORKTREE_MODIFIED');
+    assert.ok(!JSON.stringify(after).includes('private'));
+  }
 });
 
 test('ignored runtime inputs cannot claim the clean Git commit as their source', async t => {
@@ -144,6 +238,101 @@ test('hosted comparison requires actual matching application bytes and validates
   await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', async () => new Response('blocked', {status:403})), /HOSTED_IDENTITY_UNAVAILABLE/);
   await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', fetcher({profile:expected.profile})), /HOSTED_IDENTITY_INVALID/);
   await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', async () => new Response('x'.repeat(4097), {headers:{'content-type':'application/json'}})), /HOSTED_IDENTITY_INVALID/);
+  await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', fetcher({...expected, sourceDigest:[expected.sourceDigest]})), /HOSTED_IDENTITY_INVALID/);
   await assert.rejects(verifyHostedIdentity(expected, 'https://user:secret@example.test'), /INVALID_VERIFICATION_ORIGIN/);
   await assert.rejects(verifyHostedIdentity(expected, 'http://example.test'), /INVALID_VERIFICATION_ORIGIN/);
+});
+
+test('a build records how much of the kept browser files limit it started with, by count only', async t => {
+  const root = await fixture(t);
+  assert.equal(await retainedClientAssets(root), null, 'no folder yet: nothing to report');
+  await mkdir(join(root, 'public/assets'));
+  assert.equal(await retainedClientAssets(root), null, 'an empty folder: nothing to report');
+  await writeFile(join(root, 'public/assets/page-AbCdEf123456.js'), 'x'.repeat(2000));
+  await writeFile(join(root, 'public/assets/page-AbCdEf123456.js.br'), 'y'.repeat(300));
+  await writeFile(join(root, 'public/assets/page-ZyXwVu987654.js'), 'z'.repeat(1700));
+  const kept = await retainedClientAssets(root);
+  assert.deepEqual(kept, { entries: 3, bytes: 4000, entryLimit: 8192, byteLimit: 256 * 1024 * 1024 });
+  assert.deepEqual([kept.entryLimit, kept.byteLimit], [CLIENT_ASSET_ENTRY_LIMIT, CLIENT_ASSET_BYTE_LIMIT], 'the limits are the ones the staging step enforces');
+  // Actual source/retained capacity boundaries are exercised by
+  // public-client-assets.test.mjs, rather than counting source-code clauses.
+
+  // The comparable identity is unchanged by kept files; only the file written for this build carries the counts.
+  const before = await applicationIdentity(root);
+  assert.ok(!('retainedClientAssets' in before));
+  const script = fileURLToPath(new URL('../scripts/build-identity.mjs', import.meta.url));
+  const log = execFileSync('node', [script], { cwd: root, encoding: 'utf8', timeout: 20000 });
+  assert.match(log, /Browser files kept from earlier builds: 3 of 8192 entries, 0 of 256 MB/);
+  const written = JSON.parse(await readFile(join(root, 'app/build-info.generated.json'), 'utf8'));
+  assert.deepEqual(written.retainedClientAssets, kept);
+  assert.equal(written.sourceDigest, before.sourceDigest);
+  assert.ok(!JSON.stringify(written).includes('AbCdEf') && !JSON.stringify(written).includes('page-'), 'no file name is published');
+  assert.deepEqual(JSON.parse(execFileSync('node', [script, '--print'], { cwd: root, encoding: 'utf8', timeout: 20000 })), before, '--print stays the comparable identity');
+});
+
+test('strict comparison checks the declared commit independently of matching source files', async t => {
+  const { createServer } = await import('node:http');
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+  const root = await fixture(t);
+  await mkdir(join(root, 'scripts'));
+  const script = 'scripts/build-identity.mjs';
+  await writeFile(join(root, script), await readFile(script));
+  const git = args => execFileSync('git', args, {cwd: root, stdio: 'ignore'});
+  git(['init']); git(['add', '.']);
+  git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+  const clean = await applicationIdentity(root);
+  assert.equal(clean.commitState, 'CLEAN_CHECKOUT');
+  let observed = clean;
+  const server = createServer((req, res) => {
+    res.writeHead(req.url === '/api/build' ? 200 : 404, {'Content-Type':'application/json'});
+    res.end(JSON.stringify(observed));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  async function compare(mode, exitCode) {
+    const result = await run(process.execPath, [script, mode, origin], {cwd:root, timeout:10000}).catch(error => error);
+    assert.equal(result.code ?? 0, exitCode, result.stderr);
+    assert.doesNotMatch(result.stderr, /UNRECOGNIZED_PRIVATE_VALUE/);
+    return JSON.parse(result.stdout);
+  }
+  const strict = code => compare('--verify-commit', code);
+  const match = await strict(0);
+  assert.equal(match.outcome, 'DECLARED_COMMIT_MATCH');
+  assert.equal(match.inputs, 'APPLICATION_INPUTS_MATCH');
+  assert.equal(match.observedCommit, clean.sourceCommit);
+  assert.equal(match.expectedCommit, clean.sourceCommit);
+  observed = {...clean, sourceCommit:'b'.repeat(40)};
+  assert.equal((await strict(1)).outcome, 'DECLARED_COMMITS_DIFFER');
+  observed = {...clean, sourceCommit:null, commitState:'WORKTREE_MODIFIED', worktreeChanges:{untrackedOther:1}};
+  assert.equal((await compare('--verify', 0)).outcome, 'APPLICATION_INPUTS_MATCH');
+  const unknown = await strict(1);
+  assert.equal(unknown.outcome, 'DECLARED_COMMIT_UNVERIFIED');
+  assert.equal(unknown.observedCommit, null);
+  assert.equal(unknown.inputs, 'APPLICATION_INPUTS_MATCH');
+  for (const change of [
+    {sourceCommit:null}, {sourceCommit:[clean.sourceCommit]}, {sourceCommit:'0'.repeat(40)},
+    {commitState:'GIT_UNAVAILABLE'}, {worktreeChanges:{}}, {commitState:'UNRECOGNIZED_PRIVATE_VALUE'},
+  ]) {
+    observed = {...clean, ...change};
+    const result = await strict(1);
+    assert.equal(result.outcome, 'DECLARED_COMMIT_UNVERIFIED');
+    assert.equal(result.observedCommit, null);
+    assert.doesNotMatch(JSON.stringify(result), /UNRECOGNIZED_PRIVATE_VALUE/);
+  }
+  for (const change of [{sourceDigest:'sha256:'+'a'.repeat(64)}, {sourceFileCount:clean.sourceFileCount+1}]) {
+    observed = {...clean, ...change};
+    const result = await strict(1);
+    assert.equal(result.outcome, 'APPLICATION_INPUTS_DIFFER');
+    assert.equal(result.inputs, 'APPLICATION_INPUTS_DIFFER');
+  }
+  observed = clean;
+  await writeFile(join(root,'owner-note.txt'), 'outside application inputs');
+  const dirty = await strict(1);
+  assert.equal(dirty.outcome, 'DECLARED_COMMIT_UNVERIFIED');
+  assert.equal(dirty.expectedCommit, null);
+  assert.equal(dirty.inputs, 'APPLICATION_INPUTS_MATCH');
+  await assert.rejects(readFile(join(root,'app/build-info.generated.json')), {code:'ENOENT'});
 });

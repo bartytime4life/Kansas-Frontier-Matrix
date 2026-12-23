@@ -1,0 +1,922 @@
+[
+ {
+  "id": "newton",
+  "place": "Newton",
+  "county": "harvey",
+  "center": [
+   -97.34492,
+   38.03675
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Newton",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 512109
+  },
+  "newer": {
+   "sheet": "Newton",
+   "year": 1989,
+   "scale": 24000,
+   "scan": 801618
+  },
+  "note": "The Interstate 135 interchange is only on the newer map. The older one has a racetrack near there."
+ },
+ {
+  "id": "wichita",
+  "place": "Wichita",
+  "county": "sedgwick",
+  "center": [
+   -97.34584,
+   37.69064
+  ],
+  "km": 4.5,
+  "older": {
+   "sheet": "Wichita",
+   "year": 1894,
+   "scale": 125000,
+   "scan": 122729
+  },
+  "newer": {
+   "sheet": "Wichita East",
+   "year": 1961,
+   "scale": 24000,
+   "scan": 512803
+  },
+  "note": "A divided highway with interchanges crosses the bottom of the newer map. The older one draws large islands in the Arkansas River."
+ },
+ {
+  "id": "peabody",
+  "place": "Peabody",
+  "county": "marion",
+  "center": [
+   -97.10435,
+   38.16831
+  ],
+  "km": 2.4,
+  "older": {
+   "sheet": "Peabody",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 512235
+  },
+  "newer": {
+   "sheet": "Peabody",
+   "year": 1989,
+   "scale": 24000,
+   "scan": 512234
+  },
+  "note": "Very little changed. The newer map has large new buildings on the east and west sides of town."
+ },
+ {
+  "id": "milford",
+  "place": "Milford",
+  "county": "geary",
+  "center": [
+   -96.91043,
+   39.17293
+  ],
+  "km": 3.0,
+  "older": {
+   "sheet": "Milford",
+   "year": 1951,
+   "scale": 24000,
+   "scan": 512022
+  },
+  "newer": {
+   "sheet": "Milford",
+   "year": 1982,
+   "scale": 24000,
+   "scan": 801895
+  },
+  "note": "Milford Lake covers the river valley on the newer map, and the town has moved to higher ground."
+ },
+ {
+  "id": "oberlin",
+  "place": "Oberlin",
+  "county": "decatur",
+  "center": [
+   -100.53074,
+   39.82304
+  ],
+  "km": 3.2,
+  "older": {
+   "sheet": "Oberlin",
+   "year": 1951,
+   "scale": 62500,
+   "scan": 512144
+  },
+  "newer": {
+   "sheet": "Oberlin",
+   "year": 1965,
+   "scale": 24000,
+   "scan": 512143
+  },
+  "note": "Both maps show the same runways north of town. The newer one names the streets and draws thinner, finer lines."
+ },
+ {
+  "id": "ellsworth",
+  "place": "Ellsworth",
+  "county": "ellsworth",
+  "center": [
+   -98.22294,
+   38.72883
+  ],
+  "km": 4.2,
+  "older": {
+   "sheet": "Ellsworth",
+   "year": 1894,
+   "scale": 125000,
+   "scan": 802144
+  },
+  "newer": {
+   "sheet": "Ellsworth",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 511288
+  },
+  "note": "More streets does not always mean newer. The older map draws blocks north and south of town that are not on the newer one, which has an airport at the top instead."
+ },
+ {
+  "id": "topeka",
+  "place": "Topeka",
+  "county": "shawnee",
+  "center": [
+   -95.69482,
+   39.03468
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Topeka",
+   "year": 1950,
+   "scale": 24000,
+   "scan": 802013
+  },
+  "newer": {
+   "sheet": "Topeka",
+   "year": 1983,
+   "scale": 24000,
+   "scan": 512642
+  },
+  "note": "The older map has a string of ponds in Central Park. The newer one has one pond and more buildings at Washburn University."
+ },
+ {
+  "id": "scammon",
+  "place": "Scammon",
+  "county": "cherokee",
+  "center": [
+   -94.82356,
+   37.27917
+  ],
+  "km": 3.4,
+  "older": {
+   "sheet": "Cherokee",
+   "year": 1945,
+   "scale": 62500,
+   "scan": 511063
+  },
+  "newer": {
+   "sheet": "Cherokee",
+   "year": 1964,
+   "scale": 24000,
+   "scan": 511061
+  },
+  "note": "The strip mine east of town is drawn bare on the older map and wooded on the newer one."
+ },
+ {
+  "id": "manhattan",
+  "place": "Manhattan",
+  "county": "riley",
+  "center": [
+   -96.60472,
+   39.18831
+  ],
+  "km": 3.0,
+  "older": {
+   "sheet": "Manhattan",
+   "year": 1950,
+   "scale": 24000,
+   "scan": 511931
+  },
+  "newer": {
+   "sheet": "Manhattan",
+   "year": 1982,
+   "scale": 24000,
+   "scan": 511928
+  },
+  "note": "The west side of the city and its divided highway are only on the newer map. It also gives heights in meters, not feet."
+ },
+ {
+  "id": "hutchinson",
+  "place": "Hutchinson",
+  "county": "reno",
+  "center": [
+   -97.90952,
+   38.06729
+  ],
+  "km": 4.5,
+  "older": {
+   "sheet": "Hutchinson",
+   "year": 1893,
+   "scale": 125000,
+   "scan": 122541
+  },
+  "newer": {
+   "sheet": "Hutchinson",
+   "year": 1960,
+   "scale": 24000,
+   "scan": 511642
+  },
+  "note": "Where the newer map has the State Fairground, the older one draws rows of city blocks."
+ },
+ {
+  "id": "florence",
+  "place": "Florence",
+  "county": "marion",
+  "center": [
+   -96.92915,
+   38.23604
+  ],
+  "km": 2.6,
+  "older": {
+   "sheet": "Florence",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 511336
+  },
+  "newer": {
+   "sheet": "Florence",
+   "year": 1989,
+   "scale": 24000,
+   "scan": 511335
+  },
+  "note": "The newer map has sewage ponds by the river and fewer railroad tracks."
+ },
+ {
+  "id": "fredonia",
+  "place": "Fredonia",
+  "county": "wilson",
+  "center": [
+   -95.82235,
+   37.5331
+  ],
+  "km": 3.4,
+  "older": {
+   "sheet": "Fredonia",
+   "year": 1938,
+   "scale": 62500,
+   "scan": 801755
+  },
+  "newer": {
+   "sheet": "Fredonia",
+   "year": 1975,
+   "scale": 24000,
+   "scan": 511363
+  },
+  "note": "The newer map has a drive-in theater at the top and a hospital on the east side."
+ },
+ {
+  "id": "lawrence",
+  "place": "Lawrence",
+  "county": "douglas",
+  "center": [
+   -95.27022,
+   38.96003
+  ],
+  "km": 3.0,
+  "older": {
+   "sheet": "Lawrence West",
+   "year": 1950,
+   "scale": 24000,
+   "scan": 801848
+  },
+  "newer": {
+   "sheet": "Lawrence West",
+   "year": 1991,
+   "scale": 24000,
+   "scan": 511811
+  },
+  "note": "Orchards and fields on the older map are streets on the newer one, which also has the University of Kansas west campus."
+ },
+ {
+  "id": "mulberry",
+  "place": "Mulberry",
+  "county": "crawford",
+  "center": [
+   -94.62344,
+   37.55608
+  ],
+  "km": 4.0,
+  "older": {
+   "sheet": "Fort Scott",
+   "year": 1893,
+   "scale": 125000,
+   "scan": 802165
+  },
+  "newer": {
+   "sheet": "Mulberry",
+   "year": 1948,
+   "scale": 62500,
+   "scan": 469036
+  },
+  "note": "Mulberry was a few blocks beside the railroad on the older map. Strip mines surround a larger town on the newer one."
+ },
+ {
+  "id": "leavenworth",
+  "place": "Leavenworth",
+  "county": "leavenworth",
+  "center": [
+   -94.92498,
+   39.32361
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Leavenworth",
+   "year": 1951,
+   "scale": 24000,
+   "scan": 801852
+  },
+  "newer": {
+   "sheet": "Leavenworth",
+   "year": 1984,
+   "scale": 24000,
+   "scan": 511816
+  },
+  "note": "The built-up area reaches farther west on the newer map, which also names more schools and parks."
+ },
+ {
+  "id": "colby",
+  "place": "Colby",
+  "county": "thomas",
+  "center": [
+   -101.04521,
+   39.39167
+  ],
+  "km": 3.2,
+  "older": {
+   "sheet": "Colby",
+   "year": 1943,
+   "scale": 62500,
+   "scan": 801707
+  },
+  "newer": {
+   "sheet": "Colby",
+   "year": 1967,
+   "scale": 24000,
+   "scan": 511099
+  },
+  "note": "The older map has no contour lines. The newer one has a junior college at the bottom."
+ },
+ {
+  "id": "silverlake",
+  "place": "Silver Lake",
+  "county": "shawnee",
+  "center": [
+   -95.85666,
+   39.09985
+  ],
+  "km": 2.4,
+  "older": {
+   "sheet": "Silver Lake",
+   "year": 1952,
+   "scale": 24000,
+   "scan": 469103
+  },
+  "newer": {
+   "sheet": "Silver Lake",
+   "year": 1983,
+   "scale": 24000,
+   "scan": 801996
+  },
+  "note": "The streets south and east of the old town are only on the newer map."
+ },
+ {
+  "id": "abilene",
+  "place": "Abilene",
+  "county": "dickinson",
+  "center": [
+   -97.22287,
+   38.92448
+  ],
+  "km": 4.2,
+  "older": {
+   "sheet": "Abilene",
+   "year": 1894,
+   "scale": 125000,
+   "scan": 801659
+  },
+  "newer": {
+   "sheet": "Abilene",
+   "year": 1964,
+   "scale": 24000,
+   "scan": 510739
+  },
+  "note": "Interstate 70 crosses the top of the newer map. The older one shows only streets, railroads and creeks."
+ },
+ {
+  "id": "forbes-field",
+  "place": "Forbes Field, near Topeka",
+  "county": "shawnee",
+  "center": [
+   -95.66833,
+   38.95056
+  ],
+  "km": 3.2,
+  "older": {
+   "sheet": "Wakarusa",
+   "year": 1955,
+   "scale": 24000,
+   "scan": 512720
+  },
+  "newer": {
+   "sheet": "Wakarusa",
+   "year": 1983,
+   "scale": 24000,
+   "scan": 512733
+  },
+  "note": "The older map names the air base but leaves out its runways and buildings. The newer one draws them all."
+ },
+ {
+  "id": "olathe",
+  "place": "Olathe",
+  "county": "johnson",
+  "center": [
+   -94.82,
+   38.88986
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Olathe",
+   "year": 1935,
+   "scale": 24000,
+   "scan": 801916
+  },
+  "newer": {
+   "sheet": "Olathe",
+   "year": 1956,
+   "scale": 24000,
+   "scan": 512163
+  },
+  "note": "The older map marks separate houses. The newer one tints the built-up area instead."
+ },
+ {
+  "id": "strongcity",
+  "place": "Strong City",
+  "county": "chase",
+  "center": [
+   -96.53667,
+   38.39543
+  ],
+  "km": 2.6,
+  "older": {
+   "sheet": "Strong City",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 512584
+  },
+  "newer": {
+   "sheet": "Strong City",
+   "year": 1989,
+   "scale": 24000,
+   "scan": 512582
+  },
+  "note": "The newer map has sewage ponds northwest of town. The older one still gives the town’s other name, Strong."
+ },
+ {
+  "id": "pittsburg",
+  "place": "Pittsburg",
+  "county": "crawford",
+  "center": [
+   -94.69834,
+   37.41258
+  ],
+  "km": 3.4,
+  "older": {
+   "sheet": "Pittsburg",
+   "year": 1945,
+   "scale": 62500,
+   "scan": 512274
+  },
+  "newer": {
+   "sheet": "Pittsburg",
+   "year": 1959,
+   "scale": 24000,
+   "scan": 512272
+  },
+  "note": "The northwest corner is a strip mine on the older map. On the newer one it is wooded and has a park."
+ },
+ {
+  "id": "desoto",
+  "place": "De Soto",
+  "county": "johnson",
+  "center": [
+   -94.95114,
+   38.97231
+  ],
+  "km": 2.4,
+  "older": {
+   "sheet": "De Soto",
+   "year": 1951,
+   "scale": 24000,
+   "scan": 511175
+  },
+  "newer": {
+   "sheet": "De Soto",
+   "year": 1991,
+   "scale": 24000,
+   "scan": 801582
+  },
+  "note": "The gray built-up area and the lake on the west side are only on the newer map."
+ },
+ {
+  "id": "norton",
+  "place": "Norton",
+  "county": "norton",
+  "center": [
+   -99.8916,
+   39.83622
+  ],
+  "km": 4.0,
+  "older": {
+   "sheet": "Norton",
+   "year": 1893,
+   "scale": 125000,
+   "scan": 122629
+  },
+  "newer": {
+   "sheet": "Norton",
+   "year": 1951,
+   "scale": 62500,
+   "scan": 469052
+  },
+  "note": "The airport and U.S. 36 are only on the newer map."
+ },
+ {
+  "id": "merriam",
+  "place": "Merriam",
+  "county": "johnson",
+  "center": [
+   -94.69396,
+   39.01761
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Shawnee",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 801991
+  },
+  "newer": {
+   "sheet": "Shawnee",
+   "year": 1991,
+   "scale": 24000,
+   "scan": 512506
+  },
+  "note": "Both maps have the interchange. Interstate 35 runs north from it only on the newer one."
+ },
+ {
+  "id": "stfrancis",
+  "place": "St. Francis",
+  "county": "cheyenne",
+  "center": [
+   -101.80143,
+   39.77148
+  ],
+  "km": 3.2,
+  "older": {
+   "sheet": "St Francis",
+   "year": 1943,
+   "scale": 62500,
+   "scan": 801973
+  },
+  "newer": {
+   "sheet": "St Francis",
+   "year": 1978,
+   "scale": 24000,
+   "scan": 512423
+  },
+  "note": "The older map has an oval track south of town. The newer one has an airport near there, and sandpits along the river."
+ },
+ {
+  "id": "easton",
+  "place": "Easton",
+  "county": "leavenworth",
+  "center": [
+   -95.10816,
+   39.34558
+  ],
+  "km": 2.4,
+  "older": {
+   "sheet": "Easton",
+   "year": 1950,
+   "scale": 24000,
+   "scan": 468967
+  },
+  "newer": {
+   "sheet": "Easton",
+   "year": 1984,
+   "scale": 24000,
+   "scan": 511230
+  },
+  "note": "The newer map has oil wells on the hills and sewage ponds east of town."
+ },
+ {
+  "id": "salina",
+  "place": "Salina",
+  "county": "saline",
+  "center": [
+   -97.59617,
+   38.832
+  ],
+  "km": 4.5,
+  "older": {
+   "sheet": "Salina",
+   "year": 1892,
+   "scale": 125000,
+   "scan": 469070
+  },
+  "newer": {
+   "sheet": "Salina",
+   "year": 1955,
+   "scale": 24000,
+   "scan": 512442
+  },
+  "note": "The river loops match. The newer map adds a high school, parks and oil wells."
+ },
+ {
+  "id": "gardner",
+  "place": "Gardner",
+  "county": "johnson",
+  "center": [
+   -94.92629,
+   38.81236
+  ],
+  "km": 2.6,
+  "older": {
+   "sheet": "Gardner",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 511393
+  },
+  "newer": {
+   "sheet": "Gardner",
+   "year": 1991,
+   "scale": 24000,
+   "scan": 511390
+  },
+  "note": "The older map marks separate houses. On the newer one the town is larger and shaded gray."
+ },
+ {
+  "id": "russell",
+  "place": "Russell",
+  "county": "russell",
+  "center": [
+   -98.84788,
+   38.89617
+  ],
+  "km": 4.2,
+  "older": {
+   "sheet": "Russell",
+   "year": 1896,
+   "scale": 125000,
+   "scan": 122671
+  },
+  "newer": {
+   "sheet": "Russell",
+   "year": 1967,
+   "scale": 24000,
+   "scan": 512400
+  },
+  "note": "An oil field and a radio tower are only on the newer map."
+ },
+ {
+  "id": "junctioncity",
+  "place": "Junction City",
+  "county": "geary",
+  "center": [
+   -96.85227,
+   39.02722
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Junction City",
+   "year": 1950,
+   "scale": 24000,
+   "scan": 469000
+  },
+  "newer": {
+   "sheet": "Junction City",
+   "year": 1982,
+   "scale": 24000,
+   "scan": 511692
+  },
+  "note": "The highway bypass on the west side is only on the newer map, which gives heights in meters."
+ },
+ {
+  "id": "columbus",
+  "place": "Columbus",
+  "county": "cherokee",
+  "center": [
+   -94.84408,
+   37.17161
+  ],
+  "km": 3.2,
+  "older": {
+   "sheet": "Columbus",
+   "year": 1918,
+   "scale": 62500,
+   "scan": 468953
+  },
+  "newer": {
+   "sheet": "Columbus",
+   "year": 1958,
+   "scale": 24000,
+   "scan": 8030820
+  },
+  "note": "The older map marks nearly every building with a dot. The newer one has a highway north of town."
+ },
+ {
+  "id": "shawnee",
+  "place": "Zarah, near Shawnee",
+  "county": "johnson",
+  "center": [
+   -94.8058,
+   39.01749
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Edwardsville",
+   "year": 1934,
+   "scale": 24000,
+   "scan": 801735
+  },
+  "newer": {
+   "sheet": "Edwardsville",
+   "year": 1984,
+   "scale": 24000,
+   "scan": 511245
+  },
+  "note": "A divided highway replaces the winding road on the newer map. The older one labels both a new and an old Highway 10."
+ },
+ {
+  "id": "atchison",
+  "place": "Atchison",
+  "county": "atchison",
+  "center": [
+   -95.13661,
+   39.56255
+  ],
+  "km": 4.2,
+  "older": {
+   "sheet": "Atchison",
+   "year": 1893,
+   "scale": 125000,
+   "scan": 468917
+  },
+  "newer": {
+   "sheet": "Atchison",
+   "year": 1960,
+   "scale": 62500,
+   "scan": 468916
+  },
+  "note": "The older map shows the city as a plain grid of hatched blocks. The newer one names streets, schools and U.S. 73."
+ },
+ {
+  "id": "milforddam",
+  "place": "Republican River, near Junction City",
+  "county": "geary",
+  "center": [
+   -96.89757,
+   39.08
+  ],
+  "km": 3.4,
+  "older": {
+   "sheet": "Alida",
+   "year": 1955,
+   "scale": 24000,
+   "scan": 510764
+  },
+  "newer": {
+   "sheet": "Milford Dam",
+   "year": 1982,
+   "scale": 24000,
+   "scan": 512023
+  },
+  "note": "The dam and Milford Lake are only on the newer map. The older one has the river and a railroad."
+ },
+ {
+  "id": "scottcity",
+  "place": "Scott City",
+  "county": "scott",
+  "center": [
+   -100.90305,
+   38.47887
+  ],
+  "km": 3.2,
+  "older": {
+   "sheet": "Scott City",
+   "year": 1940,
+   "scale": 62500,
+   "scan": 801985
+  },
+  "newer": {
+   "sheet": "Scott City",
+   "year": 1976,
+   "scale": 24000,
+   "scan": 512458
+  },
+  "note": "The newer map has a drive-in theater south of town and sewage ponds to the east."
+ },
+ {
+  "id": "eldorado",
+  "place": "El Dorado",
+  "county": "butler",
+  "center": [
+   -96.84828,
+   37.82046
+  ],
+  "km": 4.2,
+  "older": {
+   "sheet": "Eldorado",
+   "year": 1888,
+   "scale": 125000,
+   "scan": 802135
+  },
+  "newer": {
+   "sheet": "El Dorado",
+   "year": 1961,
+   "scale": 24000,
+   "scan": 511254
+  },
+  "note": "Oil wells, radio towers and U.S. highways are only on the newer map."
+ },
+ {
+  "id": "overlandpark",
+  "place": "Overland Park",
+  "county": "johnson",
+  "center": [
+   -94.69058,
+   38.88986
+  ],
+  "km": 2.8,
+  "older": {
+   "sheet": "Lenexa",
+   "year": 1935,
+   "scale": 24000,
+   "scan": 801856
+  },
+  "newer": {
+   "sheet": "Lenexa",
+   "year": 1991,
+   "scale": 24000,
+   "scan": 511832
+  },
+  "note": "Fairview School and open farmland on the older map gave way to housing and a freeway on the newer one."
+ },
+ {
+  "id": "fortscott",
+  "place": "Fort Scott",
+  "county": "bourbon",
+  "center": [
+   -94.70414,
+   37.828
+  ],
+  "km": 4.2,
+  "older": {
+   "sheet": "Fort Scott",
+   "year": 1893,
+   "scale": 125000,
+   "scan": 802165
+  },
+  "newer": {
+   "sheet": "Fort Scott",
+   "year": 1958,
+   "scale": 24000,
+   "scan": 511356
+  },
+  "note": "The newer map names the junior college, parks and schools. The older one has only blocks, railroads and streams."
+ },
+ {
+  "id": "emporia",
+  "place": "Emporia",
+  "county": "lyon",
+  "center": [
+   -96.184,
+   38.407
+  ],
+  "km": 4.5,
+  "older": {
+   "sheet": "Emporia",
+   "year": 1894,
+   "scale": 125000,
+   "scan": 468974
+  },
+  "newer": {
+   "sheet": "Emporia",
+   "year": 1957,
+   "scale": 24000,
+   "scan": 511304
+  },
+  "note": "The newer map has two colleges and a large rail yard. The older one shows the rail lines and a small grid of blocks."
+ }
+]

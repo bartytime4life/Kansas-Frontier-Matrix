@@ -19,6 +19,8 @@ test("mobile map keeps one header row with named menus and reachable map actions
   assert.ok(mobileActions, "the compact action bar is present");
   for (const label of ["Map layers", "Topics", "Time", "Style"]) assert.match(mobileActions, new RegExp(`>${label}(?:\\s|<|\\{)`));
   assert.match(mobileActions, /aria-label="Explore Kansas Sky" onClick=\{openKansasSky\}>Aircraft<\/button>/);
+  assert.match(mobileActions, /<Link className="mobile-science-entry" href="\/science" prefetch=\{false\}>Science &amp; Labs<\/Link>/);
+  assert.match(page, /<div className="top-actions">\s*<Link className="explorer-science-entry" href="\/science" prefetch=\{false\}>Science &amp; Labs<\/Link>/);
   assert.match(page, /openAtlasPanel\("places"/);
   assert.match(page, /aria-label="Source status and data quality"/);
   assert.match(page, /onClick=\{openMapSettings\}>Style<\/button>/);
@@ -40,7 +42,7 @@ test("mobile map keeps one header row with named menus and reachable map actions
   assert.match(css, /\.map-mobile-actions button, \.map-mobile-actions a \{ min-height: 48px;/);
   assert.match(css, /\.data-notices-trigger \{ min-width: 44px !important; width: 44px;/);
   assert.match(css, /\.map-source-status \{[\s\S]*border-radius: 20px 20px 0 0/);
-  assert.match(css, /\.event-workspace \.event-calendar-cell \{ min-height: 32px/);
+  assert.match(css, /\.event-workspace \.event-calendar-cell \{ min-height: 44px; touch-action: manipulation;/);
 
   const finalToolSheetOverride = css.lastIndexOf(".map-utility-panel[data-view]");
   assert.ok(finalToolSheetOverride > css.lastIndexOf(".map-utility-panel { top: var(--map-overlay-top); right: 68px; }"));

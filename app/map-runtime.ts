@@ -5,6 +5,7 @@ import type {
   LayerSpecification,
   Map as MapLibreMap,
   StyleSpecification,
+  SourceSpecification,
 } from "./maplibre-seam";
 import { externalContextSource } from "./external-context-sources";
 import { LAYER_REGISTRY, type EvidenceState } from "./explorer-data";
@@ -16,7 +17,7 @@ import { createDaylightShaderLayer, DAYLIGHT_SHADE_STOPS, type DaylightShaderLay
 import { ORIENTATION_SOURCE_ID, orientationLayers, orientationSource } from "./kansas-orientation";
 import { BASEMAP_HILLSHADE_LAYER_ID, BASEMAP_RELIEF_DEM_SOURCE_ID, CATEGORY_BASEMAPS, localReliefShade, reliefDemSource } from "./category-basemaps";
 import { CATEGORY_BASEMAP_KEYS, type CategoryBasemapKey } from "./category-basemap-keys";
-import { CINEMATIC_LIGHT_COLOR, CINEMATIC_LIGHT_INTENSITY, CINEMATIC_SKIES, GLOBE_ATMOSPHERE_BLEND, SELECTION_PULSE_LAYER_ID, effectiveSceneLight, registerCurtainLight, reliefPaintFor, sceneEffectsFor } from "./scene-effects";
+import { cinematicEnvironment, GLOBE_ATMOSPHERE_BLEND, SELECTION_PULSE_LAYER_ID, effectiveSceneLight, registerCurtainLight, reliefPaintFor, sceneEffectsFor } from "./scene-effects";
 
 export type BasemapKey = "standard" | CategoryBasemapKey | "imagery" | "kansas-aerial" | "photoreal" | "midnight" | "prairie" | "streets" | "topo";
 export type AtmospherePreset = "night" | "dusk" | "clear";
@@ -209,6 +210,7 @@ export const SELECTION_POINT_FILTER: FilterSpecification = ["all",
 
 const SYSTEM_LAYER_IDS = [
   "kfm-import-preview-fill",
+  "kfm-import-preview-fault-emphasis",
   "kfm-import-preview-line",
   "kfm-import-preview-point",
   "kfm-analysis-area-fill",
@@ -234,6 +236,12 @@ const addSystemLayers = (map: MapLibreMap) => {
   if (!map.getLayer("kfm-import-preview-line")) {
     map.addLayer({ id: "kfm-import-preview-line", type: "line", source: "kfm-import-preview", filter: ["in", ["geometry-type"], ["literal", ["LineString", "Polygon"]]], paint: { "line-color": "#f0a8f6", "line-width": 3, "line-dasharray": [1.5, 1] } });
   }
+  if (!map.getLayer("kfm-import-preview-fault-emphasis")) {
+    map.addLayer({ id: "kfm-import-preview-fault-emphasis", source: "kfm-import-preview", type: "line",
+      filter: ["==", ["geometry-type"], "LineString"], layout: { visibility: "none", "line-join": "round" },
+      paint: { "line-color": "#081320", "line-opacity": 0.94, "line-width": ["interpolate", ["linear"], ["zoom"], 3, 5, 8, 8, 14, 11] },
+    }, "kfm-import-preview-line");
+  }
   if (!map.getLayer("kfm-import-preview-point")) {
     map.addLayer({ id: "kfm-import-preview-point", type: "circle", source: "kfm-import-preview", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": "#f4dfae", "circle-radius": 6, "circle-stroke-color": "#e58bf0", "circle-stroke-width": 3 } });
   }
@@ -253,19 +261,19 @@ const addSystemLayers = (map: MapLibreMap) => {
   }
   // Soft glow beneath the selection reads as emphasis without changing its geometry.
   if (!map.getLayer("kfm-selection-glow")) {
-    map.addLayer({ id: "kfm-selection-glow", type: "line", source: "kfm-selection", filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString", "Polygon", "MultiPolygon"]]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffd98a", "line-width": 16, "line-blur": 10, "line-opacity": 0.5 } });
+    map.addLayer({ id: "kfm-selection-glow", type: "line", source: "kfm-selection", filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString", "Polygon", "MultiPolygon"]]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffd98a", "line-width": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, 5, 7, 16], "line-blur": ["interpolate", ["linear"], ["zoom"], 0, 0.5, 4, 3, 7, 10], "line-opacity": 0.5 } });
   }
   if (!map.getLayer("kfm-selection-halo")) {
-    map.addLayer({ id: "kfm-selection-halo", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#ffd98a", "circle-radius": 26, "circle-blur": 0.85, "circle-opacity": 0.42 } });
+    map.addLayer({ id: "kfm-selection-halo", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#ffd98a", "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 4, 4, 10, 7, 26], "circle-blur": 0.85, "circle-opacity": 0.42 } });
   }
   if (!map.getLayer("kfm-selection-fill")) {
     map.addLayer({ id: "kfm-selection-fill", type: "fill", source: "kfm-selection", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#f4dfae", "fill-opacity": 0.18, "fill-outline-color": "#fff4ce" } });
   }
   if (!map.getLayer("kfm-selection-line")) {
-    map.addLayer({ id: "kfm-selection-line", type: "line", source: "kfm-selection", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#fff4ce", "line-width": 6, "line-opacity": 0.95 } });
+    map.addLayer({ id: "kfm-selection-line", type: "line", source: "kfm-selection", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#fff4ce", "line-width": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, 2, 7, 6], "line-opacity": 0.95 } });
   }
   if (!map.getLayer("kfm-selection-point")) {
-    map.addLayer({ id: "kfm-selection-point", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#fff4ce", "circle-radius": 11, "circle-opacity": 0.95, "circle-stroke-color": "#061416", "circle-stroke-width": 4 } });
+    map.addLayer({ id: "kfm-selection-point", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#fff4ce", "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 1.5, 4, 4, 7, 11], "circle-opacity": 0.95, "circle-stroke-color": "#061416", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 0, 0.75, 4, 1.5, 7, 4] } });
   }
   // Expanding ping ring, animated briefly after a selection (see scene-effects).
   if (!map.getLayer(SELECTION_PULSE_LAYER_ID)) {
@@ -427,11 +435,98 @@ export const terrainPresentationSourceMatches = (map: MapLibreMap, source: Terra
 export const LIBERTY_STRUCTURES_3D_LAYER_ID = "building-3d";
 export type Structures3DState = "OFF" | "READY" | "UNAVAILABLE" | "ERROR";
 
+/** Rebind a category basemap's color/hillshade to the selected mesh provider.
+ * Replace the source and its layers together: tile zoom/bounds cannot be changed
+ * by repainting a layer. Keep every original layer's order, paint and metadata. */
+function alignBasemapReliefSource(map: MapLibreMap, dem: SourceSpecification): void {
+  if (!map.getSource(BASEMAP_RELIEF_DEM_SOURCE_ID)) return;
+  const style = map.getStyle(), current = style.sources?.[BASEMAP_RELIEF_DEM_SOURCE_ID];
+  if (current?.type !== "raster-dem" || dem.type !== "raster-dem") throw new Error("Incompatible basemap elevation source");
+  if (current.tiles?.[0] === dem.tiles?.[0] && current.maxzoom === dem.maxzoom && current.minzoom === dem.minzoom && current.encoding === dem.encoding) return;
+  const layers = style.layers ?? [], affected = layers.filter(layer => "source" in layer && layer.source === BASEMAP_RELIEF_DEM_SOURCE_ID);
+  const ids = new Set(affected.map(layer => layer.id));
+  for (const layer of [...affected].reverse()) map.removeLayer(layer.id);
+  map.removeSource(BASEMAP_RELIEF_DEM_SOURCE_ID);
+  map.addSource(BASEMAP_RELIEF_DEM_SOURCE_ID, dem);
+  for (const layer of affected) {
+    const before = layers.slice(layers.indexOf(layer) + 1).find(candidate => !ids.has(candidate.id) && map.getLayer(candidate.id))?.id;
+    map.addLayer(layer, before);
+  }
+}
+
 /**
  * Real elevation presentation is opt-in and remains a display carrier. The
  * active terrain carrier is not a KFM release and never changes evidence,
  * feature identity, or reported numeric source values.
  */
+// Attaching terrain again (a provider change, or a new display scale) resets a
+// ground-clamped camera center to the height of a mesh that has no tiles yet:
+// sea level. In a close, tilted view the camera then sits below the DEM,
+// MapLibre finds no terrain tile in view, never reads a height, and the map
+// stays empty. Keep the height the view already had until the attached DEM
+// gives its own reading at the center.
+type CenterElevationHold = { ownsCenter: () => boolean; release: () => void; rescale: (exaggeration: number) => void };
+const carriedCenterElevation = new WeakMap<MapLibreMap, CenterElevationHold>();
+/** Keep terrain-relative heights distinct from another feature's camera target. */
+const centerElevationToCarry = (map: MapLibreMap): { sourceElevation: number; independentElevation: number | null } => {
+  const empty = { sourceElevation: 0, independentElevation: null };
+  try {
+    const held = carriedCenterElevation.get(map);
+    // Check ownership before setTerrain replaces the renderer's center height.
+    if (held && !held.ownsCenter()) held.release();
+    const elevation = map.getCenterElevation();
+    if (!map.getCenterClampedToGround() && !carriedCenterElevation.has(map)) {
+      return { sourceElevation: 0, independentElevation: Number.isFinite(elevation) ? elevation : null };
+    }
+    const terrain = map.getTerrain(), exaggeration = Number(terrain?.exaggeration ?? 1);
+    if (!terrain || !(exaggeration > 0)) return empty;
+    const sourceElevation = elevation / exaggeration;
+    return { sourceElevation: Number.isFinite(sourceElevation) && sourceElevation > 0 ? sourceElevation : 0, independentElevation: null };
+  } catch {
+    return empty;
+  }
+};
+const carryCenterElevation = (map: MapLibreMap, sourceElevation: number, exaggeration: number): void => {
+  try {
+    carriedCenterElevation.get(map)?.release();
+    if (!(sourceElevation > 0) || !map.getCenterClampedToGround()) return;
+    let held = sourceElevation * exaggeration;
+    map.setCenterClampedToGround(false);
+    map.setCenterElevation(held);
+    const ownsCenter = () => !map.getCenterClampedToGround() && map.getCenterElevation() === held;
+    const release = () => {
+      map.off("render", settle);
+      map.off("idle", release);
+      carriedCenterElevation.delete(map);
+      // Leave the camera alone if another owner has since taken the center.
+      try { if (ownsCenter()) map.setCenterClampedToGround(true); }
+      catch { /* The map was removed. */ }
+    };
+    const settle = () => {
+      let reading: number | null = null;
+      try { reading = map.queryTerrainElevation(map.getCenter()); } catch { /* No reading yet. */ }
+      if (reading !== null && reading > 0) release();
+    };
+    carriedCenterElevation.set(map, {
+      ownsCenter,
+      release,
+      // The held height follows a display scale chosen before the DEM reads.
+      rescale: next => {
+        try {
+          if (map.getCenterClampedToGround()) { release(); return; }
+          held = sourceElevation * next;
+          map.setCenterElevation(held);
+        } catch { release(); }
+      },
+    });
+    map.on("render", settle);
+    // A DEM with no height here (or one that failed) still returns the camera.
+    map.on("idle", release);
+  } catch {
+    // The camera keeps MapLibre's own behavior.
+  }
+};
+
 export const setTerrainPresentation = (
   map: MapLibreMap,
   enabled: boolean,
@@ -439,6 +534,7 @@ export const setTerrainPresentation = (
   source: TerrainSourceRecord = ACTIVE_TERRAIN_SOURCE,
 ): TerrainPresentationState => {
   if (!enabled) {
+    carriedCenterElevation.get(map)?.release();
     try {
       // Destroy MapLibre's terrain mesh before removing its tile manager. A
       // hidden layer/source can retain an incomplete DEM tile across a later
@@ -456,6 +552,7 @@ export const setTerrainPresentation = (
     }
   }
 
+  const carried = centerElevationToCarry(map);
   try {
     if (map.getSource(TERRAIN_SOURCE_ID) && !terrainPresentationSourceMatches(map, source)) {
       // Provider changes must replace both DEM tile managers. Keeping the old
@@ -472,9 +569,13 @@ export const setTerrainPresentation = (
       encoding: source.encoding,
       attribution: source.attribution,
     });
+    // MapLibre updates tile managers in insertion order and shares a bounded
+    // image queue. Register the mesh before rebinding decorative relief so its
+    // tiles can load within the startup budget instead of queuing behind shade.
     if (!map.getSource(TERRAIN_SOURCE_ID)) {
       map.addSource(TERRAIN_SOURCE_ID, demSource());
     }
+    alignBasemapReliefSource(map, demSource());
     if (!map.getSource(TERRAIN_HILLSHADE_SOURCE_ID)) map.addSource(TERRAIN_HILLSHADE_SOURCE_ID, demSource());
     if (!map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)) {
       const overlay = map.getStyle().layers?.find(layer => layer.id !== "kfm-background" && (layer.id.startsWith("kfm-") || layer.id.startsWith("external-") || layer.type === "symbol"))?.id;
@@ -493,6 +594,15 @@ export const setTerrainPresentation = (
     }
     const safeExaggeration = Math.max(0.1, Math.min(3, Number.isFinite(exaggeration) ? exaggeration : 1));
     map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: safeExaggeration });
+    if (carried.independentElevation !== null && !map.getCenterClampedToGround()) {
+      // MapLibre also resets an unclamped camera on attachment. Restore its
+      // existing target without applying terrain exaggeration to another owner.
+      map.setCenterElevation(carried.independentElevation, { kfmTerrainElevationRestore: true });
+    } else {
+      const held = carriedCenterElevation.get(map);
+      if (held) held.rescale(safeExaggeration);
+      else if (carried.sourceElevation > 0) carryCenterElevation(map, carried.sourceElevation, safeExaggeration);
+    }
     return "LOADING";
   } catch {
     return "ERROR";
@@ -784,13 +894,14 @@ export const applySceneEnvironment = (map: MapLibreMap, preset: AtmospherePreset
     });
     return;
   }
-  map.setSky({ ...CINEMATIC_SKIES[scene.preset], "atmosphere-blend": GLOBE_ATMOSPHERE_BLEND as unknown as number });
+  const environment = cinematicEnvironment(scene);
+  map.setSky({ ...environment.sky, "atmosphere-blend": GLOBE_ATMOSPHERE_BLEND as unknown as number });
   map.setLight({
     anchor: "map",
     // MapLibre's polar angle is measured from straight overhead.
     position: [1.5, scene.azimuth, Math.max(15, Math.min(84, 90 - scene.altitude))],
-    color: CINEMATIC_LIGHT_COLOR[scene.preset],
-    intensity: CINEMATIC_LIGHT_INTENSITY[scene.preset],
+    color: environment.color,
+    intensity: environment.intensity,
   });
 };
 

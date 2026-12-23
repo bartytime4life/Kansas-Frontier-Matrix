@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { PUBLIC_SITE_ORIGIN } from "./crawler-discovery";
 import { PersistentSelectMenus } from "./persistent-select-menus";
 import SiteAssistant from "./site-assistant";
+import SiteFooter from "./site-footer";
+import { FooterSlot, SkipLink } from "./site-navigation";
 import "./globals.css";
 import "./map-layers.css";
 import "./explorer-theme.css";
-import "./local-atlas.css";
 import "./scene-effects.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +49,7 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="shortcut icon" href="/favicon.ico" />
       </head>
-      <body className="antialiased">{children}<PersistentSelectMenus /><SiteAssistant /></body>
+      <body className="antialiased"><SkipLink />{children}<FooterSlot><SiteFooter /></FooterSlot><PersistentSelectMenus /><SiteAssistant /></body>
     </html>
   );
 }

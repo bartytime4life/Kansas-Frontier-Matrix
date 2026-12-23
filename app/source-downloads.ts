@@ -45,7 +45,7 @@ export const SOURCE_DOWNLOADS: Record<OfficialContextId, { href: string; label: 
   "noaa-nwm-short-range": { href: "https://nomads.ncep.noaa.gov/pub/data/nccf/com/nwm/prod/", label: "Download National Water Model files" },
   "usgs-earthquakes": { href: "/api/source-download?source=usgs-earthquakes", label: "Download catalog records · GeoJSON" },
   "noaa-hms-smoke": { href: "/api/source-download?source=noaa-hms-smoke", label: "Download mapped smoke · GeoJSON" },
-  "noaa-goes-geocolor": { href: "https://satellitemaps.nesdis.noaa.gov/arcgis/rest/services/MERGEDGC_Last_24hr/ImageServer", label: "NOAA dated GeoColor image catalog" },
+  "noaa-goes-geocolor": { href: "https://www.nesdis.noaa.gov/imagery/satellite-maps/earth-real-time", label: "NOAA satellite imagery products" },
   "raspberry-shake-stations": { href: "/api/source-download?source=raspberry-shake-stations", label: "Download station metadata · GeoJSON" },
   "usgs-3dep-hillshade": { href: nationalMap, label: "Download source elevation data" },
   "usgs-3dep-slope": { href: nationalMap, label: "Download source elevation data" },
@@ -54,6 +54,16 @@ export const SOURCE_DOWNLOADS: Record<OfficialContextId, { href: string; label: 
   "nws-forecast-wind": { href: "https://open-meteo.com/en/docs/gfs-api", label: "GFS model forecast documentation" },
   "nasa-lightning-climatology": { href: "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/LIS_High_Resolution_Full_Climatology_Combined_Flash_Rate_Climatology.json", label: "NASA climatology source metadata" },
   "noaa-lightning-density": { href: "https://nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities", label: "NOAA lightning density capabilities" },
+  "noaa-spc-fire-weather": { href: "https://www.spc.noaa.gov/products/fire_wx/", label: "SPC fire-weather outlook products" },
+  "noaa-cpc-drought-outlook": { href: "https://www.cpc.ncep.noaa.gov/products/GIS/GIS_DATA/droughtlook/", label: "CPC drought outlook shapefiles" },
+  "usgs-padus-lands": { href: "https://www.sciencebase.gov/catalog/item/652ef930d34edd15305a9b03", label: "PAD-US 4.0 full inventory · ScienceBase" },
+  "uswtdb-wind-turbines": { href: "https://energy.usgs.gov/uswtdb/data/", label: "U.S. Wind Turbine Database files" },
+  "nps-nrhp-places": { href: "/api/source-download?source=nps-nrhp-places", label: "Download Kansas listings · GeoJSON" },
+  "nrcs-ssurgo-soils": { href: "https://websoilsurvey.nrcs.usda.gov/", label: "Web Soil Survey map-unit data" },
+  "kdwp-wildlife-areas": { href: "/api/source-download?source=kdwp-wildlife-areas", label: "Download wildlife areas · GeoJSON" },
+  "kdwp-wiha-access": { href: "/api/source-download?source=kdwp-wiha-access", label: "Download WIHA tracts · GeoJSON" },
+  "nps-historic-trails": { href: "/api/source-download?source=nps-historic-trails", label: "Download Kansas trail lines · GeoJSON" },
+  "nps-trail-places": { href: "/api/source-download?source=nps-trail-places", label: "Download trail sites · GeoJSON" },
 };
 
 const ARCHIVE_DOWNLOAD_SOURCES = new Set<OfficialContextId>(["usgs-earthquakes", "noaa-hms-smoke", "nasa-gibs-fire-points", "raspberry-shake-stations"]);

@@ -1,0 +1,108 @@
+[
+  {
+    "id": "weather-runs",
+    "label": "When did hot days persist?",
+    "detail": "Wichita · 2025 · 9 confirmed runs of 2+ days · retained 2026-11-26",
+    "search": "heat freezing wet weather events consecutive duration NOAA station runs",
+    "href": "/labs/heat-and-rain?station=USW00003928&year=2025&month=0&units=metric&heat=32.2&wet=1&date=2025-01-01&view=heat&event=heat&eventDays=2&reportStudy=events",
+    "preview": {
+      "kind": "bars",
+      "label": "Longest confirmed heat runs",
+      "unit": "confirmed days",
+      "method": "Confirmed consecutive observation days, longest first; equal lengths start earliest. At most 20 longest runs across the applied selection, independent of the six-row on-screen table page. Missing readings stop confirmation; no gaps filled. Selection edges and unavailable neighbors leave continuation unknown.",
+      "values": [
+        {
+          "label": "2025-08-12 – 2025-08-22",
+          "value": 11
+        },
+        {
+          "label": "2025-06-19 – 2025-06-25",
+          "value": 7
+        },
+        {
+          "label": "2025-07-18 – 2025-07-24",
+          "value": 7
+        },
+        {
+          "label": "2025-07-26 – 2025-07-30",
+          "value": 5
+        },
+        {
+          "label": "2025-07-08 – 2025-07-11",
+          "value": 4
+        },
+        {
+          "label": "2025-08-06 – 2025-08-09",
+          "value": 4
+        },
+        {
+          "label": "2025-06-27 – 2025-06-29",
+          "value": 3
+        },
+        {
+          "label": "2025-07-14 – 2025-07-16",
+          "value": 3
+        },
+        {
+          "label": "2025-09-11 – 2025-09-13",
+          "value": 3
+        }
+      ]
+    },
+    "scope": "WICHITA · daily maximum ≥ 32.2 °C, minimum 2 confirmed days. 365/365 eligible observation days; 0 unavailable; 52 threshold matches before applying minimum duration. 9 qualifying runs; report includes the 9 longest (limit 20). The report selects across all runs, not the current table page. Display units metric; boundary reasons remain separate from durations.",
+    "retainedAt": "2026-11-26T22:03:29Z",
+    "sourceHashes": [
+      "b945aa52a206ad3f462aea239f75ed0b81c4d574ca0628089023e9aa82dcc1f8",
+      "b92d0595bb93d36bc02e7eed178633b99c114170e3e90a41ffe29ab46e3efd2b"
+    ]
+  },
+  {
+    "id": "corn-gdd",
+    "label": "How much corn heat accumulated?",
+    "detail": "Wichita · Apr–Oct 2025 · 214/214 paired days · retained 2026-11-26",
+    "search": "corn growing degree days GDD heat agriculture NOAA station crop",
+    "href": "/labs/heat-and-rain?station=USW00003928&year=2025&units=metric&cornFrom=2025-04-01&cornTo=2025-10-31&reportStudy=corn",
+    "preview": {
+      "kind": "bars",
+      "label": "Monthly corn growing degree days",
+      "unit": "°C·days",
+      "method": "Clamp both qualified daily temperatures to 10–30 °C, average and subtract the 10 °C base. A day needs both temperatures; no missing day is estimated. Monthly values with incomplete paired coverage are observed subtotals. Fahrenheit degree days = Celsius degree days × 9/5, without a 32-degree offset.",
+      "values": [
+        {
+          "label": "2025-04",
+          "value": 194.15
+        },
+        {
+          "label": "2025-05",
+          "value": 264.95
+        },
+        {
+          "label": "2025-06",
+          "value": 412.45
+        },
+        {
+          "label": "2025-07",
+          "value": 485.3
+        },
+        {
+          "label": "2025-08",
+          "value": 437.7
+        },
+        {
+          "label": "2025-09",
+          "value": 350.45
+        },
+        {
+          "label": "2025-10",
+          "value": 265
+        }
+      ]
+    },
+    "scope": "WICHITA · applied corn heat window 2025-04-01 through 2025-10-31, independent of the main weather month. 214/214 days have both qualified temperatures; 0 missing or withheld. 2410 °C·days · complete window total. Both temperatures are limited to 50–86 °F (10–30 °C); base 50 °F (10 °C).",
+    "retainedAt": "2026-11-26T22:03:29Z",
+    "sourceHashes": [
+      "b945aa52a206ad3f462aea239f75ed0b81c4d574ca0628089023e9aa82dcc1f8",
+      "b92d0595bb93d36bc02e7eed178633b99c114170e3e90a41ffe29ab46e3efd2b"
+    ]
+  }
+]

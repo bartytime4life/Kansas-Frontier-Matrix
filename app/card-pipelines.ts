@@ -23,7 +23,7 @@ const unique = (ids: readonly string[]) => Object.freeze([...new Set(ids)]);
 const topicGaps = TOPIC_PIPELINES as Readonly<Record<string, readonly string[]>>;
 const categoryMaps = CATEGORY_MAPS as Readonly<Record<string, CategoryMap>>;
 const toolTitles: Readonly<Record<string, string>> = {
-  landcover: 'NLCD land-cover classes', plants: 'Annual GBIF plant-record density', crops: 'USDA crop classes and point history',
+  landcover: 'NLCD land-cover classes', plants: 'Annual GBIF plant-record density', animals: 'Annual GBIF animal-record density', crops: 'USDA crop classes and point history',
   radar: 'Dated radar frames', surface: 'Surface weather stations', outlook: 'SPC outlook', reports: 'Storm reports',
   rainfall: 'MRMS rainfall', tornadoes: 'Historical tornado records', reviewed: 'Approved source projections',
   fema: 'FEMA disaster declarations', flow: 'Terrain flow display', flood: 'NWS flood forecasts',
@@ -68,7 +68,8 @@ export const PIPELINE_DEFINITIONS: readonly PipelineDefinition[] = Object.freeze
   ...categoryTools.map(tool => Object.freeze({ id: `map-tool:${tool}`, title: toolTitles[tool] ?? tool,
     mode: calculatedTools.has(tool) ? 'calculated' as const : 'display' as const, wave: 1,
     owner: 'Existing category map control', sourceRef: `app/category-map-dock.tsx#${tool}`,
-    cadence: calculatedTools.has(tool) ? 'Calculated from the selected display, location and time; not a provider observation'
+    cadence: tool === 'animals' ? 'Selected event year 1995–2025; annual Animalia records, coarse source zoom at most six; provider index can change'
+      : calculatedTools.has(tool) ? 'Calculated from the selected display, location and time; not a provider observation'
       : 'The existing control checks its own product edition, request bounds, source clocks and availability',
     nextGate: 'Inspect this control and its source notes. No private PC capture or release is implied.',
   })),

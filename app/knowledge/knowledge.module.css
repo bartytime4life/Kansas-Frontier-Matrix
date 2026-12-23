@@ -25,3 +25,18 @@
 .card footer{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;border-top:1px solid #315451;padding-top:1rem}
 .card footer small{max-width:100%;overflow-wrap:anywhere;color:#a9c1bb}
 @media(max-width:500px){.search>div{flex-direction:column}.header{font-size:.65rem}}
+.examples{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.8rem 0 0;color:#a8c6bc;font-size:.88rem}
+.search .examples button,.results>button{padding:.45rem .8rem;border:1px solid #5a7f79;border-radius:.5rem;background:transparent;color:#edf4ef;font:inherit;font-weight:400;cursor:pointer}
+.results>button{margin:0 0 3rem;padding:.75rem 1.2rem}
+.results nav a,.card footer a{color:#d5b96e}
+.card footer a{text-decoration:underline;text-underline-offset:.15em}
+.card footer{font-size:.84rem;color:#bdd1cc}
+.card footer>*{min-width:0;max-width:100%}
+.card details summary{cursor:pointer}
+.card details ul{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.card details small{display:block}
+.results>.release{margin:0 0 1rem}
+.card .place{margin:.35rem 0 1rem}
+.card details p{margin:.5rem 0}
+
+.intro a{color:#d5b96e;text-decoration:underline;text-underline-offset:.15em}

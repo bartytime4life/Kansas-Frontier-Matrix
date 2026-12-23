@@ -19,13 +19,13 @@ test('all catalogue subjects and existing tool links are intentional destination
 });
 
 test('source-status compatibility, explicit views and shared URLs bypass welcome', () => {
-  for (const search of ['layers=sources', 'maptab=localAtlas', 'topic=all', 'layerView=imagery', 'layerView=selected', 'mapui=open', 'tm=comparison', 'kfm-chat=1', 'c=-98.2,38.6&z=7&t=2026', 'f=shared-record']) {
+  for (const search of ['panel=layers', 'layers=sources', 'maptab=localAtlas', 'topic=all', 'layerView=imagery', 'layerView=selected', 'mapui=open', 'tm=comparison', 'kfm-chat=1', 'c=-98.2,38.6&z=7&t=2026', 'f=shared-record']) {
     assert.equal(destination(search), true, search);
   }
 });
 
 test('plain startup and unrelated or invalid query values retain welcome', () => {
-  for (const search of ['', 'utm_source=topics', 'topic=', 'topic=unknown', 'topic=__proto__', 'mapui=closed', 'maptab=measure', 'layerView=unknown', 'c=,', 'c=no,38', 'c=1,2,3']) {
+  for (const search of ['', 'utm_source=topics', 'topic=', 'topic=unknown', 'topic=__proto__', 'mapui=closed', 'panel=unknown', 'panel=', 'maptab=measure', 'layerView=unknown', 'c=,', 'c=no,38', 'c=1,2,3']) {
     assert.equal(destination(search), false, search);
   }
   assert.equal(startup.exports.hasExplorerDestination(new URLSearchParams('c=-98,38&mapui=closed'), new URLSearchParams()), false, 'automatically saved default camera is not an explicit destination');
@@ -99,9 +99,10 @@ test('restoring a map clears source status and does not serialize that panel int
  const page = await readFile('app/page.tsx', 'utf8');
  const start=page.indexOf('      const restoredMapUtilityView = params.get("maptab");',page.indexOf('  const restoreExplorerFromUrl'));
  const source=page.slice(start,page.indexOf('      const nextMapUtilityView:',start));
- const run=(query,topic='government',topics=['government'])=>{
+ const run=(query,topic='government',topics=['government'],comparisonOpen=false)=>{
   const state={status:true,left:true,mode:'layers'};
   vm.runInNewContext(ts.transpile(source),{params:new URLSearchParams(query),restoredTopic:topic,restoredTopics:topics,
+   restoredDroughtComparison:{open:comparisonOpen},
    setSourceStatusOpen:v=>state.status=v,setLeftOpen:v=>state.left=v,setLeftPanelMode:v=>state.mode=v});
   return state;
  };
@@ -109,4 +110,42 @@ test('restoring a map clears source status and does not serialize that panel int
  assert.deepEqual(run('topics=government&layers=sources'),{status:true,left:true,mode:'layers'});
  assert.deepEqual(run('topic=government','government',[]),{status:false,left:true,mode:'layers'},'direct topic links still open the catalog');
  assert.deepEqual(run('maptab=localAtlas'),{status:true,left:true,mode:'layers'},'legacy source-status navigation remains supported');
+ assert.deepEqual(run('topic=agriculture','agriculture',[],true),{status:false,left:false,mode:'layers'},'the shared comparison takes precedence over the default Layers opening');
+ assert.deepEqual(run('topic=agriculture&layers=sources','agriculture',[],true),{status:true,left:true,mode:'layers'},'explicit source status still opens');
+ assert.deepEqual(run('topic=agriculture&panel=layers','agriculture',[],true),{status:false,left:true,mode:'layers'},'explicit Layers still opens');
+});
+
+
+test('library return opens editable Layers without source status or a saved welcome preference', async () => {
+ const page = await readFile('app/page.tsx', 'utf8');
+ const start = page.indexOf('      const restoredMapUtilityView = params.get("maptab");', page.indexOf('  const restoreExplorerFromUrl'));
+ assert.ok(start >= 0, 'execute the actual URL restoration');
+ const end = page.indexOf('      const nextMapUtilityView:', start);
+ assert.ok(end > start);
+ const source = page.slice(start, end);
+ for (const [query, expected] of [['panel=layers', true], ['panel=unknown', false], ['', false]]) {
+  const state = {status: true, left: false, mode: 'search'};
+  vm.runInNewContext(ts.transpile(source), {
+   params: new URLSearchParams(query), restoredTopic: 'all', restoredTopics: [], restoredDroughtComparison: {open:false},
+   setSourceStatusOpen: value => state.status = value,
+   setLeftOpen: value => state.left = value,
+   setLeftPanelMode: value => state.mode = value,
+  });
+  assert.equal(state.left, expected, query);
+  assert.equal(state.status, false, 'Layers is not the source-status dialog');
+  assert.equal(state.mode, expected ? 'layers' : 'search', query);
+  assert.equal(destination(query), expected, 'destination and restoration agree');
+ }
+ const library = await readFile('app/data-library/page.tsx', 'utf8');
+ assert.match(library, /href="\/\?panel=layers"/, 'exercise the destination used by the library');
+});
+
+test('shared native-detail camera zooms round-trip through the actual URL restore block',async()=>{
+ const page=await readFile('app/page.tsx','utf8'),camera=await componentHarness('app/terrain-camera.ts',{});
+ const start=page.indexOf('      const restoredView: ViewState = {'),end=page.indexOf('      const restoredCameraRedaction',start),source=ts.transpile(page.slice(start,end)+'\nresult=restoredView;');assert.ok(start>0&&end>start);
+ for(const globe of [false,true])for(const zoom of [17.5,18,20,30,-2]){
+  const scope={params:new URLSearchParams({z:String(zoom)}),center:[-96.585,39.09],restoringGlobe:globe,KANSAS_VIEW:{zoom:7,bearing:0,pitch:0},TERRAIN_DETAIL_MAX_ZOOM:camera.exports.TERRAIN_DETAIL_MAX_ZOOM,clamp:(n,min,max)=>Math.min(max,Math.max(min,n)),parseNumber:(value,fallback)=>value===null?fallback:Number(value),result:null};
+  vm.runInNewContext(source,scope);assert.equal(scope.result.zoom,Math.min(camera.exports.TERRAIN_DETAIL_MAX_ZOOM,Math.max(globe?0:4,zoom)),'restoration and the runtime must share their ceiling');
+ }
+ camera.dispose();
 });

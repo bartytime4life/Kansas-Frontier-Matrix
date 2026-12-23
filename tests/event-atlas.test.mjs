@@ -34,6 +34,16 @@ test("event interval rejects ambiguous/future/rollover dates and unbounded windo
   assert.deepEqual(atlas.intervalDays("2024-01-01T00:00:00Z","2024-01-02T00:00:00Z"),["2024-01-01"]);
 });
 
+test("event intervals clamp to an elapsed whole second for storm availability", () => {
+  const start = "2024-05-19T23:00:00.000Z";
+  const now = Date.parse("2024-05-19T23:20:00.999Z");
+  const interval = atlas.eventInterval(start, 1, now);
+  assert.deepEqual(interval, { start, end: "2024-05-19T23:20:00.000Z" });
+  assert.equal(atlas.exactUtc(interval.end), interval.end);
+  assert.equal(atlas.eventInterval(start, 1, Date.parse("2024-05-20T00:20:00.999Z")).end, "2024-05-20T00:00:00.000Z");
+  assert.throws(() => atlas.eventInterval(start, 1, Date.parse(start) + 999), /interval must contain past time/);
+});
+
 test("calendar weeks retain all 24 UTC hours when a checked day has gaps", () => {
   assert.equal(atlas.eventDay("2007-05-05"), "2007-05-05");
   assert.equal(atlas.eventDay("2007-02-29"), null);
@@ -216,4 +226,67 @@ test("legacy HMS equal Start and End remains timestamp-only without inventing du
   assert.equal(atlas.smokeAt(data, "2005-08-05T00:00:01.000Z").features.length, 0);
   assert.equal(atlas.smokeOverlaps(props, Date.parse("2005-08-05T00:00:00Z"), Date.parse("2005-08-06T00:00:00Z")), true);
   assert.equal(atlas.smokeOverlaps(props, Date.parse("2005-08-04T00:00:00Z"), Date.parse("2005-08-05T00:00:00Z")), false);
+});
+
+test("a null sample ends the prior hold before the next calendar hour", () => {
+  const window = { ...manifestFixture(), start: "2007-05-05T01:00:00.000Z", radar: { scans: [], gaps: [] } };
+  const rows = [{ observedAt: "2007-05-05T01:50:00.000Z", value: 0 }, { observedAt: "2007-05-05T02:00:00.000Z", value: null }];
+  const hours = atlas.eventHourAvailability(window, rows);
+  assert.equal(hours[1].river, true);
+  assert.equal(hours[2].supported, false);
+});
+
+test("continuous river support clips carry-in, nulls, expiry and the excluded end", () => {
+  const at = time => `2007-05-05T${time}:00.000Z`;
+  const rows = [["01:50", 8], ["02:05", null], ["02:10", 0], ["02:47", 7], ["03:00", 4]]
+    .map(([t, value]) => ({ observedAt: at(t), value }));
+  assert.deepEqual(atlas.eventRiverIntervals(manifestFixture(), rows, "continuous"), [
+    [at("02:00"), at("02:05")], [at("02:10"), at("02:40")], [at("02:47"), at("03:00")],
+  ]);
+});
+
+test("daily mean coverage is the overlap with each reported date, never the whole replay", () => {
+  const first = "2007-05-05T00:00:00.000Z", next = "2007-05-06T00:00:00.000Z";
+  const window = { start: "2007-05-05T23:00:00.000Z", end: "2007-05-06T05:00:00.000Z" };
+  const mean = (observedAt, value) => ({ observedAt, statisticId: "00003", value });
+  const coverage = rows => atlas.eventRiverIntervals(window, rows, "daily");
+  assert.deepEqual(coverage([mean(next, 0)]), [[next, window.end]]);
+  assert.deepEqual(coverage([mean(first, 8), mean(next, null)]), [[window.start, next]]);
+  assert.deepEqual(coverage([mean(first, 8), mean(next, 0)]), [[window.start, next], [next, window.end]]);
+  assert.deepEqual(coverage([{ ...mean(first, 2), statisticId: "00001" }, mean(next, NaN)]), []);
+  const hour = manifestFixture();
+  assert.deepEqual(atlas.eventRiverIntervals(hour, [mean(first, 1)], "daily"), [[hour.start, hour.end]]);
+  assert.deepEqual(atlas.eventRiverIntervals({start:first, end:next}, [mean(next, 1)], "daily"), []);
+});
+
+test("a replay starting off the hour can reach a daily date change without an invented observation", () => {
+  const crossing = { ...manifestFixture(), start: "2007-05-05T23:30:00.000Z", end: "2007-05-06T00:30:00.000Z" };
+  assert.deepEqual(atlas.eventFrames(crossing), [crossing.start, "2007-05-06T00:00:00.000Z"]);
+  assert.deepEqual(atlas.eventFrames({ ...crossing, end: "2007-05-06T00:00:00.000Z" }), [crossing.start]);
+});
+
+test("an elapsed hour outside a clipped sweep stays unchecked and a partial hour cannot certify a gap", () => {
+  const day = "2025-06-07";
+  const ledger = { status: "available", supportedHours: [8], checkedUntil: Date.parse(day + "T10:15:00Z") };
+  const state = (hour, entry = ledger) => atlas.eventCalendarCell(day, hour, Date.parse(day + "T12:30:00Z"), entry);
+  assert.equal(state(8), "supported");
+  assert.equal(state(9), "gap");
+  assert.equal(state(10), "incomplete");
+  assert.equal(state(10, { ...ledger, supportedHours: [10] }), "supported");
+  assert.equal(state(11), "unqueried");
+  assert.equal(state(13), "future");
+  assert.equal(state(10, { ...ledger, checkedUntil: Date.parse(day + "T10:00:00Z") }), "unqueried");
+  assert.equal(state(9, { ...ledger, checkedUntil: Date.parse(day + "T10:00:00Z") }), "gap");
+});
+
+test("partial coverage preserves confirmed records without treating unavailable sources as checked gaps", () => {
+  const day = "2024-02-29";
+  const now = Date.parse("2024-03-01T01:00:00Z");
+  const partial = { status: "partial", supportedHours: [12], checkedUntil: Date.parse("2024-03-01T00:00:00Z") };
+  assert.equal(atlas.eventCalendarCell(day, 12, now, partial), "supported");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, partial), "incomplete");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, { ...partial, status: "empty", supportedHours: [] }), "gap");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, { status: "failed" }), "failed");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, { status: "checking" }), "checking");
+  assert.equal(atlas.eventCalendarCell(day, 23, now), "unqueried");
 });

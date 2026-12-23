@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { bindPlayback } from './motion-playback.mjs';
 
-/** One requested, source-bound tour. No animation bytes on opening a category. */
-export function CapabilityPreview({ demo, paused = false, className = '' }) {
+/**
+ * One requested, source-bound tour. No animation bytes on opening a category.
+ * `autoPlay` is for a preview mounted by the reader's own press on that tour
+ * (the chosen-map panel's tour tiles); it never starts a tour on its own.
+ */
+export function CapabilityPreview({ demo, paused = false, className = '', autoPlay = false }) {
  const video = useRef(null), controller = useRef(null), latest = useRef(true);
  const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.hidden);
- const [requested, setRequested] = useState(null), [held, setHeld] = useState(false), [failed, setFailed] = useState(null), [finished, setFinished] = useState(null);
+ const [requested, setRequested] = useState(() => autoPlay && demo && !paused ? demo.id : null), [held, setHeld] = useState(false), [failed, setFailed] = useState(null), [finished, setFinished] = useState(null);
  const selected = Boolean(demo && requested === demo.id), stopped = paused || hidden || held;
  useLayoutEffect(() => { latest.current = stopped; }, [stopped]);
  useEffect(() => {

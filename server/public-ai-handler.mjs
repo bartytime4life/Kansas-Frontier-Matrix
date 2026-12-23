@@ -9,6 +9,9 @@ import {generalDiscussionQuestion,blockedDiscussionRequest} from './public-discu
 import {validAssistantContext} from './assistant-context.mjs';
 import {createAiReadBuffer,isAiReadPressure} from './ai-read-buffer.mjs';
 import {HOME_PROVIDER,homeInferenceConfig,getHomeInferenceModel} from './home-inference.mjs';
+import {CLIENT_ADDRESS_HEADER,clientAddressKey} from './client-address.mjs';
+// Hourly accepted jobs: per visitor address (from the edge), per guest cookie, and site-wide.
+export const PUBLIC_AI_ADDRESS_LIMIT=10,PUBLIC_AI_GUEST_LIMIT=10,PUBLIC_AI_GLOBAL_LIMIT=30;
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Cross-Origin-Resource-Policy':'same-origin'};
 const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}});
 const envelope=(outcome,reasonCode)=>({outcome,reasonCode,answer:null,evidenceRefs:[],interpretation:null});
@@ -31,11 +34,13 @@ async function body(request){
  }finally{clearTimeout(timer);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 export function createPublicAiHandler({origin,resolveEvidence,resolveContext=async()=>{throw new Error('CONTEXT_UNAVAILABLE');},model,clock=Date.now}){
- const sessions=new Map(),jobs=new Map();let requests=[],draining=false;
+ // addresses holds only accepted jobs, so the global limit also bounds its size.
+ const sessions=new Map(),jobs=new Map(),addresses=new Map();let requests=[],draining=false,addressReported=false;
  const reads=createAiReadBuffer({clock});
  const cookie=request=>(request.headers.get('cookie')??'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-kfm_ai_guest='))?.slice(20)??'';
  const cleanup=()=>{
   const now=clock();requests=requests.filter(t=>t>now-3600000);
+  for(const [key,times]of addresses){const recent=times.filter(t=>t>now-3600000);if(recent.length)addresses.set(key,recent);else addresses.delete(key);}
   for(const [key,value]of sessions){if((value.lastAccepted??value.created)<=now-3600000)sessions.delete(key);else value.history=(value.history??[]).filter(item=>item.at>now-900000);}
   for(const [key,job]of jobs){
    if(job.deadline<=now&&['preparing','queued','running'].includes(job.state)){job.abort?.abort();job.state='expired';job.finished=clock();job.packet=null;job.result=null;job.question='';job.query=null;job.context=null;}
@@ -51,17 +56,18 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
  const packet=async query=>{
   let timer;const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('EVIDENCE_WITHHELD')),8000);});
   let value;try{value=await Promise.race([reads.run(()=>resolveEvidence(query)),timeout]);}finally{clearTimeout(timer);}
-  if(!value||!Array.isArray(value.evidence)||value.evidence.length>40||!/^sha256:[a-f0-9]{64}$/.test(value.releaseId??'')||Buffer.byteLength(JSON.stringify(value))>24000)return null;
+  if(!value)return null;
+  if(!Array.isArray(value.evidence)||value.evidence.length>40||!/^sha256:[a-f0-9]{64}$/.test(value.releaseId??'')||Buffer.byteLength(JSON.stringify(value))>24000)throw new Error('EVIDENCE_WITHHELD');
   for(const fact of value.evidence){
    if(!fact||Object.keys(fact).some(k=>!['evidenceRef','text','status','title','url'].includes(k))||!text(fact.evidenceRef,240)||!text(fact.text,800)||!text(fact.title,200)||fact.status!=='documented')throw new Error('EVIDENCE_WITHHELD');
    const url=new URL(fact.url,origin);if(url.origin!==origin||!url.pathname.startsWith('/knowledge/record')||url.username||url.password)throw new Error('EVIDENCE_WITHHELD');
   }
-  return value.evidence.length?{releaseId:value.releaseId,evidence:value.evidence,truncated:Boolean(value.truncated)}:null;
+  return value.evidence.length||value.truncated?{releaseId:value.releaseId,evidence:value.evidence,truncated:Boolean(value.truncated)}:null;
  };
  const contextFingerprint=value=>digest({key:value.key,prompt:value.prompt,sourceSummary:value.sourceSummary,releaseId:value.releaseId,references:value.references});
- const readContext=async selector=>{
+ const readContext=async (selector,referenceTime)=>{
   let timer;try{
-   const value=await Promise.race([reads.run(()=>resolveContext(selector)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('CONTEXT_UNAVAILABLE')),5000);})]);
+   const value=await Promise.race([reads.run(()=>resolveContext(selector,{referenceTime})),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('CONTEXT_UNAVAILABLE')),5000);})]);
    if(!value||!text(value.prompt,2400)||!text(value.label,240)||!text(value.boundary,240))throw new Error('CONTEXT_UNAVAILABLE');
    if(value.sourceSummary!==undefined&&(!text(value.sourceSummary,4096)||isSensitiveQwenQuestion(value.sourceSummary)||localQwenAnswerHasOverPreciseLocation(value.sourceSummary)))throw new Error('CONTEXT_UNAVAILABLE');
    if(value.references!==undefined&&(!Array.isArray(value.references)||value.references.length>4||value.references.some(ref=>{
@@ -73,7 +79,7 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
  };
  // A resolved catalog record can change or be denied without having a link or
  // release ID. Recheck every resolved context, not just citation-bearing ones.
- const freshContext=async job=>{if(!job.context)return true;try{return contextFingerprint(await readContext(job.contextSelector))===job.contextFingerprint;}catch(error){if(isAiReadPressure(error))throw error;return false;}};
+ const freshContext=async job=>{if(!job.context)return true;try{return contextFingerprint(await readContext(job.contextSelector,job.created))===job.contextFingerprint;}catch(error){if(isAiReadPressure(error))throw error;return false;}};
  const fresh=async job=>{const value=await packet(job.query);return Boolean(value&&digest(value)===job.evidenceDigest);};
  const recheckResult=job=>{
   // Share only overlapping checks, never reuse a previously successful snapshot.
@@ -126,7 +132,7 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      const discussion=await model.discuss(job.question,{style:job.style,depth:job.depth,context:job.context?.prompt??'',history},job.abort.signal);
      if(job.state!=='running'||job.abort.signal.aborted)continue;
      const output=discussion?.text;
-     if(!text(output,16384)||hasRepeatedPhrase(output)||/https?:\/\/|www\.|\bkfm:/i.test(output)||localQwenAnswerHasOverPreciseLocation(output))job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');
+     if(!text(output,16384)||hasRepeatedPhrase(output,continuing?previous?.question:job.question)||/https?:\/\/|www\.|\bkfm:/i.test(output)||localQwenAnswerHasOverPreciseLocation(output))job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');
      else if(repeatsPriorReply(output,history.at(-1)?.reply)){
       const continuation=job.question===CONTINUE_REPLY;
       job.result={...envelope('ABSTAIN',continuation?'MODEL_CONTINUATION_REPEATED':'MODEL_FOLLOWUP_REPEATED'),followUpQuestion:continuation?'Would you like to ask a narrower question or inspect the original source records?':'The model repeated the earlier reply. Would you like to ask a narrower question or inspect the original source records?'};
@@ -135,7 +141,7 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
       // A URL, precise location or repetition may cross fragment boundaries.
       const joined=continuing?previous.reply+output:output;
       if(!text(joined,16384)){job.result=envelope('ABSTAIN','MODEL_CONTEXT_LIMIT');continue;}
-      if(hasRepeatedPhrase(joined)||/https?:\/\/|www\.|\bkfm:/i.test(joined)||localQwenAnswerHasOverPreciseLocation(joined)){job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');continue;}
+      if(hasRepeatedPhrase(joined,continuing?previous?.question:job.question)||/https?:\/\/|www\.|\bkfm:/i.test(joined)||localQwenAnswerHasOverPreciseLocation(joined)){job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');continue;}
       job.result={...envelope('ABSTAIN','UNVERIFIED_AI_DISCUSSION'),interpretation:output,followUpQuestion:'Would you like a deeper explanation, a practical example, or help exploring the relevant map layers?',contextLimited:Boolean(discussion.contextTrimmed),outputLimited:Boolean(discussion.outputLimited)};
       if(session)session.history=[...(continuing?turns.slice(0,-1):turns),{question:continuing?previous.question:job.question,reply:joined,outputLimited:Boolean(discussion.outputLimited),contextKey:job.contextKey,at:clock()}].slice(-2);
      }
@@ -161,19 +167,26 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
     if(!['explore','evidence'].includes(mode)||!['plain','technical'].includes(style)||!['brief','expanded'].includes(depth))throw new Error('INVALID_REQUEST');
     const query={term:value.term,place:value.place??'',start:value.start??'',end:value.end??''};
     if(typeof query.place!=='string'||query.place.length>160||!date(query.start)||!date(query.end)||query.start&&query.end&&query.start>query.end)throw new Error('INVALID_REQUEST');
-    if(requests.length>=30)throw new Error('GLOBAL_RATE_LIMIT');
+    if(requests.length>=PUBLIC_AI_GLOBAL_LIMIT)throw new Error('GLOBAL_RATE_LIMIT');
+    // Set only by the Node delivery layer; without it, guest and global limits still apply.
+    const address=clientAddressKey(request.headers.get(CLIENT_ADDRESS_HEADER)),addressKey=address&&digest(['address',address]);
+    const addressTimes=addressKey?(addresses.get(addressKey)??[]).filter(t=>t>clock()-3600000):[];
+    // Once per process, so the owner can confirm the edge address arrives. Never logs the address.
+    if(!addressReported){addressReported=true;console.info(JSON.stringify({event:'public_ai_client_address',keyed:Boolean(addressKey)}));}
+    if(addressTimes.length>=PUBLIC_AI_ADDRESS_LIMIT)throw new Error('ADDRESS_RATE_LIMIT');
     if(!session){
      if(sessions.size>=100)throw new Error('QUEUE_FULL');
      guest=token();session={created:clock(),requests:[],history:[]};sessions.set(digest(guest),session);
      extra={'Set-Cookie':'__Host-kfm_ai_guest='+guest+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600'};
     }
     session.requests=session.requests.filter(t=>t>clock()-3600000);
-    if(session.requests.length>=10)throw new Error('USER_RATE_LIMIT');
+    if(session.requests.length>=PUBLIC_AI_GUEST_LIMIT)throw new Error('USER_RATE_LIMIT');
     if([...jobs.values()].some(j=>j.owner===digest(guest)&&['preparing','queued','running'].includes(j.state)))throw new Error('USER_BUSY');
     const pending=[...jobs.values()].filter(j=>['preparing','queued','running'].includes(j.state)).length;
     if(pending>=INFERENCE_BUDGETS.publicSlots)throw new Error('QUEUE_FULL');
     const now=clock(),job={id:token(),owner:digest(guest),question:value.question,query,mode,style,depth,state:'preparing',created:now,deadline:now+(mode==='explore'?(pending+1)*PUBLIC_AI_JOB_MS:90000),packet:null,result:null};
     jobs.set(job.id,job);requests.push(now);session.requests.push(now);
+    if(addressKey)addresses.set(addressKey,[...addressTimes,now]);
     // A job accepted near the old cookie expiry still owns its full run and
     // result window. Refresh the same capability, without resetting rate counts.
     session.lastAccepted=now;
@@ -189,7 +202,7 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      // its conversation partition separate. Other questions retain source gates.
      const contextSelector=general&&value.context?{...value.context,layers:[],selection:null}:value.context;
      if(!sensitive&&value.context){
-      const context=await readContext(contextSelector);
+      const context=await readContext(contextSelector,job.created);
       if(job.state!=='preparing'||clock()>=job.deadline){if(job.state==='preparing')job.state='expired';job.finished=clock();job.context=null;job.question='';job.query=null;return;}
       job.context=context;
       if(protectedContext(job.context.prompt))throw new Error('POLICY_WITHHELD');
@@ -206,7 +219,10 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
       job.state='completed';job.finished=clock();job.result=job.context?.sourceSummary?{...envelope('ABSTAIN','SOURCE_CONTEXT_ONLY'),sourceSummary:job.context.sourceSummary,followUpQuestion:'Would you like to inspect the original source intervals or compare nearby wells and aquifer ranges?'}:envelope('ABSTAIN','CONTEXT_UNAVAILABLE');job.question='';job.query=null;
      }
      else if(!sensitive&&mode==='explore'){job.state='queued';void drain();}
-     else if(!evidence){job.state='completed';job.finished=clock();job.result=envelope(sensitive?'DENY':'ABSTAIN',sensitive?'POLICY_WITHHELD':'NO_RELEASED_EVIDENCE');job.question='';job.query=null;}
+     else if(!evidence?.evidence.length){
+      const reason=sensitive?'POLICY_WITHHELD':evidence?.truncated?'EVIDENCE_SEARCH_INCOMPLETE':'NO_RELEASED_EVIDENCE';
+      job.state='completed';job.finished=clock();job.result=envelope(sensitive?'DENY':'ABSTAIN',reason);job.question='';job.query=null;
+     }
      else{
       job.packet=evidence;job.evidenceDigest=digest(evidence);
       // Return the opaque job promptly; do not queue discovery behind inference.
@@ -247,8 +263,8 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
    return reply({reasonCode:'ROUTE_NOT_FOUND'},404);
   }catch(error){
    if(isAiReadPressure(error))return reply({reasonCode:error.message},429,{'Retry-After':String(error.retryAfter)});
-   const code=['INVALID_REQUEST','BODY_TIMEOUT','REQUEST_TOO_LARGE','GLOBAL_RATE_LIMIT','USER_RATE_LIMIT','USER_BUSY','QUEUE_FULL'].includes(error.message)?error.message:'AI_UNAVAILABLE';
-   return reply({reasonCode:code},['GLOBAL_RATE_LIMIT','USER_RATE_LIMIT','QUEUE_FULL'].includes(code)?429:code==='AI_UNAVAILABLE'?503:400,extra);
+   const code=['INVALID_REQUEST','BODY_TIMEOUT','REQUEST_TOO_LARGE','GLOBAL_RATE_LIMIT','ADDRESS_RATE_LIMIT','USER_RATE_LIMIT','USER_BUSY','QUEUE_FULL'].includes(error.message)?error.message:'AI_UNAVAILABLE';
+   return reply({reasonCode:code},['GLOBAL_RATE_LIMIT','ADDRESS_RATE_LIMIT','USER_RATE_LIMIT','QUEUE_FULL'].includes(code)?429:code==='AI_UNAVAILABLE'?503:400,extra);
   }
  };
 }

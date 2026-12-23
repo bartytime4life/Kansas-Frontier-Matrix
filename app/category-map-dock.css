@@ -1,7 +1,9 @@
 /* Category map dock: a small instrument card over the map's lower left.
    It uses the Explorer's dark glass panel language and 44px touch targets. */
 .category-map-dock{position:absolute;left:82px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;width:min(300px,calc(100% - 28px));display:grid;gap:10px;padding:12px 12px 12px 14px;border:1px solid #d8c58f55;border-radius:12px;background:#07171ae8;box-shadow:0 14px 34px #0007;color:#e6eff2;backdrop-filter:blur(6px)}
-.category-map-dock{max-height:calc(100% - 28px);overflow-y:auto;overscroll-behavior:contain}
+.category-map-dock{max-height:min(var(--category-dock-height-ceiling,100%),calc(100% - 28px));overflow-y:auto;overscroll-behavior:contain}
+/* Keep source instruments above the unsupported-map notice without changing normal map stacking. */
+.map-stage:has(.runtime-overlay.unsupported) .category-map-dock{z-index:12}
 .category-map-dock header{display:flex;align-items:center;gap:10px;min-width:0}
 .category-map-dock header>div{display:grid;gap:1px;min-width:0;flex:1}
 .category-map-dock strong{font-family:Georgia,"Times New Roman",serif;font-size:15px;color:#f1e6c2}
@@ -40,7 +42,7 @@
 .category-map-dock :focus-visible{outline:2px solid #f1e6c2;outline-offset:2px}
 /* Keep the card above the mobile action rail; short screens scroll the card. */
 /* On phones the dock stops 72px below the map top, so its header and close stay clear of the map information button. */
-@media(max-width:760px){.category-map-dock{left:72px;right:8px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 152px - env(safe-area-inset-bottom,0px))}.category-map-dock-lede{display:none}}
+@media(max-width:760px){.category-map-dock{left:72px;right:8px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-height:min(var(--category-dock-height-ceiling,100%),calc(100% - 152px - env(safe-area-inset-bottom,0px)))}.category-map-dock-lede{display:none}}
 
 /* The Layers panel's topic guide shows the category's map look with the same sketch. */
 .topic-guide .topic-map-look{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:8px 0;padding:10px;border:1px solid #d8c58f44;border-radius:10px;background:#0a2533}
@@ -52,13 +54,13 @@
 .topic-guide .topic-map-look button{flex:1 1 100%;min-height:44px;padding:0 12px;border:1px solid #d8c58f88;border-radius:8px;background:transparent;color:#f1e6c2;font-size:12px;font-weight:600;cursor:pointer}
 .topic-guide .topic-map-look button:hover{background:#d8c58f1a}
 /* An active measurement readout runs along the map's bottom edge; lift the dock clear of it. */
-.map-stage:has(.measurement-readout) .category-map-dock{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 90px - env(safe-area-inset-bottom,0px))}
+.map-stage:has(.measurement-readout) .category-map-dock{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:min(var(--category-dock-height-ceiling,100%),calc(100% - 90px - env(safe-area-inset-bottom,0px)))}
 /* On a phone the dock would cover the map being outlined; the readout keeps Finish and Clear. */
-@media(max-width:760px){.map-stage:has(.measurement-readout) .category-map-dock{display:none}}
+@media(max-width:760px){.map-stage:has(.measurement-readout) .category-map-dock:not([data-topic=terrain]){display:none}}
 /* Live loop panels (radar, lightning) open along the same edge: the dock sits above them.
    The taller river and satellite-flash panels leave no room, so it steps aside, as on a phone. */
-.map-stage[data-live-dock="true"] .category-map-dock{bottom:calc(var(--live-dock-clearance) + 6px);max-height:calc(100% - var(--live-dock-clearance) - 20px)}
-.map-stage[data-live-dock="true"]:has(.measurement-readout) .category-map-dock{bottom:calc(var(--live-dock-clearance) + 66px);max-height:calc(100% - var(--live-dock-clearance) - 80px)}
+.map-stage[data-live-dock="true"] .category-map-dock{bottom:calc(var(--live-dock-clearance) + 6px);max-height:min(var(--category-dock-height-ceiling,100%),calc(100% - var(--live-dock-clearance) - 20px))}
+.map-stage[data-live-dock="true"]:has(.measurement-readout) .category-map-dock{bottom:calc(var(--live-dock-clearance) + 66px);max-height:min(var(--category-dock-height-ceiling,100%),calc(100% - var(--live-dock-clearance) - 80px))}
 .map-stage[data-live-dock="true"]:has(.hydrology-observatory) .category-map-dock,.map-stage[data-live-dock="true"]:has(.glm-flash-studio) .category-map-dock{display:none}
 @media(max-width:760px){.map-stage[data-live-dock="true"] .category-map-dock{display:none}}
 .category-map-dock-legend ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -148,6 +150,29 @@
 .category-map-dock-drought-chart figcaption{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;color:#cfe2ea}
 .category-map-dock-drought-steps{grid-template-columns:repeat(4,1fr)}
 .category-map-dock-drought-steps button:disabled{opacity:.45;cursor:default}
+/* The two records use distinct labels and bars inside the same scrollable dock. */
+.category-map-dock-drought-compare{min-width:0;border:1px solid #749bac80;border-radius:8px;background:#0d2a35}
+.category-map-dock-drought-compare>summary{min-height:44px;padding:12px 9px;box-sizing:border-box;color:#f1e6c2;font-size:13px;font-weight:700;cursor:pointer}
+.category-map-dock-drought-compare-body{display:grid;gap:10px;min-width:0;padding:0 8px 10px;color:#cfe2ea;font-size:12px;line-height:1.4}
+.category-map-dock-drought-compare-body p{margin:0}
+.category-map-dock-drought-threshold,.category-map-dock-drought-compare-week{display:grid;gap:4px;min-width:0}
+.category-map-dock-drought-compare-week{--week-color:#ffbb80}
+.category-map-dock-drought-compare-week[data-comparison-week=b]{--week-color:#88e2ce}
+.category-map-dock-drought-compare-week>label{color:var(--week-color);font-weight:700}
+.category-map-dock-drought-compare-controls{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:4px;min-width:0}
+.category-map-dock-drought-compare :is(input,select,button){min-height:44px;min-width:0;width:100%;box-sizing:border-box;border:1px solid #749bac80;border-radius:6px;background:#0a2533;color:#e6eff2;color-scheme:dark;font:inherit}
+.category-map-dock-drought-compare :is(input,select){padding:0 4px;font-size:16px}
+@media(max-width:360px){
+  .category-map-dock-drought-compare-controls{grid-template-columns:1fr 1fr}
+  .category-map-dock-drought-compare-controls input{grid-column:1/-1}
+}
+.category-map-dock-drought-compare button{cursor:pointer}
+.category-map-dock-drought-compare button[aria-disabled=true]{opacity:.45;cursor:default}
+.category-map-dock-drought-compare-share{display:grid;grid-template-columns:6ch minmax(0,1fr);gap:8px;align-items:center;color:var(--week-color);font-variant-numeric:tabular-nums}
+.category-map-dock-drought-compare-share>span{height:7px;border-radius:4px;background:#203c46;overflow:hidden}
+.category-map-dock-drought-compare-share i{display:block;height:100%;background:var(--week-color)}
+.category-map-dock-drought-compare [data-comparison-result]{color:#f1e6c2;font-weight:650}
+.category-map-dock-drought-compare a{color:#a9d9ef;text-underline-offset:2px}
 .category-map-dock-section{margin:0;display:grid;gap:2px}
 .category-map-dock-section svg{display:block;width:100%;height:auto;background:#0d2a35;border-radius:6px}
 .category-map-dock-section circle{cursor:pointer}
@@ -201,3 +226,77 @@
 .category-map-dock-map-key>summary{min-height:44px;padding:10px;box-sizing:border-box;color:#f1e6c2;font-size:12px;font-weight:700;cursor:pointer}
 .category-map-dock-map-key>summary span{display:block;padding-left:15px;color:#b6d0dc;font-size:11px;font-weight:400}
 .category-map-dock-map-key>div{display:grid;gap:12px;padding:0 10px 10px;min-width:0}
+
+.category-map-dock-terrain{display:grid;gap:9px;border-top:1px solid #597985;padding-top:10px}.category-map-dock-terrain label{display:grid;gap:5px;font-size:11px;color:#c8dce3}.category-map-dock-terrain select{width:100%;min-height:44px;padding:7px;background:#143541;color:#f1e6c2;border:1px solid #799ba5;border-radius:4px;font:inherit}.category-map-dock-terrain>details>summary{min-height:44px;padding:11px 0;cursor:pointer;color:#e8d09b;font-size:12px}.category-map-dock-terrain .category-map-dock-actions button{padding:6px;font-size:11px}.category-map-dock-terrain .category-map-dock-actions button[aria-pressed=true]{background:#d8c58f;color:#14212a}.category-map-dock-terrain .category-map-dock-actions button[aria-pressed=true]:focus-visible{outline-color:#14212a;outline-offset:-4px}
+
+.category-map-dock-terrain .category-map-dock-places button{min-height:44px}
+
+/* Keep the native Terrain controls off most of the map and their close target
+   reachable while long source/readout details scroll. Other topic docks retain
+   their existing geometry. Every clearance rule also honors this ceiling, even
+   when measurement/live selectors have higher specificity. */
+.category-map-dock:has([aria-label="Kansas LiDAR layers"]){box-sizing:border-box;--category-dock-height-ceiling:min(60%,max(100px,calc(100% - 200px)))}
+.category-map-dock:has([aria-label="Kansas LiDAR layers"])>header{position:sticky;top:0;z-index:3;min-height:44px;background:#07171a;box-shadow:0 8px 0 #07171a}
+
+.category-map-dock[data-topic=terrain]{width:min(322px,calc(100% - 28px));gap:7px;background:#0a2028f5;border-color:#729b9f88;backdrop-filter:none;overflow-anchor:none}
+.category-map-dock[data-topic=terrain] .category-map-dock-terrain{padding-top:4px;border-top:0;gap:7px}
+.category-map-dock-ground,.category-map-dock-camera{border-top:1px solid #53727d;margin:0;font-size:11px}
+.category-map-dock-ground>summary,.category-map-dock-camera>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#e8d09b;font-size:11px}
+.category-map-dock-ground>summary::before,.category-map-dock-camera>summary::before{content:'›';margin-right:8px;color:#9fc6c9}
+.category-map-dock-ground[open]>summary::before,.category-map-dock-camera[open]>summary::before{content:'⌄'}
+.category-map-dock[data-topic=terrain]>.category-map-dock-lede{display:none}
+.category-map-dock-ground .category-map-dock-reading{font-size:10px}
+.category-map-dock[data-topic=terrain]>.category-map-dock-actions button{font-size:11px}
+
+
+/* Terrain has a true fixed header, not sticky content inside the scroller.
+   Its body clips scrolling controls below the title at every viewport size. */
+.category-map-dock[data-topic=terrain]{grid-template-rows:auto minmax(0,1fr);gap:0;padding:0;overflow:hidden;background:#0a2028}
+.category-map-dock[data-topic=terrain]>header{position:relative;top:auto;z-index:1;min-height:44px;padding:10px 12px 8px 14px;box-sizing:border-box;margin:0;background:#0a2028;box-shadow:none;border-bottom:1px solid #53727d66}
+.category-map-dock[data-topic=terrain]>.category-map-dock-body{display:grid;gap:7px;min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;scroll-padding-top:8px;padding:8px 12px 12px 14px}
+.category-map-dock[data-topic=terrain] .category-map-dock-body>.category-map-dock-lede{display:none}
+@media(max-width:760px){
+ .category-map-dock[data-topic=terrain]{left:10px;right:10px;width:auto;--category-dock-height-ceiling:min(42%,320px);border-radius:12px 12px 6px 6px}
+ .category-map-dock[data-topic=terrain]>header{padding:5px 10px;min-height:50px}
+ .category-map-dock[data-topic=terrain]>.category-map-dock-body{padding:7px 10px 10px}
+ .category-map-dock[data-topic=terrain] .category-map-dock-swatch{width:26px;height:26px}
+}
+
+.category-map-dock[data-topic=terrain]>header>.category-map-dock-close{margin:0 -4px 0 0;min-width:44px;min-height:44px}
+
+/* The phone action rail already exposes Time. Its collapsed floating clock
+   steps aside only while Terrain tools occupy this same corner; an opened
+   time sweep and every other topic keep their normal controls. */
+@media(max-width:760px){
+ .explorer-shell:has(.category-map-dock[data-topic="terrain"])>.timeline-panel.timeline-calendar .compact-time[data-expanded="false"]>.compact-time-clock-toggle{display:none}
+}
+
+/* Terrain profiles own their drawing actions on phones; keep the instrument
+   visible and avoid a duplicate floating bar across its graph. Other tools
+   and an active live-data instrument retain the normal measurement readout. */
+@media(max-width:760px){
+ .map-stage:not([data-live-dock="true"]):has(.category-map-dock[data-topic=terrain] [data-terrain-transect]) .measurement-readout{display:none}
+}
+
+@media(max-width:760px){
+ /* A completed profile needs its axes and numeric scale in view. Drawing
+    retains the smaller card so the landscape remains available for tracing. */
+ .category-map-dock[data-topic=terrain]:has([data-terrain-transect] figure){--category-dock-height-ceiling:min(60%,380px)}
+}
+
+.field-decisions { display:grid; gap:.45rem; min-width:0; }
+.field-tool { border:1px solid #547265; border-radius:7px; padding:.45rem .55rem; background:#152a26; color:#edf3e9; font-size:.8rem; }
+.field-tool summary { cursor:pointer; font-weight:650; line-height:1.6; }
+.field-tool p,.field-tool ul { margin:.45rem 0; line-height:1.45; }
+.field-tool ul { padding-inline-start:1rem; }
+.field-tool li { margin:.3rem 0; }
+.field-tool a { color:#afdfcc; text-decoration:underline; overflow-wrap:anywhere; }
+.field-tool label { display:grid; gap:.2rem; min-width:0; margin:.35rem 0; }
+.field-tool input,.field-tool select,.field-tool textarea { box-sizing:border-box; width:100%; min-width:0; padding:.35rem; border:1px solid #7d9789; border-radius:4px; background:#11231e; color:inherit; }
+.field-inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7.2rem),1fr)); gap:.25rem .5rem; }
+.field-delivery-offer { min-width:0; margin:.5rem 0; padding:.3rem .45rem; border:1px solid #547265; border-radius:4px; }
+.field-tool table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.field-tool caption,.field-tool th:first-child { text-align:left; }
+.field-tool th,.field-tool td { padding:.25rem .1rem; text-align:right; border-bottom:1px solid #3e5c50; }
+.field-tool meter { width:100%; max-width:6rem; }
+.field-tool :focus-visible { outline:2px solid #f2cc72; outline-offset:2px; }

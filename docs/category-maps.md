@@ -54,12 +54,15 @@ Earth & environment; **Crime & justice** belongs to People &
 place. The welcome, Layers topic selector, Topics index and restored `topic`
 URLs use the same `fauna` and `public-safety` identifiers.
 
-Fauna opens **Wildlife landscape**, a statewide 2D prairie basemap with no
-provider starters. No reviewed animal-occurrence layer or governed Fauna
-EvidenceBundle is connected to this map. Links lead to the existing Observatory
-and its source catalogue, whose occurrence context has its own scope and
-limitations. Landscape appearance does not establish species presence,
-abundance or absence. The category does not expose sensitive wildlife sites.
+Fauna opens **Wildlife records & areas**, with dated coarse GBIF Animalia
+record-density hexagons and KDWP public wildlife-management polygons on a
+labelled map. Its animal-year, opacity, source/retry and management-area
+controls are distinct from Flora. NLCD2021 vegetation context is optional and
+off by default for Fauna alone; Flora retains its land-cover default. Animal
+records reflect observations/specimens and collecting effort, not abundance,
+absence, migration or habitat suitability. Management boundaries do not
+establish animal presence or legal access. No exact wildlife sites or governed
+Fauna EvidenceBundle is introduced. See [Fauna data and metadata](fauna-map.md).
 
 Crime & justice opens **Public-safety context**, a statewide
 2D civic basemap, also with no provider starters. The existing DeFlock reported
@@ -286,6 +289,10 @@ and released that Thursday.
   The newest map is the one released by Thursday 8:30 a.m. Eastern; when a
   release is late (a holiday), the week before is answered. A past week is
   kept as published, and the newest is read again hourly.
+  Each national map is 9 to 15 MB, so visitors who ask for the same week share
+  one read, at most two weeks are read at once and up to twelve wait in line;
+  a request beyond that is answered 503 with `Retry-After: 3` and reads
+  nothing.
 - **Symbols.** The USDM's own colours, nearly opaque, as the USDM draws its
   map: D0 abnormally dry (yellow), D1 moderate, D2 severe, D3 extreme and D4
   exceptional drought (dark red), worse categories over milder ones, with thin
@@ -303,6 +310,13 @@ and released that Thursday.
   not answer, and choosing a week by hand pauses it. With reduced motion set,
   Play is off and the weeks are stepped by hand; the reading is not announced
   every week while it plays.
+  The series asks for Kansas by its state FIPS code (`aoi=20`). On 2026-11-22
+  the data services answered the postal code (`aoi=KS`) with an empty list, so
+  the chart had stopped appearing; the postal code is now asked only when the
+  FIPS answer holds no Kansas weeks. A series already read is served, with its
+  own retrieval time, when a later read fails, and the provider is asked again
+  after five minutes. With no series in hand the answer is a 503 whose message
+  the host passes through.
 - **Counties.** With the map shown, the site reads the Census 2020 Kansas
   counties it already uses for search and People, and draws their lines over
   the categories, under the state line, as the USDM's state maps do. Each
@@ -381,37 +395,79 @@ draws it.
 
 ## Crop history at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click in Kansas reads that point's
-Cropland Data Layer class for every year from 2008 to 2024, not only the year on
-show (`app/crop-history.ts`, `/api/cropland/history`).
+With **Show crops (USDA CDL)** on, choosing a point or inspecting the map center
+reads the mapped class for the displayed harvest year. **Load crop history**
+requests the 2008–2024 annual classifications for that point
+(`app/crop-history.ts`, `/api/cropland/history`). Selecting a new point clears
+the old history and cancels pending reads. The map keeps the comparison-year
+choices while the crop inspector remains open.
 
-- **Timeline:** one bar a year, coloured by crop family: corn, sorghum,
-  soybeans, sunflower, winter wheat, double crop, alfalfa or hay, fallow, grass
-  or pasture, other. An unanswered year is dashed; a year with no class is a tick.
+In the Field view controls, **Load soil & season** requests the soil survey and
+station summaries for the selected point and year. A harvest-year change
+clears the station summaries; the annual crop history and soil survey still
+apply to the same point. Retrying conditions requests only missing or failed
+readings.
+
+A point selection makes one crop-related browser request, down from six.
+That count excludes map tiles and other enabled layers. The annual history
+request can make up to 17 provider reads, which now begin when requested.
+
+- **Harvest timeline:** in the map-first inspector, scrub the loaded years
+  with touch, mouse, or the keyboard. The selected year shows its exact
+  CropScape category and code. The strip uses provider swatches when supplied,
+  with outlined cells for no class and dashed cells for unavailable years.
+  The **Annual class table** also gives each year's status in text. When two
+  consecutive years both have mapped classes, the preview says whether the
+  class changed. At the start of the series or across a gap, it makes no
+  comparison.
+- Previewing a year uses the existing point history without requesting crop
+  data or changing the map. **Show [year] on map** selects that year's raster through the
+  same control as the harvest-year picker. If the existing history has no
+  answer for that year, the normal point lookup may retry. The open Field
+  instruments keep their crop-family chart and soil and season controls.
 - **Pattern:** read only when at least five years are classified, in this order:
-  - **Continuous corn:** corn in at least 80% of years.
-  - **Grassland or pasture:** grass in at least 80% of years. This is the
+  - **Corn-dominant:** corn in at least 80% of classified years.
+  - **Grassland or pasture:** grass in at least 80% of classified years. This is the
     persistent-pasture reading for ranching.
-  - **Corn–soybean rotation:** corn and soybeans each in at least 25% of years,
-    and at least 60% of back-to-back corn or soybean years alternate.
-  - **Mostly {family}:** one family in at least 60% of years.
+  - **Corn–soybean rotation:** corn and soybeans each in at least 25% of
+    classified years, with at least three adjacent calendar-year pairs of corn
+    or soybean and at least 60% of those pairs alternating.
+  - **Mostly {family}:** one family in at least 60% of classified years.
   - **Mixed cropping:** none of the above.
+  A year without a classification breaks the sequence for rotation and
+  crop-family change counts.
 - **Partial histories:** a year CropScape does not answer for is shown dashed and
   counted, never read as an absence, and no pattern is claimed from a partial
-  history. Click the point again to retry.
-- **Limits:** the pattern describes what the CDL recorded at one 30 m cell. It is
-  not agronomic advice, and the CDL is less certain for minor crops and small
-  fields.
+  history. Use **Retry crop history** for another read.
+- **Compare harvest years** shows the exact CDL class and source swatch for two
+  chosen years at the selected point. The comparison reports a class change
+  only when both years provide a classified code. Coverage counts report
+  classified, no-class, and unavailable years. The change count considers only
+  consecutive years with a classified code in both years.
+  **Show on map** displays the selected year at the same map position. The
+  map uses the annual response already loaded for the point when that year
+  has an answer. The comparison pair stays in place when the map year changes.
+- **Download crop history CSV** saves one row per year with the A/B selections,
+  exact class labels, coverage states, source link, and history retrieval time.
+  The export omits coordinates. The retrieval time is when the history response
+  was assembled, separate from each row's harvest year.
+- **Limits:** the pattern describes the annual mapped classes at one location.
+  Small fields and less common crops can be harder to classify. A field-wide
+  rotation conclusion needs independent records. A class difference can also
+  reflect classification or product changes. USDA NASS introduced a 10 m CDL
+  product in 2024 and documents separate product variants. The preview does
+  not infer native raster resolution from its harvest-year label.
+  [USDA NASS release notes](https://www.nass.usda.gov/Research_and_Science/Cropland/Release/index.php)
 
-The route reads the years a few at a time and keeps a complete answer a day per
-point. The map's point is rounded to five decimals, the same precision as the
-request, so the answer matches the point it was asked for.
+The route reads up to four years at a time and returns after at most 30 seconds
+of source work. Completed years remain visible, and interrupted years are marked
+unavailable. The route caches only complete answers. The same five-decimal
+point is used to request the source, match the response, and key the cache.
 
 ## Soil survey at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click also reads the SSURGO soil-map unit at
-that point from USDA Soil Data Access (`app/crop-soil.ts`,
-`/api/cropland/soil`), shown under the crop history.
+**Load soil & season** reads the SSURGO soil-map unit from USDA Soil Data
+Access (`app/crop-soil.ts`, `/api/cropland/soil`) for the selected point.
 
 - **Components:** the map unit's components, most of the unit first (at most
   eight). Each reads with its share of the map unit, drainage class, hydrologic
@@ -420,8 +476,8 @@ that point from USDA Soil Data Access (`app/crop-soil.ts`,
 - **Water storage:** the map unit's water to 150 cm, a weighted average over all
   its components. It is shown once for the unit, not for each component.
 - **No coverage:** a point with no SSURGO map unit says so; nothing is inferred.
-- **Source unavailable:** the dock says so and no soil is inferred. Click the
-  point again to retry; a failure is not kept.
+- **Source unavailable:** the dock reports the failure. **Retry soil & season**
+  can request the failed reading again.
 - **Limits:** components are alternatives within the mapped area, not the soil at
   the point. Survey editions vary, and this reading carries no field history.
 
@@ -430,8 +486,8 @@ and marks an answer cacheable for a day; a failed answer is sent no-store.
 
 ## Growing degree days at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click reads a fixed April 1–October 31
-corn-method heat index at the nearest eligible Kansas ASOS airport station.
+**Load soil & season** reads a fixed April 1–October 31 corn-method heat
+index at the nearest eligible Kansas ASOS airport station.
 This is station context, not field conditions, a planting-date accumulation,
 or a maturity prediction for the crop classified by USDA.
 
@@ -472,7 +528,7 @@ or a maturity prediction for the crop classified by USDA.
 - **Provider load:** GDD, frost and earlier-year comparison requests share a bounded per-process queue,
   in-flight deduplication and a 2.1-second gap after each request. Multiple runtime
   processes still require a shared egress limiter to meet IEM's per-IP policy.
-- **Year:** change the crop year, then click again. Source retrieval time is not
+- **Year:** change the crop year, then select **Load soil & season**. Source retrieval time is not
   an observation time or evidence that a historical series will never be revised.
 
 See [the source verification record](iem-field-verification-2026-10-30.md) for
@@ -480,8 +536,8 @@ captured source-format fixtures, independent totals, checks and deployment limit
 
 ## Frost dates at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click also reads the frost dates for the crop
-year on show, at the nearest Kansas airport weather station (ASOS)
+**Load soil & season** reads frost dates for the displayed crop year at the
+nearest Kansas airport weather station (ASOS)
 (`app/frost-dates.ts`, `/api/farming/frost-dates`).
 
 - **Freeze:** a daily low at or below 32 °F. The reading gives the last spring
@@ -500,8 +556,8 @@ A finished year with both freezes certain is kept a day; anything else is sent n
 
 ## Season rain against normal at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click also reads the season's rain for the crop
-year on show against the normal at the nearest Kansas airport station
+**Load soil & season** compares the displayed year’s seasonal rain with the
+prior-year average at the nearest Kansas airport station
 (`app/rain-normal.ts`, `/api/farming/rain-normal`).
 
 - **Season:** the rain from April 1 to October 31 of the year on show, totalled in inches.
@@ -509,7 +565,7 @@ year on show against the normal at the nearest Kansas airport station
   day in it was read, and a normal needs at least five such years.
 - **Share:** the season as a percentage of the normal, shown only when the season
   has every day read.
-- **Caching:** each complete station-year is kept on the server, so repeat clicks
+- **Caching:** each complete station-year is kept on the server, so repeat requests
   read only the years that could not be read before. Complete entries expire after one day because upstream history can be revised. This route uses the shared sequential IEM queue and station/date validation; current incomplete dates are not yet due and prevent a percentage comparison. Trace days are separate from measured precipitation.
 - **Limit:** a station's rain, not the field's. Rain varies across a county.
 
@@ -671,10 +727,10 @@ districts, and the 125 **Kansas House** districts.
 
 ## USDA Cropland Data Layer (Field view)
 
-**Show crops (USDA CDL)** draws the USDA NASS Cropland Data Layer: what was
-planted in each 30 m cell, year by year from 2008 to the newest released
-(`CDL_LATEST_YEAR`, raised once NASS releases a year, about February). It
-is served by CropScape (`nassgeodata.gmu.edu`).
+**Show crops (USDA CDL)** draws the USDA NASS Cropland Data Layer from
+CropScape (`nassgeodata.gmu.edu`). KFM offers harvest years 2008–2024 through
+its paired tile and point services. New USDA releases need service verification
+before they appear in the selector.
 
 - **Map.** CropScape's WMS offers EPSG:4326 and Albers, not Web Mercator.
   `/api/cropland/tile` therefore takes a Web Mercator tile, asks CropScape
@@ -689,16 +745,27 @@ is served by CropScape (`nassgeodata.gmu.edu`).
     stays on top.
 - **Key.** Kansas's main classes in CropScape's colours: corn, sorghum,
   soybeans, sunflower, winter wheat, double-crop wheat/soybeans, alfalfa,
-  fallow/idle cropland, and grassland/pasture. The note says the CDL has
-  more than a hundred classes.
-- **At a point.** While crops are shown, every click also reads the class
-  of the field under it from CropScape's GetCDLValue, with CropScape's own
+  fallow/idle cropland, and grassland/pasture. The **Crop key** stays on the
+  Field view when the instruments are closed. The open Field instruments carry
+  their own key and crop readings. The swatches use the publisher's RGB values.
+  The map blends the raster over the basemap, and other layers can cover it.
+  Some different class codes share a color, so use the point label and code
+  to identify a cell.
+  [USDA NASS legend](https://www.nass.usda.gov/research-and-science/cropland/docs/cdl-legend-colors)
+- **At a point.** Click or tap the map, or choose **Inspect map center** with
+  the keyboard. The inspector shows the selected harvest year's class from
+  CropScape's GetCDLValue, with CropScape's own
   colour as a swatch. For example: "At 37.980°N, 100.870°W, 2024: Winter
   Wheat (24)".
   - GetCDLValue takes NAD83 Conus Albers (EPSG:5070) coordinates. The site
     converts with the ellipsoidal Albers equal-area formulas and is tested
     against PROJ to the centimetre.
-  - Choosing another year reads the last point again for that year.
+  - Choosing another harvest year recolors the map and updates the same point
+    from its annual record or a fresh lookup. **Crop history** shows the annual
+    classes and pattern at that point.
+    A classified cell is an estimate. It does not establish a field boundary.
+  - Explicit CropScape background means no class. Invalid or unavailable
+    replies are shown as failed reads, with no crop or pattern inferred.
 - **Limits.** The CDL is classified from satellite imagery each season and
   checked against USDA farm records. It is accurate for the main crops and
   less so for minor ones, and single cells can be wrong.
@@ -1451,3 +1518,56 @@ compact map intentionally omits rotating tips; Chat is exercised after leaving
 welcome so its real header is interactive. These checks use isolated unavailable
 provider fixtures and establish no live-provider, data-release or deployment
 acceptance.
+
+## Farm planning and markets
+
+Open Agriculture & Soils, then **Farm planning & markets** in the category instruments. The Field view map key identifies active layers and explains the spatial difference between a classified crop pixel, a soil map unit, a model grid and a station. Selecting a field also exposes the existing soil survey, crop rotation, growing degree days, frost and moisture readings.
+
+The farm planning and Almanac controls load when the Agriculture instruments open. A direct tool shortcut can focus the loading message, then moves focus to the selected control when it is ready if focus is still there. If the controls fail to load, the map remains usable and the panel offers a page reload.
+
+**Cash bids and break-even.** The published instrument reads the existing signed release API for USDA AMS report 2886. A reported regional average can populate a budget only when the matching crop and region have a reviewed price. The source scope is conventional country elevators, current truck delivery, USD per bushel, and ordinary protein for hard red winter wheat. Every price carries a report date. Visitors can also open the publisher's daily report and enter their own local cash bid. The calculator shows returns above entered costs at the expected yield and at yields 20% below and above it. Fuel, fertilizer, insurance and other costs are per acre. The optional converter multiplies diesel price by gallons used per acre, or fertilizer price per U.S. short ton by pounds of product per acre divided by 2,000. All inputs stay in component memory.
+
+**Yield and rainfall.** Enter a single crop, place and practice series as year and bushels per harvested acre. Five consecutive completed harvests produce a one-season-ahead trailing mean. Each earlier test year uses only the preceding five yields. The instrument compares its mean absolute error with using the previous harvest alone. Suppressed entries and missing years cannot supply a five-year window. The user chooses whether to copy the baseline into the budget.
+
+At a selected crop point, compare a target April–October season with the ten preceding years from the nearest eligible Kansas ASOS station. Only years with every precipitation day present and complete count toward the median. Five complete seasons are required. Held-out errors use only earlier complete seasons. The min and max describe the sample and imply no coverage probability. Revised historical observations can change these retrospective checks. A station baseline does not resolve field-scale soil moisture or yield. If harvests are entered, the paired table matches by year and computes a descriptive correlation only with at least five pairs and variation in both series. Winter wheat crosses calendar years. Irrigation, rainfall timing, heat, variety and management can change outcomes.
+
+**Source limits.** The U.S. Drought Monitor, NASA SMAP, crop classifications, SSURGO and station readings retain their individual scales and clocks. The source links include Illinois fertilizer benchmarks, Midwest on-highway diesel, K-State enterprise budgets, Kansas NWS alerts, grain transportation indices and the RMA insurance estimator. An individual premium depends on the farm and coverage. None of these regional values is assigned as an individual farm expense. Corn, soybeans and Kansas City hard red winter wheat link to the matching CME contract. Exchange reference prices are delayed by at least ten minutes and stay on CME’s site. Sorghum has no substitute contract in the tool. The budget uses only the selected cash bid.
+
+**Farmers’ Almanac and frost dates.** Agriculture instruments open a seasonal calendar with the observed spring and fall freezes for the selected crop point and year. KFM reuses the station observation already requested for that selection. The publisher’s [Kansas city frost chart](https://www.farmersalmanac.com/average-frost-dates) and [public planting calendar preview](https://www.farmersalmanac.com/calendar/gardening) open in a separate tab. No farm coordinates or inputs are sent to the publisher. Readers can choose a month from 2005 through 2050 to see principal lunar phases computed by KFM’s existing astronomical model in Central time. Publisher material stays on its own site. Lunar tradition has no role in the yield, rainfall or margin estimates.
+
+**Grain Markets & Freight.** The Agriculture & Soils topic and field instrument link to
+the standalone market view at `/science/wheat-trade`, alongside the Science entry.
+Load reviewed prices to pick the active or an earlier released report. The release
+menu uses KFM publication times. The source panel shows the USDA report date and uses
+the existing release-specific download. The north-up grid depicts USDA reporting
+names, with gaps visible for crops that lack a regional bid. Its cells have no county
+or elevator geometry. A regional average can populate the budget. The two-offer
+calculator accepts private local quotes and per-bushel delivery charges. For basis and
+the original bid specifications, consult the USDA archive. The freight timeline below
+retains the Kansas–Gulf wheat and Panama case studies and source publication cutoffs.
+
+### Operator capture and review
+
+The existing PC kit gains two optional commands. Run `node scripts/pc-pipeline/cli.mjs market-watch CONFIG` for one private poll or `node scripts/pc-pipeline/cli.mjs market-listen CONFIG` for a foreground six-hour loop. CONFIG is the existing validated pipeline configuration. The host needs Poppler's pdftotext executable for price extraction. The loop reports baseline, changed, unchanged or held for each source. Restarting establishes a fresh in-memory baseline. A changed report hash can indicate a correction or formatting change and warrants review. NWS comparison uses alert identity, type and clocks. Alerts that start and end between polls can be missed.
+
+The watcher requests only the fixed USDA grain and Illinois input-cost PDFs, the EIA Midwest diesel workbook and the existing bounded Kansas NWS alert endpoint. It preserves original bytes by digest in the existing private quarantine lane and capture receipts in the ingress receipts lane. A parsed final USDA cash report produces a candidate in the existing processed lane. Source failure leaves other successful inputs available. EIA, fertilizer and alerts are capture-only in this listener. The normal NWS lane retains its existing publication controls.
+
+Add `--supply-chain` after CONFIG to either market command to check the USDA
+[freight indicator workbook](https://www.ams.usda.gov/services/transportation-analysis/gtr-datasets)
+and the [Federal Register](https://www.federalregister.gov/reader-aids/developer-resources/rest-api)
+index for the Office of the U.S. Trade Representative. The workbook signal is a
+byte change. The notice signal is a stable digest of matching titles within the
+most recent 50 published USTR entries. Each candidate includes its document
+number, publication date, document type and official GovInfo PDF link. The
+window can miss related notices issued by other agencies or with generic titles.
+Apply the source text and subsequent amendments before assessing scope,
+effective dates, or Kansas impact. New captures and receipts stay in the
+existing private acquisition lifecycle. The commands remain foreground and
+operator-initiated with the existing storage guard. The added acquisition path
+does not change the signed grain processing recipe.
+
+For a separately reviewed grain candidate the operator can use the existing profile-template and approval process for `usda-kansas-grain-bids`, then `node scripts/pc-pipeline/cli.mjs publish-grain CONFIG PAYLOAD_SHA256`. The operator command re-extracts the matching private PDF and compares its canonical projection before transfer. The transfer checks the exact payload, profile, storage identity, publication mode and expected active release. The public API applies the existing revocation, integrity, download and rollback gates. An operator must apply the additive SQL release-head seed through the existing schema procedure before the first publication. This changes the shared recipe digest. New transfers for existing sources require profiles for the new digest after rollout. Existing signed releases keep their read-time approval and integrity checks. The code patch supplies no approval, installs no timer and contains no harvested production data.
+
+Placement follows the hosted composition's existing application, PC pipeline kit, signed publication, test and documentation owners. Revert the change to remove the features. For installed releases, withdraw the grain head and stop the foreground listener before reverting. Preserve captures and receipts. Coordinate profile rotation when changing the recipe version.
+
+Sources: [USDA cash report and archive](https://mymarketnews.ams.usda.gov/viewReport/2886), [USDA fertilizer report](https://mymarketnews.ams.usda.gov/viewReport/3195), [EIA diesel history](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s=EMD_EPD2D_PTE_R20_DPG), [K-State budgets](https://www.agmanager.info/farm-management-guides-0), [RMA premium estimator](https://ewebapp.rma.usda.gov/apps/costestimator/), [NASS Quick Stats](https://www.nass.usda.gov/Quick_Stats/), [IEM daily station method](https://mesonet.agron.iastate.edu/request/daily.phtml?network=KS_ASOS).

@@ -317,3 +317,143 @@ timeout extension or reduced layout matrix is used. This is a bounded
 paint/actionability qualification change, not a claim of a proven product
 stacking fix. The successor receipt records the local five-layout pass and
 leaves exact-head CI and independent review pending.
+
+## River Pulse station observations
+
+In River Pulse, choose a gauge and open **Station & basin**. The existing
+USGS monitoring-location response supplies county, hydrologic unit code,
+drainage area and contributing area. An absent area remains unreported.
+The link uses the validated station identifier. These fields describe the
+station and provide no basis for assigning the reading to the whole basin.
+See [USGS station metadata](https://waterdata.usgs.gov/ks/nwis/uv?site_no=06889000)
+and [daily mean query semantics](https://api.waterdata.usgs.gov/docs/ogcapi/gis/).
+
+The adapter rejects incompatible series, units or statistics within a
+station. A tie between conflicting newest revisions also fails closed,
+including when both revision clocks are absent. A newer explicit revision
+can supersede an older dispute. A rejected statewide batch can leave
+other batches visible as partial context. The parser indexes frozen samples
+by station for repeated playback. Refresh replaces the index with the data.
+
+The chart counts numeric samples against rows returned after revision
+selection. This ratio cannot establish expected reporting coverage.
+A null final sample leaves Latest unreported. Isolated readings remain
+visible and shaded breaks separate numeric runs across nulls or intervals
+over 30 minutes for continuous data or one day for daily means. These
+are display thresholds. A break alone cannot establish a gauge outage.
+Daily means use the reporting date. The inspector retains qualification
+and modification time independently of the observation clock.
+
+Run the streamflow, river and water test families with Node after npm ci.
+For a built loopback candidate, run tests/river-pulse.browser.mjs with
+KFM_TEST_CHROME set to a Chromium executable. These use synthetic inputs.
+Actual provider coverage, deployed behavior and release approval require
+separate checks. No new source activation or private capture is involved.
+
+### Following the map and inspecting a separate sample
+
+The River Pulse inspector follows the selected gauge at the map clock.
+A gauge may start reporting later than its neighbors. Until its first
+sample, the inspector says **No sample at this frame**. After the frame
+tolerance expires, the previous timestamp is labeled **Last sample** and
+the inspector withholds the old value. **Latest in range** summarizes the
+loaded series independently of playback. The provisional count announced
+by the playback slider includes only reporting gauges, including measured
+zero. A returned null can still have a source date, qualifiers, approval
+status and revision time. Those details remain available even when every
+value is null.
+
+Select a point on the chart, move the sample slider or choose **Pin sample**
+to inspect a row while the map clock moves. **Browse samples** starts with
+the prior row when it has expired, or the first row if the gauge has yet
+to report. **Follow map** returns to the frame without seeking. Replacing
+the source rows clears a pin even when the observation time is unchanged.
+The map keeps its existing tolerance, with no change to the provider query,
+revision selection, gap rules or publication policy.
+
+To verify with synthetic observations, run
+`node --test tests/river-pulse-visuals.test.mjs tests/streamflow.test.mjs tests/streamflow-transport.test.mjs tests/water-flow-context.test.mjs`.
+For browser review, step a second gauge before and after the selected
+station's records. Check the empty and expired states, pin a zero or a
+null, advance playback, return to the map, then refresh with replacement
+rows. Repeat with keyboard and touch at narrow widths. Confirm that the
+sample slider never changes the frame and that incidental pointer motion
+does not pin a reading.
+
+## Event Observatory replay coverage
+
+In **Event Observatory → Timeline lanes**, the river lane shows support for
+the selected station within the loaded window. Dark spans mean no supported
+reading. The lane can start with a still-valid sample from before the window.
+A continuous hold ends at the next record (including a missing value) or
+after 30 minutes, whichever comes first. The calendar counts positive-duration
+overlap. A frame exactly 30 minutes after a sample can still display it under
+the existing inclusive tolerance. The chart plots only samples inside the
+window. Dots mark isolated values. The range excludes readings carried in
+from before the window. A measured zero remains a value.
+
+**Daily means** use statistic 00003. Hatching shows the part of each returned
+reporting date inside the replay. The UTC date boundary changes the displayed
+date even when the replay starts off the hour. A daily mean contributes no
+hourly observations, trend or continuous chart. Missing dates stay blank.
+Only the returned rows are available. The chart cannot fill a date omitted
+by the provider. Changing the form selection takes effect after loading.
+
+To check locally, build the hosted composition and run
+`node --test tests/event-atlas.test.mjs tests/streamflow.test.mjs tests/observatory-frame-data.test.mjs tests/river-pulse-visuals.test.mjs`.
+With synthetic data at desktop and phone widths, check a replay from 23:30
+to 00:30 UTC with a daily zero only on the second date. The lane should begin
+halfway through. Select it and verify the reporting date and zero. For a
+continuous series, follow a 0.0004 ft³/s reading with a null three minutes
+later. The first frame must retain its precision and the second must show a
+gap. Verify that Ask KFM stays above the readout and isolated dots.
+These checks provide no live USGS, deployment or release evidence.
+
+### Observatory startup and mobile controls
+
+Event Observatory installs its layers once MapLibre reports that the style
+is ready. The reference map can still be incomplete. Pending OpenStreetMap
+tiles no longer delay the archive request. The existing source checks,
+cancellation and frame commit still govern which time can be displayed.
+An unavailable radar image cannot be replaced with a previous observation.
+
+Open **Ask KFM** in the Observatory map toolbar. The button stays outside the
+scrolling timeline. Closing the dialog returns to the same replay without
+sending a question. The source catalogue retains its separate page help.
+
+With a production build running on an isolated loopback instance, exercise the
+same browser check as hosted CI using a local Chrome installation.
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test --test-name-pattern=Observatory tests/river-pulse.browser.mjs
+```
+
+The 320 × 568 test holds reference tiles pending and serves a synthetic manifest.
+It checks the committed clock, opening and closing help, and timeline clearance.
+It does not establish provider availability or native device performance.
+
+### Reading the Observatory archive calendar
+
+Selecting an hour requests its UTC day. A replay can reuse a day only
+when it loaded that day from midnight with the same station and river
+resolution and the requested hour starts before the response ends.
+Editing the window menu alone leaves the loaded interval unchanged.
+Manual selection stops Follow today. Radar replay still steps through
+the available mosaic times.
+
+A dot means at least one radar, smoke or continuous gauge record overlaps
+the hour. It does not imply a full hour of measurements. Daily means
+supply date context only. A checked gap requires a complete check across
+the hour. A partial response or an unfinished hour without confirmed
+records is incomplete. Hours after the response cutoff stay unchecked
+when the clock advances. Failed requests and future hours have separate
+symbols. A gap cannot establish dry weather, clear air or zero discharge.
+
+The date row and UTC hour column stay visible while scrolling the grid.
+For a phone regression, load one hour starting at midnight. Change Window
+to 24 hours without submitting, then select noon. Verify a new 24-hour
+request and a noon clock. Select 13:00 and verify the same response is
+reused. A manifest for another date must leave the frame uncommitted.
+Run the Observatory browser command above and the event-atlas unit tests
+with synthetic coverage, including a response ending partway through an
+hour. Provider accuracy and delivered-site verification remain separate.

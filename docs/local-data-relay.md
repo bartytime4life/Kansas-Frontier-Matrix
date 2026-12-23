@@ -1,5 +1,7 @@
 # Local SQL data relay
 
+Update, 2026-11-24: compact public first pages can now also persist on GoDaddy. Full databases remain on dev. See [resource placement](resource-placement.md) for the bounded cache policy, current scope and validation.
+
 The owner decided on 2026-11-01 that pipeline data stays on the pipeline PC (dev)
 and that the hosting SQL database is not used for it. This relay lets the public
 site answer fixed, read-only questions from the PC's local SQL databases without
@@ -35,9 +37,9 @@ PC worker ──POST /api/local-data-worker/v1/result──▶ site (verifies th
   on the PC: unknown parameters, malformed values and unbounded requests are
   `400 QUERY_INVALID`. Only values, never names, reach SQL as parameters.
 - Each dataset names the indexes it relies on. Until they exist the gateway
-  refuses the dataset (`DATASET_NOT_READY`) rather than scan a large table: the
-  gateway's SQLite calls are synchronous, so a long scan would stall every
-  question.
+  refuses the dataset (`DATASET_NOT_READY`) rather than scan a large table. The
+  database operations execute in a bounded process pool, so a slow native
+  SQLite read cannot block parent authentication or unrelated queries.
 - If the worker has not polled for 30 s the PC is treated as away: a visitor gets
   the last cached answer marked `"cache":{"state":"stale"}`, or
   `503 {"state":"local-data-offline"}`. A job handed to a poll whose connection
@@ -75,8 +77,8 @@ whether the PC is connected (`online`). It is answered by the site alone.
 | `usgs-earthquakes` | captured USGS earthquakes | — | — | 1–50 (50) |
 | `usgs-streamflow-sites` | captured USGS gauges, 181 | — | — | 1–500 (500) |
 | `usgs-streamflow` | captured USGS readings, 35k | `site` | `parameter`, `from`, `to` (UTC) | 1–1000 (500) |
-| `recovered-observations`, `recovered-bulk` | 189 recovered collections (`scripts/local-data/recovered-catalog.json`) | `collection` | `after` (cursor), `record` + `field` + `start` (one long field in parts) | 1–50 (20) |
-| `near-observations`, `near-bulk` | the 56 geometry collections, through the pipeline's R-tree sidecars (`tools/local_data/sql_spatial.py`) | `collection`, `bbox` (≤ 2° a side) | `name` (collections with a name column) | 1–200 (50); offset to 5,000; refused `DATASET_NOT_READY` while a sidecar is missing or stale; `totalCapped` qualifies totals above 10,000, displayed as `10,000+` |
+| `recovered-observations`, `recovered-bulk` | 183 public recovered collections (`scripts/local-data/recovered-catalog.json`) | `collection` | `after` (cursor), `record` + `field` + `start` (one long field in parts) | 1–50 (20) |
+| `near-observations`, `near-bulk` | the 55 public geometry collections, through the pipeline's R-tree sidecars (`tools/local_data/sql_spatial.py`) | `collection`, `bbox` (≤ 2° a side) | `name` (collections with a name column) | 1–200 (50); offset to 5,000; refused `DATASET_NOT_READY` while a sidecar is missing or stale; `totalCapped` qualifies totals above 10,000, displayed as `10,000+` |
 | `archive-search` | Chronicling America Kansas pages (OCR, 39,700 at first release) and Internet Archive Kansas texts, through the feeds' FTS5 indexes | `q`, `source` (`newspapers` or `texts`) | `from`, `to` (YYYY or YYYY-MM-DD), `title` (LCCN or IA identifier), `facets` | 1–50 (20); offset to 1,000 |
 
 Except for `ghcndex-indices` (a fixed 26-entry dictionary), all take `limit` and `offset`. `GET /api/local-data` gives each parameter's exact
@@ -100,6 +102,67 @@ form. Notes that travel with each dataset's `source`:
   public source notes.
 - **Captures:** provider properties as captured in October 2026; not live feeds.
   USGS values are mostly provisional.
+- **Retry map drawing.** A drawing error leaves the loaded records, selected
+  row and source details available. Expand the layer and choose **Retry map
+  drawing** to reuse those records without repeating the archive query.
+  After 10 seconds without map idle, Explorer offers the same action while
+  allowing the original attempt to finish. This delay is a usability choice.
+  Map idle alone cannot prove individual features are visible in the viewport.
+  To check recovery in a test harness, throw once on repaint after loading
+  a page, then retry. Verify the selected row stays selected and the archive
+  request count stays at one. Separately delay idle beyond 10 seconds and
+  confirm that a later idle clears the notice without a retry.
+- **Geometry of loaded records.** The layer panel counts only the rows
+  currently held by the browser. Its bar splits those rows into three
+  mutually exclusive groups. Later occurrences of an identifier count as
+  repeated even if their geometry is unusable. Each first occurrence has
+  either usable geometry or no usable geometry under the layer rules.
+  Geometry eligibility does not establish that a feature is visible in
+  the viewport. For PRISM, a county with geometry can still lack a numeric
+  value. A modeled zero remains distinct from missing data.
+- **Historical storm dates.** Explorer requires both endpoints for a new
+  storm search. Enter calendar dates from 1950-01-01 through 2100-12-31
+  in order. Selecting the same day twice searches one day. These are input
+  limits, not a guarantee of source coverage. The relay otherwise substitutes
+  those outer bounds for empty dates. The collapsed layer identifies the
+  loaded interval. While edits are pending, **Load next page** uses that
+  interval and **Restore loaded dates** resets both inputs without a request.
+  A successful new search updates the shared interval. Reported begin dates
+  keep the source's local time convention.
+- **PRISM controls.** The layer summary identifies the month and measure
+  of the last successful query, even if that query returned no rows.
+  Editing a control marks changes pending. **Restore loaded settings**
+  resets both controls without a request. **Load selected data** submits
+  the current selection. On failure the previous result and shared view
+  remain in place. If you edit during a request, the result uses the
+  submitted settings and any newer changes remain pending.
+- **PRISM county legend.** Only numeric means on loaded, eligible shapes
+  contribute to the scale. A single distinct mean uses one swatch in the
+  layer color, including zero. A range uses the same two endpoints as the
+  map. Labels retain extra digits when rounding would hide a difference
+  or turn a nonzero value into zero. If numeric rows lack a common nonblank
+  unit or do not match the loaded query month, Explorer keeps the records
+  available and suppresses the fill. Changing the month input alone does
+  not relabel a previous result. The client cannot independently validate
+  the upstream unit or model quality.
+- **Paging limits.** The layer stops at 1,000 rows. A notice appears when
+  that limit is reached and the last page indicates additional matches.
+  A larger capped source count such as 10,000+ is a lower bound. Neither
+  count measures geographic coverage. For a control, load 20 fictional
+  pages of 50 rows each with 35 usable, 10 unlocated and 5 repeated per
+  page. Expect 700, 200 and 100. Inspect an unlocated row and a repeated
+  one. Confirm that the values remain available and no substitute point
+  is introduced.
+- **Explorer record inspection.** If a loaded identifier repeats or is
+  blank, the selector numbers the rows in delivery order. These positions
+  apply only to the loaded list. Selecting a later occurrence shows its
+  own fields and provenance. Only the first occurrence of a key is eligible
+  for map geometry. A later row cannot supply a substitute location.
+  Appending a page preserves the selected row. A successful reload clears
+  the selection. To verify, load two fictional pages with the same ID but
+  different values and source receipts. Select row two and check its receipt,
+  then pick the mapped feature and check the first receipt. Repeated IDs
+  alone cannot establish which edition is authoritative.
 - **Archive search:** `q` is words, `"quoted phrases"`, `word*` prefixes (three
   or more letters) and `AND`/`OR`/`NOT` between terms, at most 8 terms; the
   gateway builds the FTS5 expression itself, so column filters, `NEAR` and
@@ -153,6 +216,26 @@ datasets name. They are additive, with no row changes.
 `pc-pipeline-data/run/add-local-data-indexes.sh SOURCE_CHECKOUT` builds the
 missing ones one at a time, each under `run/pipeline.lock`. Captures skip, as
 designed, while an index is being built.
+
+The Storm Events file indexes support bounded load-date lookups for the details,
+fatalities and locations collections. Check or apply each one by name with the
+same observations database configuration as the gateway. Unnamed runs retain
+their usual index list.
+
+| Collection | Index name |
+| --- | --- |
+| Storm Events details | `kfm_storm_event_details_file` |
+| Storm Events fatalities | `kfm_storm_event_fatalities_file` |
+| Storm Events locations | `kfm_storm_event_locations_file` |
+
+Use the pipeline lock for each approved index build. A gateway that caches
+index checks until restart needs a reload after a schema change. Gateways
+that monitor SQLite's schema version pick up the new indexes automatically.
+After the public catalog refreshes, verify the three collection load dates.
+They come from the newest referenced file's receipt. Historical receipts
+without dates remain undated. Record reads and dataset readiness are
+independent of the freshness lookup. Rollback can drop the named indexes
+under the same lock.
 
 ## Site settings
 
@@ -319,3 +402,158 @@ on both the catalog and actual dataset responses. No database migration, index
 change, source-admission decision or broader publication approval is included.
 Rollback: restore the prior PC runtime release and site application together;
 retain all databases and existing records.
+
+## Bounded query execution (2026-11-24)
+
+The gateway keeps signing keys, replay protection and file/terrain routes in the
+parent. Two outbound data-worker lanes match two lazily started child processes. A slow
+archive read cannot monopolize the outbound lease connection. Children receive only database paths and
+allowlisted operations, with an empty environment. Each opens SQLite read-only.
+Four jobs may wait; execution is capped at 7 s and total queue plus execution at
+8.5 s, below the relay deadline. Over-budget native calls are killed at process
+level. Client cancellation retires the queued or active read. Each child has a
+256 MiB JavaScript heap limit; this is not a total process-memory guarantee.
+Health reuses one handle per database within its operation.
+
+Signed QUERY_TIMEOUT and QUERY_BUSY replies become distinct public slow/busy
+states, rather than falsely reporting an online PC as disconnected. A cached
+answer may still be served with its existing stale qualification. Archive search
+streams native FTS5 rank order and stops after the requested page, retaining
+exact filtered facets and the existing 10,000+ count cap.
+
+Before installing this gateway on dev, apply the additive partial index
+`kfm_environmental_usgs_site_minute_cover` from `water.mjs` under the existing pipeline
+lock. It indexes only USGS captures, with site/time/parameter/geometry expressions and
+the original JSON for covering reads; no observations
+are changed. Both captured-water datasets require it. Keep all gateway
+EnvironmentFile overlays when switching the immutable release.
+
+The optional **3D terrain cells** layer appears in Layers and the Terrain topic
+bar. It starts off, independently of the continuous DEM. Ground output keeps its
+96×96 budget as the viewport changes; Surface/Canopy retain their native support
+and 1 km² analysis limits. During navigation or preparation, one previous
+georeferenced footprint remains visible until the replacement is ready. Picking
+is paused during that handoff; terminal missing-support responses remove the
+previous native grid. No cells are stretched into new coverage, no surface or
+canopy is extrapolated from sparse returns, and source readings remain unscaled.
+
+**Base landscape only** switches off all LiDAR cells and raw point overlays,
+cancels their in-flight reads, and keeps the continuous terrain and camera
+unchanged. The last Ground/Surface/Canopy choice remains available to re-enable.
+The direct Terrain topic toggle also restores this base-only state when turned
+off. No LiDAR request starts until its optional layer is enabled.
+
+Archive snippets bind the selected FTS row IDs as native SQLite INTEGER values
+using JavaScript BigInt. JavaScript Number binds as REAL; the installed FTS5
+engine can then read every matching OCR document for a `rowid IN (...)` snippet
+query instead of only the selected page. Integer binding preserves the original
+FTS ranking, exact facets, snippets and public response schema while avoiding
+that unrelated disk I/O. Both newspaper and archive-text paths have tests that
+reject any external-content read outside the requested result page. The existing
+query time, queue, process and response-size limits remain unchanged.
+
+
+Archive search navigation exposes the form when a welcome/deep link targets a
+query. Accepted queries retain words, source, years and the title filter in the
+address; drafts, failures and cancelled responses cannot replace that address.
+“Link to this search” opens the first ranked page for those filters. Pagination
+moves focus to the newly accepted results unless the reader has moved outside
+the search workspace. Collection-finder parameters and explicit collection/hash
+destinations remain independent. These links preserve a query, not a frozen data
+snapshot: later archive loads may change the matches.
+
+
+AI context keeps its server clock date at question acceptance throughout that
+reply's generation and retention window. A UTC calendar rollover alone therefore
+does not withdraw an otherwise unchanged reply. New questions receive the current
+date. Each recheck still resolves the current source content, release, policy and
+references; changed or unavailable evidence remains withheld. No credential,
+model, queue, time or resource allowance changes are required.
+
+
+### Paging captured streamflow stations
+
+Use the existing source and station index to enumerate distinct IDs. Filter
+invalid station IDs before computing the total and applying offsets. Summarize
+only the requested stations unless the page includes every station. Keep the
+two reads in one SQLite savepoint, including when a caller owns a transaction.
+This preserves provisional labels and the existing readings API. No new index,
+capture, or publication is required. To roll back, revert the reader change
+and its tests together. Check the installed reader separately from hosted Git.
+
+## Nearby page payloads (2026-11-27)
+
+The initial nearby pagination change selects, sorts and paginates packed spatial record IDs
+before fetching the full record columns. The inner selector retains the source
+row existence join and optional name filter, so orphan sidecar IDs do not consume
+page slots. The outer primary-key join loads only the selected page's payloads.
+Record identities stay inside SQLite, including packed IDs above JavaScript's
+safe integer range. Original row order, values, provenance and long-field handling
+remain unchanged.
+
+This bounds full-row projection to returned records rather than intermediate
+entries in SQLite's top-N sorter. The 200-row page limit, 5,000 offset limit,
+10,000 count cap, spatial/freshness guards, signed transport and deadlines are
+unchanged. No index or data migration is needed. Nameless totals still count
+sidecar entries, including orphans, while named totals keep the existing row join.
+This count behavior is preserved deliberately; totals are not silently redefined.
+
+A bounded read-only bridge comparison returned identical full rows: a 50-row
+page at offset 50 took about 2.15 s before and 58 ms with identity pagination in
+one native run. A two-row first page changed only slightly (about 30 to 28 ms).
+In a later alternating-order, fully warm run, both queries were much faster:
+about 36.5–37.7 ms before and 33.8–35.5 ms after. Initial sequential timing can
+include cache-warming effects. These are workload-specific observations, not a
+controlled cold-cache or disk-contention speedup; the earlier 7.5-second public
+timeout was not reproduced. Tests count
+payload evaluations directly, including offsets, names, empty pages, orphan IDs
+and packed identities above the JavaScript safe range.
+
+The dev gateway may carry a derivative of its exact installed release with only
+`near.mjs` changed. Preserve every other installed file, its custom gateway entry,
+all environment overlays and the worker runtime. Bind the complete derivative
+file map explicitly; do not claim its digest follows an unknown historical
+bundler. Keep the previous release and executable overrides for rollback. This
+source change does not publish the hosted application or admit additional data.
+
+### Ordered identity lookup for unnamed pages
+
+Without a name filter, the reader now sorts matching R-tree identities before
+looking up source rows. It walks that ordered iterator only until it has skipped
+the requested number of existing records and filled the page. Orphan extents
+consume neither the offset nor a page slot. Skipped records need only a source
+primary-key existence check; full payloads are fetched for returned records.
+This removes the spatial-first source-index join across every matching extent.
+Named queries retain their existing filtered selector and count behavior.
+
+Packed-ID shifts and masks remain in SQLite. Only the two original 32-bit key
+components cross into JavaScript for bound lookups. Native Node 22.13 or newer
+provides the [statement iterator](https://nodejs.org/download/release/latest-jod/docs/api/sqlite.html#statementiteratenamedparameters-anonymousparameters).
+Breaking after a filled page closes the iterator so the connection can be reused.
+
+Synthetic tests count the consumed identity prefix, existence checks and payload
+lookups with an orphan ahead of a page and many later matching records. Exact
+native comparisons preserve all rows, columns, totals and provenance for first,
+offset, maximum-offset and empty pages. Cache effects remain substantial: one
+fully warm maximum-offset comparison took 58 ms with the previous reader and
+68 ms with this reader; a cold standalone prototype still took about 21 seconds.
+This bounds source lookup work, not cold storage latency. Existing query deadlines,
+request/page/count limits, freshness checks and read-only access remain intact.
+
+### Check the storm and bridge queries after intake
+
+The read-only warmer covers a county-only storm query in Riley County and a
+bounded NBI bridge window alongside the existing Sedgwick tornado and bulk
+collection questions. The storm row count comes from the internal reader before
+the gateway renames the array to `events`. The log carries counts and timings.
+
+Record the first public response and any retry separately. Check the cache
+state even on HTTP 200. A stale response or a failed local query remains a
+freshness incident. Warming cannot establish source currency or guarantee
+cache residency after a large scan. Keep the existing query deadlines.
+A hosted merge alone does not replace the workstation's pinned warmer.
+For rollback, restore the previous local warmer and its matching dependencies.
+
+ASOS and wind warm-ups use fixed historical windows because their counts
+cover the full requested date range even for small pages. These samples do
+not measure the latest observation. Keep the separate feed receipt checks.

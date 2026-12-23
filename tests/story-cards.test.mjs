@@ -19,9 +19,9 @@ const validRail = () => ({ format: 'kfm-story-bundle-v1', story: 'iron-horse', v
   data: {years:[1861],states:['Kansas'],names:['Example'],gauges:[56.5],grid:{origin:[-103,36],unit:.001},
     lines:[[0,0,0,0,1,[1000,2000,1,1]]],milesByYear:[{year:1861,kansasTotal:1}],counts:{segments:1},limits:['Synthetic test only']} });
 
-test('the registry lists 22 stories with unique ids, known groups and complete copy', () => {
-  assert.equal(STORIES.length, 22);
-  assert.equal(new Set(STORIES.map(story => story.id)).size, 22);
+test('the registry lists 34 stories with unique ids, known groups and complete copy', () => {
+  assert.equal(STORIES.length, 34);
+  assert.equal(new Set(STORIES.map(story => story.id)).size, 34);
   for (const story of STORIES) {
     assert.match(story.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     assert.ok(STORY_GROUPS.includes(story.group), `${story.id} group`);
@@ -29,8 +29,8 @@ test('the registry lists 22 stories with unique ids, known groups and complete c
     assert.equal(story.palette.length, 3, `${story.id} palette`);
     for (const colour of story.palette) assert.match(colour, hex, `${story.id} palette`);
     assert.ok(story.sources.length > 0, `${story.id} sources`);
-    assert.ok(story.tables.length > 0 && story.tables.every(table => /^kfm_[a-z0-9_]+$/.test(table)), `${story.id} tables`);
-    assert.ok(story.feeds.length > 0, `${story.id} feeds`);
+    assert.ok((story.status === 'guided' || story.tables.length > 0) && story.tables.every(table => /^kfm_[a-z0-9_]+$/.test(table)), `${story.id} tables`);
+    assert.ok(story.status === 'guided' || story.feeds.length > 0, `${story.id} feeds`);
     assert.ok(['observations', 'bulk'].includes(story.db), `${story.id} db`);
   }
   for (const group of STORY_GROUPS) assert.ok(STORIES.some(story => story.group === group), group);
@@ -40,16 +40,32 @@ test('the registry lists 22 stories with unique ids, known groups and complete c
 
 test('implemented instruments are lazy and planned stories cannot load a pretend instrument', () => {
   const ready = STORIES.filter(story => story.status === 'ready');
-  assert.deepEqual(ready.map(story => story.id).sort(), ['census-mosaic', 'climate-stripes', 'deep-time-column', 'inland-sea', 'iron-horse', 'river-memory', 'shaking-ground', 'shifting-lines', 'tornado-tracks']);
+  assert.deepEqual(ready.map(story => story.id).sort(), ['air-and-health', 'built-kansas', 'census-mosaic', 'climate-stripes', 'county-conditions', 'deep-time-column', 'energy-shift', 'inland-sea', 'iron-horse', 'river-memory', 'shaking-ground', 'shifting-lines', 'tornado-tracks']);
   for (const story of ready) {
     assert.equal(typeof story.load, 'function');
     const lazyFile = story.load.toString().match(/import\(['"]\.\/([a-z-]+\.jsx)['"]\)/)?.[1];
     assert.ok(lazyFile && existsSync(path(`app/living-welcome/stories/${lazyFile}`)), `${story.id} has a lazy module`);
   }
-  for (const story of STORIES.filter(entry => entry.status !== 'ready')) {
-    assert.equal(story.status, 'planned', story.id);
+  for (const story of STORIES.filter(entry => entry.status === 'planned')) {
     assert.equal(story.load, null, story.id);
   }
+  assert.deepEqual(STORIES.filter(entry => entry.status === 'guided').map(({ id, href, load }) => [id, href, load]), [
+    ['boom-and-ghost-towns', '/labs/ghost-towns', null],
+    ['historic-places', '/labs/fort-larned', null],
+    ['river-flow', '/labs/river-flow', null],
+    ['tornado-season', '/labs/tornado-season', null],
+    ['earthquake-catalog', '/labs/earthquakes', null],
+    ['heat-and-rain', '/labs/heat-and-rain', null],
+    ['county-drought', '/labs/county-drought', null],
+    ['soil-profile', '/labs/soil-profile', null],
+    ['daily-air-quality', '/labs/daily-air-quality', null],
+    ['sunlight-and-sky', '/labs/sunlight-and-sky', null],
+    ['neon-terrain', '/labs/terrain', null],
+    ['kansas-then-and-now', '/labs/then-now', null],
+    ['drought-replay-2012', '/labs/drought-replay', null],
+    ['water-chemistry', '/labs/water-chemistry', null],
+    ['newspaper-pulse', '/labs/newspaper-pulse', null],
+  ]);
 });
 
 test('a story never fetches, and cards hold still and stop offscreen through the shared hook', () => {
@@ -69,9 +85,10 @@ test('the lab is a real dialog: focus trap, Escape, focus return and an isolated
   assert.match(lab, /isolateModalBackground\(/);
   assert.match(lab, /modalFocusableElements\(/);
   assert.match(lab, /event\.key === 'Escape'/);
-  assert.match(section, /\.story-card\[data-story="\$\{last\}"\] \.story-card-open/, 'focus returns to the card of the story last shown');
-  assert.match(section, /Boolean\(paused \|\| reduced \|\| modal \|\| labId\)/, 'an open dialog holds the cards still');
-  assert.match(section, /lazy\(\(\) => import\('\.\/StoryLab\.jsx'\)/, 'the lab is its own chunk');
+  const atlas=read('app/labs/page.jsx');
+  assert.match(atlas, /visible\?original:catalogue\.current/, 'focus returns to the initiating card or catalogue');
+  assert.match(section, /launcher\.current\?\.focus/, 'phone sheet returns focus to its launcher');
+  assert.match(atlas, /lazy\(\(\)=>import\('\.\.\/living-welcome\/stories\/StoryLab\.jsx'\)/, 'the lab is its own chunk');
 });
 
 test('story controls are at least 44 px', () => {
@@ -133,7 +150,9 @@ test('an effect remount starts a fresh request after the previous consumer abort
   }));
   const source = read('app/living-welcome/stories/useStoryBundle.js')
     .replace("import { useEffect, useState } from 'react';", `const { useEffect, useState } = globalThis.${key};`)
-    .replace("'./story-bundle.mjs'", JSON.stringify(new URL('../app/living-welcome/stories/story-bundle.mjs', import.meta.url).href));
+    .replace("'./story-bundle.mjs'", JSON.stringify(new URL('../app/living-welcome/stories/story-bundle.mjs', import.meta.url).href))
+    .replace("'../../labs/snapshot-loader.mjs'", JSON.stringify(new URL('../app/labs/snapshot-loader.mjs', import.meta.url).href))
+    .replace("'../../labs/public-snapshots.mjs'", JSON.stringify(new URL('../app/labs/public-snapshots.mjs', import.meta.url).href));
   const { useStoryBundle } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
   useStoryBundle('iron-horse');
   const firstCleanup = effect();
@@ -144,7 +163,7 @@ test('an effect remount starts a fresh request after the previous consumer abort
   assert.equal(pending[0].signal.aborted, true);
   assert.equal(pending[1].signal.aborted, false);
   const bundle = validRail();
-  pending[1].resolve({ status: 200, text: async () => JSON.stringify(bundle) });
+  pending[1].resolve(new Response(JSON.stringify(bundle), { status: 200 }));
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(settled.value.state, 'ready');
   assert.deepEqual(settled.value.bundle, bundle);
@@ -192,7 +211,9 @@ test('CSV rows and ranges come from the bundle', reactOnly, async t => {
   const directory = await mkdtemp(join(path('node_modules'), '.story-cards-')), kitUrl = new URL('../app/living-welcome/stories/story-kit.mjs', import.meta.url).href;
   t.after(() => rm(directory, { recursive: true, force: true }));
   const load = async name => {
-    const source = read(`app/living-welcome/stories/${name}.jsx`).replace("'./story-kit.mjs'", `'${kitUrl}'`);
+    const source = read(`app/living-welcome/stories/${name}.jsx`).replace("'./story-kit.mjs'", `'${kitUrl}'`)
+      .replace("'./science-model.mjs'", JSON.stringify(new URL('../app/living-welcome/stories/science-model.mjs', import.meta.url).href))
+      .replace(/^import ['"].*\.css['"];?$/gm, '');
     const output = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
     const file = join(directory, `${name}.mjs`);
     await writeFile(file, output);
@@ -211,7 +232,8 @@ test('CSV rows and ranges come from the bundle', reactOnly, async t => {
 
 test('the atlas joins existing navigation while topic actions remain separate', siteOnly, () => {
   const welcome = read('app/living-welcome/welcome.jsx');
-  assert.match(welcome, /href="\/labs"/);
+  assert.match(welcome, /className="welcome-primary topic-workspace" href="\/labs\/observatory"/, 'the homepage opens a working research tool directly');
+  assert.match(welcome, /href="\/labs\/notebook#saved-title"/, 'saved investigations keep their existing destination');
   assert.match(read('app/page.tsx'), /href="\/labs">Research atlas/);
   assert.match(read('app/living-welcome/stories/StorySection.jsx'), /href="\/labs"/);
   for (const name of ['StoryLab.jsx', 'story-parts.jsx']) assert.doesNotMatch(read(`app/living-welcome/stories/${name}`), /topic-callout/, 'research instruments are not topic cards');
@@ -253,7 +275,9 @@ test('a mounted consumer keeps a cache hit after other large snapshots evict it'
   });
   const source = read('app/living-welcome/stories/useStoryBundle.js')
     .replace("import { useEffect, useState } from 'react';", `const { useEffect, useState } = globalThis.${key};`)
-    .replace("'./story-bundle.mjs'", JSON.stringify(new URL('../app/living-welcome/stories/story-bundle.mjs', import.meta.url).href));
+    .replace("'./story-bundle.mjs'", JSON.stringify(new URL('../app/living-welcome/stories/story-bundle.mjs', import.meta.url).href))
+    .replace("'../../labs/snapshot-loader.mjs'", JSON.stringify(new URL('../app/labs/snapshot-loader.mjs', import.meta.url).href))
+    .replace("'../../labs/public-snapshots.mjs'", JSON.stringify(new URL('../app/labs/public-snapshots.mjs', import.meta.url).href));
   const { useStoryBundle } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
   // The hook runs against the deterministic React stub above, outside a renderer.
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -262,7 +286,7 @@ test('a mounted consumer keeps a cache hit after other large snapshots evict it'
   mount('iron-horse',{});await flush();
   const cachedConsumer = {};
   assert.equal(mount('iron-horse',cachedConsumer).state,'ready');await flush();
-  mount('shaking-ground',{});await flush();
+  mount('inland-sea',{});await flush();
   active=cachedConsumer;
   assert.equal(useStoryBundle('iron-horse').state,'ready','active cached value survives eviction without a stuck loading state');
   assert.equal(requests,2,'a mounted cache consumer does not refetch its retained value');

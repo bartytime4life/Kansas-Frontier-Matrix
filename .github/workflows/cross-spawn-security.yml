@@ -1,0 +1,44 @@
+name: Cross-spawn security regression
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/cross-spawn-security.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "tests/cross-spawn-security.test.mjs"
+  push:
+    branches: [a0-hosted-ai-web-20261017]
+    paths:
+      - ".github/workflows/cross-spawn-security.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "tests/cross-spawn-security.test.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-spawn:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.3"
+      - name: Install the locked graph without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund --cache "${{ runner.temp }}/cross-spawn-npm-cache"
+      - name: Verify parser and native argument handling
+        env:
+          KFM_REQUIRE_NATIVE_WINDOWS: ${{ runner.os == 'Windows' && '1' || '0' }}
+        run: node --test tests/cross-spawn-security.test.mjs

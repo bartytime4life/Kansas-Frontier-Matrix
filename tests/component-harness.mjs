@@ -4,7 +4,7 @@ import ts from "typescript";
 
 // Runs component hooks and event handlers without claiming browser or WebGL QA.
 export async function componentHarness(file, imports, globals = {}, extra = "") {
-  const slots = [], pending = [], pendingLayout = [];
+  const slots = [], pending = [], pendingLayout = [], pendingEvents = [];
   let cursor = 0;
   const same = (a, b) => a && b && a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
   const hooks = {
@@ -19,6 +19,11 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
     },
     useMemo(fn, deps) { const i = cursor++; if (!same(slots[i]?.deps, deps)) slots[i] = { deps, value: fn() }; return slots[i].value; },
     useCallback(fn, deps) { return hooks.useMemo(() => fn, deps); },
+    useEffectEvent(fn) {
+      const i = cursor++, slot = slots[i] ??= { impl: fn };
+      pendingEvents.push(() => { slot.impl = fn; });
+      return (...args) => slot.impl(...args);
+    },
     useEffect(fn, deps) {
       const i = cursor++;
       if (!same(slots[i]?.deps, deps)) pending.push(() => { slots[i]?.cleanup?.(); slots[i] = { deps, cleanup: fn() }; });
@@ -28,10 +33,21 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
     const i = cursor++;
     if (!same(slots[i]?.deps, deps)) pendingLayout.push(() => { slots[i]?.cleanup?.(); slots[i] = { deps, cleanup: fn() }; });
   };
-  const commitLayout = () => { for (const fn of pendingLayout.splice(0)) fn(); };
+  const commitLayout = () => {
+    for (const fn of pendingEvents.splice(0)) fn();
+    for (const fn of pendingLayout.splice(0)) fn();
+  };
   const jsx = (type, props) => ({ type, props });
   const exports = {};
-  const code = ts.transpileModule(await readFile(file, "utf8") + extra, { compilerOptions: {
+  const source = await readFile(file, "utf8");
+  // This shared client handoff is rendered as an inert child in existing
+  // component tests. Use the real pure projection builders when its capture
+  // callback is exercised; never generate fixture report data here.
+  if (source.includes("'../guided-report-actions.jsx'") && !Object.hasOwn(imports,'../guided-report-actions.jsx'))
+    imports={...imports,'../guided-report-actions.jsx':{default:'guided-report-actions',HistoricPhotoReportActions:'historic-photo-report-actions'}};
+  if (source.includes("'../guided-report-model.mjs'") && !Object.hasOwn(imports,'../guided-report-model.mjs'))
+    imports={...imports,'../guided-report-model.mjs':await import('../app/labs/guided-report-model.mjs')};
+  const code = ts.transpileModule(source + extra, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;
   vm.runInNewContext(code, {
@@ -40,6 +56,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
       if (name in imports) return imports[name];
+      if (/^(\.\.\/)+site-footer$/.test(name)) return { default: () => null }; // Shared links; covered by site-navigation.test.mjs.
       throw new Error(`Unexpected component import: ${name}`);
     }, ...globals,
   });

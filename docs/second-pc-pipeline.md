@@ -1,8 +1,12 @@
 # Second-PC acquisition, curation and GoDaddy publication
 
-Runbook for the KFM source pipeline on the `dev` PC. Read **Current state**
-first. The later sections describe the gated path to a system install and
-publication; none of those gates has been passed yet.
+Use this guide for the standalone Node acquisition kit. For the Python SQL feeds and private Studio on the Dev PC, use the [monorepo feed runbook](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/docs/runbooks/sql-feeds.md). Check the installed unit, command, configuration and storage root before applying either procedure.
+
+For USDA Kansas grain bids, `grain-intake-check` takes a config, model name and exact digest. It checks storage, reads the current report, parses coverage and verifies the configured model pin. Its `preflight-ready` result still records inference as unverified and release state as unreleased. `grain-intake` is a separate operation that retains a private capture and review receipt. [CLI](../scripts/pc-pipeline/cli.mjs) · [grain intake checks and writes](../scripts/pc-pipeline/grain-intake.mjs)
+
+In the supplied system unit, lock contention returns exit 75 and systemd treats it as successful deferral. That invocation did not acquire the lock. Look for the subsequent completed job and matching receipt before counting it as fresh data. Other installed units may use different names or policies. [Acquisition unit](../scripts/pc-pipeline/systemd/kfm-pipeline.service)
+
+The **Current state** section records the dated host inspection. Later installation and publication procedures retain their own prerequisites.
 
 Implementation candidate, 2026-10-22. The public application remains app
 `urdng3v1vk`. This kit does not change the preserved Sites application, its
@@ -21,8 +25,8 @@ under `/home/dev/Documents/ChatGPT/Kansas-Frontier-Matrix/`.
 | Sources | `usgs-streamflow`, `nws-alerts` and, since 2026-10-31 (first capture 18:30 UTC), `usgs-earthquakes`. All three are capture-only. |
 | Publication | `publish: false` and `remoteMode: "connection-only"`. Nothing is uploaded. On 2026-11-01 the owner decided to keep pipeline data on the PC: no hosted publication is planned, and GoDaddy's database (capped at 100 MB) is not used for it. The hosted pipeline code stays inert without `KFM_PIPELINE_ENABLED`. The website reaches this PC only through outbound relays: the AI chat relay (`kfm-inference-worker`) and, since 2026-11-01, the read-only local-data relay, which answers queries on the owner-approved SQL datasets (`docs/local-data-relay.md`). |
 | Normal tick output | The first tick in each hour records `candidate-only` for each source; later ticks in that hour report `already-complete-or-held`. |
-| Data store | `KFM-pipeline/` on the 1.4 TiB HDD at `/run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf` |
-| Backup volume | LVM `kfm-backup/store` across three SSDs, about 559 GiB, at `/run/media/dev/b34cab7d-b16b-494f-8e12-2f20db736ec4`, since 2026-11-01 (see [Backup volume, November 1](#backup-volume-november-1)) |
+| Data store | `KFM-pipeline/` on the 1.4 TiB HDD at `/run/media/dev/<data-disk-uuid>` |
+| Backup volume | LVM `kfm-backup/store` across three SSDs, about 559 GiB, at `/run/media/dev/<backup-disk-uuid>`, since 2026-11-01 (see [Backup volume, November 1](#backup-volume-november-1)) |
 | Working backup | `KFM-pipeline-backup/` on the backup volume |
 | Archive backup | `KFM-archive-backup/devil-20261022/` on the backup volume, with a SHA-256 manifest of every file |
 | Active config | `pc-pipeline-data/transfer-access/local-pipeline-config.json` (backup: `pc-pipeline-data/backup-config.json`) |
@@ -165,6 +169,71 @@ flock --exclusive --wait 900 run/pipeline.lock \
   node "$kit/scripts/pc-pipeline/cli.mjs" status transfer-access/local-pipeline-config.json
 ```
 
+### Private Kansas grain review with Ollama
+
+The separately scheduled `grain-intake` command fetches only the [USDA Kansas
+Daily Grain Bids PDF](https://www.ams.usda.gov/mnreports/ams_2886.pdf), slug
+[2886](https://mymarketnews.ams.usda.gov/viewReport/2886). It checks the configured
+data mount, retains the original PDF and capture receipt, and parses the same
+four-crop country-elevator cash-bid projection used by the existing tool. It
+recognizes the PDF's correction date independently of Ollama. The correction
+marker identifies the edition as corrected without identifying which prices
+changed. The read-only notification watch owns archive comparison and publication
+gap checks. This command examines the current PDF only.
+
+On the installed intake PC, use the existing commit-pinned kit, shared pipeline
+lock and validated config. Set `KFM_GRAIN_OLLAMA_MODEL` and
+`KFM_GRAIN_OLLAMA_SHA256` to the exact installed local model tag and manifest
+digest from `http://127.0.0.1:11434/api/tags`. The reviewer requires local GGUF
+weights and verifies the tag and digest before and after inference. The command
+uses only the loopback Ollama API, sends validated rows and source metadata,
+and limits model output to a review decision and finding code.
+
+```sh
+# From pc-pipeline-data, with the qualified data mount already present.
+kit="$(sed -n 's/^hosted=//p' runtime/run.sh)"
+flock --exclusive --wait 900 run/pipeline.lock \
+  node "$kit/scripts/pc-pipeline/cli.mjs" grain-intake \
+  transfer-access/local-pipeline-config.json \
+  "$KFM_GRAIN_OLLAMA_MODEL" "$KFM_GRAIN_OLLAMA_SHA256"
+```
+
+Run `grain-intake-check` with the same three arguments to test readiness
+before the first write. It checks the configured storage mount, reads and
+parses the current USDA PDF in memory, reports the capture digest and in-scope
+crop counts, and checks the local model manifest via `/api/tags`. The preflight
+writes no intake files and starts no inference. `preflight-ready` confirms
+these observations for this run. A first private intake run still has to
+produce a valid inference receipt before the timer is enabled.
+
+For unattended intake, place the supplied
+`scripts/pc-pipeline/systemd/kfm-grain-intake.service` and
+`kfm-grain-intake.timer` in the intake user's systemd user-unit directory.
+The units use the intake checkout's documented `pc-pipeline-data` directory.
+Set the two model pins and the absolute commit-named kit directory
+`KFM_GRAIN_KIT_DIR` in `transfer-access/grain-ollama.env`. The existing intake
+data mount must be present. The service verifies it before fetching.
+After a one-shot run produces a valid private receipt on the intake PC, enable
+the timer with `systemctl --user enable --now kfm-grain-intake.timer`. It polls at
+18:15 America/Chicago daily and catches up once after downtime. This polling
+time is a KFM operating choice and establishes no USDA publication deadline.
+
+Successful reviews produce a private processed candidate and a receipt below
+`data/receipts/ingest/pc-pipeline/grain-review/`. Receipts bind the PDF SHA-256,
+initial capture receipt, candidate SHA-256, model digest, review instructions,
+report date, correction dates and in-scope crop counts. A repeat reuses the exact
+review, and a changed PDF or model pin is reviewed separately. A held model
+decision records a receipt and exits 2 without creating a candidate. Parse or
+model failures exit 1 and leave captured evidence available for retry. Model
+review is sufficient for routine **private** intake. The signed approval and
+release workflow for the public Agriculture tool still applies.
+
+The Final-footer parser now accepts USDA's single-digit month and day format.
+This changes the shared recipe digest. Coordinate renewed profiles and matching
+worker and server recipes before attempting any new signed transfer. Roll back
+private review by stopping its timer and reverting the kit. Retain all capture
+and review receipts.
+
 ### Troubleshoot a held run
 
 Failures surface at two levels:
@@ -236,13 +305,13 @@ are not automatically approved for MySQL, FTP, publication or factual evidence.
 Any temporary transfer access must not become a production service dependency.
 
 The confirmed migration source is
-`bartytime@devil:/home/bartytime/Projects/KFM-data/data/` (LAN address observed
-as `192.168.86.22`). Read-only discovery found 252,588,531,712 allocated bytes
+the `Projects/KFM-data/data/` folder in the owner's home directory on `devil`
+(account and LAN address kept out of the public tree). Read-only discovery found 252,588,531,712 allocated bytes
 and 2,756,465 regular files. The existing intake index contains 2,711,226
 present records, all held for review; its historical SHA-256 values are not a
 fresh destination verification. These counts describe different inventories.
 The 1.4 TiB drive was mounted without formatting through the desktop storage
-service at `/run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf`.
+service at `/run/media/dev/<data-disk-uuid>`.
 The preserved incoming collection is `kfm-imports/devil-20261022/data/` beneath
 that mount; new operational work uses the separate `KFM-pipeline/` store.
 Copy and a full rsync checksum comparison precede the final local catalog and
@@ -308,7 +377,7 @@ share one LVM logical volume, `kfm-backup/store`:
 
 - **Drives:** three Intel SATA SSDs: the 180 GB `sda1`, the 240 GB `sdc1`, and
   the former 180 GB backup SSD `sdd1`. That's about 559 GiB of ext4.
-- **Mount:** UUID `b34cab7d-b16b-494f-8e12-2f20db736ec4`, through a UUID-based
+- **Mount:** UUID `<backup-disk-uuid>`, through a UUID-based
   `/etc/fstab` automount at the same `/run/media/dev/<UUID>` path style, with
   `nosuid,nodev,noexec,nofail`. `runtime/mounts.sh all` mounts it.
 - **Device number:** `backup-config.json` records the volume's device number
@@ -402,13 +471,15 @@ readback and trend comparison; a passing old surface test does not clear them.
 
 From the reviewed checkout (or a newly built, reviewed kit release), as the
 pipeline operator on `dev`, pass existing absolute directories. These paths
-come from the current-state table and must be checked against active config:
+come from the current-state table and must be checked against active config.
+The disk UUIDs are kept out of this public file; read them on `dev` with
+`lsblk -o NAME,UUID,MOUNTPOINTS` and substitute them below:
 
 ```sh
 node scripts/pc-pipeline/storage-health.mjs \
-  /run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf/KFM-pipeline \
-  /run/media/dev/b34cab7d-b16b-494f-8e12-2f20db736ec4/KFM-pipeline-backup \
-  /run/media/dev/b34cab7d-b16b-494f-8e12-2f20db736ec4/KFM-archive-backup/devil-20261022
+  /run/media/dev/<data-disk-uuid>/KFM-pipeline \
+  /run/media/dev/<backup-disk-uuid>/KFM-pipeline-backup \
+  /run/media/dev/<backup-disk-uuid>/KFM-archive-backup/devil-20261022
 ```
 
 Repeat with `--smart` immediately before the three paths for SMART readback.

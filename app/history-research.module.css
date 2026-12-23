@@ -12,6 +12,8 @@
 .filters { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(140px,.6fr); gap:14px; margin:24px 0 14px; }
 .filters label { display:grid; gap:8px; color:#bdd1c0; font-size:12px; }
 .filters input,.filters select { font-size:14px; }
+.filters .toggle { grid-column:1 / -1; display:flex; align-items:center; gap:8px; font-size:13px; }
+.filters .toggle input { width:auto; margin:0; }
 .resultHeading { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px; }
 .resultHeading button { font-size:12px; }
 .status { display:block; color:#c6d0bd; font-size:13px; margin:12px 0; }
@@ -27,6 +29,7 @@
 .context dt { color:#b5c5ab; font-size:11px; }
 .context dd { margin:5px 0 0; font-size:13px; line-height:1.6; color:#eee2c6; }
 .record .review { color:#e1c89e; font-size:12px; }
+.record .perspective { color:#f0d9b5; font-size:12px; border-left:3px solid #d9b77c; padding-left:10px; }
 .record .themes { color:#b6cabd; font-size:11px; }
 .actions { gap:4px 18px; font-size:12px; }
 .sourceSection { margin-top:44px; padding-top:28px; border-top:1px solid #527269; }

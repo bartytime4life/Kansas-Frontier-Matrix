@@ -30,7 +30,9 @@ test('map weeks are Tuesdays from January 2000; the newest is the one released b
  assert.equal(dm.usdmMapProviderUrl('20261020'),'https://droughtmonitor.unl.edu/data/json/usdm_20261020.json');
  const series=new URL(dm.usdmSeriesProviderUrl(new Date('2026-10-29T05:00:00Z')));
  assert.equal(series.origin+series.pathname,'https://usdmdataservices.unl.edu/api/StateStatistics/GetDroughtSeverityStatisticsByAreaPercent');
- assert.deepEqual(Object.fromEntries(series.searchParams),{aoi:'KS',startdate:'1/1/2000',enddate:'10/29/2026',statisticsType:'1'});
+ assert.deepEqual(Object.fromEntries(series.searchParams),{aoi:'20',startdate:'1/1/2000',enddate:'10/29/2026',statisticsType:'1'},'Kansas by its state FIPS code');
+ assert.deepEqual(plain(dm.USDM_SERIES_AREAS),['20','KS']);
+ assert.equal(new URL(dm.usdmSeriesProviderUrl(new Date('2026-10-29T05:00:00Z'),'KS')).searchParams.get('aoi'),'KS');
 });
 
 test('rings are cut to the region around Kansas; rings outside it are dropped',()=>{
@@ -137,11 +139,150 @@ test('the route answers a chosen week, falls back a week when the newest is late
  failing=new Set(['usdm_']);
  response=await route.GET(new Request(`http://x/api/drought-monitor?date=20000104`));
  assert.equal(response.status,502);assert.equal(response.headers.get('cache-control'),'no-store');
- const series=await compile('app/api/drought-series/route.ts',{'../event-atlas/upstream':{boundedFetch:async()=>({text:()=>'[{"MapDate":"20261020","None":23.4,"D0":76.6,"D1":50.1,"D2":20.3,"D3":3.2,"D4":0}]'})},'../../drought-monitor':dm});
- const answer=await (await series.GET()).json();
- assert.deepEqual(answer.weeks,[{date:'20261020',shares:[76.6,50.1,20.3,3.2,0]}]);
  const upstreamSource=await readFile('app/api/event-atlas/upstream.ts','utf8');
  assert.match(upstreamSource,/"https:\/\/droughtmonitor\.unl\.edu", "https:\/\/usdmdataservices\.unl\.edu"/,'both origins are on the bounded fetch allowlist');
+});
+
+// Build the actual weekly coverage through November 17, 2026 independently of the route's date helper.
+const firstArchiveWeek = Date.parse('2000-01-04T00:00:00Z');
+const archiveRows = Array.from({length:1403}, (_,i)=>({
+ MapDate:new Date(firstArchiveWeek+i*7*86_400_000).toISOString().slice(0,10).replaceAll('-',''),
+ StateAbbreviation:'KS',None:62.9,D0:37.1,D1:11.92,D2:1.66,D3:0,D4:0,
+}));
+
+test('the Kansas series asks by state code, falls back to the postal code on an empty answer, and keeps a series through a failed read',async()=>{
+ // The state code returns CSV and the alternate postal code may return an empty answer.
+ const columns=Object.keys(archiveRows[0]);
+ const csv=[columns.join(','),...archiveRows.map(row=>columns.map(key=>row[key]).join(','))].join('\n');
+ const asked=[];let answer=url=>new URL(url).searchParams.get('aoi')==='20'?csv:'';
+ const realNow=Date.now;let clock=Date.parse('2026-11-23T18:00:00Z');Date.now=()=>clock;
+ try{
+  const load=()=>compile('app/api/drought-series/route.ts',{'../event-atlas/upstream':{boundedFetch:async url=>{asked.push(new URL(url).searchParams.get('aoi'));const text=answer(url);if(text===null)throw new Error('Source unavailable (HTTP 503).');return {text:()=>text};}},'../../drought-monitor':dm});
+  let route=await load();
+  let response=await route.GET();
+  assert.equal(response.status,200);
+  const initial=await response.json();
+  assert.equal(initial.weeks.length,1403);
+  assert.deepEqual(initial.weeks.at(-1),{date:'20261117',shares:[37.1,11.92,1.66,0,0]});
+  assert.deepEqual(asked,['20'],'the state code answers, so the postal code is not asked');
+  // Within six hours the series in hand is served without asking.
+  clock+=5*3600_000;await route.GET();assert.deepEqual(asked,['20']);
+  // Past six hours the provider fails: the series in hand is served, briefly cacheable, and the provider is left alone for five minutes.
+  clock+=2*3600_000;answer=()=>null;
+  response=await route.GET();
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{...initial,retained:'unavailable'});
+  assert.equal(response.headers.get('cache-control'),'public, max-age=300');
+  assert.deepEqual(asked,['20','20'],'a provider that does not answer is not asked under the other name');
+  clock+=4*60_000;await route.GET();assert.deepEqual(asked,['20','20'],'not asked again inside five minutes');
+  clock+=2*60_000;answer=url=>new URL(url).searchParams.get('aoi')==='KS'?csv:'[]';
+  response=await route.GET();
+  assert.deepEqual(asked,['20','20','20','KS'],'an empty answer for one name is asked again under the other');
+  assert.match(response.headers.get('cache-control'),/s-maxage=21600/);
+  assert.match((await response.json()).source,/aoi=KS/,'the source says which request was answered');
+  // With nothing in hand a failure is a 503 whose message survives the host, and it is not kept.
+  route=await load();asked.length=0;answer=()=>'[]';
+  response=await route.GET();
+  assert.equal(response.status,503);assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.match((await response.json()).message,/Drought Monitor statistics are unavailable/);
+  assert.deepEqual(asked,['20','KS']);
+  clock+=6*60_000;answer=url=>new URL(url).searchParams.get('aoi')==='20'?csv:'';
+  assert.equal((await route.GET()).status,200,'a later read recovers');
+  // Requests that arrive together share one read.
+  route=await load();asked.length=0;
+  const both=await Promise.all([route.GET(),route.GET()]);
+  assert.deepEqual(both.map(r=>r.status),[200,200]);assert.deepEqual(asked,['20']);
+ }finally{Date.now=realNow;}
+});
+
+test('a successful but incomplete response cannot replace the verified drought archive',async()=>{
+ const realNow=Date.now;let clock=Date.parse('2026-11-23T18:00:00Z');Date.now=()=>clock;
+ let rows=archiveRows;
+ const asked=[];
+ const load=()=>compile('app/api/drought-series/route.ts',{'../event-atlas/upstream':{
+  boundedFetch:async url=>{asked.push(new URL(url).searchParams.get('aoi'));return {text:()=>JSON.stringify(rows)};},
+ },'../../drought-monitor':dm});
+ try{
+  const route=await load();
+  const initial=await (await route.GET()).json();
+  assert.equal(initial.weeks.length,1403);
+  for(const incomplete of [
+   archiveRows.slice(-1), // a valid recent week with all preceding history gone
+   archiveRows.filter(row=>row.MapDate!=='20120807'), // an internal gap breaks a saved comparison
+   archiveRows.slice(0,-1), // the most recently verified week disappears
+  ]){
+   rows=incomplete;
+   clock+=dm.DROUGHT_SERIES_REFRESH_MS+1;
+   const response=await route.GET();
+   assert.equal(response.status,200);
+   assert.equal(response.headers.get('cache-control'),'public, max-age=300');
+   const retained=await response.json();
+   assert.ok(dm.validDroughtSeries(retained));
+   assert.deepEqual(retained,{...initial,retained:'incomplete'});
+   const count=asked.length;
+   assert.deepEqual(asked.slice(-2),['20','KS']);
+   clock+=dm.DROUGHT_SERIES_RETRY_MS-1;
+   assert.deepEqual(await (await route.GET()).json(),retained);
+   assert.equal(asked.length,count,'retries still respect the five-minute backoff');
+  }
+
+  // Coverage, not byte equality, is the admission rule for corrections and new weeks.
+  rows=archiveRows.map(row=>row.MapDate==='20120807'?{...row,D2:2.75}:row);
+  clock+=dm.DROUGHT_SERIES_RETRY_MS;
+  const corrected=await (await route.GET()).json();
+  assert.equal(corrected.weeks.length,1403);
+  assert.equal(corrected.weeks.find(week=>week.date==='20120807').shares[2],2.75);
+  assert.notEqual(corrected.retrievedAt,initial.retrievedAt);
+  assert.equal(corrected.retained,undefined);
+
+  rows=[...rows,{...rows.at(-1),MapDate:'20261124'}];
+  clock=Date.parse('2026-11-26T14:00:00Z');
+  const extended=await (await route.GET()).json();
+  assert.equal(extended.weeks.length,1404);
+  assert.equal(extended.weeks.at(-1).date,'20261124');
+  assert.equal(extended.retained,undefined);
+
+  rows=archiveRows.slice(-1);
+  const cold=await (await load()).GET();
+  assert.equal(cold.status,503);
+  assert.equal(cold.headers.get('cache-control'),'no-store');
+  const unavailable=await cold.json();
+  assert.equal(unavailable.reason,'incomplete');
+  assert.equal(unavailable.weeks,undefined);
+  rows=archiveRows; // Accept the verified-through-previous-week archive while publication is delayed.
+  const delayed=await (await load()).GET();
+  assert.equal(delayed.status,200);
+  assert.equal((await delayed.json()).weeks.at(-1).date,'20261117');
+ }finally{Date.now=realNow;}
+});
+
+test('a week is read once for everyone who asks, two weeks at a time, with a short line behind them',async()=>{
+ const started=[];const release=new Map();let inFlight=0,most=0;
+ const upstream={boundedFetch:url=>{const date=/usdm_(\d{8})/.exec(url)[1];started.push(date);inFlight++;most=Math.max(most,inFlight);
+  return new Promise(resolve=>release.set(date,()=>{inFlight--;resolve({text:()=>JSON.stringify(national)});}));}};
+ const route=await compile('app/api/drought-monitor/route.ts',{'../event-atlas/upstream':upstream,'../../drought-monitor':dm});
+ const weeks=[];for(let date='20260106';weeks.length<16;date=dm.previousUsdmDate(date))weeks.push(date);
+ const ask=date=>route.GET(new Request(`http://x/api/drought-monitor?date=${date}`));
+ const settle=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
+ // Three visitors ask for the same week: one read.
+ const same=[ask(weeks[0]),ask(weeks[0]),ask(weeks[0])];
+ await settle();assert.deepEqual(started,[weeks[0]]);
+ // Fourteen more weeks: one more is read now, twelve wait, and the one after that is told to try again.
+ const others=weeks.slice(1,14).map(ask);
+ await settle();assert.deepEqual(started,[weeks[0],weeks[1]],'two weeks are read at once');
+ const refused=await ask(weeks[14]);
+ assert.equal(refused.status,503);assert.equal(refused.headers.get('retry-after'),'3');assert.equal(refused.headers.get('cache-control'),'no-store');
+ assert.match((await refused.json()).message,/reading other weeks/);
+ assert.equal(started.length,2,'a refused week is not read');
+ // As each read finishes the next in line starts; the count never passes two.
+ for(let i=0;i<14;i++){release.get(weeks[i])();await settle();}
+ const answers=await Promise.all([...same,...others]);
+ assert.deepEqual(answers.map(r=>r.status),Array(16).fill(200));
+ assert.deepEqual(started,weeks.slice(0,14),'the line is served in order');
+ assert.equal(most,2);
+ assert.equal((await answers[0].json()).date,weeks[0]);
+ // A read that fails gives its place up, and the week can be asked for again.
+ const failing=await compile('app/api/drought-monitor/route.ts',{'../event-atlas/upstream':{boundedFetch:async()=>{throw new Error('HTTP 503');}},'../../drought-monitor':dm});
+ for(let i=0;i<5;i++)assert.equal((await failing.GET(new Request(`http://x/api/drought-monitor?date=${weeks[i]}`))).status,502);
 });
 
 test('the Field view dock shows the Drought Monitor with its Kansas chart, a week slider and week steps',async()=>{
@@ -187,6 +328,157 @@ test('the Field view dock shows the Drought Monitor with its Kansas chart, a wee
  h.dispose?.();
 });
 
+test('history loading is separate from the weekly map and its source remains available through success and failure',async()=>{
+ const h=await componentHarness('app/category-map-dock.tsx',{});
+ const base={look:maps.CATEGORY_MAPS.agriculture,mode:'2d',depth:1,azimuth:315,sun:null,sunAvailable:false,terrainAvailable:true,
+  onMode(){},onDepth(){},onAzimuth(){},onRealSun(){},onSunTime(){},sunPlaying:false,motionAllowed:true,onSunPlay(){},onReset(){},onLayers(){},onClose(){},onDrought(){},onDroughtWeek(){}};
+ const weeks=['20261006','20261013','20261020'].map(date=>({date,label:dm.usdmDateLabel(date),shares:[70,40,20,3,0]}));
+ const drought={on:true,loading:false,failed:false,reading:'Valid Oct 20, 2026 · 40% of Kansas in drought (D1–D4)',url:dm.USDM_PAGE,
+  date:'20261020',label:'Oct 20, 2026',previous:'20261013',next:null,newest:true,categories:dm.USDM_CATEGORIES,weeks:null,seriesFailed:false};
+ try{
+  for(const [name,patch,historyPending,chartVisible] of [
+   ['both requests pending',{loading:true},true,false],
+   ['weekly map ready while history waits',{},true,false],
+   ['history ready while weekly map waits',{weeks,loading:true},false,true],
+   ['both requests ready',{weeks},false,true],
+   ['history retry pending',{},true,false],
+   ['history failed with a usable weekly map',{seriesFailed:true},false,false],
+   ['weekly map failed with usable history',{weeks,failed:true},false,true],
+   ['cold partial history leaves the weekly map usable',{seriesFailed:'incomplete'},false,false],
+   ['retained history stays selectable',{weeks,seriesRetained:{reason:'incomplete',retrievedAt:'2026-11-23T18:00:00.000Z'}},false,true],
+   ['both requests failed',{seriesFailed:true,failed:true},false,false],
+  ]){
+   const state={...drought,...patch,comparison:{
+    state:dm.DEFAULT_DROUGHT_COMPARISON, dates:dm.droughtComparisonDates(dm.DEFAULT_DROUGHT_COMPARISON, weeks), onChange(){},
+   }};
+   const tree=h.render(h.exports.CategoryMapDock,{...base,drought:state});
+   const panel=findNode(tree,n=>n.props?.className==='category-map-dock-drought');
+   const status=findNode(panel,n=>n.props?.role==='status');
+   assert.equal(Boolean(status),historyPending||Boolean(state.seriesRetained),name);
+   if(historyPending)assert.equal(status.props.children,'Loading Kansas drought history…',name);
+   if(state.seriesRetained){
+    assert.match(JSON.stringify(status),/incomplete Kansas history.*Showing the archive retrieved/);
+    assert.equal(findNode(status,n=>n.type==='time').props.dateTime,state.seriesRetained.retrievedAt);
+   }
+   assert.equal(Boolean(findNode(panel,n=>n.type===h.exports.DroughtChart)),chartVisible,name);
+   assert.equal(Boolean(findNode(panel,n=>n.type===h.exports.DroughtWeekComparison)),chartVisible,name);
+   const reading=findNode(panel,n=>n.type==='p'&&n.props.className==='category-map-dock-reading');
+   assert.equal(reading.props.children,state.failed?'The Drought Monitor did not answer for this week.':state.loading?'Reading the Drought Monitor for Oct 20, 2026…':drought.reading,name);
+   const links=[];
+   findNode(panel,n=>{if(n.type==='a'&&n.props.href===dm.USDM_PAGE)links.push(n);return false;});
+   assert.equal(links.length,1,`${name}: one source link, including failures`);
+   assert.equal(links[0].props.children,'U.S. Drought Monitor source ↗',name);
+   assert.equal(links[0].props.target,'_blank',name);
+   assert.equal(links[0].props.rel,'noreferrer',name);
+   assert.equal(JSON.stringify(panel).includes('The USDM statistics did not answer'),state.seriesFailed===true,name);
+   if(state.seriesFailed==='incomplete')assert.match(JSON.stringify(panel),/returned an incomplete Kansas history/);
+  }
+  const closed=h.render(h.exports.CategoryMapDock,{...base,drought:{...drought,on:false}});
+  assert.ok(!findNode(closed,n=>n.props?.className==='category-map-dock-drought'),'a hidden tool announces no history load');
+ }finally{h.dispose();}
+});
+
+test('statewide comparison uses exact recorded weeks and cumulative severity shares', async () => {
+ const h = await componentHarness('app/category-map-dock.tsx', {});
+ const weeks = [
+  { date: '20000104', label: 'Jan 4, 2000', shares: [55.99, 7.84, 0, 0, 0] },
+  { date: '20120807', label: 'Aug 7, 2012', shares: [100, 100, 100, 89.74, 38.58] },
+  { date: '20120821', label: 'Aug 21, 2012', shares: [100, 100, 100, 90, 65] },
+  { date: '20261117', label: 'Nov 17, 2026', shares: [37.10, 11.92, 1.66, 0, 0] },
+ ];
+ let state = dm.DEFAULT_DROUGHT_COMPARISON;
+ const render = (records = weeks) => h.render(h.exports.DroughtWeekComparison, {
+  weeks: records, state, dates: dm.droughtComparisonDates(state, records), onChange: next => { state = next; },
+ });
+ let tree = render();
+ const result = () => findNode(tree, node => Object.hasOwn(node.props, 'data-comparison-result'))?.props.children;
+ const row = slot => findNode(tree, node => node.props['data-comparison-week'] === slot);
+ const input = slot => findNode(row(slot), node => node.type === 'input').props;
+ const step = label => findNode(tree, node => node.props['aria-label'] === label).props;
+ const change = (slot, value) => input(slot).onChange({ target: { value } });
+ assert.equal(result(), undefined, 'the comparison is collapsed initially');
+ tree.props.onToggle({ currentTarget: { open: true } });
+ tree = render();
+ assert.equal(input('a').value, '2012-08-07');
+ assert.equal(input('b').value, '2026-11-17');
+ assert.equal(step('Next recorded week for B')['aria-disabled'], true);
+ step('Next recorded week for B').onClick();
+ tree = render();
+ assert.equal(input('b').value, '2026-11-17', 'a boundary button leaves the week and keyboard focus in place');
+ assert.equal(result(), 'Week B is 98.34 percentage points lower than week A.');
+
+ change('a', '2012-08-14'); // A Tuesday absent from this archive fixture.
+ tree = render();
+ assert.equal(input('a')['aria-invalid'], true);
+ assert.match(JSON.stringify(row('a')), /Showing Aug 7, 2012/);
+ assert.equal(result(), 'Week B is 98.34 percentage points lower than week A.');
+ step('Next recorded week for A').onClick();
+ tree = render();
+ assert.equal(input('a').value, '2012-08-21', 'stepping follows records across gaps');
+ assert.equal(input('a')['aria-invalid'], undefined);
+ findNode(tree, node => node.type === 'select').props.onChange({ target: { value: '4' } });
+ tree = render();
+ assert.equal(result(), 'Week B is 65.00 percentage points lower than week A.');
+ assert.equal(findNode(row('b'), node => node.type === 'b').props.children.join(''), '0.00%', 'a measured zero is presented');
+ change('a', '2026-11-17');
+ tree = render();
+ assert.equal(result(), 'Both weeks cover the same share of Kansas.');
+ change('b', '2012-08-07');
+ tree = render();
+ assert.equal(result(), 'Week B is 38.58 percentage points higher than week A.');
+
+ tree = render(weeks.filter(week => week.date !== '20120807'));
+ assert.equal(input('b').value, '2012-08-07', 'a removed choice is not silently replaced');
+ assert.equal(input('b')['aria-invalid'], true);
+ assert.equal(result(), 'Choose two recorded weeks to calculate the difference.');
+ h.dispose();
+});
+
+test('comparison defaults use dates actually available in a short archive', async () => {
+ const h = await componentHarness('app/category-map-dock.tsx', {});
+ const weeks = [
+  { date: '20261006', label: 'Oct 6, 2026', shares: [70, 41, 20, 3, 0] },
+  { date: '20261013', label: 'Oct 13, 2026', shares: [72, 40, 19, 3, 0] },
+  { date: '20261020', label: 'Oct 20, 2026', shares: [73, 39, 18, 3, 0] },
+ ];
+ let state = dm.DEFAULT_DROUGHT_COMPARISON;
+ const render = records => h.render(h.exports.DroughtWeekComparison, {
+  weeks: records, state, dates: dm.droughtComparisonDates(state, records), onChange: next => { state = next; },
+ });
+ assert.equal(render([weeks[0]]), null);
+ render(weeks.slice(0, 2)).props.onToggle({ currentTarget: { open: true } });
+ let tree = render(weeks.slice(0, 2));
+ const input = id => findNode(findNode(tree, node => node.props['data-comparison-week'] === id), node => node.type === 'input').props;
+ assert.equal(input('a').value, '2026-10-06');
+ assert.equal(input('b').value, '2026-10-13');
+ tree = render(weeks);
+ assert.equal(input('b').value, '2026-10-20', 'the untouched latest choice follows a new record');
+ h.dispose();
+});
+
+test('shared drought state pins both available dates, the threshold, and disclosure state', () => {
+ const weeks = [{date:'20261006'}, {date:'20261013'}, {date:'20261020'}];
+ const defaults = dm.DEFAULT_DROUGHT_COMPARISON;
+ const params = new URLSearchParams('drought=20261013');
+ dm.writeDroughtComparison(params, defaults, dm.droughtComparisonDates(defaults, weeks));
+ assert.equal(params.has('droughtCompare'), false, 'existing map-only links stay small');
+ const chosen = {...defaults, open:true, severity:4, choices:{a:{date:'20261013',invalidInput:'20261014'}, b:{}}};
+ dm.writeDroughtComparison(params, chosen, dm.droughtComparisonDates(chosen, weeks));
+ assert.equal(params.get('droughtCompare'), '20261013,20261020,4,1');
+ assert.equal(params.get('drought'), '20261013', 'comparison never replaces the map week');
+ const restored = dm.readDroughtComparison(params.get('droughtCompare'));
+ assert.deepEqual(plain(restored), {open:true,severity:4,choices:{a:{date:'20261013'},b:{date:'20261020'}}});
+ assert.deepEqual(plain(dm.droughtComparisonDates(restored, [...weeks, {date:'20261027'}])), {a:'20261013',b:'20261020'});
+ assert.deepEqual(plain(dm.droughtComparisonDates(restored, [])), {a:'20261013',b:'20261020'}, 'a missing or older series cannot substitute other records');
+ const closed = {...restored, open:false};
+ dm.writeDroughtComparison(params, closed, dm.droughtComparisonDates(closed, weeks));
+ assert.equal(params.get('droughtCompare'), '20261013,20261020,4,0');
+ assert.equal(dm.readDroughtComparison(params.get('droughtCompare')).open, false);
+ for(const invalid of [null,'20261014,20261020,4,1','20261306,20261020,4,1','20261013,,4,1','20261013,20261020,5,1','20261013,20261020,4e0,1','20261013,20261020,4,2','20261013,20261020,4,1,extra']) {
+  assert.equal(dm.readDroughtComparison(invalid), defaults, invalid);
+ }
+});
+
 test('the page reads the week shown, keeps the last map drawn while the next loads, and closes it with its map',()=>{
  assert.match(page,/fetch\(`\/api\/drought-monitor\$\{droughtWeek \? `\?date=\$\{droughtWeek\}` : ""\}`, \{ signal: controller\.signal \}\)/);
  assert.match(page,/\}, droughtWeek \? 350 : 0\);/,'a dragged slider settles before a week is read');
@@ -197,8 +489,9 @@ test('the page reads the week shown, keeps the last map drawn while the next loa
  assert.match(page,/if \(freshDroughtChange\) lastDroughtChangeRef\.current = freshDroughtChange;\s*else if \(!droughtOn \|\| droughtChange !== lastDroughtChangeRef\.current\?\.weeks \|\| droughtChangeTooEarly \|\| \(droughtId !== null && droughtFailed === droughtId\)\s*\|\| \(droughtSinceDate !== null && droughtSinceFailed === droughtSinceDate\)\) lastDroughtChangeRef\.current = null;/,'the change last drawn holds while the next loads, and goes with a failure or another view');
  assert.match(page,/if \(on && map && map\.getZoom\(\) > 7\.5\) map\.easeTo\(\{ center: \[-98\.38, 38\.5\], zoom: 6\.2, duration: motionDuration\(1200\), essential: false \}\);/,'a field-scale view pulls out to the state');
  assert.match(page,/setQuakeRecordSelected\(null\);\s*setDroughtOn\(false\);\s*setDroughtWeek\(null\);\s*setDroughtCounty\(null\);\s*setOutlookDay\(null\);[\s\S]{0,200}\/\/ Each map opens on its own subject/);
- assert.match(page,/if \(droughtOn\) params\.set\("drought", droughtWeek \?\? "newest"\);/);
- assert.match(page,/setDroughtOn\(droughtOffered && \(restoredDrought === "newest" \|\| isUsdmDate\(restoredDrought\)\)\);/);
+ assert.match(page,/if \(droughtOn\) \{\s+params\.set\("drought", droughtWeek \?\? "newest"\);\s+writeDroughtComparison\(params, droughtComparison, comparisonDates\);/);
+ assert.match(page,/const restoredDroughtOn = droughtOffered && \(restoredDrought === "newest" \|\| isUsdmDate\(restoredDrought\)\);/);
+ assert.match(page,/setDroughtOn\(restoredDroughtOn\);/);
  assert.match(page,/const chooseDroughtWeek = \(date: string \| null\) => \{ setDroughtPlaying\(false\); setDroughtWeek\(date && date !== droughtNewest \? date : null\); setDroughtFailed\(null\); \};/,'the newest week is followed, not pinned');
 });
 
@@ -225,7 +518,9 @@ test('the page keeps the newest and the dozen weeks read most recently, the week
 test('while shown, the newest map and the Kansas series are read again as they age; past weeks are not',()=>{
  assert.equal(dm.DROUGHT_NEWEST_REFRESH_MS,3600000);assert.equal(dm.DROUGHT_SERIES_REFRESH_MS,21600000);
  assert.match(page,/if \(current\) \{\s*\/\/[^\n]*\n\s*if \(droughtId !== "newest"\) return;\s*const age = Date\.now\(\) - \(droughtReadAtRef\.current\.get\(droughtId\) \?\? 0\);\s*if \(age < DROUGHT_NEWEST_REFRESH_MS\) \{\s*const timer = setTimeout\(\(\) => setDroughtTick\(tick => tick \+ 1\), DROUGHT_NEWEST_REFRESH_MS - age\);/);
- assert.match(page,/const age = droughtSeries \? Date\.now\(\) - droughtSeriesReadAtRef\.current : Infinity;\s*if \(age < DROUGHT_SERIES_REFRESH_MS\)/);
+ assert.equal(dm.DROUGHT_SERIES_RETRY_MS,300000);
+ assert.match(page,/const refreshAfter = droughtSeries\?\.retained \? DROUGHT_SERIES_RETRY_MS : DROUGHT_SERIES_REFRESH_MS;\s*if \(age < refreshAfter\)/);
+ assert.match(page,/setDroughtSeries\(\{ \.\.\.droughtSeries, retained: failure \}\)/,'a browser refresh failure preserves history and marks it retained');
  assert.match(page,/setDroughtMaps\(maps => rememberDroughtMap\(maps, droughtId, value\)\);/);
  assert.match(page,/if \(current\) \{ droughtReadAtRef\.current\.set\(droughtId, Date\.now\(\)\); setDroughtTick\(tick => tick \+ 1\); \}\s*else setDroughtFailed\(droughtId\);/,'a failed re-read keeps the newest map shown');
  assert.match(page,/setDroughtFailed\(null\);\s*setDroughtSeriesFailed\(false\);/,'showing it again retries the series');
@@ -325,7 +620,7 @@ test('Play steps the weeks forward to the newest, from a year back when the newe
  play(tree).props.onClick();
  tree=h.render(h.exports.CategoryMapDock,{...base,drought:{...drought,newest:false,playing:true}});
  assert.equal(play(tree).props.children,'Pause');assert.equal(play(tree).props['aria-pressed'],true);
- assert.equal(findNode(tree,n=>n.type==='p'&&n.props.className==='category-map-dock-reading').props['aria-live'],'off','the reading is not announced every week while playing');
+ assert.equal(findNode(tree,n=>n.type==='p'&&n.props.children===drought.reading).props['aria-live'],'off','the reading is not announced every week while playing');
  const withCounty=h.render(h.exports.CategoryMapDock,{...base,drought:{...drought,newest:false,playing:true,counties:{summary:'s',list:[{id:'20187',label:'Stanton'}],picked:'20187',reading:'Stanton County · valid Oct 20, 2026'}}});
  assert.equal(findNode(withCounty,n=>n.type==='div'&&n.props.className==='category-map-dock-quake-event').props['aria-live'],'off','nor the picked county\'s reading');
  const paused=h.render(h.exports.CategoryMapDock,{...base,drought:{...drought,counties:{summary:'s',list:[{id:'20187',label:'Stanton'}],picked:'20187',reading:'Stanton County'}}});
@@ -335,7 +630,7 @@ test('Play steps the weeks forward to the newest, from a year back when the newe
  tree=h.render(h.exports.CategoryMapDock,{...base,drought:{...drought,motionAllowed:false,playing:true}});
  assert.equal(play(tree).props.disabled,true);assert.equal(play(tree).props.children,'Play');assert.match(play(tree).props.title,/Reduced motion is on/);
  h.dispose?.();
- assert.match(page,/const droughtPlayStops = droughtPlaying && \(!droughtOn \|\| reducedMotion \|\| droughtWeek === null \|\| \(droughtId !== null && droughtFailed === droughtId\)\);\s*if \(droughtPlayStops\) setDroughtPlaying\(false\);/,'stops at the newest, on a failed week, without motion, or when the map closes');
+ assert.match(page,/const droughtPlayStops = droughtPlaying && \(!droughtOn \|\| guideOpen !== false \|\| primaryWorkspace !== "map"\s*\|\| reducedMotion \|\| droughtWeek === null \|\| \(droughtId !== null && droughtFailed === droughtId\)\);\s*if \(droughtPlayStops\) setDroughtPlaying\(false\);/,'stops at the newest, on a failed week, without motion, when the map closes, or when quick start or another workspace covers it');
  assert.match(page,/const droughtSinceWaiting = droughtSinceDate !== null && !droughtSince && droughtSinceFailed !== droughtSinceDate;/,'in a change view a step waits for its earlier week, or that week\'s failure');
  assert.match(page,/if \(!droughtPlaying \|\| droughtPlayStops \|\| !droughtWeek \|\| !droughtLoaded \|\| droughtSinceWaiting\) return;\s*const timer = setTimeout\(\(\) => \{\s*const next = nextUsdmDate\(droughtWeek\);\s*setDroughtWeek\(droughtNewest && next >= droughtNewest \? null : next\);\s*\}, DROUGHT_PLAY_STEP_MS\);/,'each week is held once it is drawn');
  assert.match(page,/if \(on && droughtWeek === null\) \{\s*const from = droughtNewest \?\? droughtDate;\s*if \(!from\) return;\s*setDroughtWeek\(usdmWeeksBefore\(from, DROUGHT_PLAY_WEEKS\)\);/);

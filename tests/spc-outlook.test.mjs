@@ -112,7 +112,7 @@ test('the page reads each day once a quarter-hour, keys and draws only the day s
  assert.match(page,/outlookReadAtRef\.current\.set\(outlookId, Date\.now\(\)\);\s*setOutlooks/);
  assert.doesNotMatch(page,/Date\.parse\(current\.retrievedAt\)/);
  assert.match(page,/if \(age < OUTLOOK_REFRESH_MS\) \{[\s\S]{0,160}const timer = setTimeout\(\(\) => setOutlookTick\(tick => tick \+ 1\), OUTLOOK_REFRESH_MS - age\);\s*return \(\) => clearTimeout\(timer\);/,'a shown outlook re-reads itself when it turns a quarter-hour old');
- assert.match(page,/\}, \[outlookDay, outlookProduct, outlookId, outlooks, outlookFailed, outlookTick, announce\]\);/);
+ assert.match(page,/\}, \[outlookDay, outlookProduct, outlookId, outlooks, outlookFailed, outlookTick, announce, OUTLOOK_REFRESH_MS\]\);/);
  assert.match(page,/const shownOutlook = outlookId \? outlooks\[outlookId\] \?\? null : null;/);
  assert.match(page,/\.\.\.\(shownOutlook \? \[spcOutlookKey\(shownOutlook\.day, shownOutlook\.product\)\] : \[\]\)/);
  assert.match(page,/setOutlookDay\(null\);\s*setOutlookHazard\("cat"\);[\s\S]{0,80}\/\/ Each map opens on its own subject/);
@@ -319,4 +319,16 @@ test('high-wind additions preserve tornado and hail ladders and reject their uns
   assert.equal(outlook.kansas,'60');
   assert.equal(spc.validSpcOutlook({...outlook,kansas:'90'}),false);
  }
+});
+
+test('an outlook with no risk area still says when it was issued and how long it is valid',()=>{
+ // The shape SPC sent for the day 1 tornado outlook on 2026-11-22: one placeholder feature with no polygon.
+ const placeholder={type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'GeometryCollection',geometries:[]},
+  properties:{DN:0,VALID:'202611221630',EXPIRE:'202611231200',ISSUE:'202611221632',VALID_ISO:'2026-11-22T16:30:00+00:00',EXPIRE_ISO:'2026-11-23T12:00:00+00:00',ISSUE_ISO:'2026-11-22T16:32:00+00:00',LABEL:'Less Than 2% All Areas',LABEL2:'',stroke:'',fill:''}}]};
+ const outlook=spc.parseSpcOutlook(placeholder,1,'2026-11-22T19:00:00.000Z','src','torn');
+ assert.equal(outlook.data.features.length,0,'nothing is drawn for it');
+ assert.equal(outlook.issuedAt,'2026-11-22T16:32:00.000Z');
+ assert.equal(outlook.validFrom,'2026-11-22T16:30:00.000Z');
+ assert.equal(outlook.validUntil,'2026-11-23T12:00:00.000Z');
+ assert.equal(outlook.kansas,null,'and no Kansas risk is claimed');
 });

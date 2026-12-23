@@ -1,0 +1,28 @@
+.desk { max-width: 880px; margin: 28px auto 0; padding: 20px 22px; border: 1px solid #344151; border-radius: 14px; background: #172330; }
+.desk h2 { margin: 0; color: #dbbd7b; font-size: 24px; }
+.desk h3 { margin: 20px 0 8px; color: #e6edf5; font-size: 18px; }
+.desk p { margin: 8px 0 14px; color: #c8d4df; font-size: 16px; line-height: 1.65; }
+.desk p a, .check a { text-decoration: underline; }
+.line, .whole svg { display: block; width: 100%; height: auto; border-radius: 8px; background: #d6d6d6; }
+.line polygon, .whole polygon { fill: none; stroke: #b3261e; stroke-width: 2; stroke-dasharray: 8 5; vector-effect: non-scaling-stroke; }
+.type { display: block; margin: 14px 0 0; color: #e6edf5; }
+.type span { display: block; margin-bottom: 6px; font-weight: 700; }
+.type input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #6d8296; border-radius: 8px; background: #0d151e; color: #e6edf5; font: 18px/1.4 Georgia, serif; }
+.desk button { min-height: 44px; padding: 0 16px; border: 1px solid #6d8296; border-radius: 999px; background: transparent; color: #e6edf5; font: inherit; cursor: pointer; }
+.desk button:hover:not(:disabled) { background: #223344; }
+.desk button:disabled { opacity: .5; cursor: default; }
+.desk .main { padding: 0 26px; border-color: #e5c887; background: #e5c887; color: #101923; font-weight: 700; }
+.desk .main:hover:not(:disabled) { background: #f0d9a5; }
+.marks, .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.marks button { min-width: 48px; }
+.check { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; color: #c8d4df; line-height: 1.5; }
+.check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #e5c887; }
+.desk .done { padding: 10px 14px; border-left: 3px solid #e5c887; color: #e6edf5; }
+.pages { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pages button { width: 100%; padding: 8px 16px; border-radius: 10px; text-align: left; }
+.pages small { display: block; color: #9fb2c4; }
+.whole { margin-top: 18px; color: #e6edf5; }
+.whole summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+@media (max-width: 480px) { .desk { padding: 16px 14px; } }
+.list { padding-left: 22px; list-style: disc; }
+.list li { margin-bottom: 6px; }

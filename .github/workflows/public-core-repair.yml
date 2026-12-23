@@ -5,6 +5,10 @@ on:
     branches: [a0-hosted-ai-web-20261017, codex/fix-public-core-visibility-20261014]
 permissions:
   contents: read
+env:
+  # Explorer matrix cases that run in welcome-layout-browser instead of explorer-browser.
+  WELCOME_LAYOUT_CASES: '^(?:welcome|startup|delayed startup|interrupted welcome|expanded welcome|Sky daylight|responsive) '
+
 jobs:
   welcome-performance:
     # Independent from the longer functional suite: retain measurements even
@@ -40,7 +44,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WELCOME_PERFORMANCE=1 KFM_WELCOME_PERFORMANCE_ARTIFACTS="$RUNNER_TEMP/welcome-performance" node --test --test-name-pattern='welcome performance' tests/explorer-startup.browser.mjs
       - name: Welcome measurements and screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: welcome-performance
           path: ${{ runner.temp }}/welcome-performance
@@ -50,7 +54,10 @@ jobs:
     # Fast, independent feedback for welcome composition, credits, scroll and drafts.
     # These journeys isolate providers and use a disposable browser profile.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Thirty-two browser tests, then the render diagnostics. Over ten recent commits this job took 372-515 s,
+    # and on 2026-11-22 a slow runner cut it off at 600 s with every test passing. Fifteen minutes leaves
+    # room for a slow runner without hiding a real hang for long.
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -75,11 +82,11 @@ jobs:
             if curl --fail --silent http://127.0.0.1:5182/ > /dev/null; then break; fi
             sleep 1
           done
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/focused-workspace-screenshots" node --test --test-name-pattern='welcome content stays composed|welcome categories scroll|welcome scientific layers|geographic previews|welcome cards open directly|draft workspaces preserve independent investigations' tests/explorer-startup.browser.mjs
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/focused-workspace-screenshots" node --test --test-name-pattern='welcome content stays composed|welcome categories scroll|welcome scientific layers|geographic previews|welcome cards open directly|draft workspaces preserve independent investigations|solid Ground Surface Canopy render and source readings' tests/explorer-startup.browser.mjs
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_RENDER_PERFORMANCE=1 KFM_RENDER_ARTIFACTS="$RUNNER_TEMP/render-performance" node --test --test-name-pattern='render transition diagnostics' tests/explorer-startup.browser.mjs
       - name: Focused workflow diagnostics
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: focused-workflow-acceptance
           path: |
@@ -120,7 +127,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_SKY_SCREENSHOTS="$RUNNER_TEMP/kansas-sky-screenshots" node --test tests/kansas-sky.browser.mjs
       - name: Kansas Sky diagnostics
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kansas-sky-acceptance
           path: |
@@ -157,6 +164,10 @@ jobs:
           cache: npm
       - run: npm ci
         id: pipeline_dependencies
+      - name: Verify Node SQLite spatial and text capabilities
+        run: node scripts/check-sqlite-runtime.mjs
+      - name: Lint hosted application and tests
+        run: npm run lint -- --max-warnings=9
       - run: npm run build
       - run: npx tsc --noEmit
       - name: Complete standalone Node suite
@@ -186,7 +197,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_FIRE_BASELINE_FILE="$RUNNER_TEMP/fire-before.ts" KFM_FIRE_SCREENSHOTS="$RUNNER_TEMP/fire-screenshots" node --test tests/fire-display.browser.mjs
       - name: Fire renderer visual comparison artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fire-renderer-visual-comparison
           path: ${{ runner.temp }}/fire-screenshots
@@ -208,6 +219,8 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test tests/river-pulse.browser.mjs
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test tests/county-search.browser.mjs
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test tests/aviation-layout.browser.mjs
+          node --test tests/basemap-health.browser.mjs
+          node --test tests/visitor-terrain-cache.browser.mjs
           node --input-type=module - "$RUNNER_TEMP/node-runtime.log" <<'NODE'
           import { readFileSync } from 'node:fs';
           import assert from 'node:assert/strict';
@@ -235,6 +248,7 @@ jobs:
 
   navigation-browser:
     # Fast navigation feedback stays independent of welcome/render diagnostics.
+    # Drought dock focus, scrolling and foreground playback get the same fast gate.
     # The complete Explorer matrix below retains every case and deadline.
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -262,10 +276,10 @@ jobs:
             if curl --fail --silent http://127.0.0.1:5182/ > /dev/null; then break; fi
             sleep 1
           done
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/navigation-screenshots" node --test --test-name-pattern='map menu exposes crop key|isolated browser leaves canceled assets|startup category supports browser Back|remembered startup dismissal|source status releases the previous map entry|civic inspection survives browser' tests/explorer-startup.browser.mjs
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/navigation-screenshots" node --test --test-name-pattern='map menu exposes crop key|isolated browser leaves canceled assets|startup category supports browser Back|remembered startup dismissal|source status releases the previous map entry|civic inspection survives browser|trail site markers open|^farm planning |^drought |^knowledge recovery ' tests/explorer-startup.browser.mjs
       - name: Navigation browser acceptance artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: navigation-browser-acceptance
           path: |
@@ -275,9 +289,11 @@ jobs:
           retention-days: 14
 
   explorer-browser:
-    # Preserve the complete Explorer matrix and its artifacts independently of
-    # database/HTTP setup. The former combined job exhausted its 30-minute
-    # allocation; no case, assertion, browser deadline or source is relaxed.
+    # Preserve the Explorer matrix, with heavy native/solid GPU journeys in
+    # isolated standard-runner shards below. Every case and deadline remains;
+    # separate browsers avoid sharing GPU pressure with the full UI matrix.
+    # welcome-layout-browser runs the cases named by WELCOME_LAYOUT_CASES. This
+    # job skips exactly that pattern, so a new case always runs in one of them.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -293,7 +309,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Complete Explorer browser matrix
+      - name: Explorer browser matrix excluding isolated terrain GPU shards
         shell: bash
         run: |
           set -euo pipefail
@@ -304,14 +320,165 @@ jobs:
             if curl --fail --silent http://127.0.0.1:5182/ > /dev/null; then break; fi
             sleep 1
           done
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test tests/explorer-startup.browser.mjs
+          # Run repaired input/control journeys first for quick feedback, then
+          # cover every remaining matrix case once under the same deadline.
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-name-pattern='^(?:archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation)' tests/explorer-startup.browser.mjs
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern="$WELCOME_LAYOUT_CASES" --test-skip-pattern='^(?:labs scroll|labs snapshot recovery|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
       - name: Workspace browser acceptance artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: workspace-browser-acceptance
           path: |
             ${{ runner.temp }}/workspace-screenshots
             ${{ runner.temp }}/explorer-runtime.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Keep the original workspace artifact above. Its many screenshots can
+      # exceed a client's download limit even when the readiness trace is small.
+      - name: Terrain readiness diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terrain-readiness-diagnostics
+          path: |
+            ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-ready.json
+            ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-failure.json
+            ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-failure.png
+          if-no-files-found: warn
+          retention-days: 14
+
+  welcome-layout-browser:
+    # The other half of the Explorer matrix. Together they came within two
+    # minutes of the 30-minute limit, so slower runners canceled the job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Welcome, startup and responsive layout journeys
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ENV=production PORT=5182 node server/start.mjs > "$RUNNER_TEMP/welcome-layout-runtime.log" 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5182/ > /dev/null; then break; fi
+            sleep 1
+          done
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/welcome-layout-screenshots" node --test --test-name-pattern="$WELCOME_LAYOUT_CASES" tests/explorer-startup.browser.mjs
+      - name: Welcome and layout acceptance artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: welcome-layout-browser-acceptance
+          path: |
+            ${{ runner.temp }}/welcome-layout-screenshots
+            ${{ runner.temp }}/welcome-layout-runtime.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  labs-scroll:
+    # Keep Labs navigation and the real snapshot deadline in the same shard
+    # so their evidence is available independent of the Explorer matrix.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify research lab scrolling and snapshot recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ENV=production PORT=5182 node server/start.mjs > "$RUNNER_TEMP/labs-scroll-runtime.log" 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5182/labs > /dev/null; then break; fi
+            sleep 1
+          done
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/labs-scroll-screenshots" node --test --test-name-pattern='^labs (?:scroll|snapshot recovery)' tests/explorer-startup.browser.mjs
+      - name: Labs scrolling and recovery evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: labs-scroll-acceptance
+          path: |
+            ${{ runner.temp }}/labs-scroll-screenshots
+            ${{ runner.temp }}/labs-scroll-runtime.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  terrain-browser:
+    # Public repository, standard GitHub-hosted runners only. Each GPU family
+    # retains desktop/mobile cases and source-value assertions. The measured
+    # solid SwiftShader journey budget is documented in the test itself.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: native
+            pattern: '^native cloud GPU picking, display scale and cleanup'
+          - family: solid
+            pattern: '^solid Ground Surface Canopy render and source readings'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Isolated terrain GPU journeys
+        shell: bash
+        env:
+          TERRAIN_TEST_PATTERN: ${{ matrix.pattern }}
+        run: |
+          set -euo pipefail
+          NODE_ENV=production PORT=5182 node server/start.mjs > "$RUNNER_TEMP/terrain-runtime.log" 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5182/ > /dev/null; then break; fi
+            sleep 1
+          done
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/terrain-screenshots" node --test --test-name-pattern="$TERRAIN_TEST_PATTERN" tests/explorer-startup.browser.mjs
+      - name: Terrain browser acceptance artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terrain-browser-${{ matrix.family }}
+          path: |
+            ${{ runner.temp }}/terrain-screenshots
+            ${{ runner.temp }}/terrain-runtime.log
           if-no-files-found: warn
           retention-days: 14

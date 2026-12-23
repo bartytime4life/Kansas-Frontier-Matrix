@@ -31,8 +31,16 @@ test("the Explorer's idle handler keeps unchanged state objects", async () => {
   // A fresh object here re-renders the whole Explorer on every animated map frame.
   assert.match(page, /setSourceStates\(\(current\) => sameRecord\(current, nextSourceStates\) \? current : nextSourceStates\)/);
   assert.match(page, /setMaplibreProbe\(\(current\) => sameValues\(current, nextProbe\) \? current : \{ \.\.\.current, \.\.\.nextProbe \}\)/);
-  const idle = page.slice(page.indexOf('map.on("idle"'), page.indexOf("} catch {", page.indexOf('map.on("idle"')));
-  assert.ok(idle.length > 0);
+  const parsed = ts.createSourceFile("page.tsx", page, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  function findIdleHandler(node) {
+    if (ts.isCallExpression(node) && node.arguments.length > 1 && node.expression.getText(parsed) === "map.on"
+      && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text === "idle") {
+      return node.arguments[1];
+    }
+    return ts.forEachChild(node, findIdleHandler);
+  }
+  const idle = findIdleHandler(parsed)?.getText(parsed);
+  assert.ok(idle);
   assert.doesNotMatch(idle, /setRuntime\(\{/, "idle-time runtime updates go through an equality check");
   assert.equal((idle.match(/setRuntime\(\(current\) => sameValues\(current, next\) \? current : next\)/g) ?? []).length, 2);
 });

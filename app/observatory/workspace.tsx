@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { PageAssistant } from "../site-assistant";
 import { currentDayStart, currentUtcDay, latestSafeCursor } from "../daily-baseline";
 import { shouldRefreshFollowToday } from "./follow-today";
 import { replaceExplorerHistory } from "../embed-runtime";
@@ -17,15 +18,22 @@ import {
   EVENT_MAX_HOURS,
   advanceEventDay,
   eventDayHours,
+  exactUtc,
   eventFrames,
   eventHourAvailability,
+  eventCalendarCell,
+  type CalendarCellState,
+  type ArchiveDayLedger,
+  eventRiverIntervals,
+  RIVER_HOLD_MINUTES,
   eventWeekDays,
   radarAt,
   radarReplayFrames,
   smokeAt,
+  wholeSecondUtc,
   type EventManifest,
 } from "../event-atlas";
-import { parseStreamflowBundle, buildStreamflowFrame, buildHydrographSegments, type StreamflowBundle } from "../streamflow";
+import { parseStreamflowBundle, buildStreamflowFrame, buildHydrographSegments, formatStreamflowNumber, type StreamflowBundle } from "../streamflow";
 import { NEXRAD_EARLIEST_DAY, NEXRAD_SOURCE_PAGE, stormRadarSites, type StormAvailability, type StormFrame } from "../nexrad-storms";
 import { StormDetails, StormMapKey, stormHeadline } from "./storm-panel";
 import { mapCachePath, RADAR_DOWNLOAD_MAX_BYTES, radarManifestFromCache, readRadarFrame, readRadarIndex, saveRadarFrame, saveRadarIndex, type RadarCacheIndex } from "../map-context-cache";
@@ -35,9 +43,8 @@ type ContextTrack = "counties" | "weather" | "earthquakes" | "shake";
 type ContextRecord = { data: GeoJSON.FeatureCollection; message: string; date: string; source: string };
 type RiverCoverage = { station: string; daily: { start: string; end: string } | null; continuous: { start: string; end: string } | null; partial: boolean; message: string };
 type Track = { id: TrackId; name: string; axis: string; detail: string; color: string; source: string };
-type ArchiveDayStatus = "checking" | "available" | "partial" | "empty" | "failed";
-type ArchiveDayLedger = Readonly<{ status: ArchiveDayStatus; supportedHours: readonly number[]; message?: string }>;
-type CalendarCellState = "supported" | "gap" | "checking" | "failed" | "unqueried" | "future";
+const calendarKey = (day: string, station: string, resolution: "continuous" | "daily") =>
+  JSON.stringify([day, station, resolution]);
 type TimelineLane = Readonly<{ name: string; color: string; kind: "interval" | "event" | "pinned"; detail: string; intervals: readonly (readonly [string, string])[] }>;
 const TRACKS: Track[] = [
   { id: "storms", name: "Storm cells & rotation", axis: "Radar volume scan · every 4–10 min", color: "#ff8a5c", source: NEXRAD_SOURCE_PAGE, detail: "Individual thunderstorms tracked by the four Kansas NEXRAD radars (Wichita, Dodge City, Goodland, Topeka). Each dot is one storm cell: its tail shows where it has been, the dashed line where the radar expects it to go over the next hour. Color shows the strongest rotation the radar found in that storm. These are NOAA Level III algorithm detections (storm tracking and mesocyclone products), available from 2020; they are not confirmed tornadoes, hail, damage, or warnings." },
@@ -47,7 +54,7 @@ const TRACKS: Track[] = [
   { id: "counties", name: "County baseline", axis: "Independent Census edition", color: "#8ed9d0", source: "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb", detail: "All 105 Kansas counties: Census geometry, population, housing units, and land/water area for the selected 2010 or 2020 edition. Click a county to inspect its baseline. The edition remains independent of the event date; it is not an 1800s boundary reconstruction." },
   { id: "radar", name: "Radar reflectivity", axis: "5-minute mosaic validity", color: "#72ddc0", source: "https://mesonet.agron.iastate.edu/docs/nexrad_composites/", detail: "NOAA/NWS → Iowa State IEM. Mosaic slots, not simultaneous scans; inputs may be 15 minutes old. Blank can mean no echo or missing coverage." },
   { id: "smoke", name: "Smoke footprint", axis: "Satellite-analysis interval", color: "#e7b783", source: "https://www.ospo.noaa.gov/products/land/hms.html", detail: "NOAA HMS polygon Start ≤ cursor < End. Light / medium / heavy / unknown column density. Not surface PM2.5, altitude, or wind-driven transport." },
-  { id: "river", name: "River pulse", axis: "Observation time · 30-min hold", color: "#7edceb", source: "https://api.waterdata.usgs.gov/", detail: "USGS discharge 00060 in ft³/s. Exact selected-station samples; held for at most 30 minutes and explicitly timestamped. No interpolation or flood classification." },
+  { id: "river", name: "River pulse", axis: "Continuous sample or daily mean", color: "#7edceb", source: "https://api.waterdata.usgs.gov/", detail: "USGS discharge 00060 in ft³/s. The selected station reports continuous readings or a mean for a reporting date. No interpolation or flood classification." },
   { id: "geology", name: "Kansas surface geology", axis: "Static mapped geology · edition unverified", color: "#d6a9df", source: "https://kgs.ku.edu/geology-and-mineral-resources", detail: "Official KGS cached geology carrier; its item does not supply an edition or reuse license. It is not the newer GeMS service. Unit color encodes mapped surface geology, not reconstruction at the event date. Rock age and map edition are different clocks." },
   { id: "flora", name: "Flora occurrences", axis: "Observation year · aggregate", color: "#a9df75", source: "https://techdocs.gbif.org/en/openapi/v2/maps", detail: "GBIF Plantae (taxon 6), dated occurrence density in coarse hexagons. Source tiles capped at zoom 6 before delivery. Includes collection/specimen records; not vegetation cover, effort-adjusted abundance, or absence." },
   { id: "fauna", name: "Fauna occurrences", axis: "Observation year · aggregate", color: "#d4b5fa", source: "https://techdocs.gbif.org/en/openapi/v2/maps", detail: "GBIF Animalia (taxon 1), coarse dated occurrence density. No exact points or movement trajectories. Uneven sampling and mobilization strongly affect coverage; no records is not absence." },
@@ -87,7 +94,7 @@ function addRaster(map: GLMap, id: string, tiles: string, maxzoom: number, attri
 }
 function removeLayerSource(map: GLMap, id: string) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); }
 function riverAt(bundle: StreamflowBundle, cursor: string, resolution: "daily" | "continuous") {
-  if (resolution === "continuous") return buildStreamflowFrame(bundle, cursor, 30);
+  if (resolution === "continuous") return buildStreamflowFrame(bundle, cursor, RIVER_HOLD_MINUTES);
   const record = bundle.observations.find((row) => row.statisticId === "00003" && row.observedAt.slice(0,10) === cursor.slice(0,10));
   return record ? buildStreamflowFrame({ ...bundle, observations: [record] }, record.observedAt, 0) : EMPTY;
 }
@@ -129,7 +136,9 @@ export default function EventObservatory() {
   const [scienceQuery, setScienceQuery] = useState("");
   const [scienceProbeActive, setScienceProbeActive] = useState(false), [scienceProbePoints, setScienceProbePoints] = useState<readonly [number, number][]>([]);
   const [resourceEdition, setResourceEdition] = useState("1984"), [resourceData, setResourceData] = useState<GeoJSON.FeatureCollection | null>(null), [resourceMessage, setResourceMessage] = useState("Not loaded");
+  const calendarDateButton = useRef<HTMLButtonElement>(null);
   const [calendarAnchor, setCalendarAnchor] = useState(currentUtcDay);
+  const [loadedCalendarKey, setLoadedCalendarKey] = useState<string | null>(null);
   const [calendarLedger, setCalendarLedger] = useState<Record<string, ArchiveDayLedger>>({});
   const [calendarNow, setCalendarNow] = useState(() => Date.now());
   const stormCache = useRef(new Map<string, StormFrame>());
@@ -171,11 +180,16 @@ export default function EventObservatory() {
   const activeSmoke = useMemo(() => manifest && committed ? smokeAt(manifest.smoke.data, committed) : EMPTY, [manifest, committed]);
   const riverFrame = useMemo(() => river && committed ? riverAt(river, committed, loadedRiverResolution) : null, [river, committed, loadedRiverResolution]);
   const gauge = riverFrame?.features[0]?.properties;
-  const riverFrameRef = useRef(riverFrame);
-  useEffect(() => { riverFrameRef.current = riverFrame; }, [riverFrame]);
-  const series = useMemo(() => manifest ? river?.observations.filter((o) => o.observedAt >= manifest.start && o.observedAt < manifest.end) ?? [] : [], [river, manifest]);
-  const graph = useMemo(() => buildHydrographSegments(series, { width: 520, height: 100, padding: 7, gapMinutes: 30 }), [series]);
-  const numbers = series.flatMap((o) => o.value === null ? [] : [o.value]);
+  const dailyRiver = loadedRiverResolution === "daily";
+  const series = useMemo(() => manifest && !dailyRiver
+    ? river?.observations.filter(o => o.observedAt >= manifest.start && o.observedAt < manifest.end) ?? []
+    : [], [river, manifest, dailyRiver]);
+  const graph = useMemo(() => buildHydrographSegments(series, { width: 520, height: 100, padding: 7, gapMinutes: RIVER_HOLD_MINUTES }), [series]);
+  const numbers = series.flatMap(o => o.value === null ? [] : [o.value]);
+  const firstSample = series[0]?.observedAt, lastSample = series.at(-1)?.observedAt;
+  const graphCursor = committed && firstSample && lastSample && firstSample < lastSample && committed >= firstSample && committed <= lastSample
+    ? 7 + (Date.parse(committed) - Date.parse(firstSample)) / (Date.parse(lastSample) - Date.parse(firstSample)) * 506 : null;
+  const riverTime = dailyRiver ? committed?.slice(0, 10) : gauge?.observedAt;
   const timelineLanes = useMemo<TimelineLane[]>(() => {
     if (!manifest) return [];
     const fullDay = [[manifest.start, manifest.end]] as const;
@@ -192,7 +206,9 @@ export default function EventObservatory() {
       ...(visible.storms && stormTimes.length ? [{ name: "Storm scans", color: "#ff8a5c", kind: "event" as const, detail: "Kansas NEXRAD storm-tracking volume scans", intervals: stormTimes.map((time) => [time, time] as const) }] : []),
       { name: "Radar", color: "#81dec0", kind: "interval", detail: "Exact five-minute mosaic slots", intervals: manifest.radar.scans.map((scan) => [scan.time, new Date(Date.parse(scan.time) + 300_000).toISOString()] as const) },
       { name: "Smoke", color: "#dfb580", kind: "interval", detail: "NOAA HMS analysis intervals", intervals: manifest.smoke.data.features.map((feature) => [feature.properties.start, feature.properties.end] as const) },
-      { name: loadedRiverResolution === "daily" ? "River · daily" : "River", color: "#7edceb", kind: loadedRiverResolution === "daily" ? "pinned" : "interval", detail: loadedRiverResolution === "daily" ? "Daily mean pinned across its date" : "Exact samples held no more than 30 minutes", intervals: loadedRiverResolution === "daily" ? series.some((observation) => observation.value !== null) ? fullDay : [] : series.filter((observation) => observation.value !== null).map((observation) => [observation.observedAt, new Date(Date.parse(observation.observedAt) + 30 * 60_000).toISOString()] as const) },
+      { name: dailyRiver ? "River · daily" : "River", color: "#7edceb", kind: dailyRiver ? "pinned" : "interval",
+        detail: dailyRiver ? "Daily mean pinned across its date" : "Sample held up to 30 minutes or until the next record",
+        intervals: eventRiverIntervals(manifest, river?.observations ?? [], loadedRiverResolution) },
       ...(hasContext("earthquakes") ? [{ name: "Earthquakes", color: "#f2a58f", kind: "event" as const, detail: "Catalog origin-time ticks", intervals: recordIntervals("earthquakes", "observedAt") }] : []),
       ...(hasContext("weather") ? [{ name: "Weather · daily", color: "#f1cc78", kind: "pinned" as const, detail: "Daily summaries pinned across the date; not hourly observations", intervals: fullDay }] : []),
       ...(hasContext("shake") ? [{ name: "Shake stations", color: "#ec99cf", kind: "pinned" as const, detail: "Stations whose operating epochs overlap the date", intervals: fullDay }] : []),
@@ -203,11 +219,14 @@ export default function EventObservatory() {
       ...(visible.resources && resourceData ? [{ name: `Resources · ${resourceEdition}`, color: "#e5c46b", kind: "pinned" as const, detail: "Topographic map-symbol edition", intervals: fullDay }] : []),
       ...(baseDay ? [{ name: "Satellite · daily", color: "#a5d7cb", kind: "pinned" as const, detail: "Confirmed daily acquisition mosaic", intervals: fullDay }] : []),
     ];
-  }, [baseDay, contextData, countyEdition, loadedRiverResolution, manifest, resourceData, resourceEdition, series, stormAvailability, visible.fauna, visible.flora, visible.geology, visible.resources, visible.storms]);
+  }, [baseDay, contextData, countyEdition, loadedRiverResolution, manifest, resourceData, resourceEdition, dailyRiver, river, stormAvailability, visible.fauna, visible.flora, visible.geology, visible.resources, visible.storms]);
   const chosen = TRACKS.find((track) => track.id === selectedTrack)!;
   const selectedCalendarDay = start.slice(0, 10);
   const calendarDays = useMemo(() => eventWeekDays(calendarAnchor), [calendarAnchor]);
-  const calendarHours = useMemo(() => eventDayHours(selectedCalendarDay), [selectedCalendarDay]);
+  const calendarHours = useMemo(() => eventDayHours(calendarAnchor), [calendarAnchor]);
+  useEffect(() => {
+    if (calendarOpen) calendarDateButton.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [calendarOpen, calendarAnchor]);
   const calendarToday = useMemo(() => new Date(calendarNow).toISOString().slice(0, 10), [calendarNow]);
   const probeMeasurement = useMemo(() => scienceMeasurement(scienceProbePoints), [scienceProbePoints]);
   const visibleScienceEvents = useMemo(() => filterScienceEvents(SCIENCE_EVENTS, scienceFilter, scienceQuery), [scienceFilter, scienceQuery]);
@@ -318,7 +337,9 @@ export default function EventObservatory() {
       mapRef.current = map;
       map.addControl(new gl.NavigationControl({ visualizePitch: false }), "top-right");
       map.addControl(new gl.ScaleControl({ unit: "imperial" }), "bottom-left");
-      map.on("load", () => {
+      // Optional reference tiles can stay pending. Install the event sources
+      // once the style accepts layers. The frame still waits for its own data.
+      map.once("style.load", () => {
         if (disposed) return;
         addRaster(map, "ea-geology", "https://tiles.arcgis.com/tiles/ZOdjAzAQ2B0f85zi/arcgis/rest/services/Kansas_geology/MapServer/tile/{z}/{y}/{x}", 12, "Kansas Geological Survey · cached mapped geology");
         map.addSource("ea-resource-data", { type: "geojson", data: EMPTY });
@@ -349,8 +370,9 @@ export default function EventObservatory() {
           // A gauge without a reading for the committed frame is transparent, not absent.
           const feature = features.find((candidate) => candidate.layer.id !== "ea-river" || candidate.state.missing === false); if (!feature) return;
           const track = (feature.layer.id.startsWith("ea-storm") ? "storms" : feature.layer.id.replace("ea-", "")) as TrackId;
-          const reading = track === "river" ? riverFrameRef.current?.features.find((gauge) => gauge.properties.stationId === feature.properties.stationId)?.properties : undefined;
-          setInspectedFeature({ track, properties: reading ?? feature.properties }); setSelectedTrack(track); setDetailsOpen(true); setLayersOpen(false); setScienceOpen(false); setPlaying(false);
+          // The river inspector follows the committed frame, never a prior click snapshot.
+          setInspectedFeature(track === "river" ? null : { track, properties: feature.properties });
+          setSelectedTrack(track); setDetailsOpen(true); setLayersOpen(false); setScienceOpen(false); setPlaying(false);
         });
         map.addLayer({ id: "ea-smoke-fill", source: "ea-smoke", type: "fill", layout: { visibility: "none" }, paint: { "fill-color": ["match", ["get", "density"], "Light", "#e5d9b1", "Medium", "#dca261", "Heavy", "#bd6242", "#a6acaf"], "fill-opacity": .45 } });
         map.addLayer({ id: "ea-smoke-edge", source: "ea-smoke", type: "line", layout: { visibility: "none" }, paint: { "line-color": "#f0c89b", "line-width": 1.2, "line-opacity": .7 } });
@@ -396,13 +418,14 @@ export default function EventObservatory() {
     if (!automatic) { followTodayRef.current = false; setFollowToday(false); }
     const calendarDay = nextStart.slice(0, 10);
     const fullDaySweep = nextHours === EVENT_MAX_HOURS && nextStart === `${calendarDay}T00:00`;
+    const key = calendarKey(calendarDay, station, resolution);
     const token = ++generation.current; ++frameGeneration.current;
     radarDownloadRef.current?.abort();
     requestRef.current?.abort(); frameRequest.current?.abort();
     setCalendarLedger((current) => Object.fromEntries(Object.entries(current).filter(([,entry]) => entry.status !== "checking")));
     setInspectedFeature(null);
     const controller = new AbortController(); requestRef.current = controller;
-    if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [calendarDay]: { status: "checking", supportedHours: [] } }));
+    if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [key]: { status: "checking" } }));
     setStormFrame(null); setStormAvailability(null);
     setPlaying(false); setLoading(true); setError(""); setCommitted(null); setManifest(null); setRiver(null); setIndex(0); setCursor(null); setSourceErrors({}); hideEventLayers();
     sourceFailures.current.clear(); radarSourceTime.current = null;
@@ -427,6 +450,11 @@ export default function EventObservatory() {
         data = local;
         setRadarDownloadStatus("Provider listing unavailable; replaying exact frames saved in this browser's private map directory. Other sources were not checked.");
       }
+      if (exactUtc(data.start) !== new Date(requestedStart).toISOString() || !exactUtc(data.end)
+        || Date.parse(data.end) <= Date.parse(data.start) || Date.parse(data.end) > Date.parse(requestedEnd)
+        || (preferredCursor && !automatic && Date.parse(preferredCursor) >= Date.parse(data.end))) {
+        throw new Error("Archive coverage does not match the selected interval. Reload to check again.");
+      }
       let bundle: StreamflowBundle | null = null;
       let message = "No station selected";
       if (station) {
@@ -437,6 +465,7 @@ export default function EventObservatory() {
         } catch (failure) { message = failure instanceof Error ? failure.message : "River observations unavailable"; }
       }
       if (token !== generation.current || controller.signal.aborted) return;
+      setLoadedCalendarKey(fullDaySweep ? key : null);
       setRiver(bundle); setLoadedRiverResolution(resolution); setRiverMessage(message); setManifest(data);
       const sequence = radarReplayMode ? radarReplayFrames(data) : eventFrames(data, resolution === "daily" ? [] : bundle?.observations);
       const linked = preferredCursor ?? new URLSearchParams(window.location.search).get("cursor");
@@ -452,21 +481,20 @@ export default function EventObservatory() {
       if (fullDaySweep) {
         const availability = eventHourAvailability(data, resolution === "daily" ? [] : bundle?.observations, calendarDay);
         const supportedHours = availability.filter((hour) => hour.supported).map((hour) => hour.hour);
-        const sourceIncomplete = data.radar.gaps.length > 0 || data.smoke.gaps.length > 0 || Boolean(station && (!bundle || bundle.truncated));
-        const status: ArchiveDayStatus = supportedHours.length
-          ? sourceIncomplete ? "partial" : "available"
-          : sourceIncomplete ? "partial" : "empty";
-        setCalendarLedger((current) => ({ ...current, [calendarDay]: {
-          status,
+        const sourceIncomplete = data.radar.gaps.length > 0 || data.smoke.gaps.length > 0
+          || data.radar.state === "partial" || data.smoke.state === "partial"
+          || Boolean(station && (!bundle || bundle.truncated || bundle.state === "partial"));
+        setCalendarLedger((current) => ({ ...current, [key]: {
+          status: sourceIncomplete ? "partial" : supportedHours.length ? "available" : "empty",
           supportedHours,
-          message: sourceIncomplete ? "One or more source archives could not be checked." : undefined,
+          checkedUntil: Date.parse(data.end),
         } }));
       }
     } catch (failure) {
       if (token !== generation.current || controller.signal.aborted) return;
       const message = failure instanceof Error ? failure.message : "Archive unavailable";
       setError(message);
-      if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [calendarDay]: { status: "failed", supportedHours: [], message } }));
+      if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [key]: { status: "failed" } }));
     }
     finally { if (token === generation.current) setLoading(false); }
   }, [start, hours, station, riverResolution, radarReplayMode, hideEventLayers]);
@@ -517,9 +545,10 @@ export default function EventObservatory() {
 
   const getStorms = useCallback(async (time: string, signal: AbortSignal) => {
     const cached = stormCache.current.get(time); if (cached) return cached;
-    const response = await fetch(`/api/event-atlas/storms?time=${encodeURIComponent(time)}`, { signal });
+    const archiveTime = wholeSecondUtc(time);
+    const response = await fetch(`/api/event-atlas/storms?time=${encodeURIComponent(archiveTime)}`, { signal });
     const body = await response.json();
-    if (!response.ok || body.format !== "kfm-nexrad-storms-v1" || body.time !== time || body.data?.type !== "FeatureCollection") throw new Error(body.message ?? "Storm scans unavailable for this time.");
+    if (!response.ok || body.format !== "kfm-nexrad-storms-v1" || body.time !== archiveTime || body.data?.type !== "FeatureCollection") throw new Error(body.message ?? "Storm scans unavailable for this time.");
     stormCache.current.set(time, body);
     for (const key of stormCache.current.keys()) if (stormCache.current.size > 24) stormCache.current.delete(key);
     return body as StormFrame;
@@ -766,37 +795,38 @@ export default function EventObservatory() {
     if (id === "resources") return resourceMessage;
     return `${committed?.slice(0,4) ?? manifest.start.slice(0,4)} records · coarse hexagons`;
   };
-  const calendarCellState = (day: string, hour: number): CalendarCellState => {
-    const slot = `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
-    if (Date.parse(slot) >= calendarNow) return "future";
-    const ledger = calendarLedger[day];
-    if (!ledger) return "unqueried";
-    if (ledger.status === "checking") return "checking";
-    if (ledger.status === "failed") return "failed";
-    return ledger.supportedHours.includes(hour) ? "supported" : ledger.status === "partial" ? "failed" : "gap";
-  };
+  const dayLedger = (day: string) => calendarLedger[calendarKey(day, station, riverResolution)];
+  const weekLedgers = new Map(calendarDays.map(day => [day, dayLedger(day)] as const));
   const calendarStateLabel = (state: CalendarCellState) => ({
-    supported: "one or more observations within this hour; gaps may remain",
-    gap: "checked gap; no confirmed dynamic data",
+    supported: "one or more records overlap this hour; gaps may remain",
+    gap: "checked gap in the hourly sources",
     checking: "checking source coverage",
     failed: "source check failed",
+    incomplete: "partial time or source coverage; no confirmed record",
     unqueried: "not checked yet",
     future: "not yet elapsed",
   })[state];
   const calendarDayStatus = (day: string) => {
-    const ledger = calendarLedger[day];
+    const ledger = weekLedgers.get(day);
     if (!ledger) return day > calendarToday ? "Not yet" : "Not checked";
-    if (ledger.status === "checking") return "Checking…";
-    if (ledger.status === "failed") return "Check failed";
+    if (!("checkedUntil" in ledger)) return ledger.status === "checking" ? "Checking…" : "Check failed";
+    const clipped = ledger.checkedUntil < Date.parse(day + "T00:00:00Z") + 86_400_000;
+    const count = ledger.supportedHours.length;
+    if (clipped) return `${count} hrs · to ${new Date(ledger.checkedUntil).toISOString().slice(11,16)}${ledger.status === "partial" ? " · partial" : ""}`;
     if (ledger.status === "empty") return "Checked gap";
-    return `${ledger.supportedHours.length}/24 with records${ledger.status === "partial" ? " · partial" : ""}`;
+    return `${count}/24 hrs${ledger.status === "partial" ? " · partial" : ""}`;
   };
   const selectCalendarSlot = (day: string, hour = 0) => {
     const target = `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
     if (Date.parse(target) >= calendarNow) return;
     const dayStart = `${day}T00:00`;
     setPlaying(false); updateStart(dayStart); setHours(EVENT_MAX_HOURS); setCalendarAnchor(day);
-    const isLoadedDay = manifest?.start === `${dayStart}:00.000Z` && hours === EVENT_MAX_HOURS && !loading && riverResolution === loadedRiverResolution && (!station || river?.stations[0]?.stationId === station);
+    followTodayRef.current = false; setFollowToday(false);
+    // Form edits do not extend the loaded interval or change its station.
+    const isLoadedDay = !loading && manifest?.start === `${dayStart}:00.000Z`
+      && loadedCalendarKey === calendarKey(day, station, riverResolution) && dayLedger(day) !== undefined
+      && Date.parse(target) < Date.parse(manifest.end)
+      && (!station || river?.stations[0]?.stationId === station);
     if (isLoadedDay) {
       const matchingFrame = frames.findIndex((time) => time >= target);
       const selectedIndex = matchingFrame >= 0 ? matchingFrame : Math.max(0, frames.length - 1);
@@ -829,25 +859,28 @@ export default function EventObservatory() {
   };
 
   return <main className="event-workspace">
-    <header className="event-header"><div><Link href="/">← Explorer</Link><span>KANSAS FRONTIER MATRIX</span><h1>Event Observatory</h1></div><nav className="event-source-actions"><Link href="/?layers=sources">Source status in Layers</Link><Link href="/observatory/sources" className="event-source-link">Sources & coverage ↗</Link></nav></header>
+    <header className="event-header"><div><Link href="/">← Explorer</Link><span>KANSAS FRONTIER MATRIX</span><h1>Event Observatory</h1></div><nav className="event-source-actions" aria-label="Event Observatory"><Link href="/all-pages">All pages</Link><Link href="/?layers=sources">Source status in Layers</Link><Link href="/observatory/sources" className="event-source-link">Sources & coverage ↗</Link></nav></header>
     <section className="event-calendar-sweep" id="archive-calendar" hidden={!calendarOpen} aria-labelledby="event-calendar-title">
-      <div className="event-panel-heading"><strong>Calendar · 24 hours per day</strong><button type="button" onClick={() => setCalendarOpen(false)} aria-label="Close calendar">×</button></div>
+      <div className="event-panel-heading"><strong id="event-calendar-title">Archive calendar · UTC</strong><button type="button" onClick={() => setCalendarOpen(false)} aria-label="Close calendar">×</button></div>
       <label className="event-calendar-date">Jump to a date<input type="date" min={EVENT_EARLIEST_DAY} max={calendarToday} value={calendarAnchor} onChange={(event) => { if (eventDayHours(event.target.value).length) setCalendarAnchor(event.target.value); }} /></label>
-      <header className="event-calendar-heading"><div><span className="event-kicker">24-HOUR ARCHIVE CALENDAR · UTC</span><h2 id="event-calendar-title">Every date stays selectable. Every hour stays visible.</h2><p>Select a day to load its complete 24-hour window. Checked gaps remain in place as gaps—never zeroes, substitutions, or removed time.</p></div><div className="event-calendar-navigation"><button type="button" onClick={() => shiftCalendarWeek(-1)} disabled={!canMoveToPreviousWeek} aria-label="Show previous calendar week">←</button><strong>{calendarDays.length ? `${calendarDayLabel(calendarDays[0])} – ${calendarDayLabel(calendarDays.at(-1)!)}` : calendarMonthLabel(calendarAnchor)}</strong><button type="button" onClick={() => shiftCalendarWeek(1)} disabled={!canMoveToNextWeek} aria-label="Show next calendar week">→</button></div></header>
-      <div className="event-calendar-legend"><span><i data-state="supported" />Confirmed dynamic support</span><span><i data-state="gap" />Checked gap</span><span><i data-state="unqueried" />Not checked</span><span><i data-state="future" />Not yet elapsed</span><small>Archive calendar starts {EVENT_EARLIEST_DAY}; source-specific availability is checked only when that day is loaded.</small></div>
+      <header className="event-calendar-heading"><div><span className="event-kicker">SELECT AN HOUR TO LOAD THE DAY</span><h2>Every date stays selectable. Every hour stays visible.</h2><p>Select a day to load its complete 24-hour window. Checked gaps remain in place as gaps—never zeroes, substitutions, or removed time.</p></div><div className="event-calendar-navigation"><button type="button" onClick={() => shiftCalendarWeek(-1)} disabled={!canMoveToPreviousWeek} aria-label="Show previous calendar week">←</button><strong>{calendarDays.length ? `${calendarDayLabel(calendarDays[0])} – ${calendarDayLabel(calendarDays.at(-1)!)}` : calendarMonthLabel(calendarAnchor)}</strong><button type="button" onClick={() => shiftCalendarWeek(1)} disabled={!canMoveToNextWeek} aria-label="Show next calendar week">→</button></div></header>
+      <div className="event-calendar-legend">
+        <span>● Records</span><span>— Checked gap</span><span>◐ Incomplete</span><span>! Failed</span><span>? Not checked</span><span>· Future</span>
+        <small>Hours with {station && riverResolution === "continuous" ? "radar, smoke or gauge records" : "radar or smoke records"}. {riverResolution === "daily" && "Daily means are date context only."}</small>
+      </div>
       <div className="event-calendar-scroll"><div className="event-calendar-grid" role="group" aria-label="Seven-day, 24-hour UTC archive calendar">
         <span className="event-calendar-corner" aria-hidden="true">UTC</span>
         {calendarDays.map((day) => {
           const outsideArchive = day < EVENT_EARLIEST_DAY || day > calendarToday;
-          return <button key={`day:${day}`} type="button" className="event-calendar-day" data-selected={day === selectedCalendarDay} disabled={outsideArchive} aria-pressed={day === selectedCalendarDay} onClick={() => selectCalendarSlot(day)}><strong>{calendarDayLabel(day)}</strong><small>{day < EVENT_EARLIEST_DAY ? "Before archive" : calendarDayStatus(day)}</small></button>;
+          return <button key={`day:${day}`} type="button" className="event-calendar-day" ref={day === calendarAnchor ? calendarDateButton : null} data-selected={day === selectedCalendarDay} disabled={outsideArchive} aria-pressed={day === selectedCalendarDay} onClick={() => selectCalendarSlot(day)}><strong>{calendarDayLabel(day)}</strong><small>{day < EVENT_EARLIEST_DAY ? "Before archive" : calendarDayStatus(day)}</small></button>;
         })}
         {calendarHours.map((slot) => <Fragment key={`hour:${slot.hour}`}>
           <span className="event-calendar-hour" aria-hidden="true">{hourLabel(slot.hour)}</span>
           {calendarDays.map((day) => {
-            const state = calendarCellState(day, slot.hour);
+            const state = eventCalendarCell(day, slot.hour, calendarNow, weekLedgers.get(day));
             const active = requested?.slice(0, 13) === `${day}T${String(slot.hour).padStart(2, "0")}`;
             const disabled = day < EVENT_EARLIEST_DAY || state === "future";
-            const glyph = state === "supported" ? "●" : state === "gap" ? "—" : state === "checking" ? "…" : state === "failed" ? "!" : state === "future" ? "·" : "?";
+            const glyph = state === "supported" ? "●" : state === "gap" ? "—" : state === "checking" ? "…" : state === "incomplete" ? "◐" : state === "failed" ? "!" : state === "future" ? "·" : "?";
             return <button key={`${day}:${slot.hour}`} type="button" className="event-calendar-cell" data-state={state} data-selected={active} disabled={disabled} aria-current={active ? "time" : undefined} aria-label={`${calendarDayLabel(day)} ${hourLabel(slot.hour)} UTC: ${calendarStateLabel(state)}. ${disabled ? "Unavailable" : "Select this hour and load the day."}`} title={`${calendarDayLabel(day)} ${hourLabel(slot.hour)} UTC · ${calendarStateLabel(state)}`} onClick={() => selectCalendarSlot(day, slot.hour)}><span aria-hidden="true">{glyph}</span></button>;
           })}
         </Fragment>)}
@@ -865,7 +898,9 @@ export default function EventObservatory() {
     {radarReplayMode && <p className="event-radar-replay-note" role="status">RADAR ARCHIVE REPLAY · NOAA/NWS mosaics served by Iowa State IEM. This UTC day plays only verified five-minute mosaic artifacts. It is separate from the live nowCOAST loop; gaps and unavailable dates are not clear weather.</p>}
     {radarReplayMode && <section className="event-radar-download" aria-label="Save radar frames for this map"><div><strong>Save exact frames for replay</strong><br /><small>Private browser map directory · {mapCachePath("radar", start.slice(0, 10))}</small></div><label>Maximum download (MiB)<input type="number" min="1" max="500" step="1" value={radarDownloadMaxMiB} onChange={event => setRadarDownloadMaxMiB(Number(event.target.value))} /></label><label>Radar image display<select aria-label="Archive radar image display" value={radarSmooth ? "smooth" : "exact"} onChange={event => setRadarSmooth(event.target.value === "smooth")}><option value="exact">Exact pixels</option><option value="smooth">Smooth image</option></select></label><button type="button" disabled={!manifest?.radar.scans.length || radarDownloadBusy || !Number.isInteger(radarDownloadMaxMiB) || radarDownloadMaxMiB < 1 || radarDownloadMaxMiB > 500} onClick={() => void downloadRadarForMap()}>{radarDownloadBusy ? "Downloading…" : `Download ${manifest?.radar.scans.length ?? 0} listed frames`}</button><output role="status">{radarDownloadStatus || "Only listed exact mosaic times are downloaded. The map reads saved frames on this browser; this is separate from the PC's KFM_DATA_ROOT and KFM evidence."} Smoothing affects drawn pixels only; source scans and times stay exact.</output></section>}
     <div className="event-record-range"><span>{riverCoverage ? `${riverResolution === "daily" ? "Daily means" : "Continuous"}: ${riverCoverage[riverResolution]?.start.slice(0,10) ?? "no declared record"} → ${riverCoverage[riverResolution]?.end.slice(0,10) ?? "—"}${riverCoverage.partial ? " · partial metadata" : ""}` : coverageMessage || "Choose a station to discover its record"}</span><button type="button" disabled={!riverCoverage?.daily || loading} onClick={() => { const day = riverCoverage?.daily?.start.slice(0,10); if (!day) return; setRiverResolution("daily"); updateStart(`${day}T00:00`); setHours(24); void load(`${day}T00:00`,24,undefined,"daily"); }}>Oldest daily record</button><button type="button" disabled={!riverCoverage?.continuous || loading} onClick={() => { const day = riverCoverage?.continuous?.start.slice(0,10); if (!day) return; setRiverResolution("continuous"); updateStart(`${day}T00:00`); setHours(24); void load(`${day}T00:00`,24,undefined,"continuous"); }}>Oldest continuous</button><button type="button" disabled={loading} onClick={loadToday}>{followToday ? "Following today · refreshes every 5 min" : "Follow today / latest"}</button></div>
-    <nav className="event-map-toolbar" aria-label="Map panels"><button type="button" aria-expanded={layersOpen} onClick={() => { setLayersOpen(!layersOpen); setDetailsOpen(false); setCalendarOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Layers · {Object.values(visible).filter(Boolean).length}</button><button type="button" aria-expanded={calendarOpen} aria-controls="archive-calendar" onClick={() => { setCalendarOpen(!calendarOpen); setLayersOpen(false); setDetailsOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Calendar</button><button type="button" onClick={() => { const day = advanceEventDay(selectedCalendarDay, -1); if (day && day >= EVENT_EARLIEST_DAY) selectCalendarSlot(day); }} disabled={selectedCalendarDay <= EVENT_EARLIEST_DAY}>← Day</button><button type="button" onClick={() => selectCalendarSlot(selectedCalendarDay)}>Load full 24 hours</button><button type="button" onClick={() => { const day = advanceEventDay(selectedCalendarDay, 1); if (day && day <= calendarToday) selectCalendarSlot(day); }} disabled={selectedCalendarDay >= calendarToday}>Day →</button><button type="button" aria-expanded={scienceOpen} aria-controls="science-lab" onClick={() => { setScienceOpen(!scienceOpen); setLayersOpen(false); setDetailsOpen(false); setCalendarOpen(false); finishScienceProbe(); }}>Science lab · {SCIENCE_EVENTS.length}</button><span /><button type="button" aria-expanded={chartsOpen} onClick={() => { setChartsOpen(!chartsOpen); setScienceOpen(false); }}>Timeline lanes</button><button type="button" aria-expanded={detailsOpen} onClick={() => { setDetailsOpen(!detailsOpen); setLayersOpen(false); setCalendarOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Sources & quality</button></nav>
+    <nav className="event-map-toolbar" aria-label="Map panels">
+      <Suspense fallback={null}><PageAssistant observatoryToolbar /></Suspense>
+      <button type="button" aria-expanded={layersOpen} onClick={() => { setLayersOpen(!layersOpen); setDetailsOpen(false); setCalendarOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Layers · {Object.values(visible).filter(Boolean).length}</button><button type="button" aria-expanded={calendarOpen} aria-controls="archive-calendar" onClick={() => { setCalendarOpen(!calendarOpen); setLayersOpen(false); setDetailsOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Calendar</button><button type="button" onClick={() => { const day = advanceEventDay(selectedCalendarDay, -1); if (day && day >= EVENT_EARLIEST_DAY) selectCalendarSlot(day); }} disabled={selectedCalendarDay <= EVENT_EARLIEST_DAY}>← Day</button><button type="button" onClick={() => selectCalendarSlot(selectedCalendarDay)}>Load full 24 hours</button><button type="button" onClick={() => { const day = advanceEventDay(selectedCalendarDay, 1); if (day && day <= calendarToday) selectCalendarSlot(day); }} disabled={selectedCalendarDay >= calendarToday}>Day →</button><button type="button" aria-expanded={scienceOpen} aria-controls="science-lab" onClick={() => { setScienceOpen(!scienceOpen); setLayersOpen(false); setDetailsOpen(false); setCalendarOpen(false); finishScienceProbe(); }}>Science lab · {SCIENCE_EVENTS.length}</button><span /><button type="button" aria-expanded={chartsOpen} id="event-lanes-toggle" aria-controls={chartsOpen && manifest ? "event-lanes" : undefined} onClick={() => { setChartsOpen(!chartsOpen); setScienceOpen(false); }}>Timeline lanes</button><button type="button" aria-expanded={detailsOpen} onClick={() => { setDetailsOpen(!detailsOpen); setLayersOpen(false); setCalendarOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Sources & quality</button></nav>
     <section className="event-body" data-layers-open={layersOpen} data-details-open={detailsOpen}>
       <aside className="event-mixer" hidden={!layersOpen} aria-label="Animation layer mixer"><div className="event-panel-heading"><strong>Layers & opacity</strong><button type="button" onClick={() => setLayersOpen(false)} aria-label="Close layers">×</button></div><div className="event-section-heading"><span>LAYER MIXER</span><small>Top row draws on top</small></div>
         {order.map((id, position) => { const track = TRACKS.find((t) => t.id === id)!; return <article key={id} className="event-track" data-selected={selectedTrack === id} style={{ "--track-color": track.color } as React.CSSProperties}>
@@ -910,13 +945,13 @@ export default function EventObservatory() {
       </aside>}
       <aside className="event-inspector" hidden={!detailsOpen}><div className="event-panel-heading"><strong>Sources & quality</strong><button type="button" onClick={() => setDetailsOpen(false)} aria-label="Close sources">×</button></div><select aria-label="Inspect a source" value={selectedTrack} onChange={(event) => setSelectedTrack(event.target.value as TrackId)}>{TRACKS.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</select><span className="event-kicker">LAYER PASSPORT</span><h2>{chosen.name}</h2><p>{chosen.detail}</p><dl><div><dt>Clock</dt><dd>{chosen.axis}</dd></div><div><dt>Current support</dt><dd>{trackStatus(chosen.id)}</dd></div><div><dt>Archive query</dt><dd>{manifest ? `${timestamp(manifest.start)} → ${timestamp(manifest.end)} (end excluded)` : "Not loaded"}</dd></div><div><dt>Retrieved</dt><dd>{manifest ? timestamp(manifest.retrievedAt) : "Not yet"}</dd></div></dl><a href={chosen.source} target="_blank" rel="noreferrer">Inspect source & method ↗</a>
 {contextData[chosen.id as ContextTrack] && <p>{contextData[chosen.id as ContextTrack]?.message}</p>}
-        {chosen.id === "river" && <p>{loadedRiverResolution === "daily" ? "Daily mean is pinned to its source date. It does not describe changes within the day." : "Continuous samples are held at most 30 minutes. Gaps stay empty."}</p>}
-        {inspectedFeature?.track === chosen.id && chosen.id !== "storms" && <section className="event-feature-values"><h3>{String(inspectedFeature.properties.name ?? inspectedFeature.properties.stationName ?? "Selected record")}</h3><dl>{Object.entries(inspectedFeature.properties).filter(([key]) => ["geoid", "population", "housingUnits", "landSquareMiles", "waterSquareMiles", "vintage", "station", "network", "startTime", "endTime", "day", "maximumF", "minimumF", "precipitationInches", "snowfallInches", "snowDepthInches", "magnitude", "observedAt", "depthKilometers", "approvalStatus"].includes(key)).map(([key,value]) => <div key={key}><dt>{({ geoid: "County FIPS", population: "Population", housingUnits: "Housing units", landSquareMiles: "Land · sq mi", waterSquareMiles: "Water · sq mi", maximumF: "Daily max · °F", minimumF: "Daily min · °F", precipitationInches: "Daily rain · in", snowfallInches: "Daily snowfall · in", snowDepthInches: "Snow depth · in", vintage: "Census edition", startTime: "Station epoch start", endTime: "Station epoch end", observedAt: "Observation time", depthKilometers: "Depth · km" } as Record<string,string>)[key] ?? key}</dt><dd>{value === null ? "Not supplied" : typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(value)}</dd></div>)}</dl></section>}
+        {chosen.id === "river" && <p>{river?.stations[0] && <strong>{river.stations[0].name} · {river.stations[0].stationId}<br /></strong>}{loadedRiverResolution === "daily" ? "Daily mean is pinned to its source date. It does not describe changes within the day." : "Continuous samples are held at most 30 minutes. Gaps stay empty."}</p>}
+        {inspectedFeature?.track === chosen.id && chosen.id !== "storms" && chosen.id !== "river" && <section className="event-feature-values"><h3>{String(inspectedFeature.properties.name ?? inspectedFeature.properties.stationName ?? "Selected record")}</h3><dl>{Object.entries(inspectedFeature.properties).filter(([key]) => ["geoid", "population", "housingUnits", "landSquareMiles", "waterSquareMiles", "vintage", "station", "network", "startTime", "endTime", "day", "maximumF", "minimumF", "precipitationInches", "snowfallInches", "snowDepthInches", "magnitude", "observedAt", "depthKilometers", "approvalStatus"].includes(key)).map(([key,value]) => <div key={key}><dt>{({ geoid: "County FIPS", population: "Population", housingUnits: "Housing units", landSquareMiles: "Land · sq mi", waterSquareMiles: "Water · sq mi", maximumF: "Daily max · °F", minimumF: "Daily min · °F", precipitationInches: "Daily rain · in", snowfallInches: "Daily snowfall · in", snowDepthInches: "Snow depth · in", vintage: "Census edition", startTime: "Station epoch start", endTime: "Station epoch end", observedAt: "Observation time", depthKilometers: "Depth · km" } as Record<string,string>)[key] ?? key}</dt><dd>{value === null ? "Not supplied" : typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(value)}</dd></div>)}</dl></section>}
         {chosen.id === "storms" && <StormDetails frame={stormFrame} selected={inspectedFeature?.track === "storms" ? inspectedFeature.properties : null} />}
         {chosen.id === "shake" && <a href="https://stationview.raspberryshake.org/" target="_blank" rel="noreferrer">Open Raspberry Shake waveform viewer ↗</a>}
         {chosen.id === "radar" && activeRadar && <a href={activeRadar.artifact} target="_blank" rel="noreferrer">Exact mosaic artifact ↗</a>}
         {chosen.id === "smoke" && <p className="event-small">Actual footprint changes are replayed without morphing. Wind tracers and 3D smoke require a verified modeled field and are not supplied by HMS polygons.</p>}
-        {chosen.id === "river" && gauge && <p className="event-small">Sample: {timestamp(gauge.observedAt)}. Approval: {gauge.approvalStatus ?? "not supplied"}. Qualifiers: {gauge.qualifiers.join(", ") || "none supplied"}. Trend compares only supported neighboring samples; radius is log-scaled display, not channel width.</p>}
+        {chosen.id === "river" && gauge && <p className="event-small">{dailyRiver ? `Reporting date ${riverTime} · daily mean (00003)` : gauge.observedAt ? `Sample ${timestamp(gauge.observedAt)}` : "No sample at this frame"}. Approval: {gauge.approvalStatus ?? "not supplied"}. Qualifiers: {gauge.qualifiers.join(", ") || "none supplied"}. Marker size represents discharge on a log scale.</p>}
         {manifest && <div className="event-coverage"><h3>Coverage ledger</h3><p>{manifest.radar.scans.length} actual radar artifacts</p><p>{manifest.smoke.data.features.length} smoke intervals intersect Kansas</p><p>{manifest.imagery.dates.length} confirmed satellite acquisition days</p>{manifest.radar.gaps.length > 0 && <p>Radar listing unavailable: {manifest.radar.gaps.join(", ")}</p>}{manifest.smoke.gaps.length > 0 && <p>Smoke file unavailable: {manifest.smoke.gaps.join(", ")}</p>}<small>No data ≠ zero. Displayed sources may be revised by their providers.</small></div>}
         {chosen.id === "geology" && <a href="https://tiles.arcgis.com/tiles/ZOdjAzAQ2B0f85zi/arcgis/rest/services/Kansas_geology/MapServer/legend?f=pjson" target="_blank" rel="noreferrer">Exact KGS raster unit legend ↗</a>}
         {chosen.id === "geology" && geologyLegend.length > 0 && <div className="event-geology-legend">{geologyLegend.map((item,index) => <div key={index}><img src={item.image} alt="" width="20" height="20" /><span>{item.label}</span></div>)}</div>}
@@ -924,11 +959,23 @@ export default function EventObservatory() {
         <div className="event-next"><h3>Source-grounded, not simulated</h3><p>No invented storms, smoke transport, animal paths, or resource deposits. Static and annual layers are pinned context alongside the event clock.</p><Link href="/observatory/sources">Research findings & remaining connections →</Link></div>
       </aside>
     </section>
-    <footer className="event-timeline"><section className="event-transport"><div><span className="event-kicker">{radarReplayMode ? "RADAR ARCHIVE CLOCK" : "SHARED EVENT CLOCK"}</span><strong>{timestamp(committed)}</strong><small>{buffering ? "Requested frame is still loading" : radarReplayMode ? `${frames.length} verified radar mosaics · no interpolation` : `${frames.length} observation times / interval boundaries · no interpolation`}</small></div><div className="event-play-buttons"><button type="button" onClick={() => jump(index-1)} disabled={!frames.length || index===0}>←</button><button type="button" className="event-primary" disabled={!frames.length || !mapReady || loading || !!error || reduced} onClick={() => { if (!playing && index === frames.length-1) { setIndex(0); setCursor(frames[0] ?? null); } setPlaying(!playing); }}>{playing ? "Pause" : "Play"}</button><button type="button" onClick={() => jump(index+1)} disabled={!frames.length || index===frames.length-1}>→</button><label>Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}><option value={.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label><label><input type="checkbox" checked={loop} onChange={(event) => setLoop(event.target.checked)} /> Loop</label></div></section>
+    <footer className="event-timeline"><section className="event-transport"><div><span className="event-kicker">{radarReplayMode ? "RADAR ARCHIVE CLOCK" : "SHARED EVENT CLOCK"}</span><strong>{timestamp(committed)}</strong><small>{buffering ? "Requested frame is still loading" : radarReplayMode ? `${frames.length} verified radar mosaics · no interpolation` : `${frames.length} replay ${frames.length === 1 ? "frame" : "frames"} · no interpolation`}</small></div><div className="event-play-buttons"><button type="button" onClick={() => jump(index-1)} disabled={!frames.length || index===0}>←</button><button type="button" className="event-primary" disabled={!frames.length || !mapReady || loading || !!error || reduced} onClick={() => { if (!playing && index === frames.length-1) { setIndex(0); setCursor(frames[0] ?? null); } setPlaying(!playing); }}>{playing ? "Pause" : "Play"}</button><button type="button" onClick={() => jump(index+1)} disabled={!frames.length || index===frames.length-1}>→</button><label>Speed<select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}><option value={.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label><label><input type="checkbox" checked={loop} onChange={(event) => setLoop(event.target.checked)} /> Loop</label></div></section>
       <input className="event-scrubber" type="range" min="0" max={Math.max(0,frames.length-1)} value={index} disabled={!frames.length} onChange={(event) => jump(Number(event.target.value))} aria-label="Scrub actual event times" aria-valuetext={requested ?? "No interval loaded"} />
-      {chartsOpen && manifest && <div className="event-support-tracks" aria-label="Temporal coverage lanes; dark spans are gaps and hatched spans are pinned context">{timelineLanes.map((track) => <div key={track.name}><span title={track.detail}>{track.name}</span><div data-kind={track.kind}>{track.intervals.map(([from,to],i) => { const duration = Date.parse(manifest.end)-Date.parse(manifest.start), left = Math.max(0,Date.parse(from)-Date.parse(manifest.start))/duration*100, right = Math.min(duration,Date.parse(to)-Date.parse(manifest.start))/duration*100; return <button key={i} type="button" data-kind={track.kind} aria-label={`${track.name}: ${track.detail}. ${track.kind === "event" ? timestamp(from) : `${timestamp(from)} to ${timestamp(to)}`}`} title={`${track.detail} · ${track.kind === "event" ? timestamp(from) : `${timestamp(from)} → ${timestamp(to)}`}`} style={{left:`${left}%`,width:track.kind === "event" ? "3px" : `${Math.max(.15,right-left)}%`,background:track.color}} onClick={() => jump(Math.max(0,frames.findIndex((time) => time >= from)))} />; })}{committed && <i style={{left:`${(Date.parse(committed)-Date.parse(manifest.start))/(Date.parse(manifest.end)-Date.parse(manifest.start))*100}%`}} />}</div></div>)}</div>}
+      {chartsOpen && manifest && <div id="event-lanes" className="event-support-tracks" aria-label="Temporal coverage lanes; dark spans are gaps and hatched spans are pinned context">{timelineLanes.map((track) => <div key={track.name}><span title={track.detail}>{track.name}</span><div data-kind={track.kind}>{track.intervals.map(([from,to],i) => { const duration = Date.parse(manifest.end)-Date.parse(manifest.start), left = Math.max(0,Date.parse(from)-Date.parse(manifest.start))/duration*100, right = Math.min(duration,Date.parse(to)-Date.parse(manifest.start))/duration*100; return <button key={i} type="button" data-kind={track.kind} aria-label={`${track.name}: ${track.detail}. ${track.kind === "event" ? timestamp(from) : `${timestamp(from)} to ${timestamp(to)}`}`} title={`${track.detail} · ${track.kind === "event" ? timestamp(from) : `${timestamp(from)} → ${timestamp(to)}`}`} style={{left:`${left}%`,width:track.kind === "event" ? "3px" : `${Math.max(.15,right-left)}%`,background:track.color}} onClick={() => jump(Math.max(0,frames.findIndex((time) => time >= from)))} />; })}{committed && <i style={{left:`${(Date.parse(committed)-Date.parse(manifest.start))/(Date.parse(manifest.end)-Date.parse(manifest.start))*100}%`}} />}</div></div>)}</div>}
       <div className="event-range-labels"><span>{manifest?.start.slice(0,16).replace("T"," ")} UTC</span><span>{reduced ? "Reduced motion: use Previous, Next, or scrub" : "Pauses on map interaction, hidden tab, source failure, or Escape"}</span><span>{manifest?.end.slice(0,16).replace("T"," ")} UTC</span></div>
-      {chartsOpen && series.length > 0 && <section className="event-hydrograph"><div><strong>{river?.stations[0]?.name}</strong><span>{gauge?.displayValue ?? "No supported value"} · sample {gauge?.observedAt?.slice(11,19) ?? "—"} UTC</span><small>Discharge · ft³/s · {numbers.length ? `${Math.min(...numbers).toLocaleString()}–${Math.max(...numbers).toLocaleString()}` : "no values"} · gaps &gt;30 min are broken</small></div><svg viewBox="0 0 520 100" role="img" aria-label="Historical streamflow hydrograph with gaps"><title>Selected station discharge over the loaded interval</title>{graph.map((segment,index) => <path key={index} d={segment.path} fill="none" stroke="#70e0ef" strokeWidth="2" />)}{committed && series.length > 1 && <line x1={7+(Date.parse(committed)-Date.parse(series[0].observedAt))/(Date.parse(series.at(-1)!.observedAt)-Date.parse(series[0].observedAt))*506} x2={7+(Date.parse(committed)-Date.parse(series[0].observedAt))/(Date.parse(series.at(-1)!.observedAt)-Date.parse(series[0].observedAt))*506} y1="0" y2="100" stroke="#f2d59a" strokeDasharray="3 3" />}</svg></section>}
+      {chartsOpen && river && <section className="event-hydrograph" aria-label="Station discharge">
+        <div>
+          <strong>{river.stations[0]?.name} · {dailyRiver ? "Daily mean" : "Continuous"}{river.truncated && " · Partial"}</strong>
+          <span>{gauge?.displayValue ?? "No supported value"}{riverTime && <> · <time dateTime={riverTime}>{dailyRiver ? riverTime : timestamp(riverTime)}</time></>}</span>
+          {dailyRiver ? <small>USGS 00003 · {gauge?.approvalStatus ?? "Approval unavailable"} · No hourly detail</small>
+            : <small>{numbers.length ? `Range in window · ${formatStreamflowNumber(Math.min(...numbers))}–${formatStreamflowNumber(Math.max(...numbers))} ${series[0].unit}` : "No numeric samples in window"}</small>}
+        </div>
+        {graph.length > 0 && <svg viewBox="0 0 520 100" role="img" aria-label={`Continuous discharge from ${timestamp(firstSample)} to ${timestamp(lastSample ?? null)}. Dots mark isolated samples. Breaks mark missing values or gaps over 30 minutes.`}>
+          {graph.map(segment => <path key={segment.startTime} d={segment.pointCount === 1 ? segment.path + " l0,0" : segment.path}
+            fill="none" stroke="#70e0ef" strokeWidth={segment.pointCount === 1 ? 8 : 2} strokeLinecap="round" />)}
+          {graphCursor !== null && <line x1={graphCursor} x2={graphCursor} y1="0" y2="100" stroke="#f2d59a" strokeDasharray="3 3" />}
+        </svg>}
+      </section>}
     </footer>
   </main>;
 }

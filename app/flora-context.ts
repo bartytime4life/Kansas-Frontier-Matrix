@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from "./maplibre-seam";
 import type { MapKey } from "./map-keys";
+import { GBIF_RECORD_BOUNDS, watchGbifRecordRaster, type GbifRecordTileState } from "./gbif-record-raster";
 
 /** Display context through the existing Observatory proxy, never occurrence coordinates. */
 export const FLORA_FIRST_YEAR = 1995;
@@ -12,10 +13,12 @@ export const floraTileUrl = (year: number): string => {
   if (!Number.isInteger(year) || year < FLORA_FIRST_YEAR || year > FLORA_LAST_YEAR) throw new Error("Unsupported plant-record year");
   return `/api/event-atlas/tile?kind=flora&date=${year}-01-01&z={z}&x={x}&y={y}`;
 };
-export type FloraTileState = "loading" | "settled" | "failed";
+export type FloraTileState = GbifRecordTileState;
 export const floraReading = (year: number, state: FloraTileState) => state === "failed"
   ? `GBIF ${year} could not be loaded. Plant records are hidden; retry to request this year again.`
-  : state === "loading" ? `Requesting GBIF plant-record tiles for ${year}…`
+  : state === "outside" ? `GBIF ${year}: view outside the Kansas source envelope. Return to Kansas to view records.`
+    : state === "waiting" ? `GBIF ${year}: awaiting a confirmed plant-record tile.`
+    : state === "loading" ? `Requesting GBIF plant-record tiles for ${year}…`
     : `GBIF ${year} tile requests settled. Blank hexagons do not establish plant absence; coverage and collecting effort vary.`;
 
 export function floraKey(year: number): MapKey {
@@ -40,7 +43,7 @@ export function syncFloraContext(map: MapLibreMap, year: number | null, opacity 
   }
   if (id === null || tiles === null) return;
   if (!map.getSource(id)) map.addSource(id, { type: "raster", tiles: [tiles], tileSize: 512, minzoom: 0, maxzoom: 6,
-    bounds: [-102.1, 36.9, -94.5, 40.1], attribution: "GBIF occurrence contributors · Plantae · annual generalized records" });
+    bounds: [...GBIF_RECORD_BOUNDS], attribution: "GBIF occurrence contributors · Plantae · annual generalized records" });
   const alpha = Number.isFinite(opacity) ? Math.max(0, Math.min(1, opacity)) : 0.75;
   const before = style.layers?.find(layer => layer.type === "symbol")?.id;
   if (!map.getLayer(id)) map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": alpha, "raster-resampling": "nearest", "raster-fade-duration": 0 } }, before);
@@ -60,29 +63,14 @@ export function watchFloraContext(map: MapLibreMap, year: number | null, revisio
   opacity: () => number, onState: (state: FloraTileState) => void): () => void {
   if (year === null) { syncFloraContext(map, null); return () => {}; }
   const id = floraSourceId(year, revision);
-  let failed = false, disposed = false;
-  const sync = () => {
+  const stop = watchGbifRecordRaster(map, id, () => syncFloraContext(map, year, opacity(), revision),
+    () => placeFloraContext(map, id), onState);
+  return () => {
+    stop();
+    // A replacement year's source is distinct and must never be removed by this cleanup.
     try {
-      syncFloraContext(map, year, opacity(), revision);
-      if (failed && map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
-    } catch { /* styledata retries once the replacement style is ready */ }
+      if (map.getStyle() && map.getLayer(id)) map.removeLayer(id);
+      if (map.getStyle() && map.getSource(id)) map.removeSource(id);
+    } catch { /* Native context loss has already discarded the style. */ }
   };
-  const restore = () => {
-    if (disposed || !map.isStyleLoaded()) return;
-    if (!map.getSource(id)) { if (!failed) onState("loading"); sync(); }
-    else placeFloraContext(map, id);
-  };
-  const loaded = (event: { sourceId?: string; isSourceLoaded?: boolean }) => {
-    if (!disposed && event.sourceId === id && !failed) onState(event.isSourceLoaded ? "settled" : "loading");
-  };
-  const error = (event: unknown) => {
-    if (disposed || (event as { sourceId?: string })?.sourceId !== id) return;
-    failed = true;
-    onState("failed");
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
-  };
-  onState("loading");
-  map.on("sourcedata", loaded); map.on("error", error); map.on("styledata", restore);
-  sync();
-  return () => { disposed = true; map.off("sourcedata", loaded); map.off("error", error); map.off("styledata", restore); };
 }

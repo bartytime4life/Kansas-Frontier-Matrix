@@ -69,6 +69,13 @@ test("renders the map-first Kansas explorer shell", async () => {
     /^text\/html\b/i,
   );
   const html = await response.text();
+  const preloads = [...html.matchAll(/<link\b[^>]*>/g)]
+    .map(([link]) => link)
+    .filter(link => link.includes('rel="modulepreload"'));
+  assert.ok(!preloads.some(link => /\/assets\/field-decision-tools-(?!loader-)[^"]+\.js/.test(link)),
+    "Explorer startup leaves the farm planning implementation for Agriculture tools");
+  assert.ok(!preloads.some(link => /\/assets\/(?:report-story-workspaces-|scientific-report-)[^"]+\.js/.test(link)),
+    "Explorer startup leaves the editors and report renderer for Reports and Stories");
   assertHeaderWorkflowOrder(html);
   assert.match(html, /https:\/\/kansasfrontiermatrix\.com\/og-guided\.png/);
   assert.doesNotMatch(html, /untrusted\.example/);
@@ -93,14 +100,9 @@ test("renders the map-first Kansas explorer shell", async () => {
   for (const label of ["Water &amp; watersheds", "Terrain &amp; elevation", "Weather &amp; climate", "Hazards &amp; disasters", "Places &amp; boundaries", "Agriculture &amp; soils", "Transportation &amp; movement", "Aquifers &amp; groundwater"]) assert.ok(html.includes(`>${label}</option>`), `Missing discoverable topic: ${label}`);
   for (const label of ["Full archive → latest", "KDOT Kansas Bridges · historic designation", "KDOT Kansas Bridges · recorded closed", "KDOT Kansas historical roads · 1918", "BLM Kansas oil and gas leases · authorized", "BLM Kansas oil and gas leases · closed", "KDOT Kansas roads and highways", "KDOT Kansas active railroads", "KDOT Kansas abandoned railroads", "FEMA Kansas mapped flood hazard zones"]) assert.ok(html.includes(label), `Missing discoverable layer control: ${label}`);
   assert.doesNotMatch(html, /Hydrology context<|Watershed &amp; storage context<|demonstration · selected/i);
-  assert.match(html, /Repository briefing/i);
-  assert.match(html, /main@(?:<!-- -->)?bb08d3e/i);
-  assert.match(html, /Scenario review/i);
-  assert.match(html, /Runtime lab/i);
-  assert.match(html, /Source observatory/i);
-  assert.match(html, /Transition inspector/i);
-  assert.match(html, /Readiness gates/i);
-  assert.match(html, /county inventory is useful but snapshot-sensitive/i);
+  assert.match(html, /<button[^>]+class="status-header-action"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(html, /id="repository-briefing"|Inspect KFM boundaries|Grounded changes, not release claims/,
+    "the closed Status briefing is absent from the initial HTML and hydration response");
 });
 
 test("centers the primary workflow on map-scoped custom reports", async () => {
@@ -142,7 +144,6 @@ test("adds bounded smoke, water, elevation, tile, and scene navigation features"
     fileName: "explorer-data.ts",
   }).outputText;
   const explorer = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
-  const layer = (id) => explorer.LAYER_REGISTRY.find((candidate) => candidate.id === id);
 
   assert.equal(explorer.LAYER_REGISTRY.length, 0);
   assert.match(runtime, /setElevationExaggeration/);
@@ -409,7 +410,7 @@ test("keeps Focus Mode fail closed and share state complete", async () => {
   assert.match(source, /window\.addEventListener\("popstate", handlePopState\)/);
   assert.match(source, /WebGL2 is unavailable in this browser/);
   assert.match(source, /const restoringGlobe = params\.get\("proj"\) === "globe"/);
-  assert.match(source, /clamp\(parseNumber\(params\.get\("z"\), KANSAS_VIEW\.zoom\), restoringGlobe \? 0 : 4, 16\)/);
+  assert.match(source, /clamp\(parseNumber\(params\.get\("z"\), KANSAS_VIEW\.zoom\), restoringGlobe \? 0 : 4, TERRAIN_DETAIL_MAX_ZOOM\)/);
   assert.match(source, /value === null \|\| value\.trim\(\) === ""/);
   assert.match(source, /params\.has\("l"\)/);
   assert.match(source, /LAYER_REGISTRY\.map\(\(layer\) => `\$\{layer\.id\}:\$\{\(opacity/);
@@ -417,10 +418,9 @@ test("keeps Focus Mode fail closed and share state complete", async () => {
   assert.doesNotMatch(source, /window\.history\.pushState/);
 });
 
-test("adds device-local Places trails and faster layer isolation controls", async () => {
+test("adds device-local Places trails and focused map controls", async () => {
   const ts = await import("typescript");
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const mapInterface = await readFile(new URL("../app/map-interface.ts", import.meta.url), "utf8");
   const placesSource = await readFile(new URL("../app/places-trail.ts", import.meta.url), "utf8");
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   const javascript = ts.transpileModule(placesSource, {
@@ -440,7 +440,6 @@ test("adds device-local Places trails and faster layer isolation controls", asyn
   assert.match(page, /onClick=\{openMapSettings\}>Style/);
   assert.match(page, /Google Earth–inspired, KFM-governed/);
   assert.match(page, /locationCameraRedacted \|\| locationDerivedViewRef\.current/);
-  assert.match(page, /isolateLayer/);
   assert.match(css, /\.place-trail-list/);
   assert.match(css, /\.catalog-group-heading/);
 
@@ -761,7 +760,11 @@ test("connects bounded official context sources without admitting evidence", asy
   const aquiferUrl = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL("../app/aquifer-layers.ts", import.meta.url), "utf8"), "aquifer-layers.ts")).toString("base64")}`;
   const civicUrl = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL("../app/civic-districts.ts", import.meta.url), "utf8"), "civic-districts.ts")).toString("base64")}`;
   const deflockUrl = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL("../app/deflock.ts", import.meta.url), "utf8"), "deflock.ts")).toString("base64")}`;
-  const javascript = compile(withBuildClock(registrySource).replace('from "./civic-districts";', `from "${civicUrl}";`).replace('from "./deflock";', `from "${deflockUrl}";`).replace('from "./aquifer-layers";', `from "${aquiferUrl}";`).replace('from "./kansas-reference-layers";', `from "${referenceUrl}";`).replace('from "./noaa-radar";', `from "${radarUrl}";`).replace('from "./noaa-satellite";', `from "${satelliteUrl}";`).replace('from "./lightning-data";', `from "${lightningUrl}";`).replace('from "./map-performance";', `from "${performanceUrl}";`).replace('from "./map-layer-composition";', `from "${compositionUrl}";`).replace('from "./globe-context";', `from "${globeUrl}";`).replace('from "./fire-detection-style";', `from "${fireUrl}";`).replace('from "./population-prisms";', `from "${prismsUrl}";`).replace('from "./reviewed-snapshot-layers";', `from "${reviewedUrl}";`).replace('from "./map-keys";', `from "${mapKeysUrl}";`).replace('from "./hd-rasters";', `from "${hdUrl}";`), "live-context.ts");
+  const kdotBridgesUrl = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL("../app/kdot-bridges.ts", import.meta.url), "utf8"), "kdot-bridges.ts")).toString("base64")}`;
+  const turbinesUrl = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL("../app/wind-turbines.ts", import.meta.url), "utf8"), "wind-turbines.ts")).toString("base64")}`;
+  const discoveryUrl = `data:text/javascript;base64,${Buffer.from(compile((await readFile(new URL("../app/kansas-discovery-layers.ts", import.meta.url), "utf8")).replace('from "./kdot-bridges";', `from "${kdotBridgesUrl}";`).replace('from "./wind-turbines";', `from "${turbinesUrl}";`), "kansas-discovery-layers.ts")).toString("base64")}`;
+  const contextClustersUrl = `data:text/javascript;base64,${Buffer.from(compile((await readFile(new URL("../app/context-clusters.ts", import.meta.url), "utf8")).replace('from "./kdot-bridges";', `from "${kdotBridgesUrl}";`), "context-clusters.ts")).toString("base64")}`;
+  const javascript = compile(withBuildClock(registrySource).replace('from "./civic-districts";', `from "${civicUrl}";`).replace('from "./deflock";', `from "${deflockUrl}";`).replace('from "./aquifer-layers";', `from "${aquiferUrl}";`).replace('from "./kansas-reference-layers";', `from "${referenceUrl}";`).replace('from "./kansas-discovery-layers";', `from "${discoveryUrl}";`).replace('from "./kdot-bridges";', `from "${kdotBridgesUrl}";`).replace('from "./wind-turbines";', `from "${turbinesUrl}";`).replace('from "./context-clusters";', `from "${contextClustersUrl}";`).replace('from "./noaa-radar";', `from "${radarUrl}";`).replace('from "./noaa-satellite";', `from "${satelliteUrl}";`).replace('from "./lightning-data";', `from "${lightningUrl}";`).replace('from "./map-performance";', `from "${performanceUrl}";`).replace('from "./map-layer-composition";', `from "${compositionUrl}";`).replace('from "./globe-context";', `from "${globeUrl}";`).replace('from "./fire-detection-style";', `from "${fireUrl}";`).replace('from "./population-prisms";', `from "${prismsUrl}";`).replace('from "./reviewed-snapshot-layers";', `from "${reviewedUrl}";`).replace('from "./map-keys";', `from "${mapKeysUrl}";`).replace('from "./hd-rasters";', `from "${hdUrl}";`), "live-context.ts");
   const registry = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
   assert.deepEqual(registry.OFFICIAL_CONTEXT_SOURCES.map((record) => record.id), [
@@ -770,6 +773,8 @@ test("connects bounded official context sources without admitting evidence", asy
     "kdot-roads", "kdot-rail-active", "kdot-rail-abandoned", "fema-flood-zones",
     "kgs-aquifer-alluvial", "kgs-aquifer-dakota", "kgs-aquifer-glacial-drift", "kgs-aquifer-high-plains", "kgs-aquifer-ozark", "kgs-aquifer-osage", "kgs-aquifer-flint-hills",
     "kgs-water-table", "kgs-saturated-thickness", "kgs-depth-to-water", "kgs-monitoring-wells",
+    "noaa-spc-fire-weather", "noaa-cpc-drought-outlook", "usgs-padus-lands", "nrcs-ssurgo-soils", "uswtdb-wind-turbines",
+    "nps-nrhp-places", "nps-historic-trails", "nps-trail-places", "kdwp-wildlife-areas", "kdwp-wiha-access",
     "fema-disaster-declarations",
     "blm-plss-townships",
     "blm-plss-sections",
@@ -909,7 +914,10 @@ test("adds bounded exact-time streamflow, NOAA hydrology roles, and a gap-aware 
   assert.match(observatory, /Gauge conditions adds trend color and a logarithmic ft³\/s size scale/);
   assert.match(observatory, /Discharge is not directly comparable across differently sized basins/);
   assert.match(observatory, /Raw discharge is not a flood category/);
-  assert.match(observatory, /Exact values · gaps break the path/);
+  assert.match(observatory, /Shading marks breaks/);
+  assert.match(observatory, /Shaded breaks separate readings across missing values or intervals over/);
+  assert.match(observatory, /className="river-chart-gap"/);
+  assert.match(observatory, /className="river-isolated-sample"/);
   assert.match(observatory, /no value interpolation/);
   assert.match(page, /<HydrologyObservatory/);
   assert.match(page, /mode=station&range=\$\{requestedRange\}&station=\$\{encodeURIComponent\(stationId!\)\}&parameter=00060/);
@@ -1134,7 +1142,12 @@ test("the built official-context adapter joins dated Census population and bound
 
 test("reviews and redacts public-safe exports before download", async () => {
   const ts = await import("typescript");
-  const source = await readFile(new URL("../app/export-center.ts", import.meta.url), "utf8");
+  const validator = ts.transpileModule(await readFile(new URL("../app/research-context.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const validatorUrl = `data:text/javascript;base64,${Buffer.from(validator).toString("base64")}`;
+  const source = (await readFile(new URL("../app/export-center.ts", import.meta.url), "utf8"))
+    .replace('from "./research-context";', `from "${validatorUrl}";`);
   const javascript = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     fileName: "export-center.ts",
@@ -1330,10 +1343,12 @@ test("keeps the feature, connection, action, and coding registries aligned", asy
   assert.match(features, /id: "smoke-weather-context"/);
   assert.match(features, /id: "held-raspberry-waveform-bridge"/);
   assert.match(connections, /CONNECTION_CODE_PATHS/);
-  assert.match(connections, /"usgs-earthquakes"/);
+  // Standard feeds such as earthquakes and Raspberry Shake are derived from their apiPath
+  // (checked at runtime in kansas-discovery-layers.test.mjs); exceptions stay explicit.
+  assert.match(connections, /STANDARD_FEED_CODE_PATHS/);
+  assert.match(connections, /const connectionFeed = /);
   assert.match(connections, /"usgs-streamflow"/);
   assert.match(connections, /"noaa-hms-smoke"/);
-  assert.match(connections, /"raspberry-shake-stations"/);
   assert.match(actions, /id: "toggle-context-group"/);
   assert.match(actions, /id: "refresh-streamflow"/);
   assert.match(actions, /id: "refresh-radar-frames"/);

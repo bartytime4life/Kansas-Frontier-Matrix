@@ -41,7 +41,7 @@
 .layer-panel-controls .catalog-search input { color: #eef4ef; font-size: 14px; }
 .layer-panel-controls .catalog-search input::placeholder { color: #a8c0ba; }
 .layer-panel[data-panel-mode="layers"] .layer-catalog-body,
-.layer-panel[data-panel-mode="live"] .layer-catalog-body { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: auto; }
+.layer-panel[data-panel-mode="live"] .layer-catalog-body { display: block; flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; scroll-behavior: auto; }
 .layer-map-time { position: sticky; z-index: 4; top: 0; display: flex; align-items: center; gap: 8px; min-height: 49px; border-bottom: 1px solid #29474b; background: #112c30; padding: 8px 17px; color: #b6ccc5; font-size: 12px; line-height: 1.3; }
 .layer-map-time > span { min-width: 0; }
 .layer-map-time > span span { color: #8cddd7; font-size: 15px; }
@@ -258,7 +258,8 @@
 @media (max-height: 600px) {
   .layer-panel[data-panel-mode="layers"], .layer-panel[data-panel-mode="live"] { display: block; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 90px 8px; }
   .layer-panel[data-panel-mode="layers"] .panel-heading, .layer-panel[data-panel-mode="live"] .panel-heading { position: sticky; z-index: 3; top: 0; background: #0d2529; }
-  .layer-panel[data-panel-mode="layers"] .layer-catalog-body, .layer-panel[data-panel-mode="live"] .layer-catalog-body { overflow: visible; }
+  .layer-panel[data-panel-mode="layers"] .layer-catalog-body, .layer-panel[data-panel-mode="live"] .layer-catalog-body,
+  .layer-panel[data-panel-mode="layers"] .layer-source-status, .layer-panel[data-panel-mode="live"] .layer-source-status { overflow: visible; }
   .layer-panel-explore { max-height: none; overflow: visible; }
   .layer-panel-explore > summary { position: static; }
 }
@@ -275,6 +276,29 @@
 .reference-layer-guidance button, .layer-search-empty button { min-height: 36px; border: 1px solid #547873; border-radius: 6px; background: #183a3e; color: #a8e3db; padding: 5px 10px; cursor: pointer; }
 .reference-layer-legend { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.5; color: #d2e1d8; }
 .reference-layer-legend i { flex: none; display: inline-block; width: 18px; height: 3px; margin-top: 7px; }
+/* What a counted layer holds in the current view; updates when the map stops moving. */
+.view-tally { display: grid; gap: 2px; margin: 4px 0 6px; border-left: 2px solid #8cddd7; padding: 2px 0 2px 10px; font-size: 12px; line-height: 1.5; color: #d2e1d8; }
+/* In a layer row it lines up with the source-time line and the opacity control. */
+.official-context-row > .view-tally { margin: 4px 12px 6px 40px; }
+.layer-panel .official-context-row > .view-tally { margin: 6px 14px 6px 67px; font-size: 12px; }
+.view-tally span::first-letter { text-transform: uppercase; }
+.view-tally strong { color: #eef7f2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.view-tally[data-empty="true"] { border-left-color: #547873; }
+.view-tally button { justify-self: start; min-height: 36px; margin-top: 4px; border: 1px solid #547873; border-radius: 6px; background: #183a3e; color: #a8e3db; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+.view-tally-actions { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.view-tally button:focus-visible { outline: 2px solid #8cddd7; outline-offset: 2px; }
+.view-tally:focus-visible { outline: 2px solid #8cddd7; outline-offset: 2px; }
+@media (max-width: 980px) { .view-tally button { min-height: 44px; } }
+/* The same counts in the status bar, after the map's name; dropped where the bar has no room. */
+.status-view-tally { color: #d2e1d8; font-variant-numeric: tabular-nums; }
+.status-view-tally::before { content: "·"; margin-right: 6px; color: #7f9aa0; }
+@media (max-width: 760px) { .status-view-tally { display: none; } }
+.discovery-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 2px 0 6px; padding: 0; list-style: none; font-size: 11px; line-height: 1.3; color: #d2e1d8; }
+.discovery-legend li { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(210, 225, 216, .16); border-radius: 999px; padding: 2px 8px 2px 4px; background: rgba(9, 24, 22, .45); }
+.discovery-legend i { flex: none; width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35); }
+.new-layer-badge { display: inline-block; margin-left: 6px; border-radius: 4px; padding: 1px 5px; background: linear-gradient(90deg, #f2c14e, #ef7b61); color: #1b1307; font-size: 9px; font-weight: 800; letter-spacing: .06em; vertical-align: middle; }
+@media (prefers-reduced-motion: no-preference) { .new-layer-badge { animation: new-layer-glow 2.8s ease-in-out 3; } }
+@keyframes new-layer-glow { 50% { box-shadow: 0 0 10px rgba(242, 193, 78, .65); } }
 .thermal-context-note { display: grid; gap: 3px; margin: 0 14px 10px; border-left: 3px solid #e9b66b; background: rgba(233, 182, 107, .08); padding: 8px 10px; color: #dce9df; font-size: 11px; line-height: 1.45; }
 .thermal-context-note strong { color: #ffe0aa; font-size: 10px; letter-spacing: .05em; }
 
@@ -285,3 +309,19 @@
 .aviation-profile figcaption { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .aviation-profile figcaption ol { padding-left: 22px; }
 .aviation-profile figcaption li { margin: 8px 0; }
+/* Wind turbines: one bar for each start year, lined up with the slider beneath it. */
+.turbine-years { display: grid; gap: 4px; margin: 6px 16px 10px 67px; color: #c4d4dc; font-size: 12px; line-height: 1.4; }
+.turbine-years-bars { display: flex; align-items: flex-end; gap: 1px; height: 44px; padding: 0 4px; border-bottom: 1px solid rgba(210, 225, 216, .28); }
+.turbine-years-bars i { flex: 1; min-width: 0; border-radius: 1px 1px 0 0; }
+.turbine-years-bars i[data-later="true"] { opacity: .22; }
+.turbine-years label span { color: #c4d4dc; font-size: 12px; }
+.turbine-years b { color: var(--gold); font-variant-numeric: tabular-nums; }
+.turbine-years input { display: block; width: 100%; min-height: 32px; margin: 0; cursor: pointer; }
+.turbine-years-ends { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.turbine-years button { min-height: 32px; border: 1px solid #547873; border-radius: 6px; background: #183a3e; color: #a8e3db; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.turbine-years button[aria-pressed="true"] { background: #a8e3db; color: #0f2a2c; }
+.turbine-years button:focus-visible { outline: 2px solid #8cddd7; outline-offset: 2px; }
+.official-context-row .turbine-years p { font-size: 12px; line-height: 1.4; display: grid; gap: 2px; margin: 0; }
+.turbine-years strong { color: #eef7f2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.turbine-years-ends { font-size: 12px; }
+@media (max-width: 980px) { .turbine-years { margin-left: 16px; } .turbine-years input, .turbine-years button { min-height: 44px; } }

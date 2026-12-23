@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
-import { componentHarness, findNode, settle } from './component-harness.mjs';
+import { componentHarness, settle } from './component-harness.mjs';
 const compile = async path => ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const url = value => `data:text/javascript;base64,${Buffer.from(value).toString('base64')}`;
 const bounded = url(await compile('app/bounded-json.ts'));
@@ -15,8 +15,6 @@ const library = patch => ({ schema: 'kfm-local-library/v1', state: 'scanning', s
 const collection = index => ({ id: index.toString(16).padStart(64, '0'), label: `Source ${index}`, lane: 'raw', files: index, bytes: index * 100, role: 'stored-candidate' });
 const snapshot = () => { const entries = Array.from({ length: 40 }, (_, i) => collection(i + 1)); return library({ state: 'complete', generatedAt: '2026-10-08T12:00:00Z', entries, totalFiles: 820, totalBytes: 82000 }); };
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
-const css = { default: new Proxy({}, { get: (_, key) => key }) };
-function nodes(tree, predicate) { if (!tree || typeof tree !== 'object') return []; return [...(predicate(tree) ? [tree] : []), ...[tree.props?.children].flat(Infinity).flatMap(child => nodes(child, predicate))]; }
 
 test('real unconfigured backend status accepts null project and rejects false job/progress identities', () => {
   assert.ok(client.parseDownloadStatus(status()));
@@ -173,45 +171,9 @@ test('local transport sends no cookies, bounds streamed bytes, and cancels a sta
   } finally { globalThis.fetch = previous; }
 });
 
-test('job progress counts files, shows the byte cap separately, and keeps unknown totals indeterminate', async () => {
-  const h = await componentHarness('app/download-job.tsx', { './earth-engine-data': { EARTH_ENGINE_DATASETS: [{ id: 'ee-cdl', title: 'Cropland' }] }, './local-download-client': client, './downloads/workspace.module.css': css });
-  let cancelled = 0;
-  const props = { job: job(), active: true, connected: true, cancelling: false, onCancel: () => cancelled++ };
-  let tree = h.render(h.exports.DownloadJob, props); const unknown = findNode(tree, node => node.type === 'progress'); assert.equal(unknown.props.value, undefined); assert.equal(unknown.props.max, undefined);
-  assert.match(JSON.stringify(tree), /Selected maximum/); assert.match(JSON.stringify(tree), /8.00 GB/);
-  findNode(tree, node => node.type === 'button').props.onClick(); assert.equal(cancelled, 1);
-  tree = h.render(h.exports.DownloadJob, { ...props, job: job({ completed: 2, total: 9 }), cancelling: true }); const known = findNode(tree, node => node.type === 'progress'); assert.equal(known.props.max, 9); assert.equal(known.props.value, 2);
-  assert.equal(findNode(tree, node => node.type === 'button').props['aria-busy'], true);
-  tree = h.render(h.exports.DownloadJob, { ...props, job: job({ state: 'failed', bytes: 500 }) }); assert.match(JSON.stringify(tree), /captured files remain/); h.dispose();
-});
-
-test('library view pages stored collections and keeps unknown totals separate from map approval', async () => {
-  let state = { status: status(), library: snapshot(), connection: 'connected', libraryError: null, announcement: '', actionNotice: '', lastChecked: '2026-10-08T12:00:00Z', refreshLibrary() {}, refreshingLibrary: false };
-  const reviewed = { enabled: true, manifests: [], loading: false, error: null, reload() {} };
-  const h = await componentHarness('app/download-library.tsx', {
-    'next/link': { default: 'a' }, './earth-engine-context': { earthEngineSetYear: () => 2024 },
-    './earth-engine-data': { EARTH_ENGINE_DATASETS: [] }, './local-download-client': client,
-    './downloads/workspace.module.css': css,
-  });
-  const render = () => { const tree = h.render(h.exports.default, { downloads: state, reviewed }); h.commit(); return tree; };
-  let tree = render(); const list = () => findNode(tree, node => node.type === 'ul' && node.props['aria-label'] === 'Stored collections');
-  assert.equal(nodes(list(), node => node.type === 'li').length, 10); assert.match(JSON.stringify(tree), /No approved display periods/);
-  reviewed.enabled = false; tree = render(); assert.doesNotMatch(JSON.stringify(tree), /Ready on the map|No approved display periods|Recheck periods/); assert.equal(nodes(list(), node => node.type === 'li').length, 10); reviewed.enabled = true;
-  const pages = findNode(tree, node => node.props?.['aria-label'] === 'Collection pages'); findNode(pages, node => node.type === 'button' && node.props.children === 'Next').props.onClick(); tree = render(); assert.match(JSON.stringify(list()), /Source 11/);
-  findNode(tree, node => node.type === 'input' && node.props['aria-label'] === 'Find a collection').props.onChange({ target: { value: 'Source 40' } }); tree = render(); assert.equal(nodes(list(), node => node.type === 'li').length, 1); assert.match(JSON.stringify(list()), /Source 40/);
-  state = { ...state, library: library() }; tree = render(); assert.match(JSON.stringify(tree), /Unknown/); assert.match(JSON.stringify(tree), /first scan finishes/); const progress = findNode(tree, node => node.type === 'progress'); assert.equal(progress.props.value, undefined);
-  state = { ...state, library: { ...snapshot(), state: 'failed', error: 'LIBRARY_SCAN_CHANGED' } }; tree = render(); assert.match(JSON.stringify(tree), /Previous completed scan/); assert.match(JSON.stringify(tree), /82.0 kB/); h.dispose();
-});
-
 test('Google account metadata is bounded and never substitutes for configured project access',()=>{
  const value={...status(),configured:false,signedIn:true,accountEmail:'owner@example.test',projects:['test-project'],projectDiscovery:'complete',authError:null};
  assert.equal(client.parseDownloadStatus(value).configured,false);
  for(const extra of [{projects:['../bad']},{projects:Array(101).fill('test-project')},{accountEmail:'bad\nemail'},{signedIn:'yes'},{authError:'provider secret'}]) assert.equal(client.parseDownloadStatus({...value,...extra}),null);
 });
 
-test('My library shows completed and partial transfer names, sizes and storage locations',async()=>{
- const state={status:status(),library:snapshot(),connection:'connected',libraryError:null,refreshLibrary(){}};
- const h=await componentHarness('app/download-library.tsx',{'next/link':{default:'a'},'./earth-engine-context':{earthEngineSetYear:()=>2024},'./earth-engine-data':{EARTH_ENGINE_DATASETS:[]},'./local-download-client':client,'./downloads/workspace.module.css':css});
- const items=[{key:'map:one',kind:'public-map',title:'Kansas geology file',state:'downloaded',bytes:1200,createdAt:'2026-10-09T12:00:00Z',job:{destination:'/private/download/one'}},{key:'map:two',kind:'public-map',title:'Partial imagery',state:'cancelled',bytes:400,createdAt:'2026-10-09T12:00:00Z',job:{destination:'/private/download/two'}},{key:'map:empty',kind:'public-map',title:'Empty failure',state:'failed',bytes:0,createdAt:'2026-10-09T12:00:00Z',job:{}}];
- const tree=h.render(h.exports.default,{downloads:state,reviewed:{manifests:[],loading:false},items});h.commit();const text=JSON.stringify(tree);assert.match(text,/Kansas geology file/);assert.match(text,/Download completed/);assert.match(text,/Partial download/);assert.match(text,/\/private\/download\/one/);assert.doesNotMatch(text,/Empty failure/);h.dispose();
-});

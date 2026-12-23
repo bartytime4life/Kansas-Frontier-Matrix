@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SOURCE_DOWNLOADS } from "../../source-downloads";
 import { OFFICIAL_CONTEXT_SOURCES } from "../../live-context";
 import { SCIENCE_EVENTS, SCIENCE_SUPPORT_LABELS } from "../../science-events";
-
+import SiteFooter from '../../site-footer';
 const refs = [
   ["Iowa Environmental Mesonet", "NEXRAD composites: construction, history and limitations", "https://mesonet.agron.iastate.edu/docs/nexrad_composites/", "Living documentation; accessed September 10, 2026"],
   ["Iowa Environmental Mesonet", "OGC web services", "https://mesonet.agron.iastate.edu/ogc/", "Live service documentation and capabilities"],
@@ -26,10 +26,11 @@ const refs = [
 ];
 const Cite = ({ n }: { n: number }) => <a href={refs[n-1][2]} target="_blank" rel="noreferrer">[{n}]</a>;
 
-export const metadata = { title: "Temporal Sources & Coverage · KFM Event Observatory" };
+export const metadata = { alternates: { canonical: "https://kansasfrontiermatrix.com/observatory/sources" }, title: "Temporal Sources & Coverage · KFM Event Observatory" };
 export default function SourcesPage() {
   return <main className="event-research">
     <Link href="/observatory">← Event Observatory</Link>
+    <p><Link href="/research">Research Discovery → Search sources, compare their limits, and start a guided investigation.</Link></p>
     <h1>Temporal environmental layers for Kansas</h1>
     <p>The Event Observatory connects dated environmental observations and independently dated context on one Kansas map. Historical radar replay is immediately feasible; smoke footprints, streamflow, satellite acquisitions, geology and occurrence records need different time rules. A universal date slider is useful only if it preserves those distinctions.</p>
     <nav aria-label="Research sections"><a href="#coverage">Coverage</a> · <a href="#grammar">Science grammar</a> · <a href="#time">Time model</a> · <a href="#atmosphere">Radar & smoke</a> · <a href="#earth">Earth & water</a> · <a href="#ecology">Flora & fauna</a> · <a href="#delivery">Delivery boundaries</a> · <a href="#references">References</a></nav>
@@ -78,7 +79,7 @@ export default function SourcesPage() {
     <p>Kansas surface geology can be displayed immediately through the KGS cached map. That cache has less descriptive metadata than the newer State Geology GeMS service, so its edition is explicitly unconfirmed. The newer GeMS service documents M-118, 2008, at 1:500,000 and a 2023–24 conversion. It is the appropriate candidate for future inspectable unit attributes and stratigraphic legends, after source rights and representation are reviewed. Neither carrier reconstructs ancient plate positions or supplies subsurface volumes. <Cite n={9} /><Cite n={10} /></p>
     <p>Resource context uses a deliberately different representation: counts of historical USGS topographic mine symbols grouped upstream by county and map edition. Names are joined to modern Census counties without delivering exact site coordinates. The verified all-edition Kansas query produced 4,768 symbols; the 1984 edition query produced 26 in four counties. These sample totals describe the older compilation, not a complete current mine inventory. Multiple map representations can duplicate a physical site, and an omitted symbol does not prove no resource. <Cite n={11} /><Cite n={12} /></p>
     <p>Historical satellite imagery is connected through NASA GIBS daily Terra mosaics. Exact-date domain availability is checked before a layer is offered, and the tile adapter also verifies the returned actual-time header to reject nearest-date substitution. Clouds and missing swaths remain real gaps. Modern reference roads are labeled as modern and are not passed off as historical boundaries. <Cite n={7} /></p>
-    <p>The Explorer’s Kansas historic maps control queries the official USGS topoView sheet catalog near the map center and returns only sheets whose USGS primary state is Kansas. A Kansas border sheet can extend across the state line because the catalog assigns primary state by the majority of its mapped area. The control outlines a selected edition’s actual catalog footprint. It shows the sheet name, printed map year, imprint year, scale, datum, and scan ID, then links to the official viewer for the original preview, metadata, and downloads. This is a bounded external catalog browser, not a scanned raster layer or admitted KFM evidence. Any future in-map raster needs its own verified image endpoint, scan identity, edition, rights, geographic extent, and reviewed georeferencing transform/error. A printed publication year does not date every feature on the sheet.</p>
+    <p>The Explorer’s Kansas historic maps control searches a dated copy of the official USGS historical map catalog near the map center and returns only sheets whose USGS primary state is Kansas. A Kansas border sheet can extend across the state line because the catalog assigns primary state by the majority of its mapped area. The control outlines a selected edition’s actual catalog footprint. It shows the sheet name, printed map year, imprint year, scale, datum, and scan ID, then links to the official viewer for the original preview, metadata, and downloads. This is a bounded external catalog browser, not a scanned raster layer or admitted KFM evidence. Any future in-map raster needs its own verified image endpoint, scan identity, edition, rights, geographic extent, and reviewed georeferencing transform/error. A printed publication year does not date every feature on the sheet.</p>
 
     <h2 id="ecology">Flora, fauna and ecological realism</h2>
     <p>GBIF Maps v2 supports taxonomy and year filters on occurrence-density tiles. The Site separates Plantae and Animalia and keeps the source tile zoom capped at six, so clients receive coarse hexagon images rather than exact occurrence coordinates. The layers include dated collection/specimen records as well as other occurrence bases and are labeled records, not exclusively contemporary sightings. Source-confirmed empty tiles are transparent and mean no returned records, not absent species. <Cite n={13} /></p>
@@ -95,6 +96,6 @@ export default function SourcesPage() {
     <h2 id="references">Sources and references</h2>
     <ol>{refs.map(([publisher,title,url,date]) => <li key={url}><strong>{publisher}.</strong> <a href={url} target="_blank" rel="noreferrer">{title}</a>. {date}.</li>)}</ol>
     <p>Private project sources may require their original access permissions. Service documentation and source data can change after this research checkpoint; the map’s requested interval and retrieved timestamp remain visible.</p>
-    <Link href="/observatory">Return to the Event Observatory →</Link>
+    <Link href="/observatory">Return to the Event Observatory →</Link><SiteFooter />
   </main>;
 }

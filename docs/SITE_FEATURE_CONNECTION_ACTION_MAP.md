@@ -33,7 +33,10 @@ data, KFM evidence, policy, release, or deployment.
   allowlist. It does not add an arbitrary URL loader or silently create a new
   upstream integration.
 - Every feature and connection points to owning code paths and declares a
-  boundary. Missing, partial, stale, empty, and error outcomes remain states;
+  boundary. A standard live-context feed takes its feed id from its `apiPath`,
+  the standard show, refresh, opacity and provider-link actions, and the standard
+  feed code paths; `app/site-connections.ts` lists only the exceptions (adapter
+  feeds, extra tools, and the code paths of every non-feed source). Missing, partial, stale, empty, and error outcomes remain states;
   they are never inferred into a positive observation or all-clear.
 - Actions distinguish local UI changes, read-only connector calls, external
   navigation, and device-local drafts. No action in this manifest authorizes a
@@ -71,6 +74,11 @@ repository `main`, activate held integrations, merge a PR, or deploy the Site.
   consumer safe to publish over this application.
 - Both source manifests pin MapLibre `6.9.0`; identical dependency versions do
   not establish source equivalence or WebGL acceptance.
+- Open **More → Status** to render the repository briefing. The closed
+  briefing does not render during Explorer startup. Its snapshot, tabs, and
+  selected view share one scroll region below the close button. Narrow screens
+  wrap the tabs so every view fits without sideways scrolling. Escape closes
+  the briefing and restores focus to **More**.
 - The read-only repository check preserves the server observation timestamp,
   expires after 60 seconds and labels old observations as requiring refresh.
   Responses use `no-store` so another HTTP cache cannot extend that validity.
@@ -85,7 +93,7 @@ repository `main`, activate held integrations, merge a PR, or deploy the Site.
 | Renderer checks | `app/map-performance.ts` samples style, canvas and tile state; the main and snapshot map show finite failure classes instead of MapLibre exception text | No measured FPS, complete layer visibility, provider response detail or source admission implied |
 | Provider state | Fixed adapters and observation timestamps | Retrieval, observation and display times remain separate; empty is not an all-clear |
 | GitHub currentness | Fixed public branch metadata, one-minute validity | No synchronization, CI result, merge/release acceptance or health inference |
-| Qwen context | `app/page.tsx` builds a bounded diagnostic snapshot; `app/qwen-context.ts` labels it | Model availability requires a separate endpoint/bridge check; generated text is interpretation |
+| Qwen context | The owner-local bridge (`scripts/local-qwen-bridge.mjs`) checks context shape with `app/qwen-context-safety.mjs`; hosted `/api/qwen` is disabled | Model availability requires a separate endpoint/bridge check; generated text is interpretation |
 | Earth Engine camera | `app/globe-context.ts` samples the map camera | No Earth Engine connection or sensor telemetry |
 | Monorepo telemetry | Fixture validators and projection generators at the pinned repository | General telemetry-safety and Rego emission policies are placeholders; no collector or sink acceptance |
 
