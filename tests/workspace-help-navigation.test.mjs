@@ -17,12 +17,22 @@ visit(ast);
 function evaluate(code,scope){scope={markExplorerNavigation(){},...scope};const js=ts.transpileModule(`return ${code};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(scope),js)(...Object.values(scope));}
 test('Skip to map dismisses welcome before focusing the uncovered map without changing saved preferences',()=>{
   const state={workspace:'map',guide:true,sources:true},timers=[],focused=[];
-  evaluate(callbacks.get('returnToPrimaryMap'),{
+  const skipLink={},body={},document={body,activeElement:skipLink};
+  evaluate(callbacks.get('returnToPrimaryMap'),{headerOverflowReturnRef:{current:0},
     setPrimaryWorkspace:value=>state.workspace=value,setGuideOpen:value=>state.guide=value,setWelcomeSourcesOpen:value=>state.sources=value,
-    window:{setTimeout:fn=>timers.push(fn)},mapContainerRef:{current:{focus:()=>focused.push({...state})}},
+    document,window:{setTimeout:fn=>timers.push(fn)},mapContainerRef:{current:{focus:()=>focused.push({...state})}},
   })();
   assert.deepEqual(state,{workspace:'map',guide:false,sources:false});assert.deepEqual(focused,[]);
   timers[0]();assert.deepEqual(focused,[state]);
+});
+test('returning to the map focuses it only when nothing else has taken focus since',()=>{
+  for(const [then,expected] of [['button',1],['body',1],['menu',0]]){
+    const nodes={button:{},body:{},menu:{}},document={body:nodes.body,activeElement:nodes.button},timers=[],headerOverflowReturnRef={current:4};let focused=0;
+    evaluate(callbacks.get('returnToPrimaryMap'),{setPrimaryWorkspace(){},setGuideOpen(){},setWelcomeSourcesOpen(){},document,headerOverflowReturnRef,
+      window:{setTimeout:fn=>timers.push(fn)},mapContainerRef:{current:{focus:()=>focused++}}})();
+    document.activeElement=nodes[then];timers[0]();
+    assert.equal(focused,expected,then);assert.equal(headerOverflowReturnRef.current,5,'a waiting header menu gives way');
+  }
 });
 test('Quick start reveals the map and reopens retained help from either draft workspace',()=>{
   for(const primaryWorkspace of ['reports','stories','map'])for(const initial of [false,true]){

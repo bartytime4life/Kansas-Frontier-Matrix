@@ -6368,7 +6368,14 @@ export default function Home() {
     setPrimaryWorkspace("map");
     setGuideOpen(false);
     setWelcomeSourcesOpen(false);
-    window.setTimeout(() => mapContainerRef.current?.focus(), 0);
+    // A header menu still waiting to take focus back gives way to the map.
+    headerOverflowReturnRef.current++;
+    const leaving = document.activeElement;
+    window.setTimeout(() => {
+      // The visitor may already have moved on, for example by reopening the menu. Take focus only if it was left behind.
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || focused === leaving) mapContainerRef.current?.focus();
+    }, 0);
   }, []);
 
   const closeHeaderOverflow = useCallback((action: HTMLElement, restoreTriggerFocus = true) => {
