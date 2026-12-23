@@ -635,8 +635,11 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       await p.evaluate(`document.querySelector('main a').focus({preventScroll:true})`);
       await p.key('Home', 'Home', 36);
       await p.wait(`(${state}).top<=1`, 'native Home returns the reading area to its beginning');
+      // Chrome drops a scroll key sent within a few milliseconds of the last scroll ending, on any page.
+      await labsScrollSettled(p, 'main', 'River Flow Home');
       await p.key('PageDown', 'PageDown', 34);
       await p.wait(`(${state}).top>10`, 'native PageDown advances the actual reading area');
+      await labsScrollSettled(p, 'main', 'River Flow PageDown');
       states.push({ phase: 'page-down', ...await p.evaluate(state) });
       await p.key('End', 'End', 35);
       await p.wait(`(()=>{const s=${state};return s.max-s.top<=2&&s.tail.bottom<=s.rect.bottom+2&&s.tail.bottom>s.rect.top;})()`, 'native End reaches the final real source or footer content');
@@ -717,7 +720,7 @@ async function labsReadingInput(p, selector, label) {
   await readingClick();
   await p.key('Home', 'Home', 36);
   await p.wait(`(${state}).top<=1`, label + ': Home resets before the independent keyboard check');
-  await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  await labsScrollSettled(p, selector, label);
   assert.ok((await p.evaluate(state)).top <= 1, label + ': Home remains settled before PageDown');
   const rapidEnd = label === 'County Pulse' && start.viewport.width === 1440 && start.max > 1;
   await p.key('PageDown', 'PageDown', 34);
