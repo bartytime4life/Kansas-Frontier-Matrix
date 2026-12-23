@@ -12,10 +12,14 @@ package kfm.heritage.common
 #   requester: {identity_proofed, parcels}
 #   consent:   {fpic, from}
 
-public_audience if input.audience == "public"
+# Only internal and steward audiences are privileged. Everything else, including
+# "landowner" and a missing audience, is treated as public (fail closed). The
+# landowner exception lives in kora_a57 alone and is deferred.
+privileged_audience if input.audience == "internal"
 
-# Anything not explicitly internal or steward-only is treated as public (fail closed).
-public_audience if not input.audience
+privileged_audience if input.audience == "steward"
+
+public_audience if not privileged_audience
 
 exact_location if input.feature.precision == "exact"
 

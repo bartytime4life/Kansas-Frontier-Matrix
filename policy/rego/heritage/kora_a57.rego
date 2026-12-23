@@ -33,8 +33,7 @@ landowner_own_parcel if {
 deny contains msg if {
 	covered
 	common.exact_location
-	input.audience != "internal"
-	input.audience != "steward"
+	not common.privileged_audience
 	not landowner_own_parcel
 	msg := sprintf("KORA_A57_LISTED_SPECIES_LOCATION: precise locations of listed species are withheld (%s)", [citation])
 }

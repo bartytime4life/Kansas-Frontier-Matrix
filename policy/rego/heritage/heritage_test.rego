@@ -199,3 +199,17 @@ test_pack_collects_every_reason_sorted if {
 test_pack_allows_ordinary_feature if {
 	pack.allow with input as {"audience": "public", "feature": {"kind": "county_population", "precision": "county"}}
 }
+
+test_missing_audience_fails_closed_in_every_module if {
+	not kora_a57.allow with input as {"feature": {"kind": "species_occurrence", "species_status": "federal_endangered", "precision": "exact"}}
+	not unmarked_burials.allow with input as {"feature": {"kind": "unmarked_burial"}}
+	not boarding_schools.allow with input as {"feature": {"kind": "boarding_school_context", "id": "c1"}}
+	not pack.allow with input as {"feature": {"kind": "unmarked_burial"}}
+}
+
+test_landowner_is_public_outside_species_exception if {
+	owner := {"identity_proofed": true, "parcels": ["p1"]}
+	not kora_a36.allow with input as {"audience": "landowner", "requester": owner, "feature": {"kind": "archeological_site", "precision": "exact", "parcel_id": "p1"}}
+	not arpa_470hh.allow with input as {"audience": "landowner", "requester": owner, "feature": {"kind": "archaeological_resource", "land_status": "federal", "parcel_id": "p1"}}
+	not do_not_dig.allow with input as {"audience": "landowner", "requester": owner, "feature": {"kind": "lidar_anomaly", "id": "t", "near_cemetery_m": 10, "near_boarding_school_m": 50000, "parcel_id": "p1"}}
+}

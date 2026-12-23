@@ -1,5 +1,7 @@
 package kfm.heritage.boarding_schools
 
+import data.kfm.heritage.common
+
 # Federal Indian boarding schools in Kansas (the Interior Department's Federal
 # Indian Boarding School Initiative, 2022, lists 12 Kansas schools at 14 sites).
 # - The school sites themselves may be shown.
@@ -30,8 +32,7 @@ tribal_review_ok if {
 
 deny contains msg if {
 	input.feature.kind == "boarding_school_context"
-	input.audience != "internal"
-	input.audience != "steward"
+	not common.privileged_audience
 	not tribal_review_ok
 	msg := sprintf("BOARDING_SCHOOL_CONTEXT_NEEDS_TRIBAL_REVIEW: school history text is published only after a recorded tribal review (%s)", [citation])
 }

@@ -172,7 +172,9 @@ class LabelCache:
 
     def is_stale(self, entry: dict[str, Any], now: datetime) -> bool:
         age = now - _parse_iso(entry["label_fetched_at"])
-        return age > timedelta(days=int(entry.get("stale_after_days", self.stale_after_days)))
+        # The configured limit always applies; a stored limit can only shorten it.
+        stored = int(entry.get("stale_after_days", self.stale_after_days))
+        return age > timedelta(days=min(stored, self.stale_after_days))
 
     def resolve(self, project_id: str, record_id: str, fetch: Fetcher, now: datetime | None = None,
                 refresh: bool = False, registry: Path = NOTICE_REGISTRY) -> dict[str, Any]:

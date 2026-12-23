@@ -83,3 +83,16 @@ def test_project_id_cannot_escape_cache_dir(tmp_path):
 
 def test_repository_notice_registry_loads():
     assert mod.registered_notices("no-such-record") == []
+
+
+def test_tighter_configured_limit_overrides_stored_limit(tmp_path):
+    now = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    calls = []
+    def fetch(pid):
+        calls.append(pid)
+        return {"unique_id": pid, "notice": [{"name": "Attribution Incomplete"}]}
+    mod.LabelCache(tmp_path, stale_after_days=30).resolve("p1", "r1", fetch, now=now)
+    later = now + timedelta(days=2)
+    result = mod.LabelCache(tmp_path, stale_after_days=1).resolve("p1", "r1", fetch, now=later)
+    assert len(calls) == 2
+    assert result["status"] == "FRESH"

@@ -10,9 +10,11 @@ citation := "K.S.A. 75-2741 et seq."
 
 burial_kinds := {"unmarked_burial", "human_remains", "funerary_object", "boarding_school_burial"}
 
+steward_audience if input.audience == "steward"
+
 deny contains msg if {
 	input.feature.kind in burial_kinds
-	input.audience != "steward"
+	not steward_audience
 	msg := sprintf("KS_UNMARKED_BURIAL: unmarked burial and human-remains locations are never released (%s)", [citation])
 }
 
