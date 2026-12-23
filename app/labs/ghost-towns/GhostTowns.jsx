@@ -125,6 +125,7 @@ export default function GhostTowns({ initial }) {
   return <main className={styles.page}>
     <nav className={styles.nav} aria-label="Labs navigation">
       <Link href="/labs">← Research Labs</Link>
+      <Link href="/labs/paper-towns">Paper towns</Link>
       <Link href="/data-lab?collection=observations-blevins-post-offices&amp;pack=land-history">Post-office collection in Record Lab</Link>
     </nav>
     <header className={styles.intro}>

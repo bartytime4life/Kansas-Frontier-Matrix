@@ -1,0 +1,2822 @@
+county,origin_code,origin,people
+Allen,AL,Alabama,9
+Allen,AR,Arkansas,52
+Allen,CA,California,7
+Allen,CO,Colorado,2
+Allen,CT,Connecticut,20
+Allen,DE,Delaware,3
+Allen,IL,Illinois,1635
+Allen,IN,Indiana,772
+Allen,IA,Iowa,408
+Allen,KY,Kentucky,143
+Allen,LA,Louisiana,1
+Allen,ME,Maine,3
+Allen,MD,Maryland,4
+Allen,MA,Massachusetts,16
+Allen,MI,Michigan,142
+Allen,MN,Minnesota,2
+Allen,MS,Mississippi,5
+Allen,MO,Missouri,576
+Allen,NE,Nebraska,26
+Allen,NV,Nevada,3
+Allen,NJ,New Jersey,4
+Allen,NY,New York,142
+Allen,NC,North Carolina,20
+Allen,OH,Ohio,426
+Allen,PA,Pennsylvania,59
+Allen,RI,Rhode Island,2
+Allen,SC,South Carolina,5
+Allen,TN,Tennessee,49
+Allen,TX,Texas,41
+Allen,VT,Vermont,15
+Allen,VA,Virginia,31
+Allen,WV,West Virginia,1
+Allen,WI,Wisconsin,94
+Allen,DT,District of Columbia and the Territories,75
+Allen,GER,Germany,15
+Allen,IRE,Ireland,1
+Allen,EW,England and Wales,16
+Allen,SCO,Scotland,2
+Allen,SND,"Sweden, Norway and Denmark",44
+Allen,ITA,Italy,4
+Allen,BAM,British America,17
+Allen,K,Born in Kansas,1691
+Allen,N,Not otherwise stated,35
+Anderson,AR,Arkansas,50
+Anderson,CA,California,3
+Anderson,CO,Colorado,12
+Anderson,CT,Connecticut,13
+Anderson,IL,Illinois,981
+Anderson,IN,Indiana,564
+Anderson,IA,Iowa,386
+Anderson,KY,Kentucky,38
+Anderson,ME,Maine,9
+Anderson,MA,Massachusetts,24
+Anderson,MI,Michigan,113
+Anderson,MN,Minnesota,25
+Anderson,MO,Missouri,511
+Anderson,NE,Nebraska,16
+Anderson,NV,Nevada,1
+Anderson,NH,New Hampshire,4
+Anderson,NJ,New Jersey,3
+Anderson,NY,New York,84
+Anderson,NC,North Carolina,17
+Anderson,OH,Ohio,747
+Anderson,OR,Oregon,7
+Anderson,PA,Pennsylvania,220
+Anderson,RI,Rhode Island,1
+Anderson,TN,Tennessee,45
+Anderson,TX,Texas,13
+Anderson,VT,Vermont,2
+Anderson,VA,Virginia,24
+Anderson,WV,West Virginia,4
+Anderson,WI,Wisconsin,82
+Anderson,DT,District of Columbia and the Territories,32
+Anderson,GER,Germany,38
+Anderson,IRE,Ireland,8
+Anderson,EW,England and Wales,25
+Anderson,SCO,Scotland,8
+Anderson,SND,"Sweden, Norway and Denmark",5
+Anderson,SEU,Other South of Europe,5
+Anderson,BAM,British America,17
+Anderson,K,Born in Kansas,1644
+Anderson,N,Not otherwise stated,28
+Atchison,AL,Alabama,29
+Atchison,AR,Arkansas,21
+Atchison,CA,California,16
+Atchison,CO,Colorado,10
+Atchison,CT,Connecticut,22
+Atchison,DE,Delaware,17
+Atchison,FL,Florida,6
+Atchison,GA,Georgia,29
+Atchison,IL,Illinois,2095
+Atchison,IN,Indiana,541
+Atchison,IA,Iowa,1223
+Atchison,KY,Kentucky,461
+Atchison,LA,Louisiana,29
+Atchison,ME,Maine,83
+Atchison,MD,Maryland,76
+Atchison,MA,Massachusetts,131
+Atchison,MI,Michigan,269
+Atchison,MN,Minnesota,89
+Atchison,MS,Mississippi,60
+Atchison,MO,Missouri,4097
+Atchison,NE,Nebraska,264
+Atchison,NV,Nevada,8
+Atchison,NH,New Hampshire,12
+Atchison,NJ,New Jersey,198
+Atchison,NY,New York,864
+Atchison,NC,North Carolina,20
+Atchison,OH,Ohio,1169
+Atchison,OR,Oregon,1
+Atchison,PA,Pennsylvania,640
+Atchison,RI,Rhode Island,15
+Atchison,SC,South Carolina,15
+Atchison,TN,Tennessee,145
+Atchison,TX,Texas,46
+Atchison,VT,Vermont,48
+Atchison,VA,Virginia,252
+Atchison,WV,West Virginia,29
+Atchison,WI,Wisconsin,582
+Atchison,DT,District of Columbia and the Territories,39
+Atchison,GER,Germany,409
+Atchison,IRE,Ireland,136
+Atchison,EW,England and Wales,146
+Atchison,SCO,Scotland,14
+Atchison,SND,"Sweden, Norway and Denmark",33
+Atchison,FRA,France,21
+Atchison,NEU,Other North of Europe,85
+Atchison,SEU,Other South of Europe,5
+Atchison,BAM,British America,165
+Atchison,K,Born in Kansas,5474
+Atchison,N,Not otherwise stated,49
+Barbour,CO,Colorado,2
+Barbour,IL,Illinois,34
+Barbour,IN,Indiana,36
+Barbour,IA,Iowa,41
+Barbour,KY,Kentucky,60
+Barbour,MA,Massachusetts,1
+Barbour,MI,Michigan,1
+Barbour,MN,Minnesota,1
+Barbour,MO,Missouri,98
+Barbour,NE,Nebraska,1
+Barbour,NY,New York,3
+Barbour,OH,Ohio,7
+Barbour,PA,Pennsylvania,3
+Barbour,TX,Texas,2
+Barbour,VT,Vermont,2
+Barbour,WV,West Virginia,4
+Barbour,WI,Wisconsin,4
+Barbour,DT,District of Columbia and the Territories,1
+Barbour,EW,England and Wales,7
+Barbour,BAM,British America,5
+Barbour,K,Born in Kansas,51
+Barbour,N,Not otherwise stated,2
+Barton,AR,Arkansas,1
+Barton,CA,California,1
+Barton,CO,Colorado,9
+Barton,CT,Connecticut,11
+Barton,IL,Illinois,539
+Barton,IN,Indiana,88
+Barton,IA,Iowa,256
+Barton,KY,Kentucky,30
+Barton,LA,Louisiana,1
+Barton,ME,Maine,1
+Barton,MD,Maryland,2
+Barton,MA,Massachusetts,2
+Barton,MI,Michigan,59
+Barton,MN,Minnesota,19
+Barton,MS,Mississippi,2
+Barton,MO,Missouri,234
+Barton,NE,Nebraska,31
+Barton,NJ,New Jersey,2
+Barton,NY,New York,147
+Barton,OH,Ohio,141
+Barton,OR,Oregon,1
+Barton,PA,Pennsylvania,49
+Barton,TN,Tennessee,17
+Barton,TX,Texas,11
+Barton,VT,Vermont,7
+Barton,VA,Virginia,1
+Barton,WV,West Virginia,1
+Barton,WI,Wisconsin,90
+Barton,DT,District of Columbia and the Territories,2
+Barton,GER,Germany,18
+Barton,IRE,Ireland,1
+Barton,EW,England and Wales,7
+Barton,SCO,Scotland,1
+Barton,SEU,Other South of Europe,139
+Barton,BAM,British America,5
+Barton,K,Born in Kansas,159
+Barton,N,Not otherwise stated,14
+Bourbon,AR,Arkansas,340
+Bourbon,CA,California,23
+Bourbon,CO,Colorado,16
+Bourbon,CT,Connecticut,4
+Bourbon,DE,Delaware,1
+Bourbon,GA,Georgia,26
+Bourbon,IL,Illinois,3445
+Bourbon,IN,Indiana,1049
+Bourbon,IA,Iowa,848
+Bourbon,KY,Kentucky,226
+Bourbon,LA,Louisiana,18
+Bourbon,ME,Maine,10
+Bourbon,MD,Maryland,13
+Bourbon,MA,Massachusetts,54
+Bourbon,MI,Michigan,221
+Bourbon,MN,Minnesota,46
+Bourbon,MS,Mississippi,15
+Bourbon,MO,Missouri,3153
+Bourbon,NE,Nebraska,46
+Bourbon,NV,Nevada,1
+Bourbon,NH,New Hampshire,1
+Bourbon,NJ,New Jersey,8
+Bourbon,NY,New York,272
+Bourbon,NC,North Carolina,18
+Bourbon,OH,Ohio,897
+Bourbon,OR,Oregon,6
+Bourbon,PA,Pennsylvania,352
+Bourbon,RI,Rhode Island,4
+Bourbon,SC,South Carolina,5
+Bourbon,TN,Tennessee,120
+Bourbon,TX,Texas,171
+Bourbon,VT,Vermont,19
+Bourbon,VA,Virginia,126
+Bourbon,WV,West Virginia,26
+Bourbon,WI,Wisconsin,314
+Bourbon,DT,District of Columbia and the Territories,150
+Bourbon,GER,Germany,90
+Bourbon,IRE,Ireland,29
+Bourbon,EW,England and Wales,72
+Bourbon,SCO,Scotland,4
+Bourbon,SND,"Sweden, Norway and Denmark",38
+Bourbon,FRA,France,3
+Bourbon,NEU,Other North of Europe,2
+Bourbon,ITA,Italy,1
+Bourbon,SEU,Other South of Europe,1
+Bourbon,BAM,British America,64
+Bourbon,K,Born in Kansas,4207
+Bourbon,N,Not otherwise stated,274
+Brown,AR,Arkansas,4
+Brown,CA,California,14
+Brown,CO,Colorado,2
+Brown,CT,Connecticut,1
+Brown,DE,Delaware,7
+Brown,GA,Georgia,2
+Brown,IL,Illinois,1543
+Brown,IN,Indiana,289
+Brown,IA,Iowa,594
+Brown,KY,Kentucky,122
+Brown,ME,Maine,72
+Brown,MD,Maryland,6
+Brown,MA,Massachusetts,22
+Brown,MI,Michigan,146
+Brown,MN,Minnesota,22
+Brown,MO,Missouri,1226
+Brown,NE,Nebraska,217
+Brown,NH,New Hampshire,4
+Brown,NJ,New Jersey,7
+Brown,NY,New York,178
+Brown,NC,North Carolina,15
+Brown,OH,Ohio,738
+Brown,OR,Oregon,1
+Brown,PA,Pennsylvania,327
+Brown,TN,Tennessee,41
+Brown,TX,Texas,14
+Brown,VT,Vermont,32
+Brown,VA,Virginia,98
+Brown,WV,West Virginia,17
+Brown,WI,Wisconsin,313
+Brown,DT,District of Columbia and the Territories,16
+Brown,GER,Germany,67
+Brown,IRE,Ireland,9
+Brown,EW,England and Wales,125
+Brown,SND,"Sweden, Norway and Denmark",51
+Brown,FRA,France,1
+Brown,ITA,Italy,9
+Brown,SEU,Other South of Europe,43
+Brown,BAM,British America,117
+Brown,K,Born in Kansas,2415
+Brown,N,Not otherwise stated,1
+Butler,AL,Alabama,9
+Butler,AR,Arkansas,29
+Butler,CA,California,18
+Butler,CO,Colorado,12
+Butler,CT,Connecticut,4
+Butler,DE,Delaware,3
+Butler,GA,Georgia,6
+Butler,IL,Illinois,2175
+Butler,IN,Indiana,813
+Butler,IA,Iowa,1132
+Butler,KY,Kentucky,319
+Butler,LA,Louisiana,4
+Butler,ME,Maine,53
+Butler,MD,Maryland,11
+Butler,MA,Massachusetts,28
+Butler,MI,Michigan,228
+Butler,MN,Minnesota,119
+Butler,MS,Mississippi,8
+Butler,MO,Missouri,1357
+Butler,NE,Nebraska,55
+Butler,NV,Nevada,1
+Butler,NH,New Hampshire,10
+Butler,NJ,New Jersey,9
+Butler,NY,New York,162
+Butler,NC,North Carolina,112
+Butler,OH,Ohio,602
+Butler,PA,Pennsylvania,188
+Butler,RI,Rhode Island,8
+Butler,SC,South Carolina,10
+Butler,TN,Tennessee,101
+Butler,TX,Texas,43
+Butler,VT,Vermont,14
+Butler,VA,Virginia,70
+Butler,WV,West Virginia,80
+Butler,WI,Wisconsin,199
+Butler,DT,District of Columbia and the Territories,22
+Butler,GER,Germany,26
+Butler,IRE,Ireland,3
+Butler,EW,England and Wales,20
+Butler,SCO,Scotland,2
+Butler,SND,"Sweden, Norway and Denmark",34
+Butler,BAM,British America,33
+Butler,K,Born in Kansas,1648
+Butler,N,Not otherwise stated,70
+Chase,AR,Arkansas,1
+Chase,CA,California,5
+Chase,CO,Colorado,2
+Chase,CT,Connecticut,2
+Chase,GA,Georgia,1
+Chase,IL,Illinois,416
+Chase,IN,Indiana,285
+Chase,IA,Iowa,250
+Chase,KY,Kentucky,51
+Chase,LA,Louisiana,1
+Chase,ME,Maine,3
+Chase,MD,Maryland,17
+Chase,MA,Massachusetts,9
+Chase,MI,Michigan,118
+Chase,MN,Minnesota,6
+Chase,MS,Mississippi,3
+Chase,MO,Missouri,265
+Chase,NE,Nebraska,3
+Chase,NV,Nevada,1
+Chase,NH,New Hampshire,2
+Chase,NJ,New Jersey,1
+Chase,NY,New York,111
+Chase,NC,North Carolina,25
+Chase,OH,Ohio,257
+Chase,OR,Oregon,2
+Chase,PA,Pennsylvania,103
+Chase,RI,Rhode Island,10
+Chase,TN,Tennessee,31
+Chase,TX,Texas,10
+Chase,VT,Vermont,8
+Chase,VA,Virginia,43
+Chase,WV,West Virginia,54
+Chase,WI,Wisconsin,112
+Chase,DT,District of Columbia and the Territories,3
+Chase,GER,Germany,8
+Chase,IRE,Ireland,2
+Chase,EW,England and Wales,21
+Chase,SCO,Scotland,1
+Chase,SND,"Sweden, Norway and Denmark",19
+Chase,FRA,France,9
+Chase,NEU,Other North of Europe,1
+Chase,BAM,British America,12
+Chase,K,Born in Kansas,831
+Chase,N,Not otherwise stated,1
+Chautauqua,AL,Alabama,1
+Chautauqua,AR,Arkansas,140
+Chautauqua,CA,California,22
+Chautauqua,CO,Colorado,11
+Chautauqua,CT,Connecticut,12
+Chautauqua,DE,Delaware,1
+Chautauqua,GA,Georgia,8
+Chautauqua,IL,Illinois,1601
+Chautauqua,IN,Indiana,681
+Chautauqua,IA,Iowa,901
+Chautauqua,KY,Kentucky,181
+Chautauqua,LA,Louisiana,3
+Chautauqua,MD,Maryland,7
+Chautauqua,MA,Massachusetts,2
+Chautauqua,MI,Michigan,76
+Chautauqua,MN,Minnesota,10
+Chautauqua,MS,Mississippi,18
+Chautauqua,MO,Missouri,1539
+Chautauqua,NE,Nebraska,61
+Chautauqua,NV,Nevada,3
+Chautauqua,NH,New Hampshire,6
+Chautauqua,NY,New York,47
+Chautauqua,NC,North Carolina,1
+Chautauqua,OH,Ohio,203
+Chautauqua,OR,Oregon,13
+Chautauqua,PA,Pennsylvania,62
+Chautauqua,RI,Rhode Island,4
+Chautauqua,TN,Tennessee,23
+Chautauqua,TX,Texas,41
+Chautauqua,VT,Vermont,4
+Chautauqua,VA,Virginia,24
+Chautauqua,WV,West Virginia,58
+Chautauqua,WI,Wisconsin,94
+Chautauqua,DT,District of Columbia and the Territories,40
+Chautauqua,GER,Germany,4
+Chautauqua,IRE,Ireland,3
+Chautauqua,EW,England and Wales,9
+Chautauqua,SND,"Sweden, Norway and Denmark",7
+Chautauqua,NEU,Other North of Europe,3
+Chautauqua,BAM,British America,7
+Chautauqua,K,Born in Kansas,1483
+Chautauqua,N,Not otherwise stated,3
+Cherokee,AL,Alabama,2
+Cherokee,AR,Arkansas,225
+Cherokee,CA,California,18
+Cherokee,CO,Colorado,13
+Cherokee,GA,Georgia,7
+Cherokee,IL,Illinois,2946
+Cherokee,IN,Indiana,1041
+Cherokee,IA,Iowa,1290
+Cherokee,KY,Kentucky,105
+Cherokee,LA,Louisiana,1
+Cherokee,ME,Maine,4
+Cherokee,MD,Maryland,1
+Cherokee,MA,Massachusetts,15
+Cherokee,MI,Michigan,124
+Cherokee,MN,Minnesota,64
+Cherokee,MS,Mississippi,8
+Cherokee,MO,Missouri,2677
+Cherokee,NE,Nebraska,68
+Cherokee,NV,Nevada,1
+Cherokee,NJ,New Jersey,1
+Cherokee,NY,New York,78
+Cherokee,NC,North Carolina,56
+Cherokee,OH,Ohio,429
+Cherokee,PA,Pennsylvania,136
+Cherokee,RI,Rhode Island,1
+Cherokee,SC,South Carolina,2
+Cherokee,TN,Tennessee,143
+Cherokee,TX,Texas,278
+Cherokee,VT,Vermont,2
+Cherokee,VA,Virginia,32
+Cherokee,WV,West Virginia,3
+Cherokee,WI,Wisconsin,119
+Cherokee,DT,District of Columbia and the Territories,40
+Cherokee,GER,Germany,3
+Cherokee,IRE,Ireland,4
+Cherokee,EW,England and Wales,22
+Cherokee,SND,"Sweden, Norway and Denmark",7
+Cherokee,FRA,France,1
+Cherokee,SEU,Other South of Europe,5
+Cherokee,BAM,British America,44
+Cherokee,K,Born in Kansas,2195
+Cherokee,N,Not otherwise stated,12
+Clay,AL,Alabama,8
+Clay,AR,Arkansas,3
+Clay,CA,California,12
+Clay,CO,Colorado,4
+Clay,CT,Connecticut,37
+Clay,GA,Georgia,2
+Clay,IL,Illinois,1483
+Clay,IN,Indiana,306
+Clay,IA,Iowa,915
+Clay,KY,Kentucky,40
+Clay,ME,Maine,15
+Clay,MD,Maryland,5
+Clay,MA,Massachusetts,30
+Clay,MI,Michigan,178
+Clay,MN,Minnesota,62
+Clay,MS,Mississippi,2
+Clay,MO,Missouri,302
+Clay,NE,Nebraska,79
+Clay,NV,Nevada,1
+Clay,NH,New Hampshire,5
+Clay,NJ,New Jersey,32
+Clay,NY,New York,198
+Clay,NC,North Carolina,5
+Clay,OH,Ohio,209
+Clay,PA,Pennsylvania,253
+Clay,RI,Rhode Island,13
+Clay,SC,South Carolina,2
+Clay,TN,Tennessee,29
+Clay,TX,Texas,13
+Clay,VT,Vermont,40
+Clay,VA,Virginia,27
+Clay,WV,West Virginia,7
+Clay,WI,Wisconsin,133
+Clay,DT,District of Columbia and the Territories,9
+Clay,GER,Germany,91
+Clay,IRE,Ireland,8
+Clay,EW,England and Wales,392
+Clay,SCO,Scotland,8
+Clay,SND,"Sweden, Norway and Denmark",160
+Clay,FRA,France,6
+Clay,NEU,Other North of Europe,31
+Clay,SEU,Other South of Europe,7
+Clay,BAM,British America,160
+Clay,K,Born in Kansas,1346
+Clay,N,Not otherwise stated,4
+Cloud,AR,Arkansas,7
+Cloud,CA,California,16
+Cloud,CO,Colorado,20
+Cloud,CT,Connecticut,5
+Cloud,DE,Delaware,1
+Cloud,FL,Florida,1
+Cloud,GA,Georgia,15
+Cloud,IL,Illinois,1440
+Cloud,IN,Indiana,428
+Cloud,IA,Iowa,1194
+Cloud,KY,Kentucky,49
+Cloud,LA,Louisiana,2
+Cloud,ME,Maine,34
+Cloud,MD,Maryland,2
+Cloud,MA,Massachusetts,13
+Cloud,MI,Michigan,244
+Cloud,MN,Minnesota,101
+Cloud,MO,Missouri,499
+Cloud,NE,Nebraska,317
+Cloud,NV,Nevada,4
+Cloud,NH,New Hampshire,3
+Cloud,NJ,New Jersey,15
+Cloud,NY,New York,232
+Cloud,OH,Ohio,256
+Cloud,OR,Oregon,5
+Cloud,PA,Pennsylvania,109
+Cloud,RI,Rhode Island,10
+Cloud,TN,Tennessee,13
+Cloud,TX,Texas,3
+Cloud,VT,Vermont,4
+Cloud,VA,Virginia,42
+Cloud,WV,West Virginia,102
+Cloud,WI,Wisconsin,327
+Cloud,DT,District of Columbia and the Territories,21
+Cloud,GER,Germany,27
+Cloud,IRE,Ireland,9
+Cloud,EW,England and Wales,21
+Cloud,SND,"Sweden, Norway and Denmark",114
+Cloud,FRA,France,8
+Cloud,NEU,Other North of Europe,9
+Cloud,SEU,Other South of Europe,9
+Cloud,BAM,British America,66
+Cloud,K,Born in Kansas,1369
+Cloud,N,Not otherwise stated,4
+Coffey,AL,Alabama,1
+Coffey,AR,Arkansas,54
+Coffey,CA,California,28
+Coffey,CO,Colorado,7
+Coffey,CT,Connecticut,14
+Coffey,IL,Illinois,1310
+Coffey,IN,Indiana,976
+Coffey,IA,Iowa,635
+Coffey,KY,Kentucky,212
+Coffey,LA,Louisiana,1
+Coffey,ME,Maine,7
+Coffey,MA,Massachusetts,25
+Coffey,MI,Michigan,181
+Coffey,MN,Minnesota,15
+Coffey,MS,Mississippi,8
+Coffey,MO,Missouri,522
+Coffey,NE,Nebraska,36
+Coffey,NH,New Hampshire,9
+Coffey,NJ,New Jersey,14
+Coffey,NY,New York,95
+Coffey,NC,North Carolina,18
+Coffey,OH,Ohio,645
+Coffey,OR,Oregon,2
+Coffey,PA,Pennsylvania,144
+Coffey,TN,Tennessee,39
+Coffey,TX,Texas,10
+Coffey,VT,Vermont,17
+Coffey,VA,Virginia,48
+Coffey,WV,West Virginia,5
+Coffey,WI,Wisconsin,117
+Coffey,DT,District of Columbia and the Territories,18
+Coffey,GER,Germany,33
+Coffey,IRE,Ireland,2
+Coffey,EW,England and Wales,25
+Coffey,SCO,Scotland,6
+Coffey,SND,"Sweden, Norway and Denmark",2
+Coffey,FRA,France,2
+Coffey,SEU,Other South of Europe,1
+Coffey,BAM,British America,10
+Coffey,K,Born in Kansas,1921
+Coffey,N,Not otherwise stated,20
+Cowley,AL,Alabama,9
+Cowley,AR,Arkansas,57
+Cowley,CA,California,18
+Cowley,CO,Colorado,7
+Cowley,CT,Connecticut,14
+Cowley,GA,Georgia,5
+Cowley,IL,Illinois,1891
+Cowley,IN,Indiana,911
+Cowley,IA,Iowa,1150
+Cowley,KY,Kentucky,353
+Cowley,LA,Louisiana,4
+Cowley,ME,Maine,38
+Cowley,MD,Maryland,8
+Cowley,MA,Massachusetts,18
+Cowley,MI,Michigan,142
+Cowley,MN,Minnesota,89
+Cowley,MS,Mississippi,11
+Cowley,MO,Missouri,1309
+Cowley,NE,Nebraska,52
+Cowley,NV,Nevada,10
+Cowley,NH,New Hampshire,3
+Cowley,NJ,New Jersey,13
+Cowley,NY,New York,83
+Cowley,NC,North Carolina,25
+Cowley,OH,Ohio,492
+Cowley,OR,Oregon,8
+Cowley,PA,Pennsylvania,123
+Cowley,RI,Rhode Island,2
+Cowley,TN,Tennessee,69
+Cowley,TX,Texas,50
+Cowley,VT,Vermont,2
+Cowley,VA,Virginia,38
+Cowley,WV,West Virginia,17
+Cowley,WI,Wisconsin,191
+Cowley,DT,District of Columbia and the Territories,25
+Cowley,GER,Germany,10
+Cowley,IRE,Ireland,3
+Cowley,EW,England and Wales,8
+Cowley,SND,"Sweden, Norway and Denmark",2
+Cowley,SEU,Other South of Europe,2
+Cowley,BAM,British America,71
+Cowley,K,Born in Kansas,1607
+Cowley,N,Not otherwise stated,23
+Crawford,AL,Alabama,12
+Crawford,AR,Arkansas,59
+Crawford,CA,California,9
+Crawford,CO,Colorado,20
+Crawford,CT,Connecticut,3
+Crawford,GA,Georgia,1
+Crawford,IL,Illinois,2784
+Crawford,IN,Indiana,703
+Crawford,IA,Iowa,808
+Crawford,KY,Kentucky,247
+Crawford,LA,Louisiana,4
+Crawford,ME,Maine,40
+Crawford,MA,Massachusetts,9
+Crawford,MI,Michigan,71
+Crawford,MN,Minnesota,42
+Crawford,MS,Mississippi,5
+Crawford,MO,Missouri,1606
+Crawford,NE,Nebraska,76
+Crawford,NH,New Hampshire,11
+Crawford,NJ,New Jersey,5
+Crawford,NY,New York,60
+Crawford,NC,North Carolina,27
+Crawford,OH,Ohio,281
+Crawford,PA,Pennsylvania,236
+Crawford,TN,Tennessee,44
+Crawford,TX,Texas,41
+Crawford,VT,Vermont,1
+Crawford,VA,Virginia,36
+Crawford,WV,West Virginia,12
+Crawford,WI,Wisconsin,130
+Crawford,DT,District of Columbia and the Territories,21
+Crawford,GER,Germany,31
+Crawford,IRE,Ireland,8
+Crawford,EW,England and Wales,6
+Crawford,SCO,Scotland,2
+Crawford,SND,"Sweden, Norway and Denmark",3
+Crawford,BAM,British America,134
+Crawford,K,Born in Kansas,1776
+Crawford,N,Not otherwise stated,22
+Davis,AL,Alabama,13
+Davis,AR,Arkansas,33
+Davis,CA,California,5
+Davis,CO,Colorado,24
+Davis,CT,Connecticut,12
+Davis,FL,Florida,1
+Davis,GA,Georgia,20
+Davis,IL,Illinois,418
+Davis,IN,Indiana,202
+Davis,IA,Iowa,196
+Davis,KY,Kentucky,69
+Davis,LA,Louisiana,10
+Davis,ME,Maine,19
+Davis,MD,Maryland,20
+Davis,MA,Massachusetts,53
+Davis,MI,Michigan,104
+Davis,MN,Minnesota,16
+Davis,MS,Mississippi,12
+Davis,MO,Missouri,366
+Davis,NE,Nebraska,37
+Davis,NH,New Hampshire,14
+Davis,NJ,New Jersey,14
+Davis,NY,New York,158
+Davis,NC,North Carolina,50
+Davis,OH,Ohio,269
+Davis,OR,Oregon,1
+Davis,PA,Pennsylvania,193
+Davis,RI,Rhode Island,7
+Davis,TN,Tennessee,38
+Davis,TX,Texas,33
+Davis,VT,Vermont,20
+Davis,VA,Virginia,48
+Davis,WV,West Virginia,3
+Davis,WI,Wisconsin,105
+Davis,DT,District of Columbia and the Territories,16
+Davis,GER,Germany,133
+Davis,IRE,Ireland,16
+Davis,EW,England and Wales,180
+Davis,SCO,Scotland,19
+Davis,SND,"Sweden, Norway and Denmark",179
+Davis,FRA,France,1
+Davis,NEU,Other North of Europe,19
+Davis,SEU,Other South of Europe,5
+Davis,BAM,British America,62
+Davis,K,Born in Kansas,1381
+Davis,N,Not otherwise stated,17
+Dickinson,AL,Alabama,3
+Dickinson,AR,Arkansas,11
+Dickinson,CA,California,2
+Dickinson,CO,Colorado,4
+Dickinson,CT,Connecticut,21
+Dickinson,IL,Illinois,1429
+Dickinson,IN,Indiana,486
+Dickinson,IA,Iowa,384
+Dickinson,KY,Kentucky,81
+Dickinson,LA,Louisiana,1
+Dickinson,ME,Maine,9
+Dickinson,MD,Maryland,11
+Dickinson,MA,Massachusetts,38
+Dickinson,MI,Michigan,302
+Dickinson,MN,Minnesota,21
+Dickinson,MS,Mississippi,3
+Dickinson,MO,Missouri,370
+Dickinson,NE,Nebraska,22
+Dickinson,NV,Nevada,2
+Dickinson,NJ,New Jersey,19
+Dickinson,NY,New York,167
+Dickinson,NC,North Carolina,1
+Dickinson,OH,Ohio,685
+Dickinson,OR,Oregon,4
+Dickinson,PA,Pennsylvania,277
+Dickinson,RI,Rhode Island,5
+Dickinson,TN,Tennessee,64
+Dickinson,TX,Texas,4
+Dickinson,VT,Vermont,4
+Dickinson,VA,Virginia,51
+Dickinson,WV,West Virginia,16
+Dickinson,WI,Wisconsin,272
+Dickinson,DT,District of Columbia and the Territories,18
+Dickinson,GER,Germany,143
+Dickinson,IRE,Ireland,12
+Dickinson,EW,England and Wales,116
+Dickinson,SCO,Scotland,34
+Dickinson,SND,"Sweden, Norway and Denmark",72
+Dickinson,FRA,France,1
+Dickinson,NEU,Other North of Europe,16
+Dickinson,SEU,Other South of Europe,82
+Dickinson,BAM,British America,191
+Dickinson,K,Born in Kansas,1366
+Dickinson,N,Not otherwise stated,21
+Doniphan,AL,Alabama,12
+Doniphan,AR,Arkansas,18
+Doniphan,CA,California,25
+Doniphan,CO,Colorado,18
+Doniphan,CT,Connecticut,15
+Doniphan,DE,Delaware,12
+Doniphan,GA,Georgia,2
+Doniphan,IL,Illinois,759
+Doniphan,IN,Indiana,322
+Doniphan,IA,Iowa,502
+Doniphan,KY,Kentucky,256
+Doniphan,LA,Louisiana,14
+Doniphan,ME,Maine,10
+Doniphan,MD,Maryland,53
+Doniphan,MA,Massachusetts,28
+Doniphan,MI,Michigan,144
+Doniphan,MN,Minnesota,57
+Doniphan,MS,Mississippi,20
+Doniphan,MO,Missouri,4094
+Doniphan,NE,Nebraska,159
+Doniphan,NH,New Hampshire,2
+Doniphan,NJ,New Jersey,18
+Doniphan,NY,New York,214
+Doniphan,NC,North Carolina,47
+Doniphan,OH,Ohio,987
+Doniphan,OR,Oregon,1
+Doniphan,PA,Pennsylvania,256
+Doniphan,RI,Rhode Island,2
+Doniphan,TN,Tennessee,59
+Doniphan,TX,Texas,1
+Doniphan,VT,Vermont,14
+Doniphan,VA,Virginia,163
+Doniphan,WV,West Virginia,33
+Doniphan,WI,Wisconsin,186
+Doniphan,DT,District of Columbia and the Territories,33
+Doniphan,GER,Germany,224
+Doniphan,IRE,Ireland,49
+Doniphan,EW,England and Wales,44
+Doniphan,SCO,Scotland,1
+Doniphan,SND,"Sweden, Norway and Denmark",68
+Doniphan,FRA,France,33
+Doniphan,NEU,Other North of Europe,7
+Doniphan,SEU,Other South of Europe,11
+Doniphan,BAM,British America,23
+Doniphan,K,Born in Kansas,4952
+Doniphan,N,Not otherwise stated,6
+Douglas,AL,Alabama,47
+Douglas,AR,Arkansas,245
+Douglas,CA,California,28
+Douglas,CO,Colorado,28
+Douglas,CT,Connecticut,74
+Douglas,DE,Delaware,1
+Douglas,GA,Georgia,22
+Douglas,IL,Illinois,1764
+Douglas,IN,Indiana,1387
+Douglas,IA,Iowa,724
+Douglas,KY,Kentucky,208
+Douglas,LA,Louisiana,31
+Douglas,ME,Maine,76
+Douglas,MD,Maryland,40
+Douglas,MA,Massachusetts,325
+Douglas,MI,Michigan,403
+Douglas,MN,Minnesota,30
+Douglas,MS,Mississippi,21
+Douglas,MO,Missouri,2364
+Douglas,NE,Nebraska,40
+Douglas,NV,Nevada,1
+Douglas,NH,New Hampshire,64
+Douglas,NJ,New Jersey,77
+Douglas,NY,New York,627
+Douglas,NC,North Carolina,65
+Douglas,OH,Ohio,1290
+Douglas,PA,Pennsylvania,784
+Douglas,RI,Rhode Island,41
+Douglas,SC,South Carolina,1
+Douglas,TN,Tennessee,98
+Douglas,TX,Texas,59
+Douglas,VT,Vermont,63
+Douglas,VA,Virginia,148
+Douglas,WV,West Virginia,13
+Douglas,WI,Wisconsin,416
+Douglas,DT,District of Columbia and the Territories,55
+Douglas,GER,Germany,310
+Douglas,IRE,Ireland,85
+Douglas,EW,England and Wales,183
+Douglas,SCO,Scotland,18
+Douglas,SND,"Sweden, Norway and Denmark",268
+Douglas,FRA,France,28
+Douglas,NEU,Other North of Europe,4
+Douglas,SEU,Other South of Europe,7
+Douglas,BAM,British America,160
+Douglas,K,Born in Kansas,5805
+Douglas,N,Not otherwise stated,27
+Edwards,CO,Colorado,1
+Edwards,IL,Illinois,33
+Edwards,IA,Iowa,4
+Edwards,KY,Kentucky,2
+Edwards,ME,Maine,17
+Edwards,MA,Massachusetts,119
+Edwards,MI,Michigan,1
+Edwards,MN,Minnesota,16
+Edwards,NH,New Hampshire,5
+Edwards,NJ,New Jersey,2
+Edwards,NY,New York,3
+Edwards,OH,Ohio,4
+Edwards,SC,South Carolina,3
+Edwards,WI,Wisconsin,20
+Edwards,K,Born in Kansas,4
+Elk,AL,Alabama,3
+Elk,AR,Arkansas,59
+Elk,CA,California,15
+Elk,CO,Colorado,4
+Elk,GA,Georgia,3
+Elk,IL,Illinois,1227
+Elk,IN,Indiana,608
+Elk,IA,Iowa,760
+Elk,KY,Kentucky,121
+Elk,ME,Maine,14
+Elk,MA,Massachusetts,3
+Elk,MI,Michigan,75
+Elk,MN,Minnesota,32
+Elk,MS,Mississippi,1
+Elk,MO,Missouri,849
+Elk,NE,Nebraska,25
+Elk,NJ,New Jersey,6
+Elk,NY,New York,25
+Elk,NC,North Carolina,13
+Elk,OH,Ohio,219
+Elk,OR,Oregon,6
+Elk,PA,Pennsylvania,26
+Elk,TN,Tennessee,28
+Elk,TX,Texas,26
+Elk,VT,Vermont,10
+Elk,VA,Virginia,39
+Elk,WV,West Virginia,6
+Elk,WI,Wisconsin,45
+Elk,DT,District of Columbia and the Territories,14
+Elk,GER,Germany,2
+Elk,IRE,Ireland,1
+Elk,EW,England and Wales,13
+Elk,SCO,Scotland,8
+Elk,SND,"Sweden, Norway and Denmark",13
+Elk,BAM,British America,46
+Elk,K,Born in Kansas,1157
+Elk,N,Not otherwise stated,713
+Ellis,AL,Alabama,2
+Ellis,AR,Arkansas,2
+Ellis,CA,California,1
+Ellis,CO,Colorado,10
+Ellis,CT,Connecticut,2
+Ellis,GA,Georgia,2
+Ellis,IL,Illinois,111
+Ellis,IN,Indiana,33
+Ellis,IA,Iowa,26
+Ellis,KY,Kentucky,12
+Ellis,LA,Louisiana,4
+Ellis,ME,Maine,1
+Ellis,MD,Maryland,5
+Ellis,MA,Massachusetts,10
+Ellis,MI,Michigan,10
+Ellis,MN,Minnesota,3
+Ellis,MO,Missouri,125
+Ellis,NE,Nebraska,7
+Ellis,NV,Nevada,1
+Ellis,NY,New York,3
+Ellis,NC,North Carolina,2
+Ellis,OH,Ohio,38
+Ellis,PA,Pennsylvania,98
+Ellis,SC,South Carolina,2
+Ellis,TN,Tennessee,4
+Ellis,TX,Texas,36
+Ellis,VT,Vermont,3
+Ellis,VA,Virginia,8
+Ellis,WV,West Virginia,3
+Ellis,WI,Wisconsin,27
+Ellis,DT,District of Columbia and the Territories,16
+Ellis,GER,Germany,18
+Ellis,IRE,Ireland,5
+Ellis,EW,England and Wales,25
+Ellis,SCO,Scotland,13
+Ellis,SND,"Sweden, Norway and Denmark",17
+Ellis,ITA,Italy,1
+Ellis,BAM,British America,2
+Ellis,K,Born in Kansas,141
+Ellis,N,Not otherwise stated,3
+Ellsworth,AL,Alabama,1
+Ellsworth,AR,Arkansas,5
+Ellsworth,CO,Colorado,7
+Ellsworth,CT,Connecticut,15
+Ellsworth,GA,Georgia,1
+Ellsworth,IL,Illinois,224
+Ellsworth,IN,Indiana,45
+Ellsworth,IA,Iowa,269
+Ellsworth,KY,Kentucky,6
+Ellsworth,ME,Maine,8
+Ellsworth,MD,Maryland,17
+Ellsworth,MA,Massachusetts,6
+Ellsworth,MI,Michigan,52
+Ellsworth,MN,Minnesota,20
+Ellsworth,MS,Mississippi,1
+Ellsworth,MO,Missouri,186
+Ellsworth,NE,Nebraska,21
+Ellsworth,NV,Nevada,4
+Ellsworth,NJ,New Jersey,5
+Ellsworth,NY,New York,61
+Ellsworth,NC,North Carolina,5
+Ellsworth,OH,Ohio,176
+Ellsworth,OR,Oregon,3
+Ellsworth,PA,Pennsylvania,63
+Ellsworth,RI,Rhode Island,2
+Ellsworth,SC,South Carolina,1
+Ellsworth,TN,Tennessee,13
+Ellsworth,TX,Texas,30
+Ellsworth,VT,Vermont,11
+Ellsworth,VA,Virginia,24
+Ellsworth,WV,West Virginia,6
+Ellsworth,WI,Wisconsin,93
+Ellsworth,DT,District of Columbia and the Territories,14
+Ellsworth,GER,Germany,16
+Ellsworth,IRE,Ireland,5
+Ellsworth,EW,England and Wales,14
+Ellsworth,SCO,Scotland,9
+Ellsworth,SND,"Sweden, Norway and Denmark",18
+Ellsworth,FRA,France,1
+Ellsworth,BAM,British America,36
+Ellsworth,K,Born in Kansas,264
+Ford,AL,Alabama,1
+Ford,AR,Arkansas,2
+Ford,CA,California,4
+Ford,CO,Colorado,33
+Ford,CT,Connecticut,6
+Ford,DE,Delaware,1
+Ford,GA,Georgia,1
+Ford,IL,Illinois,52
+Ford,IN,Indiana,18
+Ford,IA,Iowa,51
+Ford,KY,Kentucky,6
+Ford,LA,Louisiana,29
+Ford,ME,Maine,4
+Ford,MD,Maryland,3
+Ford,MA,Massachusetts,18
+Ford,MI,Michigan,12
+Ford,MN,Minnesota,2
+Ford,MS,Mississippi,10
+Ford,MO,Missouri,157
+Ford,NE,Nebraska,9
+Ford,NV,Nevada,2
+Ford,NH,New Hampshire,1
+Ford,NJ,New Jersey,2
+Ford,NY,New York,59
+Ford,OH,Ohio,44
+Ford,PA,Pennsylvania,18
+Ford,RI,Rhode Island,1
+Ford,TN,Tennessee,8
+Ford,TX,Texas,80
+Ford,VA,Virginia,8
+Ford,WI,Wisconsin,12
+Ford,DT,District of Columbia and the Territories,16
+Ford,GER,Germany,4
+Ford,IRE,Ireland,20
+Ford,EW,England and Wales,16
+Ford,SCO,Scotland,5
+Ford,BAM,British America,7
+Ford,K,Born in Kansas,48
+Ford,N,Not otherwise stated,43
+Franklin,AL,Alabama,7
+Franklin,AR,Arkansas,80
+Franklin,CA,California,3
+Franklin,CO,Colorado,14
+Franklin,CT,Connecticut,14
+Franklin,GA,Georgia,19
+Franklin,IL,Illinois,1916
+Franklin,IN,Indiana,726
+Franklin,IA,Iowa,651
+Franklin,KY,Kentucky,95
+Franklin,LA,Louisiana,2
+Franklin,ME,Maine,60
+Franklin,MD,Maryland,44
+Franklin,MA,Massachusetts,39
+Franklin,MI,Michigan,224
+Franklin,MN,Minnesota,52
+Franklin,MS,Mississippi,1
+Franklin,MO,Missouri,1025
+Franklin,NE,Nebraska,19
+Franklin,NH,New Hampshire,10
+Franklin,NJ,New Jersey,47
+Franklin,NY,New York,238
+Franklin,NC,North Carolina,18
+Franklin,OH,Ohio,1169
+Franklin,PA,Pennsylvania,361
+Franklin,RI,Rhode Island,10
+Franklin,TX,Texas,41
+Franklin,VT,Vermont,10
+Franklin,VA,Virginia,62
+Franklin,WV,West Virginia,12
+Franklin,WI,Wisconsin,154
+Franklin,DT,District of Columbia and the Territories,40
+Franklin,GER,Germany,41
+Franklin,IRE,Ireland,22
+Franklin,EW,England and Wales,32
+Franklin,SCO,Scotland,1
+Franklin,SND,"Sweden, Norway and Denmark",65
+Franklin,FRA,France,20
+Franklin,NEU,Other North of Europe,6
+Franklin,BAM,British America,48
+Franklin,K,Born in Kansas,2600
+Franklin,N,Not otherwise stated,19
+Greenwood,AR,Arkansas,65
+Greenwood,CA,California,4
+Greenwood,CO,Colorado,10
+Greenwood,CT,Connecticut,2
+Greenwood,GA,Georgia,23
+Greenwood,IL,Illinois,1433
+Greenwood,IN,Indiana,714
+Greenwood,IA,Iowa,682
+Greenwood,KY,Kentucky,93
+Greenwood,LA,Louisiana,2
+Greenwood,ME,Maine,4
+Greenwood,MD,Maryland,24
+Greenwood,MA,Massachusetts,16
+Greenwood,MI,Michigan,78
+Greenwood,MN,Minnesota,15
+Greenwood,MS,Mississippi,4
+Greenwood,MO,Missouri,753
+Greenwood,NE,Nebraska,46
+Greenwood,NV,Nevada,2
+Greenwood,NH,New Hampshire,5
+Greenwood,NJ,New Jersey,4
+Greenwood,NY,New York,84
+Greenwood,NC,North Carolina,15
+Greenwood,OH,Ohio,355
+Greenwood,OR,Oregon,7
+Greenwood,PA,Pennsylvania,57
+Greenwood,TN,Tennessee,58
+Greenwood,TX,Texas,23
+Greenwood,VT,Vermont,21
+Greenwood,VA,Virginia,78
+Greenwood,WV,West Virginia,1
+Greenwood,WI,Wisconsin,171
+Greenwood,DT,District of Columbia and the Territories,8
+Greenwood,GER,Germany,1
+Greenwood,IRE,Ireland,6
+Greenwood,EW,England and Wales,41
+Greenwood,SCO,Scotland,3
+Greenwood,SND,"Sweden, Norway and Denmark",46
+Greenwood,SEU,Other South of Europe,1
+Greenwood,BAM,British America,100
+Greenwood,K,Born in Kansas,1422
+Greenwood,N,Not otherwise stated,6
+Harvey,AL,Alabama,13
+Harvey,AR,Arkansas,1
+Harvey,CA,California,6
+Harvey,CO,Colorado,10
+Harvey,CT,Connecticut,2
+Harvey,DE,Delaware,17
+Harvey,IL,Illinois,1113
+Harvey,IN,Indiana,303
+Harvey,IA,Iowa,627
+Harvey,KY,Kentucky,150
+Harvey,LA,Louisiana,2
+Harvey,ME,Maine,9
+Harvey,MD,Maryland,3
+Harvey,MA,Massachusetts,10
+Harvey,MI,Michigan,169
+Harvey,MN,Minnesota,9
+Harvey,MS,Mississippi,31
+Harvey,MO,Missouri,383
+Harvey,NE,Nebraska,28
+Harvey,NV,Nevada,10
+Harvey,NH,New Hampshire,4
+Harvey,NJ,New Jersey,8
+Harvey,NY,New York,116
+Harvey,NC,North Carolina,11
+Harvey,OH,Ohio,439
+Harvey,PA,Pennsylvania,148
+Harvey,RI,Rhode Island,4
+Harvey,TN,Tennessee,31
+Harvey,TX,Texas,14
+Harvey,VT,Vermont,20
+Harvey,VA,Virginia,16
+Harvey,WV,West Virginia,21
+Harvey,WI,Wisconsin,207
+Harvey,DT,District of Columbia and the Territories,23
+Harvey,GER,Germany,10
+Harvey,IRE,Ireland,4
+Harvey,EW,England and Wales,26
+Harvey,SND,"Sweden, Norway and Denmark",11
+Harvey,FRA,France,1
+Harvey,NEU,Other North of Europe,25
+Harvey,SEU,Other South of Europe,361
+Harvey,BAM,British America,34
+Harvey,K,Born in Kansas,602
+Jackson,AR,Arkansas,3
+Jackson,CA,California,12
+Jackson,CO,Colorado,4
+Jackson,CT,Connecticut,4
+Jackson,DE,Delaware,9
+Jackson,FL,Florida,1
+Jackson,GA,Georgia,7
+Jackson,IL,Illinois,783
+Jackson,IN,Indiana,497
+Jackson,IA,Iowa,614
+Jackson,KY,Kentucky,119
+Jackson,LA,Louisiana,10
+Jackson,ME,Maine,3
+Jackson,MD,Maryland,16
+Jackson,MA,Massachusetts,40
+Jackson,MI,Michigan,139
+Jackson,MN,Minnesota,19
+Jackson,MS,Mississippi,36
+Jackson,MO,Missouri,940
+Jackson,NE,Nebraska,20
+Jackson,NH,New Hampshire,4
+Jackson,NJ,New Jersey,6
+Jackson,NY,New York,78
+Jackson,NC,North Carolina,1
+Jackson,OH,Ohio,494
+Jackson,OR,Oregon,1
+Jackson,PA,Pennsylvania,137
+Jackson,RI,Rhode Island,2
+Jackson,TN,Tennessee,23
+Jackson,TX,Texas,2
+Jackson,VT,Vermont,6
+Jackson,VA,Virginia,24
+Jackson,WV,West Virginia,35
+Jackson,WI,Wisconsin,258
+Jackson,DT,District of Columbia and the Territories,8
+Jackson,GER,Germany,48
+Jackson,IRE,Ireland,13
+Jackson,EW,England and Wales,39
+Jackson,SCO,Scotland,5
+Jackson,SND,"Sweden, Norway and Denmark",9
+Jackson,FRA,France,2
+Jackson,NEU,Other North of Europe,1
+Jackson,SEU,Other South of Europe,9
+Jackson,BAM,British America,72
+Jackson,K,Born in Kansas,2084
+Jackson,N,Not otherwise stated,44
+Jefferson,AR,Arkansas,63
+Jefferson,CA,California,15
+Jefferson,CO,Colorado,10
+Jefferson,CT,Connecticut,14
+Jefferson,GA,Georgia,2
+Jefferson,IL,Illinois,1025
+Jefferson,IN,Indiana,751
+Jefferson,IA,Iowa,1022
+Jefferson,KY,Kentucky,252
+Jefferson,LA,Louisiana,1
+Jefferson,ME,Maine,22
+Jefferson,MD,Maryland,28
+Jefferson,MA,Massachusetts,38
+Jefferson,MI,Michigan,137
+Jefferson,MN,Minnesota,39
+Jefferson,MS,Mississippi,1
+Jefferson,MO,Missouri,2221
+Jefferson,NE,Nebraska,85
+Jefferson,NV,Nevada,1
+Jefferson,NH,New Hampshire,7
+Jefferson,NJ,New Jersey,12
+Jefferson,NY,New York,157
+Jefferson,NC,North Carolina,43
+Jefferson,OH,Ohio,673
+Jefferson,OR,Oregon,4
+Jefferson,PA,Pennsylvania,366
+Jefferson,RI,Rhode Island,5
+Jefferson,TN,Tennessee,76
+Jefferson,TX,Texas,40
+Jefferson,VT,Vermont,12
+Jefferson,VA,Virginia,122
+Jefferson,WV,West Virginia,13
+Jefferson,WI,Wisconsin,132
+Jefferson,DT,District of Columbia and the Territories,13
+Jefferson,GER,Germany,71
+Jefferson,IRE,Ireland,17
+Jefferson,EW,England and Wales,50
+Jefferson,SCO,Scotland,2
+Jefferson,SND,"Sweden, Norway and Denmark",7
+Jefferson,FRA,France,3
+Jefferson,NEU,Other North of Europe,1
+Jefferson,SEU,Other South of Europe,9
+Jefferson,BAM,British America,48
+Jefferson,K,Born in Kansas,4088
+Jefferson,N,Not otherwise stated,18
+Jewell,CA,California,29
+Jewell,CO,Colorado,2
+Jewell,DE,Delaware,5
+Jewell,IL,Illinois,1222
+Jewell,IN,Indiana,305
+Jewell,IA,Iowa,2574
+Jewell,KY,Kentucky,49
+Jewell,ME,Maine,9
+Jewell,MD,Maryland,4
+Jewell,MA,Massachusetts,10
+Jewell,MI,Michigan,196
+Jewell,MN,Minnesota,92
+Jewell,MO,Missouri,658
+Jewell,NE,Nebraska,571
+Jewell,NV,Nevada,15
+Jewell,NH,New Hampshire,11
+Jewell,NJ,New Jersey,19
+Jewell,NY,New York,93
+Jewell,NC,North Carolina,21
+Jewell,OH,Ohio,205
+Jewell,PA,Pennsylvania,72
+Jewell,TN,Tennessee,22
+Jewell,TX,Texas,7
+Jewell,VT,Vermont,7
+Jewell,VA,Virginia,25
+Jewell,WV,West Virginia,24
+Jewell,WI,Wisconsin,336
+Jewell,DT,District of Columbia and the Territories,9
+Jewell,GER,Germany,1
+Jewell,EW,England and Wales,10
+Jewell,SCO,Scotland,1
+Jewell,SND,"Sweden, Norway and Denmark",16
+Jewell,SEU,Other South of Europe,3
+Jewell,BAM,British America,29
+Jewell,K,Born in Kansas,940
+Jewell,N,Not otherwise stated,49
+Johnson,AL,Alabama,16
+Johnson,AR,Arkansas,53
+Johnson,CA,California,27
+Johnson,CO,Colorado,29
+Johnson,CT,Connecticut,4
+Johnson,GA,Georgia,17
+Johnson,IL,Illinois,2012
+Johnson,IN,Indiana,760
+Johnson,IA,Iowa,916
+Johnson,KY,Kentucky,341
+Johnson,LA,Louisiana,12
+Johnson,ME,Maine,12
+Johnson,MD,Maryland,12
+Johnson,MA,Massachusetts,42
+Johnson,MI,Michigan,120
+Johnson,MN,Minnesota,18
+Johnson,MS,Mississippi,2
+Johnson,MO,Missouri,3158
+Johnson,NE,Nebraska,65
+Johnson,NV,Nevada,1
+Johnson,NH,New Hampshire,3
+Johnson,NJ,New Jersey,38
+Johnson,NY,New York,146
+Johnson,NC,North Carolina,118
+Johnson,OH,Ohio,1422
+Johnson,OR,Oregon,1
+Johnson,PA,Pennsylvania,247
+Johnson,RI,Rhode Island,6
+Johnson,SC,South Carolina,2
+Johnson,TN,Tennessee,100
+Johnson,TX,Texas,33
+Johnson,VT,Vermont,17
+Johnson,VA,Virginia,101
+Johnson,WV,West Virginia,40
+Johnson,WI,Wisconsin,148
+Johnson,DT,District of Columbia and the Territories,28
+Johnson,GER,Germany,141
+Johnson,IRE,Ireland,34
+Johnson,EW,England and Wales,44
+Johnson,SCO,Scotland,4
+Johnson,SND,"Sweden, Norway and Denmark",40
+Johnson,FRA,France,1
+Johnson,NEU,Other North of Europe,9
+Johnson,SEU,Other South of Europe,8
+Johnson,BAM,British America,47
+Johnson,K,Born in Kansas,4165
+Johnson,N,Not otherwise stated,20
+Labette,AL,Alabama,7
+Labette,AR,Arkansas,246
+Labette,CA,California,24
+Labette,CO,Colorado,15
+Labette,CT,Connecticut,3
+Labette,DE,Delaware,1
+Labette,FL,Florida,3
+Labette,GA,Georgia,14
+Labette,IL,Illinois,3774
+Labette,IN,Indiana,1665
+Labette,IA,Iowa,1402
+Labette,KY,Kentucky,422
+Labette,LA,Louisiana,3
+Labette,ME,Maine,3
+Labette,MD,Maryland,2
+Labette,MA,Massachusetts,21
+Labette,MI,Michigan,159
+Labette,MN,Minnesota,65
+Labette,MS,Mississippi,8
+Labette,MO,Missouri,2211
+Labette,NE,Nebraska,52
+Labette,NV,Nevada,2
+Labette,NH,New Hampshire,12
+Labette,NJ,New Jersey,22
+Labette,NY,New York,200
+Labette,NC,North Carolina,13
+Labette,OH,Ohio,619
+Labette,OR,Oregon,6
+Labette,PA,Pennsylvania,142
+Labette,TN,Tennessee,118
+Labette,TX,Texas,189
+Labette,VT,Vermont,24
+Labette,VA,Virginia,69
+Labette,WV,West Virginia,31
+Labette,WI,Wisconsin,143
+Labette,DT,District of Columbia and the Territories,132
+Labette,GER,Germany,68
+Labette,IRE,Ireland,23
+Labette,EW,England and Wales,22
+Labette,SCO,Scotland,8
+Labette,SND,"Sweden, Norway and Denmark",26
+Labette,FRA,France,8
+Labette,ITA,Italy,1
+Labette,SEU,Other South of Europe,1
+Labette,BAM,British America,53
+Labette,K,Born in Kansas,2512
+Labette,N,Not otherwise stated,27
+Leavenworth,AL,Alabama,63
+Leavenworth,AR,Arkansas,276
+Leavenworth,CA,California,57
+Leavenworth,CO,Colorado,25
+Leavenworth,CT,Connecticut,113
+Leavenworth,DE,Delaware,4
+Leavenworth,FL,Florida,17
+Leavenworth,GA,Georgia,66
+Leavenworth,IL,Illinois,1496
+Leavenworth,IN,Indiana,1114
+Leavenworth,IA,Iowa,950
+Leavenworth,KY,Kentucky,563
+Leavenworth,LA,Louisiana,82
+Leavenworth,ME,Maine,44
+Leavenworth,MD,Maryland,129
+Leavenworth,MA,Massachusetts,162
+Leavenworth,MI,Michigan,255
+Leavenworth,MN,Minnesota,87
+Leavenworth,MS,Mississippi,61
+Leavenworth,MO,Missouri,6344
+Leavenworth,NE,Nebraska,130
+Leavenworth,NV,Nevada,2
+Leavenworth,NH,New Hampshire,24
+Leavenworth,NJ,New Jersey,50
+Leavenworth,NY,New York,932
+Leavenworth,NC,North Carolina,21
+Leavenworth,OH,Ohio,1342
+Leavenworth,OR,Oregon,8
+Leavenworth,PA,Pennsylvania,842
+Leavenworth,RI,Rhode Island,59
+Leavenworth,SC,South Carolina,15
+Leavenworth,TN,Tennessee,159
+Leavenworth,TX,Texas,104
+Leavenworth,VT,Vermont,28
+Leavenworth,VA,Virginia,177
+Leavenworth,WV,West Virginia,29
+Leavenworth,WI,Wisconsin,427
+Leavenworth,DT,District of Columbia and the Territories,180
+Leavenworth,GER,Germany,657
+Leavenworth,IRE,Ireland,377
+Leavenworth,EW,England and Wales,197
+Leavenworth,SCO,Scotland,3
+Leavenworth,SND,"Sweden, Norway and Denmark",49
+Leavenworth,FRA,France,49
+Leavenworth,NEU,Other North of Europe,29
+Leavenworth,ITA,Italy,12
+Leavenworth,SEU,Other South of Europe,20
+Leavenworth,BAM,British America,179
+Leavenworth,K,Born in Kansas,9435
+Leavenworth,N,Not otherwise stated,254
+Lincoln,AR,Arkansas,8
+Lincoln,CA,California,9
+Lincoln,CO,Colorado,11
+Lincoln,CT,Connecticut,4
+Lincoln,GA,Georgia,37
+Lincoln,IL,Illinois,310
+Lincoln,IN,Indiana,286
+Lincoln,IA,Iowa,431
+Lincoln,KY,Kentucky,26
+Lincoln,LA,Louisiana,1
+Lincoln,ME,Maine,1
+Lincoln,MD,Maryland,56
+Lincoln,MA,Massachusetts,24
+Lincoln,MI,Michigan,70
+Lincoln,MN,Minnesota,17
+Lincoln,MO,Missouri,250
+Lincoln,NE,Nebraska,69
+Lincoln,NJ,New Jersey,14
+Lincoln,NY,New York,60
+Lincoln,NC,North Carolina,6
+Lincoln,OH,Ohio,81
+Lincoln,PA,Pennsylvania,54
+Lincoln,TN,Tennessee,3
+Lincoln,TX,Texas,8
+Lincoln,VA,Virginia,43
+Lincoln,WV,West Virginia,47
+Lincoln,WI,Wisconsin,52
+Lincoln,DT,District of Columbia and the Territories,20
+Lincoln,GER,Germany,15
+Lincoln,IRE,Ireland,6
+Lincoln,EW,England and Wales,6
+Lincoln,SCO,Scotland,2
+Lincoln,SND,"Sweden, Norway and Denmark",26
+Lincoln,SEU,Other South of Europe,5
+Lincoln,BAM,British America,2
+Lincoln,K,Born in Kansas,433
+Linn,AR,Arkansas,205
+Linn,CA,California,10
+Linn,CO,Colorado,13
+Linn,CT,Connecticut,11
+Linn,FL,Florida,1
+Linn,GA,Georgia,8
+Linn,IL,Illinois,2390
+Linn,IN,Indiana,811
+Linn,IA,Iowa,891
+Linn,KY,Kentucky,207
+Linn,LA,Louisiana,19
+Linn,ME,Maine,2
+Linn,MD,Maryland,2
+Linn,MA,Massachusetts,20
+Linn,MI,Michigan,62
+Linn,MN,Minnesota,21
+Linn,MS,Mississippi,6
+Linn,MO,Missouri,2044
+Linn,NE,Nebraska,24
+Linn,NH,New Hampshire,3
+Linn,NJ,New Jersey,11
+Linn,NY,New York,120
+Linn,NC,North Carolina,13
+Linn,OH,Ohio,602
+Linn,OR,Oregon,1
+Linn,PA,Pennsylvania,144
+Linn,TN,Tennessee,47
+Linn,TX,Texas,44
+Linn,VT,Vermont,11
+Linn,VA,Virginia,47
+Linn,WV,West Virginia,6
+Linn,WI,Wisconsin,206
+Linn,DT,District of Columbia and the Territories,50
+Linn,GER,Germany,5
+Linn,IRE,Ireland,5
+Linn,EW,England and Wales,23
+Linn,SND,"Sweden, Norway and Denmark",13
+Linn,SEU,Other South of Europe,1
+Linn,BAM,British America,10
+Linn,K,Born in Kansas,3796
+Linn,N,Not otherwise stated,69
+Lyon,AL,Alabama,24
+Lyon,AR,Arkansas,39
+Lyon,CA,California,29
+Lyon,CO,Colorado,31
+Lyon,CT,Connecticut,16
+Lyon,DE,Delaware,4
+Lyon,GA,Georgia,2
+Lyon,IL,Illinois,1664
+Lyon,IN,Indiana,1038
+Lyon,IA,Iowa,686
+Lyon,KY,Kentucky,87
+Lyon,LA,Louisiana,1
+Lyon,ME,Maine,9
+Lyon,MD,Maryland,5
+Lyon,MA,Massachusetts,49
+Lyon,MI,Michigan,227
+Lyon,MN,Minnesota,73
+Lyon,MS,Mississippi,11
+Lyon,MO,Missouri,505
+Lyon,NE,Nebraska,13
+Lyon,NV,Nevada,4
+Lyon,NH,New Hampshire,13
+Lyon,NJ,New Jersey,13
+Lyon,NY,New York,334
+Lyon,NC,North Carolina,139
+Lyon,OH,Ohio,827
+Lyon,OR,Oregon,4
+Lyon,PA,Pennsylvania,328
+Lyon,RI,Rhode Island,6
+Lyon,SC,South Carolina,4
+Lyon,TN,Tennessee,194
+Lyon,TX,Texas,51
+Lyon,VT,Vermont,23
+Lyon,VA,Virginia,64
+Lyon,WV,West Virginia,26
+Lyon,WI,Wisconsin,253
+Lyon,DT,District of Columbia and the Territories,28
+Lyon,GER,Germany,23
+Lyon,IRE,Ireland,34
+Lyon,EW,England and Wales,201
+Lyon,SCO,Scotland,1
+Lyon,SND,"Sweden, Norway and Denmark",37
+Lyon,FRA,France,27
+Lyon,SEU,Other South of Europe,9
+Lyon,BAM,British America,24
+Lyon,K,Born in Kansas,2295
+Lyon,N,Not otherwise stated,67
+Marion,AL,Alabama,2
+Marion,AR,Arkansas,11
+Marion,CA,California,13
+Marion,CO,Colorado,8
+Marion,CT,Connecticut,2
+Marion,GA,Georgia,6
+Marion,IL,Illinois,819
+Marion,IN,Indiana,247
+Marion,IA,Iowa,404
+Marion,KY,Kentucky,172
+Marion,LA,Louisiana,4
+Marion,ME,Maine,7
+Marion,MD,Maryland,29
+Marion,MA,Massachusetts,11
+Marion,MI,Michigan,164
+Marion,MN,Minnesota,46
+Marion,MS,Mississippi,4
+Marion,MO,Missouri,193
+Marion,NE,Nebraska,26
+Marion,NH,New Hampshire,4
+Marion,NJ,New Jersey,3
+Marion,NY,New York,84
+Marion,OH,Ohio,278
+Marion,PA,Pennsylvania,125
+Marion,SC,South Carolina,1
+Marion,TN,Tennessee,14
+Marion,TX,Texas,5
+Marion,VT,Vermont,6
+Marion,VA,Virginia,20
+Marion,WV,West Virginia,19
+Marion,WI,Wisconsin,205
+Marion,DT,District of Columbia and the Territories,15
+Marion,GER,Germany,26
+Marion,IRE,Ireland,6
+Marion,EW,England and Wales,16
+Marion,SCO,Scotland,8
+Marion,SND,"Sweden, Norway and Denmark",30
+Marion,FRA,France,8
+Marion,ITA,Italy,1
+Marion,SEU,Other South of Europe,1385
+Marion,BAM,British America,31
+Marion,K,Born in Kansas,751
+Marion,N,Not otherwise stated,698
+Marshall,AR,Arkansas,14
+Marshall,CA,California,29
+Marshall,CO,Colorado,24
+Marshall,CT,Connecticut,51
+Marshall,DE,Delaware,1
+Marshall,FL,Florida,1
+Marshall,GA,Georgia,17
+Marshall,IL,Illinois,2002
+Marshall,IN,Indiana,463
+Marshall,IA,Iowa,950
+Marshall,KY,Kentucky,167
+Marshall,LA,Louisiana,3
+Marshall,ME,Maine,60
+Marshall,MD,Maryland,30
+Marshall,MA,Massachusetts,49
+Marshall,MI,Michigan,203
+Marshall,MN,Minnesota,66
+Marshall,MS,Mississippi,20
+Marshall,MO,Missouri,732
+Marshall,NE,Nebraska,157
+Marshall,NV,Nevada,1
+Marshall,NH,New Hampshire,23
+Marshall,NJ,New Jersey,38
+Marshall,NY,New York,721
+Marshall,OH,Ohio,664
+Marshall,OR,Oregon,1
+Marshall,PA,Pennsylvania,249
+Marshall,RI,Rhode Island,8
+Marshall,SC,South Carolina,5
+Marshall,TN,Tennessee,42
+Marshall,TX,Texas,11
+Marshall,VT,Vermont,17
+Marshall,VA,Virginia,63
+Marshall,WV,West Virginia,35
+Marshall,WI,Wisconsin,487
+Marshall,DT,District of Columbia and the Territories,14
+Marshall,GER,Germany,112
+Marshall,IRE,Ireland,32
+Marshall,EW,England and Wales,84
+Marshall,SCO,Scotland,26
+Marshall,SND,"Sweden, Norway and Denmark",132
+Marshall,FRA,France,4
+Marshall,NEU,Other North of Europe,7
+Marshall,SEU,Other South of Europe,11
+Marshall,BAM,British America,330
+Marshall,K,Born in Kansas,2616
+Marshall,N,Not otherwise stated,50
+McPherson,AR,Arkansas,4
+McPherson,CA,California,9
+McPherson,CO,Colorado,14
+McPherson,CT,Connecticut,7
+McPherson,IL,Illinois,1385
+McPherson,IN,Indiana,291
+McPherson,IA,Iowa,975
+McPherson,KY,Kentucky,110
+McPherson,LA,Louisiana,2
+McPherson,ME,Maine,1
+McPherson,MD,Maryland,5
+McPherson,MA,Massachusetts,2
+McPherson,MI,Michigan,223
+McPherson,MN,Minnesota,48
+McPherson,MS,Mississippi,22
+McPherson,MO,Missouri,407
+McPherson,NE,Nebraska,42
+McPherson,NV,Nevada,1
+McPherson,NH,New Hampshire,2
+McPherson,NJ,New Jersey,9
+McPherson,NY,New York,119
+McPherson,NC,North Carolina,1
+McPherson,OH,Ohio,305
+McPherson,PA,Pennsylvania,144
+McPherson,RI,Rhode Island,5
+McPherson,SC,South Carolina,1
+McPherson,TN,Tennessee,14
+McPherson,TX,Texas,9
+McPherson,VT,Vermont,2
+McPherson,VA,Virginia,19
+McPherson,WI,Wisconsin,93
+McPherson,DT,District of Columbia and the Territories,27
+McPherson,GER,Germany,11
+McPherson,IRE,Ireland,7
+McPherson,EW,England and Wales,5
+McPherson,SND,"Sweden, Norway and Denmark",504
+McPherson,FRA,France,4
+McPherson,SEU,Other South of Europe,547
+McPherson,BAM,British America,16
+McPherson,K,Born in Kansas,738
+McPherson,N,Not otherwise stated,13
+Miami,AR,Arkansas,66
+Miami,CA,California,31
+Miami,CO,Colorado,6
+Miami,CT,Connecticut,5
+Miami,DE,Delaware,1
+Miami,GA,Georgia,25
+Miami,IL,Illinois,2291
+Miami,IN,Indiana,1017
+Miami,IA,Iowa,853
+Miami,KY,Kentucky,128
+Miami,LA,Louisiana,10
+Miami,ME,Maine,11
+Miami,MD,Maryland,13
+Miami,MA,Massachusetts,21
+Miami,MI,Michigan,138
+Miami,MN,Minnesota,25
+Miami,MS,Mississippi,2
+Miami,MO,Missouri,2152
+Miami,NE,Nebraska,28
+Miami,NV,Nevada,6
+Miami,NH,New Hampshire,11
+Miami,NJ,New Jersey,31
+Miami,NY,New York,176
+Miami,NC,North Carolina,60
+Miami,OH,Ohio,826
+Miami,OR,Oregon,2
+Miami,PA,Pennsylvania,255
+Miami,RI,Rhode Island,1
+Miami,SC,South Carolina,1
+Miami,TN,Tennessee,79
+Miami,TX,Texas,37
+Miami,VT,Vermont,5
+Miami,VA,Virginia,147
+Miami,WV,West Virginia,60
+Miami,WI,Wisconsin,121
+Miami,DT,District of Columbia and the Territories,21
+Miami,GER,Germany,88
+Miami,IRE,Ireland,27
+Miami,EW,England and Wales,28
+Miami,SCO,Scotland,4
+Miami,SND,"Sweden, Norway and Denmark",10
+Miami,FRA,France,4
+Miami,SEU,Other South of Europe,2
+Miami,BAM,British America,93
+Miami,K,Born in Kansas,3744
+Miami,N,Not otherwise stated,5
+Mitchell,AL,Alabama,1
+Mitchell,AR,Arkansas,5
+Mitchell,CA,California,6
+Mitchell,CT,Connecticut,22
+Mitchell,GA,Georgia,46
+Mitchell,IL,Illinois,732
+Mitchell,IN,Indiana,192
+Mitchell,IA,Iowa,1673
+Mitchell,KY,Kentucky,45
+Mitchell,LA,Louisiana,3
+Mitchell,ME,Maine,9
+Mitchell,MD,Maryland,1
+Mitchell,MA,Massachusetts,27
+Mitchell,MI,Michigan,175
+Mitchell,MN,Minnesota,86
+Mitchell,MS,Mississippi,4
+Mitchell,MO,Missouri,325
+Mitchell,NE,Nebraska,302
+Mitchell,NV,Nevada,2
+Mitchell,NH,New Hampshire,29
+Mitchell,NJ,New Jersey,2
+Mitchell,NY,New York,120
+Mitchell,NC,North Carolina,7
+Mitchell,OH,Ohio,151
+Mitchell,PA,Pennsylvania,182
+Mitchell,RI,Rhode Island,2
+Mitchell,TN,Tennessee,12
+Mitchell,TX,Texas,2
+Mitchell,VT,Vermont,7
+Mitchell,VA,Virginia,6
+Mitchell,WI,Wisconsin,276
+Mitchell,DT,District of Columbia and the Territories,14
+Mitchell,GER,Germany,27
+Mitchell,EW,England and Wales,13
+Mitchell,SCO,Scotland,7
+Mitchell,SND,"Sweden, Norway and Denmark",21
+Mitchell,NEU,Other North of Europe,2
+Mitchell,BAM,British America,53
+Mitchell,K,Born in Kansas,770
+Mitchell,N,Not otherwise stated,11
+Montgomery,AL,Alabama,4
+Montgomery,AR,Arkansas,120
+Montgomery,CA,California,27
+Montgomery,CO,Colorado,19
+Montgomery,CT,Connecticut,2
+Montgomery,FL,Florida,1
+Montgomery,GA,Georgia,2
+Montgomery,IL,Illinois,3016
+Montgomery,IN,Indiana,1240
+Montgomery,IA,Iowa,1505
+Montgomery,KY,Kentucky,368
+Montgomery,LA,Louisiana,4
+Montgomery,ME,Maine,15
+Montgomery,MD,Maryland,4
+Montgomery,MA,Massachusetts,20
+Montgomery,MI,Michigan,203
+Montgomery,MN,Minnesota,30
+Montgomery,MS,Mississippi,1
+Montgomery,MO,Missouri,2232
+Montgomery,NE,Nebraska,113
+Montgomery,NV,Nevada,3
+Montgomery,NH,New Hampshire,7
+Montgomery,NJ,New Jersey,15
+Montgomery,NY,New York,139
+Montgomery,NC,North Carolina,9
+Montgomery,OH,Ohio,622
+Montgomery,OR,Oregon,3
+Montgomery,PA,Pennsylvania,176
+Montgomery,SC,South Carolina,2
+Montgomery,TN,Tennessee,143
+Montgomery,TX,Texas,137
+Montgomery,VT,Vermont,5
+Montgomery,VA,Virginia,93
+Montgomery,WV,West Virginia,8
+Montgomery,WI,Wisconsin,216
+Montgomery,DT,District of Columbia and the Territories,63
+Montgomery,GER,Germany,26
+Montgomery,IRE,Ireland,4
+Montgomery,EW,England and Wales,11
+Montgomery,SCO,Scotland,27
+Montgomery,SND,"Sweden, Norway and Denmark",15
+Montgomery,BAM,British America,80
+Montgomery,K,Born in Kansas,2246
+Montgomery,N,Not otherwise stated,39
+Morris,AR,Arkansas,10
+Morris,CA,California,7
+Morris,CO,Colorado,7
+Morris,CT,Connecticut,7
+Morris,GA,Georgia,1
+Morris,IL,Illinois,805
+Morris,IN,Indiana,159
+Morris,IA,Iowa,268
+Morris,KY,Kentucky,160
+Morris,LA,Louisiana,2
+Morris,ME,Maine,18
+Morris,MD,Maryland,12
+Morris,MA,Massachusetts,4
+Morris,MI,Michigan,140
+Morris,MN,Minnesota,32
+Morris,MS,Mississippi,2
+Morris,MO,Missouri,542
+Morris,NE,Nebraska,13
+Morris,NH,New Hampshire,3
+Morris,NJ,New Jersey,20
+Morris,NY,New York,117
+Morris,NC,North Carolina,2
+Morris,OH,Ohio,469
+Morris,OR,Oregon,1
+Morris,PA,Pennsylvania,110
+Morris,RI,Rhode Island,8
+Morris,TN,Tennessee,129
+Morris,TX,Texas,32
+Morris,VT,Vermont,4
+Morris,VA,Virginia,57
+Morris,WI,Wisconsin,118
+Morris,DT,District of Columbia and the Territories,8
+Morris,GER,Germany,43
+Morris,IRE,Ireland,6
+Morris,EW,England and Wales,86
+Morris,SCO,Scotland,6
+Morris,SND,"Sweden, Norway and Denmark",57
+Morris,NEU,Other North of Europe,36
+Morris,BAM,British America,27
+Morris,K,Born in Kansas,1047
+Morris,N,Not otherwise stated,22
+Nemaha,AL,Alabama,4
+Nemaha,AR,Arkansas,5
+Nemaha,CA,California,12
+Nemaha,CO,Colorado,1
+Nemaha,CT,Connecticut,22
+Nemaha,GA,Georgia,25
+Nemaha,IL,Illinois,1329
+Nemaha,IN,Indiana,443
+Nemaha,IA,Iowa,661
+Nemaha,KY,Kentucky,8
+Nemaha,LA,Louisiana,3
+Nemaha,ME,Maine,8
+Nemaha,MD,Maryland,2
+Nemaha,MA,Massachusetts,47
+Nemaha,MI,Michigan,139
+Nemaha,MN,Minnesota,30
+Nemaha,MS,Mississippi,2
+Nemaha,MO,Missouri,734
+Nemaha,NE,Nebraska,100
+Nemaha,NV,Nevada,14
+Nemaha,NH,New Hampshire,18
+Nemaha,NJ,New Jersey,7
+Nemaha,NY,New York,352
+Nemaha,OH,Ohio,537
+Nemaha,PA,Pennsylvania,242
+Nemaha,SC,South Carolina,2
+Nemaha,TN,Tennessee,20
+Nemaha,TX,Texas,8
+Nemaha,VT,Vermont,19
+Nemaha,VA,Virginia,27
+Nemaha,WV,West Virginia,7
+Nemaha,WI,Wisconsin,379
+Nemaha,DT,District of Columbia and the Territories,15
+Nemaha,GER,Germany,78
+Nemaha,IRE,Ireland,11
+Nemaha,EW,England and Wales,76
+Nemaha,SCO,Scotland,29
+Nemaha,SND,"Sweden, Norway and Denmark",20
+Nemaha,FRA,France,1
+Nemaha,NEU,Other North of Europe,5
+Nemaha,SEU,Other South of Europe,54
+Nemaha,BAM,British America,109
+Nemaha,K,Born in Kansas,2245
+Nemaha,N,Not otherwise stated,44
+Neosho,AL,Alabama,10
+Neosho,AR,Arkansas,64
+Neosho,CA,California,22
+Neosho,CO,Colorado,16
+Neosho,CT,Connecticut,6
+Neosho,GA,Georgia,11
+Neosho,IL,Illinois,3067
+Neosho,IN,Indiana,1489
+Neosho,IA,Iowa,845
+Neosho,KY,Kentucky,237
+Neosho,LA,Louisiana,1
+Neosho,ME,Maine,2
+Neosho,MD,Maryland,24
+Neosho,MA,Massachusetts,28
+Neosho,MI,Michigan,117
+Neosho,MN,Minnesota,38
+Neosho,MS,Mississippi,16
+Neosho,MO,Missouri,1468
+Neosho,NE,Nebraska,76
+Neosho,NY,New York,145
+Neosho,NC,North Carolina,5
+Neosho,OH,Ohio,521
+Neosho,OR,Oregon,2
+Neosho,PA,Pennsylvania,141
+Neosho,RI,Rhode Island,1
+Neosho,SC,South Carolina,2
+Neosho,TN,Tennessee,31
+Neosho,TX,Texas,32
+Neosho,VT,Vermont,14
+Neosho,VA,Virginia,43
+Neosho,WV,West Virginia,6
+Neosho,WI,Wisconsin,154
+Neosho,DT,District of Columbia and the Territories,16
+Neosho,GER,Germany,13
+Neosho,IRE,Ireland,12
+Neosho,EW,England and Wales,11
+Neosho,SCO,Scotland,3
+Neosho,SND,"Sweden, Norway and Denmark",61
+Neosho,FRA,France,5
+Neosho,NEU,Other North of Europe,17
+Neosho,SEU,Other South of Europe,1
+Neosho,BAM,British America,91
+Neosho,K,Born in Kansas,2201
+Neosho,N,Not otherwise stated,12
+Norton,CA,California,2
+Norton,IL,Illinois,119
+Norton,IN,Indiana,41
+Norton,IA,Iowa,301
+Norton,KY,Kentucky,10
+Norton,MI,Michigan,29
+Norton,MN,Minnesota,9
+Norton,MO,Missouri,87
+Norton,NE,Nebraska,128
+Norton,NY,New York,9
+Norton,OH,Ohio,12
+Norton,PA,Pennsylvania,13
+Norton,TN,Tennessee,2
+Norton,TX,Texas,2
+Norton,VT,Vermont,2
+Norton,WI,Wisconsin,50
+Norton,DT,District of Columbia and the Territories,1
+Norton,GER,Germany,1
+Norton,SND,"Sweden, Norway and Denmark",1
+Norton,BAM,British America,8
+Norton,K,Born in Kansas,66
+Norton,N,Not otherwise stated,6
+Osage,AL,Alabama,5
+Osage,AR,Arkansas,37
+Osage,CA,California,20
+Osage,CO,Colorado,20
+Osage,CT,Connecticut,12
+Osage,IL,Illinois,1882
+Osage,IN,Indiana,954
+Osage,IA,Iowa,668
+Osage,KY,Kentucky,254
+Osage,LA,Louisiana,5
+Osage,ME,Maine,28
+Osage,MD,Maryland,26
+Osage,MA,Massachusetts,31
+Osage,MI,Michigan,265
+Osage,MN,Minnesota,64
+Osage,MS,Mississippi,6
+Osage,MO,Missouri,761
+Osage,NE,Nebraska,24
+Osage,NH,New Hampshire,20
+Osage,NJ,New Jersey,23
+Osage,NY,New York,314
+Osage,NC,North Carolina,7
+Osage,OH,Ohio,885
+Osage,PA,Pennsylvania,568
+Osage,RI,Rhode Island,1
+Osage,SC,South Carolina,3
+Osage,TN,Tennessee,53
+Osage,TX,Texas,17
+Osage,VT,Vermont,21
+Osage,VA,Virginia,41
+Osage,WV,West Virginia,36
+Osage,WI,Wisconsin,212
+Osage,DT,District of Columbia and the Territories,16
+Osage,GER,Germany,48
+Osage,IRE,Ireland,16
+Osage,EW,England and Wales,233
+Osage,SCO,Scotland,1
+Osage,SND,"Sweden, Norway and Denmark",150
+Osage,FRA,France,13
+Osage,NEU,Other North of Europe,15
+Osage,SEU,Other South of Europe,1
+Osage,BAM,British America,76
+Osage,K,Born in Kansas,2431
+Osage,N,Not otherwise stated,5
+Osborne,AR,Arkansas,2
+Osborne,CA,California,1
+Osborne,CO,Colorado,5
+Osborne,CT,Connecticut,13
+Osborne,IL,Illinois,449
+Osborne,IN,Indiana,78
+Osborne,IA,Iowa,1024
+Osborne,KY,Kentucky,3
+Osborne,ME,Maine,8
+Osborne,MD,Maryland,2
+Osborne,MA,Massachusetts,19
+Osborne,MI,Michigan,168
+Osborne,MN,Minnesota,48
+Osborne,MO,Missouri,217
+Osborne,NE,Nebraska,239
+Osborne,NV,Nevada,1
+Osborne,NH,New Hampshire,3
+Osborne,NJ,New Jersey,5
+Osborne,NY,New York,103
+Osborne,NC,North Carolina,21
+Osborne,OH,Ohio,139
+Osborne,OR,Oregon,11
+Osborne,PA,Pennsylvania,167
+Osborne,SC,South Carolina,4
+Osborne,TX,Texas,2
+Osborne,VA,Virginia,6
+Osborne,WV,West Virginia,2
+Osborne,WI,Wisconsin,167
+Osborne,DT,District of Columbia and the Territories,18
+Osborne,GER,Germany,27
+Osborne,IRE,Ireland,1
+Osborne,EW,England and Wales,19
+Osborne,SCO,Scotland,1
+Osborne,SEU,Other South of Europe,18
+Osborne,BAM,British America,47
+Osborne,K,Born in Kansas,418
+Osborne,N,Not otherwise stated,11
+Ottawa,AR,Arkansas,12
+Ottawa,CA,California,9
+Ottawa,CO,Colorado,17
+Ottawa,CT,Connecticut,31
+Ottawa,GA,Georgia,8
+Ottawa,IL,Illinois,836
+Ottawa,IN,Indiana,241
+Ottawa,IA,Iowa,647
+Ottawa,KY,Kentucky,31
+Ottawa,LA,Louisiana,1
+Ottawa,ME,Maine,22
+Ottawa,MD,Maryland,9
+Ottawa,MA,Massachusetts,31
+Ottawa,MI,Michigan,179
+Ottawa,MN,Minnesota,29
+Ottawa,MS,Mississippi,1
+Ottawa,MO,Missouri,320
+Ottawa,NE,Nebraska,31
+Ottawa,NJ,New Jersey,2
+Ottawa,NY,New York,67
+Ottawa,NC,North Carolina,1
+Ottawa,OH,Ohio,313
+Ottawa,OR,Oregon,1
+Ottawa,PA,Pennsylvania,201
+Ottawa,RI,Rhode Island,12
+Ottawa,SC,South Carolina,1
+Ottawa,TN,Tennessee,19
+Ottawa,TX,Texas,6
+Ottawa,VT,Vermont,23
+Ottawa,VA,Virginia,19
+Ottawa,WV,West Virginia,5
+Ottawa,WI,Wisconsin,320
+Ottawa,DT,District of Columbia and the Territories,7
+Ottawa,GER,Germany,22
+Ottawa,IRE,Ireland,13
+Ottawa,EW,England and Wales,70
+Ottawa,SCO,Scotland,2
+Ottawa,SND,"Sweden, Norway and Denmark",11
+Ottawa,SEU,Other South of Europe,2
+Ottawa,BAM,British America,98
+Ottawa,K,Born in Kansas,754
+Ottawa,N,Not otherwise stated,5
+Pawnee,CA,California,1
+Pawnee,CO,Colorado,8
+Pawnee,CT,Connecticut,1
+Pawnee,GA,Georgia,1
+Pawnee,IL,Illinois,349
+Pawnee,IN,Indiana,32
+Pawnee,IA,Iowa,105
+Pawnee,KY,Kentucky,21
+Pawnee,LA,Louisiana,36
+Pawnee,MD,Maryland,1
+Pawnee,MA,Massachusetts,2
+Pawnee,MI,Michigan,20
+Pawnee,MN,Minnesota,7
+Pawnee,MO,Missouri,69
+Pawnee,NJ,New Jersey,1
+Pawnee,NY,New York,27
+Pawnee,OH,Ohio,92
+Pawnee,PA,Pennsylvania,39
+Pawnee,RI,Rhode Island,2
+Pawnee,TN,Tennessee,6
+Pawnee,VT,Vermont,2
+Pawnee,VA,Virginia,9
+Pawnee,WI,Wisconsin,13
+Pawnee,DT,District of Columbia and the Territories,11
+Pawnee,GER,Germany,2
+Pawnee,IRE,Ireland,1
+Pawnee,EW,England and Wales,1
+Pawnee,SND,"Sweden, Norway and Denmark",2
+Pawnee,SEU,Other South of Europe,73
+Pawnee,BAM,British America,2
+Pawnee,K,Born in Kansas,70
+Phillips,AR,Arkansas,7
+Phillips,CO,Colorado,6
+Phillips,CT,Connecticut,4
+Phillips,GA,Georgia,2
+Phillips,IL,Illinois,307
+Phillips,IN,Indiana,68
+Phillips,IA,Iowa,917
+Phillips,KY,Kentucky,1
+Phillips,LA,Louisiana,1
+Phillips,ME,Maine,15
+Phillips,MD,Maryland,1
+Phillips,MA,Massachusetts,7
+Phillips,MI,Michigan,75
+Phillips,MN,Minnesota,18
+Phillips,MS,Mississippi,1
+Phillips,MO,Missouri,310
+Phillips,NE,Nebraska,254
+Phillips,NH,New Hampshire,1
+Phillips,NY,New York,113
+Phillips,NC,North Carolina,2
+Phillips,OH,Ohio,65
+Phillips,OR,Oregon,8
+Phillips,PA,Pennsylvania,30
+Phillips,TX,Texas,1
+Phillips,VT,Vermont,11
+Phillips,WV,West Virginia,8
+Phillips,WI,Wisconsin,194
+Phillips,DT,District of Columbia and the Territories,7
+Phillips,GER,Germany,12
+Phillips,IRE,Ireland,1
+Phillips,EW,England and Wales,8
+Phillips,SND,"Sweden, Norway and Denmark",3
+Phillips,BAM,British America,16
+Phillips,K,Born in Kansas,339
+Pottawatomie,AR,Arkansas,9
+Pottawatomie,CA,California,15
+Pottawatomie,CO,Colorado,14
+Pottawatomie,CT,Connecticut,10
+Pottawatomie,DE,Delaware,3
+Pottawatomie,GA,Georgia,33
+Pottawatomie,IL,Illinois,1467
+Pottawatomie,IN,Indiana,876
+Pottawatomie,IA,Iowa,749
+Pottawatomie,KY,Kentucky,72
+Pottawatomie,LA,Louisiana,16
+Pottawatomie,ME,Maine,24
+Pottawatomie,MD,Maryland,92
+Pottawatomie,MA,Massachusetts,49
+Pottawatomie,MI,Michigan,256
+Pottawatomie,MN,Minnesota,30
+Pottawatomie,MS,Mississippi,12
+Pottawatomie,MO,Missouri,871
+Pottawatomie,NE,Nebraska,46
+Pottawatomie,NH,New Hampshire,19
+Pottawatomie,NJ,New Jersey,11
+Pottawatomie,NY,New York,294
+Pottawatomie,NC,North Carolina,20
+Pottawatomie,OH,Ohio,576
+Pottawatomie,OR,Oregon,2
+Pottawatomie,PA,Pennsylvania,490
+Pottawatomie,RI,Rhode Island,2
+Pottawatomie,SC,South Carolina,7
+Pottawatomie,TN,Tennessee,77
+Pottawatomie,TX,Texas,6
+Pottawatomie,VT,Vermont,17
+Pottawatomie,VA,Virginia,50
+Pottawatomie,WV,West Virginia,47
+Pottawatomie,WI,Wisconsin,271
+Pottawatomie,DT,District of Columbia and the Territories,27
+Pottawatomie,GER,Germany,254
+Pottawatomie,IRE,Ireland,44
+Pottawatomie,EW,England and Wales,63
+Pottawatomie,SCO,Scotland,31
+Pottawatomie,SND,"Sweden, Norway and Denmark",176
+Pottawatomie,FRA,France,7
+Pottawatomie,SEU,Other South of Europe,23
+Pottawatomie,BAM,British America,103
+Pottawatomie,K,Born in Kansas,3053
+Pottawatomie,N,Not otherwise stated,30
+Reno,AL,Alabama,1
+Reno,AR,Arkansas,16
+Reno,CA,California,4
+Reno,CO,Colorado,3
+Reno,CT,Connecticut,8
+Reno,GA,Georgia,1
+Reno,IL,Illinois,1474
+Reno,IN,Indiana,353
+Reno,IA,Iowa,579
+Reno,KY,Kentucky,94
+Reno,LA,Louisiana,9
+Reno,ME,Maine,23
+Reno,MD,Maryland,7
+Reno,MA,Massachusetts,37
+Reno,MI,Michigan,179
+Reno,MN,Minnesota,55
+Reno,MS,Mississippi,33
+Reno,MO,Missouri,588
+Reno,NE,Nebraska,9
+Reno,NV,Nevada,1
+Reno,NH,New Hampshire,6
+Reno,NJ,New Jersey,10
+Reno,NY,New York,145
+Reno,OH,Ohio,310
+Reno,PA,Pennsylvania,140
+Reno,RI,Rhode Island,3
+Reno,TN,Tennessee,112
+Reno,TX,Texas,5
+Reno,VT,Vermont,9
+Reno,VA,Virginia,22
+Reno,WV,West Virginia,15
+Reno,WI,Wisconsin,110
+Reno,DT,District of Columbia and the Territories,5
+Reno,GER,Germany,17
+Reno,IRE,Ireland,13
+Reno,EW,England and Wales,26
+Reno,SCO,Scotland,2
+Reno,SND,"Sweden, Norway and Denmark",5
+Reno,FRA,France,20
+Reno,NEU,Other North of Europe,3
+Reno,ITA,Italy,1
+Reno,SEU,Other South of Europe,156
+Reno,BAM,British America,31
+Reno,K,Born in Kansas,467
+Reno,N,Not otherwise stated,5
+Republic,AR,Arkansas,1
+Republic,CA,California,8
+Republic,CO,Colorado,1
+Republic,DE,Delaware,6
+Republic,IL,Illinois,1398
+Republic,IN,Indiana,397
+Republic,IA,Iowa,2178
+Republic,KY,Kentucky,41
+Republic,ME,Maine,9
+Republic,MD,Maryland,1
+Republic,MA,Massachusetts,12
+Republic,MI,Michigan,252
+Republic,MN,Minnesota,99
+Republic,MS,Mississippi,5
+Republic,MO,Missouri,531
+Republic,NE,Nebraska,270
+Republic,NJ,New Jersey,9
+Republic,NY,New York,227
+Republic,OH,Ohio,344
+Republic,OR,Oregon,2
+Republic,PA,Pennsylvania,64
+Republic,TN,Tennessee,18
+Republic,TX,Texas,1
+Republic,VT,Vermont,5
+Republic,VA,Virginia,48
+Republic,WV,West Virginia,10
+Republic,WI,Wisconsin,492
+Republic,DT,District of Columbia and the Territories,1
+Republic,GER,Germany,4
+Republic,EW,England and Wales,33
+Republic,SCO,Scotland,11
+Republic,SND,"Sweden, Norway and Denmark",116
+Republic,SEU,Other South of Europe,49
+Republic,BAM,British America,34
+Republic,K,Born in Kansas,1355
+Republic,N,Not otherwise stated,16
+Rice,AR,Arkansas,8
+Rice,CO,Colorado,14
+Rice,IL,Illinois,678
+Rice,IN,Indiana,212
+Rice,IA,Iowa,343
+Rice,KY,Kentucky,67
+Rice,MD,Maryland,2
+Rice,MA,Massachusetts,2
+Rice,MI,Michigan,112
+Rice,MN,Minnesota,5
+Rice,MO,Missouri,300
+Rice,NE,Nebraska,19
+Rice,NY,New York,83
+Rice,NC,North Carolina,1
+Rice,OH,Ohio,199
+Rice,OR,Oregon,2
+Rice,PA,Pennsylvania,31
+Rice,SC,South Carolina,1
+Rice,TN,Tennessee,9
+Rice,TX,Texas,4
+Rice,VT,Vermont,8
+Rice,VA,Virginia,23
+Rice,WV,West Virginia,4
+Rice,WI,Wisconsin,56
+Rice,DT,District of Columbia and the Territories,3
+Rice,GER,Germany,16
+Rice,EW,England and Wales,1
+Rice,SCO,Scotland,4
+Rice,SND,"Sweden, Norway and Denmark",1
+Rice,BAM,British America,5
+Rice,K,Born in Kansas,236
+Rice,N,Not otherwise stated,4
+Riley,AL,Alabama,3
+Riley,AR,Arkansas,17
+Riley,CA,California,2
+Riley,CT,Connecticut,42
+Riley,FL,Florida,1
+Riley,GA,Georgia,2
+Riley,IL,Illinois,902
+Riley,IN,Indiana,406
+Riley,IA,Iowa,446
+Riley,KY,Kentucky,64
+Riley,LA,Louisiana,10
+Riley,ME,Maine,39
+Riley,MD,Maryland,39
+Riley,MA,Massachusetts,83
+Riley,MI,Michigan,236
+Riley,MN,Minnesota,26
+Riley,MS,Mississippi,1
+Riley,MO,Missouri,409
+Riley,NE,Nebraska,56
+Riley,NH,New Hampshire,43
+Riley,NJ,New Jersey,21
+Riley,NY,New York,285
+Riley,NC,North Carolina,21
+Riley,OH,Ohio,367
+Riley,PA,Pennsylvania,248
+Riley,RI,Rhode Island,51
+Riley,SC,South Carolina,3
+Riley,TN,Tennessee,56
+Riley,TX,Texas,16
+Riley,VT,Vermont,43
+Riley,VA,Virginia,61
+Riley,WV,West Virginia,60
+Riley,WI,Wisconsin,156
+Riley,DT,District of Columbia and the Territories,11
+Riley,GER,Germany,199
+Riley,IRE,Ireland,3
+Riley,EW,England and Wales,70
+Riley,SCO,Scotland,2
+Riley,SND,"Sweden, Norway and Denmark",393
+Riley,FRA,France,1
+Riley,NEU,Other North of Europe,1
+Riley,SEU,Other South of Europe,38
+Riley,BAM,British America,67
+Riley,K,Born in Kansas,2057
+Riley,N,Not otherwise stated,2
+Rush,CO,Colorado,8
+Rush,IL,Illinois,82
+Rush,IN,Indiana,17
+Rush,IA,Iowa,104
+Rush,KY,Kentucky,10
+Rush,MA,Massachusetts,1
+Rush,MI,Michigan,4
+Rush,MN,Minnesota,1
+Rush,MO,Missouri,70
+Rush,NE,Nebraska,37
+Rush,NY,New York,2
+Rush,NC,North Carolina,12
+Rush,OH,Ohio,7
+Rush,PA,Pennsylvania,15
+Rush,TN,Tennessee,6
+Rush,VA,Virginia,6
+Rush,WV,West Virginia,4
+Rush,WI,Wisconsin,20
+Rush,GER,Germany,3
+Rush,K,Born in Kansas,42
+Rush,N,Not otherwise stated,1
+Russell,AR,Arkansas,3
+Russell,CA,California,1
+Russell,CO,Colorado,11
+Russell,CT,Connecticut,26
+Russell,IL,Illinois,143
+Russell,IN,Indiana,61
+Russell,IA,Iowa,118
+Russell,KY,Kentucky,14
+Russell,LA,Louisiana,1
+Russell,ME,Maine,5
+Russell,MD,Maryland,10
+Russell,MA,Massachusetts,2
+Russell,MI,Michigan,15
+Russell,MN,Minnesota,41
+Russell,MO,Missouri,96
+Russell,NE,Nebraska,22
+Russell,NV,Nevada,2
+Russell,NJ,New Jersey,1
+Russell,NY,New York,43
+Russell,NC,North Carolina,4
+Russell,OH,Ohio,68
+Russell,OR,Oregon,1
+Russell,PA,Pennsylvania,199
+Russell,TX,Texas,15
+Russell,VT,Vermont,1
+Russell,VA,Virginia,11
+Russell,WI,Wisconsin,159
+Russell,DT,District of Columbia and the Territories,1
+Russell,GER,Germany,1
+Russell,EW,England and Wales,10
+Russell,SCO,Scotland,3
+Russell,K,Born in Kansas,123
+Russell,N,Not otherwise stated,6
+Saline,AL,Alabama,1
+Saline,AR,Arkansas,3
+Saline,CA,California,15
+Saline,CO,Colorado,11
+Saline,CT,Connecticut,2
+Saline,DE,Delaware,1
+Saline,GA,Georgia,1
+Saline,IL,Illinois,1692
+Saline,IN,Indiana,217
+Saline,IA,Iowa,330
+Saline,KY,Kentucky,81
+Saline,LA,Louisiana,8
+Saline,ME,Maine,12
+Saline,MD,Maryland,22
+Saline,MA,Massachusetts,69
+Saline,MI,Michigan,167
+Saline,MN,Minnesota,39
+Saline,MS,Mississippi,10
+Saline,MO,Missouri,350
+Saline,NE,Nebraska,3
+Saline,NH,New Hampshire,2
+Saline,NJ,New Jersey,13
+Saline,NY,New York,232
+Saline,NC,North Carolina,10
+Saline,OH,Ohio,496
+Saline,OR,Oregon,1
+Saline,PA,Pennsylvania,250
+Saline,RI,Rhode Island,28
+Saline,TN,Tennessee,51
+Saline,TX,Texas,17
+Saline,VT,Vermont,25
+Saline,VA,Virginia,62
+Saline,WV,West Virginia,37
+Saline,WI,Wisconsin,188
+Saline,DT,District of Columbia and the Territories,17
+Saline,GER,Germany,32
+Saline,IRE,Ireland,25
+Saline,EW,England and Wales,61
+Saline,SCO,Scotland,5
+Saline,SND,"Sweden, Norway and Denmark",328
+Saline,FRA,France,16
+Saline,NEU,Other North of Europe,9
+Saline,BAM,British America,120
+Saline,K,Born in Kansas,1261
+Saline,N,Not otherwise stated,36
+Sedgwick,AL,Alabama,4
+Sedgwick,AR,Arkansas,37
+Sedgwick,CA,California,19
+Sedgwick,CO,Colorado,24
+Sedgwick,CT,Connecticut,17
+Sedgwick,FL,Florida,2
+Sedgwick,GA,Georgia,3
+Sedgwick,IL,Illinois,2575
+Sedgwick,IN,Indiana,452
+Sedgwick,IA,Iowa,769
+Sedgwick,KY,Kentucky,154
+Sedgwick,LA,Louisiana,12
+Sedgwick,ME,Maine,15
+Sedgwick,MD,Maryland,6
+Sedgwick,MA,Massachusetts,33
+Sedgwick,MI,Michigan,270
+Sedgwick,MN,Minnesota,68
+Sedgwick,MS,Mississippi,2
+Sedgwick,MO,Missouri,873
+Sedgwick,NE,Nebraska,81
+Sedgwick,NV,Nevada,2
+Sedgwick,NH,New Hampshire,2
+Sedgwick,NJ,New Jersey,14
+Sedgwick,NY,New York,185
+Sedgwick,NC,North Carolina,26
+Sedgwick,OH,Ohio,630
+Sedgwick,OR,Oregon,1
+Sedgwick,PA,Pennsylvania,210
+Sedgwick,RI,Rhode Island,4
+Sedgwick,SC,South Carolina,1
+Sedgwick,TN,Tennessee,31
+Sedgwick,TX,Texas,46
+Sedgwick,VT,Vermont,7
+Sedgwick,VA,Virginia,64
+Sedgwick,WV,West Virginia,73
+Sedgwick,WI,Wisconsin,188
+Sedgwick,DT,District of Columbia and the Territories,25
+Sedgwick,GER,Germany,61
+Sedgwick,IRE,Ireland,3
+Sedgwick,EW,England and Wales,50
+Sedgwick,SCO,Scotland,18
+Sedgwick,SND,"Sweden, Norway and Denmark",33
+Sedgwick,FRA,France,4
+Sedgwick,SEU,Other South of Europe,9
+Sedgwick,BAM,British America,73
+Sedgwick,K,Born in Kansas,1083
+Sedgwick,N,Not otherwise stated,51
+Shawnee,AL,Alabama,34
+Shawnee,AR,Arkansas,77
+Shawnee,CA,California,25
+Shawnee,CO,Colorado,20
+Shawnee,CT,Connecticut,51
+Shawnee,DE,Delaware,8
+Shawnee,FL,Florida,5
+Shawnee,GA,Georgia,20
+Shawnee,IL,Illinois,2086
+Shawnee,IN,Indiana,1700
+Shawnee,IA,Iowa,597
+Shawnee,KY,Kentucky,272
+Shawnee,LA,Louisiana,15
+Shawnee,ME,Maine,68
+Shawnee,MD,Maryland,29
+Shawnee,MA,Massachusetts,141
+Shawnee,MI,Michigan,224
+Shawnee,MN,Minnesota,55
+Shawnee,MS,Mississippi,7
+Shawnee,MO,Missouri,1583
+Shawnee,NE,Nebraska,99
+Shawnee,NH,New Hampshire,41
+Shawnee,NJ,New Jersey,31
+Shawnee,NY,New York,579
+Shawnee,NC,North Carolina,46
+Shawnee,OH,Ohio,1541
+Shawnee,OR,Oregon,11
+Shawnee,PA,Pennsylvania,602
+Shawnee,RI,Rhode Island,17
+Shawnee,TN,Tennessee,76
+Shawnee,TX,Texas,41
+Shawnee,VT,Vermont,126
+Shawnee,VA,Virginia,93
+Shawnee,WV,West Virginia,65
+Shawnee,WI,Wisconsin,214
+Shawnee,DT,District of Columbia and the Territories,29
+Shawnee,GER,Germany,64
+Shawnee,IRE,Ireland,37
+Shawnee,EW,England and Wales,150
+Shawnee,SCO,Scotland,35
+Shawnee,SND,"Sweden, Norway and Denmark",161
+Shawnee,FRA,France,36
+Shawnee,NEU,Other North of Europe,5
+Shawnee,ITA,Italy,2
+Shawnee,SEU,Other South of Europe,19
+Shawnee,BAM,British America,143
+Shawnee,K,Born in Kansas,3973
+Shawnee,N,Not otherwise stated,164
+Smith,AR,Arkansas,1
+Smith,CA,California,15
+Smith,CO,Colorado,1
+Smith,CT,Connecticut,16
+Smith,IL,Illinois,495
+Smith,IN,Indiana,123
+Smith,IA,Iowa,1407
+Smith,KY,Kentucky,32
+Smith,ME,Maine,6
+Smith,MD,Maryland,1
+Smith,MA,Massachusetts,6
+Smith,MI,Michigan,125
+Smith,MN,Minnesota,140
+Smith,MO,Missouri,365
+Smith,NE,Nebraska,279
+Smith,NV,Nevada,2
+Smith,NH,New Hampshire,7
+Smith,NJ,New Jersey,14
+Smith,NY,New York,60
+Smith,OH,Ohio,132
+Smith,PA,Pennsylvania,10
+Smith,RI,Rhode Island,8
+Smith,TN,Tennessee,5
+Smith,VT,Vermont,6
+Smith,VA,Virginia,24
+Smith,WV,West Virginia,4
+Smith,WI,Wisconsin,125
+Smith,DT,District of Columbia and the Territories,13
+Smith,GER,Germany,6
+Smith,IRE,Ireland,2
+Smith,EW,England and Wales,22
+Smith,SEU,Other South of Europe,12
+Smith,BAM,British America,35
+Smith,K,Born in Kansas,374
+Smith,N,Not otherwise stated,3
+Sumner,AL,Alabama,4
+Sumner,AR,Arkansas,47
+Sumner,CA,California,6
+Sumner,CO,Colorado,17
+Sumner,DE,Delaware,1
+Sumner,IL,Illinois,1345
+Sumner,IN,Indiana,353
+Sumner,IA,Iowa,766
+Sumner,KY,Kentucky,159
+Sumner,ME,Maine,15
+Sumner,MD,Maryland,1
+Sumner,MA,Massachusetts,8
+Sumner,MI,Michigan,128
+Sumner,MN,Minnesota,37
+Sumner,MS,Mississippi,11
+Sumner,MO,Missouri,694
+Sumner,NE,Nebraska,91
+Sumner,NV,Nevada,2
+Sumner,NJ,New Jersey,1
+Sumner,NY,New York,69
+Sumner,NC,North Carolina,1
+Sumner,OH,Ohio,228
+Sumner,PA,Pennsylvania,86
+Sumner,TN,Tennessee,34
+Sumner,TX,Texas,13
+Sumner,VT,Vermont,5
+Sumner,VA,Virginia,42
+Sumner,WV,West Virginia,36
+Sumner,WI,Wisconsin,52
+Sumner,DT,District of Columbia and the Territories,13
+Sumner,GER,Germany,7
+Sumner,IRE,Ireland,1
+Sumner,EW,England and Wales,7
+Sumner,SCO,Scotland,7
+Sumner,FRA,France,8
+Sumner,SEU,Other South of Europe,1
+Sumner,BAM,British America,22
+Sumner,K,Born in Kansas,600
+Sumner,N,Not otherwise stated,7
+Wabaunsee,AR,Arkansas,7
+Wabaunsee,CA,California,1
+Wabaunsee,CO,Colorado,5
+Wabaunsee,CT,Connecticut,72
+Wabaunsee,DE,Delaware,1
+Wabaunsee,IL,Illinois,567
+Wabaunsee,IN,Indiana,327
+Wabaunsee,IA,Iowa,235
+Wabaunsee,KY,Kentucky,53
+Wabaunsee,LA,Louisiana,6
+Wabaunsee,ME,Maine,11
+Wabaunsee,MD,Maryland,10
+Wabaunsee,MA,Massachusetts,49
+Wabaunsee,MI,Michigan,138
+Wabaunsee,MN,Minnesota,52
+Wabaunsee,MS,Mississippi,4
+Wabaunsee,MO,Missouri,349
+Wabaunsee,NV,Nevada,1
+Wabaunsee,NH,New Hampshire,3
+Wabaunsee,NJ,New Jersey,21
+Wabaunsee,NY,New York,110
+Wabaunsee,NC,North Carolina,12
+Wabaunsee,OH,Ohio,376
+Wabaunsee,PA,Pennsylvania,214
+Wabaunsee,TN,Tennessee,105
+Wabaunsee,TX,Texas,2
+Wabaunsee,VT,Vermont,19
+Wabaunsee,VA,Virginia,8
+Wabaunsee,WI,Wisconsin,144
+Wabaunsee,DT,District of Columbia and the Territories,16
+Wabaunsee,GER,Germany,143
+Wabaunsee,IRE,Ireland,1
+Wabaunsee,EW,England and Wales,48
+Wabaunsee,SCO,Scotland,8
+Wabaunsee,SND,"Sweden, Norway and Denmark",88
+Wabaunsee,FRA,France,13
+Wabaunsee,NEU,Other North of Europe,12
+Wabaunsee,BAM,British America,53
+Wabaunsee,K,Born in Kansas,1337
+Wabaunsee,N,Not otherwise stated,26
+Washington,AL,Alabama,1
+Washington,AR,Arkansas,1
+Washington,CA,California,7
+Washington,CO,Colorado,4
+Washington,CT,Connecticut,27
+Washington,IL,Illinois,1589
+Washington,IN,Indiana,347
+Washington,IA,Iowa,1559
+Washington,KY,Kentucky,69
+Washington,LA,Louisiana,5
+Washington,ME,Maine,20
+Washington,MD,Maryland,5
+Washington,MA,Massachusetts,26
+Washington,MI,Michigan,175
+Washington,MN,Minnesota,107
+Washington,MO,Missouri,523
+Washington,NE,Nebraska,260
+Washington,NV,Nevada,2
+Washington,NJ,New Jersey,31
+Washington,NY,New York,245
+Washington,NC,North Carolina,15
+Washington,OH,Ohio,489
+Washington,OR,Oregon,1
+Washington,PA,Pennsylvania,79
+Washington,RI,Rhode Island,4
+Washington,TN,Tennessee,13
+Washington,TX,Texas,5
+Washington,VT,Vermont,4
+Washington,VA,Virginia,66
+Washington,WV,West Virginia,18
+Washington,WI,Wisconsin,416
+Washington,DT,District of Columbia and the Territories,10
+Washington,GER,Germany,191
+Washington,IRE,Ireland,3
+Washington,EW,England and Wales,33
+Washington,SCO,Scotland,9
+Washington,SND,"Sweden, Norway and Denmark",77
+Washington,SEU,Other South of Europe,10
+Washington,BAM,British America,197
+Washington,K,Born in Kansas,1975
+Washington,N,Not otherwise stated,3
+Wilson,AR,Arkansas,35
+Wilson,CA,California,3
+Wilson,CO,Colorado,9
+Wilson,CT,Connecticut,7
+Wilson,FL,Florida,4
+Wilson,IL,Illinois,2315
+Wilson,IN,Indiana,1232
+Wilson,IA,Iowa,867
+Wilson,KY,Kentucky,202
+Wilson,LA,Louisiana,12
+Wilson,ME,Maine,6
+Wilson,MD,Maryland,9
+Wilson,MA,Massachusetts,5
+Wilson,MI,Michigan,99
+Wilson,MN,Minnesota,38
+Wilson,MO,Missouri,1466
+Wilson,NE,Nebraska,43
+Wilson,NV,Nevada,1
+Wilson,NJ,New Jersey,10
+Wilson,NY,New York,86
+Wilson,NC,North Carolina,17
+Wilson,OH,Ohio,480
+Wilson,PA,Pennsylvania,95
+Wilson,TN,Tennessee,57
+Wilson,TX,Texas,48
+Wilson,VT,Vermont,8
+Wilson,VA,Virginia,29
+Wilson,WV,West Virginia,27
+Wilson,WI,Wisconsin,131
+Wilson,DT,District of Columbia and the Territories,8
+Wilson,GER,Germany,17
+Wilson,IRE,Ireland,1
+Wilson,EW,England and Wales,4
+Wilson,SCO,Scotland,1
+Wilson,SND,"Sweden, Norway and Denmark",102
+Wilson,FRA,France,1
+Wilson,NEU,Other North of Europe,1
+Wilson,SEU,Other South of Europe,8
+Wilson,BAM,British America,4
+Wilson,K,Born in Kansas,2205
+Wilson,N,Not otherwise stated,29
+Woodson,AR,Arkansas,17
+Woodson,CA,California,4
+Woodson,CO,Colorado,4
+Woodson,CT,Connecticut,17
+Woodson,IL,Illinois,1033
+Woodson,IN,Indiana,465
+Woodson,IA,Iowa,352
+Woodson,KY,Kentucky,60
+Woodson,ME,Maine,10
+Woodson,MD,Maryland,1
+Woodson,MA,Massachusetts,9
+Woodson,MI,Michigan,57
+Woodson,MN,Minnesota,26
+Woodson,MS,Mississippi,17
+Woodson,MO,Missouri,471
+Woodson,NE,Nebraska,19
+Woodson,NV,Nevada,1
+Woodson,NJ,New Jersey,13
+Woodson,NY,New York,141
+Woodson,NC,North Carolina,14
+Woodson,OH,Ohio,231
+Woodson,PA,Pennsylvania,77
+Woodson,RI,Rhode Island,3
+Woodson,TN,Tennessee,18
+Woodson,TX,Texas,16
+Woodson,VT,Vermont,10
+Woodson,VA,Virginia,21
+Woodson,WV,West Virginia,24
+Woodson,WI,Wisconsin,71
+Woodson,DT,District of Columbia and the Territories,19
+Woodson,GER,Germany,93
+Woodson,IRE,Ireland,6
+Woodson,EW,England and Wales,8
+Woodson,SCO,Scotland,3
+Woodson,SND,"Sweden, Norway and Denmark",3
+Woodson,NEU,Other North of Europe,1
+Woodson,SEU,Other South of Europe,1
+Woodson,BAM,British America,80
+Woodson,K,Born in Kansas,1056
+Woodson,N,Not otherwise stated,4
+Wyandotte,AL,Alabama,22
+Wyandotte,AR,Arkansas,37
+Wyandotte,CA,California,21
+Wyandotte,CO,Colorado,21
+Wyandotte,CT,Connecticut,22
+Wyandotte,DE,Delaware,2
+Wyandotte,FL,Florida,13
+Wyandotte,GA,Georgia,7
+Wyandotte,IL,Illinois,733
+Wyandotte,IN,Indiana,339
+Wyandotte,IA,Iowa,404
+Wyandotte,KY,Kentucky,237
+Wyandotte,LA,Louisiana,35
+Wyandotte,ME,Maine,4
+Wyandotte,MD,Maryland,37
+Wyandotte,MA,Massachusetts,44
+Wyandotte,MI,Michigan,130
+Wyandotte,MN,Minnesota,53
+Wyandotte,MS,Mississippi,25
+Wyandotte,MO,Missouri,4336
+Wyandotte,NE,Nebraska,39
+Wyandotte,NV,Nevada,7
+Wyandotte,NH,New Hampshire,15
+Wyandotte,NJ,New Jersey,36
+Wyandotte,NY,New York,224
+Wyandotte,NC,North Carolina,48
+Wyandotte,OH,Ohio,680
+Wyandotte,OR,Oregon,6
+Wyandotte,PA,Pennsylvania,335
+Wyandotte,RI,Rhode Island,1
+Wyandotte,SC,South Carolina,5
+Wyandotte,TN,Tennessee,291
+Wyandotte,TX,Texas,67
+Wyandotte,VT,Vermont,13
+Wyandotte,VA,Virginia,76
+Wyandotte,WI,Wisconsin,154
+Wyandotte,DT,District of Columbia and the Territories,34
+Wyandotte,GER,Germany,118
+Wyandotte,IRE,Ireland,91
+Wyandotte,EW,England and Wales,45
+Wyandotte,SCO,Scotland,8
+Wyandotte,SND,"Sweden, Norway and Denmark",79
+Wyandotte,FRA,France,3
+Wyandotte,NEU,Other North of Europe,19
+Wyandotte,SEU,Other South of Europe,29
+Wyandotte,BAM,British America,55
+Wyandotte,K,Born in Kansas,3308
+Wyandotte,N,Not otherwise stated,54
