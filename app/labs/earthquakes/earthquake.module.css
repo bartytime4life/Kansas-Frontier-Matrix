@@ -107,3 +107,6 @@
 }
 /* Links inside sentences are underlined, so they do not rely on colour alone. */
 .page :is(p, dd, figcaption) > a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Room for the charts, so the report tools below do not jump when they arrive. */
+.notice[data-loading] { min-height: 100vh; }

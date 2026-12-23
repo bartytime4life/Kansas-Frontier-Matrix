@@ -16,7 +16,7 @@ import { CALENDAR_ARCHIVE_BOUNDS, calendarArchiveFeeds, calendarFrameDay, calend
 import { EarthEngineComparisonPanel } from "./earth-engine-comparison-panel";
 import { installExplorerMenuDismissal } from "./explorer-menu-dismissal";
 import { countySearchGeometry, countySearchResults, globalSearchStatus } from "./county-search";
-import { atlasDiscoveryResults, type GlobalSearchItem } from "./atlas-discovery";
+import { atlasDiscoveryResults, type GlobalSearchItem, type PlaceSearchRow } from "./atlas-discovery";
 import { focusReturnStillWanted, isolateModalBackground, modalReturnTarget } from "./modal-background";
 import { compactPanelOwner, revealPanelControl, type CompactPanel } from "./compact-panels";
 import { decodeStreamflowTransport } from "./streamflow-transport";
@@ -2076,6 +2076,16 @@ export default function Home() {
   }, [surfaceInspectionOpen, qwenOpen, leftOpen, mapUtilityOpen, timelineOpen, sourceStatusOpen, helpOpen, repositoryOpen, mapContextOpen, setRightOpen]);
 
   const debouncedGlobalQuery = useDebounced(globalQuery, 140);
+  // Town names load with the first search, so the map does not download them for every visitor.
+  const [placeSearchRows, setPlaceSearchRows] = useState<readonly PlaceSearchRow[]>([]);
+  const wantsPlaceSearch = globalQuery.trim() !== "" && placeSearchRows.length === 0;
+  useEffect(() => {
+    if (!wantsPlaceSearch) return;
+    let current = true;
+    // A failed download leaves county, layer and source search working; the next search tries again.
+    void import("./kansas-place-search.generated.json").then(rows => { if (current) setPlaceSearchRows(rows.default as unknown as readonly PlaceSearchRow[]); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [wantsPlaceSearch]);
   const debouncedLayerQuery = useDebounced(layerQuery, 140);
 
   useEffect(() => { visibilityRef.current = visibility; }, [visibility]);
@@ -2843,7 +2853,7 @@ export default function Home() {
   ), [compareTimeA, compareTimeB, matchesReportRecord, reportLayerIds]);
   const listedOfficialSources = filterOfficialSources(OFFICIAL_CONTEXT_SOURCES, layerCatalogView === "selected" ? "all" : officialWorkspace, "")
     .filter(source => shownCatalogIds.has(source.id) && (layerCatalogView === "selected" || catalogFilterMatches(officialCatalogFilter, officialCatalogStatuses[source.id])));
-  const searchResults = useMemo(() => atlasDiscoveryResults(globalQuery, debouncedGlobalQuery, SEARCH_INDEX, OFFICIAL_CONTEXT_SOURCES, officialPayloads["census-counties"], officialStates["census-counties"]), [debouncedGlobalQuery, globalQuery, officialPayloads, officialStates]);
+  const searchResults = useMemo(() => atlasDiscoveryResults(globalQuery, debouncedGlobalQuery, SEARCH_INDEX, OFFICIAL_CONTEXT_SOURCES, officialPayloads["census-counties"], officialStates["census-counties"], placeSearchRows), [debouncedGlobalQuery, globalQuery, officialPayloads, officialStates, placeSearchRows]);
   const searchStatus = globalSearchStatus(globalQuery, debouncedGlobalQuery, officialStates["census-counties"], searchResults.length);
   const filteredRepositoryUpdates = useMemo(() => {
     const query = repositoryQuery.trim().toLowerCase();
@@ -9267,6 +9277,13 @@ export default function Home() {
       openSelection(context, globalSearchInputRef.current);
       mapRef.current?.fitBounds(geometry.bounds, { padding: 70, maxZoom: 9, duration: motionDuration(650) });
       announce(`Opened ${current!.title} from the Census reference baseline. Map time is unchanged; source context is not KFM evidence.`);
+      return;
+    }
+    if (item.kind === "place") {
+      // The search panel covers the map on small screens, so close it to show the town.
+      if (isCompact) setQwenOpen(false);
+      mapRef.current?.flyTo({ center: [item.center[0], item.center[1]], zoom: 12, duration: motionDuration(1200), essential: false });
+      announce(`Moved the map to ${item.title}, ${item.subtitle}.`);
       return;
     }
     if (item.kind === "source") {

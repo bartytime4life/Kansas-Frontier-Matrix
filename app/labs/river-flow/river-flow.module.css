@@ -67,6 +67,8 @@
 .coverage strong { color: var(--ink); font-size: 1rem; }
 .coverage span { overflow-wrap: anywhere; }
 .page .load { margin-block: .9rem; }
+/* Room for the charts, so the sources below do not jump when they arrive. */
+.page .load[data-loading] { min-height: 100vh; }
 
 .chartIntro { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
 .chartIntro p, .threshold > p { max-width: 45rem; }

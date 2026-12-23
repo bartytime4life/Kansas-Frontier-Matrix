@@ -47,6 +47,23 @@ function welcomeVideoHeaders(request, response) {
   };
 }
 
+// Public data files whose name ends in 16 characters of their own SHA-256 can never change under that name,
+// so a browser may keep them. Without this, every visit asked the server about each file again.
+// no-transform stays, for the same reason it is on every other response.
+const HASHED_DATA = /^\/(?!api\/|assets\/)[a-z0-9/_-]+-[0-9a-f]{16}\.(?:json|geojson|csv)$/;
+function keepHashedData(request, response) {
+  if (!['GET', 'HEAD'].includes(request.method) || !HASHED_DATA.test((request.url ?? '').split('?')[0])) return;
+  const writeHead = response.writeHead;
+  response.writeHead = function (statusCode, ...args) {
+    const headers = args.at(-1);
+    if ((statusCode === 200 || statusCode === 304) && headers && typeof headers === 'object' && !Array.isArray(headers)) {
+      const kept = Object.fromEntries(Object.entries(headers).filter(([name]) => name.toLowerCase() !== 'cache-control'));
+      args[args.length - 1] = { ...kept, 'Cache-Control': 'public, max-age=31536000, immutable, no-transform' };
+    }
+    return writeHead.call(this, statusCode, ...args);
+  };
+}
+
 // The hosting proxy replaces the body of a 502 or 504 with its own "error code: 502" page, so a route's
 // own explanation ("The exact historical radar frame is unavailable...") never reached the visitor and the
 // page's JSON reader failed instead. A public read that ends in 502 or 504 therefore leaves as 503, which
@@ -85,6 +102,7 @@ export function installPublicDelivery(server) {
       response.end();request.resume();return;
     }
     welcomeVideoHeaders(request,response);
+    keepHashedData(request,response);
     keepUpstreamFailureBody(request,response);
     withRequestBodyTransport(request,response,()=>{
       for(const handler of handlers)handler.call(server,request,response);

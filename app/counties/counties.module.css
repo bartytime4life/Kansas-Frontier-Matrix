@@ -85,7 +85,7 @@
 
 /* ---- County page hero: locator map, headline figures, section links ---- */
 .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 28px; align-items: start; margin: 8px 0 18px; }
-.hero > div > p:first-child { margin-top: 0; }
+.hero > div > p { margin: 0 0 14px; }
 .hero .tiles { margin-top: 18px; }
 .hero figure { margin: 0; }
 @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } }

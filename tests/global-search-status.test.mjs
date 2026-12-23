@@ -38,7 +38,7 @@ function actualResults(query, settledQuery, state) {
   }).outputText, {
     useMemo: callback => callback(), globalQuery: query, debouncedGlobalQuery: settledQuery,
     SEARCH_INDEX: [mapItem], OFFICIAL_CONTEXT_SOURCES: [{ id: 'water', title: 'Water', shortTitle: 'Water', organization: 'Official provider', domain: 'Water', endpointLabel: 'Water records' }],
-    officialPayloads: { 'census-counties': payload }, officialStates: { 'census-counties': state }, ...county, ...discoveryModule.exports,
+    officialPayloads: { 'census-counties': payload }, officialStates: { 'census-counties': state }, placeSearchRows: [], ...county, ...discoveryModule.exports,
   });
 }
 
@@ -80,7 +80,7 @@ test('county pending, failed, empty and partial states never claim a completed n
 
 test('a settled ready search alone may report no matches for the current query', () => {
   assert.deepEqual(county.globalSearchStatus('  Saline  ', 'Saline', 'ready', 0), {
-    message: 'No matches for “Saline”. Try a county, layer, feature, or official source name.', busy: false,
+    message: 'No matches for “Saline”. Try a county, town, layer, feature, or official source name.', busy: false,
   });
   assert.deepEqual(county.globalSearchStatus('Water', 'Water', 'ready', 2), { message: '', busy: false });
 });

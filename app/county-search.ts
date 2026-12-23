@@ -27,7 +27,7 @@ export function globalSearchStatus(
   if (countyState === "empty") return { message: "No counties are available to search.", busy: false };
   if (countyState === "partial") return { message: "County search has limited coverage.", busy: false };
   if (countyState === "ready") return {
-    message: resultCount ? "" : `No matches for “${term}”. Try a county, layer, feature, or official source name.`, busy: false,
+    message: resultCount ? "" : `No matches for “${term}”. Try a county, town, layer, feature, or official source name.`, busy: false,
   };
   // Errors and unexpected runtime states cannot establish complete coverage.
   return {

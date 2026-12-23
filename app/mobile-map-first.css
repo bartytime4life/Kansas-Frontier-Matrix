@@ -19,7 +19,6 @@
  .layer-panel .layer-panel-controls { padding:0 10px 6px; }
  .layer-panel .layer-source-switch { display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; padding:0; gap:2px; border:0; background:none; }
  .layer-panel .layer-source-switch > button { flex:1 0 auto; min-height:44px; padding:8px; white-space:nowrap; font-size:12px; }
- .layer-panel .layer-source-switch > button:last-child { grid-column:auto; }
  .layer-panel-controls .catalog-search { margin-top:5px; }
  .layer-panel .layer-catalog-body { overscroll-behavior:contain; }
  .layer-panel .layer-browse-context { padding:4px 10px; }

@@ -23,7 +23,7 @@
 .storyCounty { fill: none; stroke: #e5c887; stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .map a:focus-visible path { stroke: #e5c887; stroke-width: 2.5; }
 .map a { outline: none; }
-.tip { position: absolute; transform: translate(12px, -110%); pointer-events: none; z-index: 3; display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; background: rgba(23, 35, 48, 0.96); border: 1px solid #3a4b5e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font-size: 0.82rem; color: #9caebf; max-width: 260px; }
+.tip { position: absolute; transform: translate(12px, -110%); pointer-events: none; z-index: 3; display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; background: rgba(23, 35, 48, 0.96); border: 1px solid #3a4b5e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font-size: 0.82rem; color: #9caebf; width: max-content; max-width: 260px; }
 .tip strong { color: #e6edf5; }
 .tip b { color: #e6edf5; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .legendRow { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; align-items: start; }

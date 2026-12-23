@@ -49,6 +49,8 @@
 .actions a { display: inline-flex; align-items: center; }
 .status { color: var(--muted); font-size: .88rem; }
 .status:empty { display: none; }
+/* Room for the charts, so the notebook below does not jump when they arrive. */
+.loading { min-height: 100vh; }
 
 .results { margin-block: clamp(1.7rem, 4vw, 3.25rem); }
 .resultsHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .85rem 1.5rem; margin-bottom: 1.2rem; }

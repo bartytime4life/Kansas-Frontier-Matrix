@@ -236,7 +236,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   {mode==='find'&&<div ref={discoveryBodyRef} className={styles.body} aria-label='Place and layer discovery'>
    {mode==='find'&&discovery&&question.trim()&&<div ref={resultListRef} id='global-search-results' className={styles.searchResults} aria-label='Places and layers' onKeyDown={handleDiscoveryResultKeyDown}>
     {(discoveryCurrent?discovery.items:[]).map(item=><button type='button' className={styles.searchResult} key={item.id} onClick={()=>{discovery.onChoose(item.id);setQuestion('');}}><small className={styles.searchMeta}>{item.kind}</small><strong>{item.title}</strong><span>{item.subtitle}</span></button>)}
-    <p role='status' aria-live='polite' aria-atomic='true'>{discoveryCurrent?(discovery.status||`${discovery.items.length} available matches.`):'Updating search…'}</p>
+    <p role='status' aria-live='polite' aria-atomic='true'>{discoveryCurrent?(discovery.status||(discovery.items.length===1?'1 available match.':`${discovery.items.length} available matches.`)):'Updating search…'}</p>
    </div>}
    {!question.trim()&&<section className={styles.messages}><h3>Find a Kansas place or layer</h3><p>Type a county, place or topic, then choose an available match. Switch to Ask to discuss what you find.</p></section>}
   </div>}

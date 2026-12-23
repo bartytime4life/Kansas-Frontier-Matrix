@@ -135,7 +135,7 @@ export default function RiverFlow({ initial }) {
           <strong>{amount.format(comparison.count)} of {amount.format(comparison.days.length)} days compared</strong>
           <span>{displayDate(period.from)} – {displayDate(period.to)} · Both gauges must report flow for a day to count.</span>
           {comparison.missing.some(Boolean) && <span>{sites.map((site, index) => `${site.short}: ${comparison.missing[index]} missing`).join(' · ')}</span>}
-        </div> : <p className={styles.load} role="status">{state === 'offline' || state === 'waiting'
+        </div> : <p className={styles.load} data-loading={state === 'loading' || undefined} role="status">{state === 'offline' || state === 'waiting'
           ? 'The USGS snapshot could not be loaded. Retry here or open the gauge links below.'
           : 'Loading daily USGS records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button></p>}
       </section>

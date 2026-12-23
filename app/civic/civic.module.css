@@ -20,7 +20,7 @@
 .heroLinks a:first-child { color: #edd395; }
 .placeCard { position: relative; border: 1px solid #49625f; border-radius: 20px; background: linear-gradient(145deg, #263d3c, #1b2d32); padding: 28px; }
 .placeCard h2 { margin: 0 0 10px; font-size: 23px; }
-.placeCard p { font-size: 14px; line-height: 1.6; color: #c1d0d2; }
+.placeCard p { margin: 10px 0 14px; font-size: 14px; line-height: 1.6; color: #c1d0d2; }
 .placeMark { display: inline-flex; justify-content: center; align-items: center; width: 42px; height: 34px; border: 1px solid #89aca2; border-radius: 4px 9px 4px 4px; margin-bottom: 18px; letter-spacing: .1em; color: #d9bd80; font-size: 12px; }
 .primaryButton { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #142b2a !important; text-decoration: none; font-size: 14px; margin-top: 14px; }
 .secondaryButton { width: 100%; background: transparent !important; color: #dceae5 !important; border-color: #6e8b83 !important; }

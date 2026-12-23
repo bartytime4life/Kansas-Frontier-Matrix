@@ -156,7 +156,6 @@
 .map-starters-recovery { padding: 10px; border-left: 2px solid var(--gold,#dfc076); }
 .map-starters-browse { min-height: 44px; width: 100%; }
 .layer-panel .layer-source-switch { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.layer-panel .layer-source-switch > button:last-child { grid-column: 1 / -1; }
 
 /* Shared subject navigation is a catalogue projection, independent of map owners. */
 .topic-select { display: block; min-width: 0; }

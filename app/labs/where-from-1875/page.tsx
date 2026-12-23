@@ -15,7 +15,7 @@ const whole = new Intl.NumberFormat("en-US");
 export default function Page() {
   const links = Object.fromEntries(COUNTY_PAGES.map(county => [county.fips, countyPath(county)])), off = COUNTED.filter(county => gap(county) !== 0).length;
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><span><a href={DOWNLOAD} download>Download 1875 (CSV)</a> · <a href={BORN_DOWNLOAD} download>Download 1880 (CSV)</a></span></header>
+    <header className={explore.header}><Link href="/labs" prefetch={false} style={{ whiteSpace: "nowrap" }}>← Labs</Link><span><a href={DOWNLOAD} download>Download 1875 (CSV)</a> · <a href={BORN_DOWNLOAD} download>Download 1880 (CSV)</a></span></header>
     <article className={explore.article}>
       <p className={explore.kicker}>State census of 1875 and federal census of 1880</p>
       <h1>{title}</h1>

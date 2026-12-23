@@ -144,7 +144,7 @@ export default function ScienceComparison({ children }: { children?: ReactNode }
       {message && <div className={styles.status}><p role="status">{message.message}</p>{message.link &&
         <label className={styles.control}>Comparison link<input readOnly value={message.link} onFocus={event => event.currentTarget.select()} /></label>}</div>}
     </section>
-    {inputs === undefined && <p className={styles.status} role="status">Verifying data for the selected area…</p>}
+    {inputs === undefined && <p className={`${styles.status} ${styles.loading}`} role="status">Verifying data for the selected area…</p>}
     <div aria-busy={inputs === undefined}>
       {failed && <div className={styles.status} role="alert"><p>The comparison could not verify its four sources for this area. Retry, choose another area, or open an individual lab below.</p><button type="button" onClick={retry}>Retry comparison</button></div>}
       {report && <ComparisonView report={report} />}

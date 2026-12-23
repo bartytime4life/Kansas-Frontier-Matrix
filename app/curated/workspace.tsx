@@ -120,7 +120,7 @@ export default function CuratedWorkspace() {
     <div className="curated-toolbar"><label>Source <select value={source} onChange={e => { setSource(e.target.value); setRelease(''); setHistory([]); setRecordQuery(''); setRecordPage(0); }}><option value="usgs-streamflow">USGS streamflow</option><option value="nws-alerts">NWS Kansas alerts</option></select></label>
       <label>Snapshot <select value={release} onChange={e => { setRelease(e.target.value); setRecordPage(0); }}><option value="">Latest approved</option>{history.map(h => <option key={h.releaseId} value={h.releaseId}>{h.publishedAt}</option>)}</select></label>
       <button type="button" disabled={loading} onClick={() => setAttempt(v => v + 1)}>{loading ? 'Checking…' : 'Refresh'}</button></div>
-    <p role="status">{loading ? 'Checking published data…' : `${product?.state ?? 'Not checked'}${product?.freshness ? ' · snapshot retrieval: ' + product.freshness : ''}`}</p>
+    <p role="status">{loading ? 'Checking published data…' : product?.data ? `${product.state}${product.freshness ? ' · snapshot retrieval: ' + product.freshness : ''}` : product ? 'No snapshot to show.' : 'Not checked'}</p>
     {product?.data && source === 'usgs-streamflow' && <p>Measurement freshness: {product.measurementFreshness ?? 'unknown'}. Retrieval time does not change observation dates.</p>}
     {product?.reason && <p>{reasons[product.reason] ?? (product.reason.includes(' ') ? product.reason : 'Published data is unavailable. Refresh to check again.')}</p>}
     {product?.retrievedAt && <p>Retrieved <time dateTime={product.retrievedAt}>{product.retrievedAt}</time> · {features.length} records</p>}
