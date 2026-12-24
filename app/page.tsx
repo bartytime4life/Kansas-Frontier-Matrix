@@ -1,5 +1,10 @@
 "use client";
-import { AtlasDisclosure } from "./vertical-atlas";
+import "./vertical-atlas.css";
+import {
+  ArchiveLayerControl, AtlasDisclosure, AviationLayerControl, BlmPlssInspector, BridgeRecordInspector, CategoryMapDock, CropCasmaControl, CropMapInspector,
+  EarthEngineComparisonPanel, EarthEngineDisplayControls, GeologyPointExplorer, GovernedWaterControl, GovernedWeatherControl, HazardCamera, HistoricalTopoControl,
+  HydrologyObservatory, LightningFlashLoop, QuakeStudy, ResearchPanel, SoilMoistureControl, TornadoStudy, TransportHistoryControl,
+} from "./explorer-panels-loader";
 import { KansasLidarBadge, KansasLidarLayers, TerrainCellsSwitch, useKansasLidarView } from "./kansas-lidar-controls";
 import { TERRAIN_DETAIL_MAX_ZOOM } from "./terrain-camera";
 import { pickNativeLidarPoint } from "./native-lidar-layer";
@@ -9,11 +14,9 @@ import { withCivicKey } from "./map-keys";
 import { civicCongressForDay, civicCongressLabel, civicDayForFrame, civicFrameVisible, civicRecordMatchesDay, civicTermStart, civicSourceForRecord, CIVIC_HISTORY_LIMITATION } from "./civic-history";
 import { CIVIC_ID, CIVIC_LIMITATION, CIVIC_SOURCE } from "./civic-districts";
 import { DEFLOCK_LIMITATION } from "./deflock";
-import { TransportHistoryControl } from "./transport-history-control";
 import "./transport-history.css";
 import { CompactTimeSweep, type CalendarSourceRow } from "./compact-time-sweep";
 import { CALENDAR_ARCHIVE_BOUNDS, calendarArchiveFeeds, calendarFrameDay, calendarVisibility, readCalendarSweep, type CalendarArchiveFeed, type CalendarFrameOutcome, type CalendarSweepView } from "./calendar-sweep";
-import { EarthEngineComparisonPanel } from "./earth-engine-comparison-panel";
 import { installExplorerMenuDismissal } from "./explorer-menu-dismissal";
 import { countySearchGeometry, countySearchResults, globalSearchStatus } from "./county-search";
 import { atlasDiscoveryResults, type GlobalSearchItem, type PlaceSearchRow } from "./atlas-discovery";
@@ -53,11 +56,9 @@ import { KANSAS_CENTRE, SUN_PLACE_SOURCE_ID, SUN_TIME_NOTE, coordinateLabel, inK
 import { SURFACE_OBS_API_PATH, SURFACE_OBS_REFRESH_MS, SURFACE_OBS_SOURCE_ID, stationDetail, surfaceCollection, surfaceKey, surfaceList, surfaceReading, syncSurfaceObs, validSurfaceEnvelope } from "./surface-obs";
 import type { MetarObservation } from "./aviation-weather";
 import { WELLS_SNAPSHOT_PATH, WELL_PICK_SOURCE_ID, syncWellPick, validWellLevels, wellKgsPage, wellLevelsApiPath, wellLevelsKey, wellPlot, wellReading, wellSites, wellsNear, wellUsgsPage, type WellLevels, type WellSite } from "./well-levels";
-import { HazardCamera, QuakeStudy, TornadoStudy } from "./hazard-study";
 import { TORNADO_DEFAULT_FILTER, TORNADO_RATINGS, TORNADO_SOURCE_ID, UNRATED_COLOR, syncTornadoRecord, tornadoCollection, tornadoDetail, tornadoKey, tornadoList, tornadoReading, tornadoSelect, tornadoYears, validTornadoRecord, type TornadoFilter, type TornadoRecord } from "./tornado-record";
 import { CHAMBERS, LEGISLATURE_SOURCE_ID, legislatureApiPath, legislatureKey, legislatureList, legislatureReading, syncLegislature, validLegislature, type Chamber, type LegislatureDistricts } from "./state-legislature";
 import { CDL_LATEST_YEAR, CDL_SOURCE_ID, CDL_YEARS, cdlKey, cdlPointApiPath, cdlReading, inCdlRegion, syncCropland, validCdlPointReply, type CdlPoint } from "./cropland";
-import { CropMapInspector } from "./crop-map-inspector";
 import { FLORA_DEFAULT_YEAR, FLORA_YEARS, floraKey, floraReading, floraSourceId, watchFloraContext, type FloraTileState } from "./flora-context";
 import { FAUNA_DEFAULT_YEAR, FAUNA_YEARS, faunaKey, faunaReading, faunaSourceId, watchFaunaContext, type FaunaTileState } from "./fauna-context";
 import { inLandCoverRegion, LAND_COVER_SOURCE_ID, landCoverKey, landCoverPointApiPath, landCoverReading, syncLandCover, type LandCoverPoint } from "./land-cover";
@@ -71,10 +72,11 @@ import { isCategoryBasemapKey } from "./category-basemap-keys";
 import { CategoryCapabilityPanel } from "./category-capability-panel";
 import { categoryCapabilityGroups } from "./category-capabilities";
 import type { CategoryTool } from "./category-maps";
-import { CategoryMapDock, renderMapKeys, nextSunStep, SUN_PLAY_RESTART_STEP, SUN_TIME_STEPS, type AquiferView } from "./category-map-dock";
+import { renderMapKeys, nextSunStep, SUN_PLAY_RESTART_STEP, SUN_TIME_STEPS } from "./category-dock-shared";
+import type { AquiferView } from "./category-map-dock";
 import { evidenceSummary } from "./evidence-summary";
 import "./evidence-summary.css";
-import { AviationLayerControl } from "./aviation-layer-control";
+import "./kansas-sky.css";
 import { pickKansasSkyAircraft } from "./kansas-sky-layer";
 import { AVIATION_RESEARCH_SOURCE } from "./aviation-research";
 import { SatelliteProductControl } from "./satellite-product-control";
@@ -87,9 +89,6 @@ import { captureBasemapSourceIds } from "../scripts/welcome-demos/capture-metric
 import { basemapCacheRequest } from "./basemap-cache";
 import { GROUNDWATER_CLASS_LEGENDS, GROUNDWATER_MANIFEST, safeKgsWellUrl } from "./aquifer-layers";
 import { DEFAULT_SOIL_MAP_STATE, hideSoilContext, restoreSoilMapState, serializeSoilMapState, SOIL_VIEWS, soilLegendUrl, visibleExternalContextCount, type SoilMapState } from "./soil-moisture";
-import { GovernedWaterControl } from "./governed-water-control";
-import { GovernedWeatherControl } from "./governed-weather-control";
-import { ArchiveLayerControl } from "./archive-layer-control";
 import { parseArchiveViews, serializeArchiveViews, type ArchiveView, type ArchiveViews } from "./archive-layer-view";
 import { ARCHIVE_LAYERS, normalizeArchiveSelection } from "./archive-layer-catalog";
 import { LivingWatersControl } from "./living-waters-control";
@@ -104,12 +103,10 @@ import "./category-map-dock.css";
 import "./atlas-studio.css";
 import "./mobile-map-first.css";
 import Link from "next/link";
-import { BridgeRecordInspector } from "./bridge-record-inspector";
 import { isBridgeLayer } from "./kansas-bridge-records";
 import { officialClusterSummary } from "./context-clusters";
 import { COUNTED_LAYER_IDS, isCountedLayer, recordAt } from "./view-tally";
 import { ViewTallyLine, ViewTallyStatus } from "./view-tally-line";
-import { BlmPlssInspector } from "./blm-plss-inspector";
 import { isBlmPlssLayer } from "./blm-plss-records";
 import { HmsSmokePlayback } from "./hms-smoke-playback-control";
 import { HmsFrameTransitions, hmsFade } from "./hms-smoke-playback";
@@ -123,12 +120,11 @@ import { parseRepositoryObservation, type RepositoryConnection } from "./reposit
 import { replaceExplorerHistory } from "./embed-runtime";
 import { MapShareDialog, copyMapLink, type MapShareRequest } from "./map-share-dialog";
 import { parseSavedWorkspaceList, updateSavedWorkspaceList, type SavedWorkspaceUpdate } from "./saved-workspaces";
-import ResearchPanel from "./research-panel";
 import { countyResearch, researchCounties } from "./research-county";
 import AssistantWorkspace from "./assistant/loader";
 import {sampleAssistantSelection, type AssistantFocus, type AssistantContext} from "./assistant-context";
 import UndergroundPanel, { SubsurfaceInspector, type SubsurfaceInspection } from "./underground-panel-loader";
-import GeologyPointExplorer, { GEOLOGY_POINT_LAYER_IDS } from "./geology-point-explorer";
+import { GEOLOGY_POINT_LAYER_IDS } from "./geology-point-layers";
 import { GeologyLayerControls, type GeologyEarthquakeMode, type GeologyPointKind, type GeologyPointVisibility } from "./geology-layer-controls";
 import type { MineOperation, MineVisibility } from "./underground-resources-model";
 import { persistableSubsurface, validSubsurfaceContext, type SubsurfaceContext } from "./subsurface-model";
@@ -141,9 +137,7 @@ import { sourceDownloadHref } from "./source-downloads";
 import { readFireDay } from "./map-context-cache";
 import { planOfficialRefresh } from "./official-refresh-plan";
 import { ArchiveDaySlider } from "./archive-day-slider";
-import { SoilMoistureControl, type SoilMoistureEngineContext } from "./soil-moisture-control";
-import { CropCasmaControl } from "./crop-casma-control";
-import { HistoricalTopoControl } from "./historical-topo-control";
+import type { SoilMoistureEngineContext } from "./soil-moisture-control";
 import { LayerSourceNotices, RenderQualityControl } from "./map-toolbar";
 import { HostedSourceStatus } from "./hosted-source-status";
 import { drawWindFlowCanvas, nearestWindFlowSample, resetWindFlowCanvas, windFlowToneForBasemap, windToCompass } from "./wind-arrow-canvas";
@@ -154,7 +148,6 @@ import { applyTopographicRasterDepth } from "./terrain-relief-style";
 import { TerrainRasterViewTracker, terrainRasterErrorTile, terrainRasterTileInView, type TerrainRasterId } from "./terrain-raster-status";
 import type { WindArrowFrame, WindArrowSample } from "./wind-arrow-data";
 import { loadWindFlowFrame } from "./wind-flow-client";
-import { EarthEngineDisplayControls } from "./earth-engine-display";
 import { EarthEngineRasterFallback, type EarthEngineDisplayState } from "./earth-engine-raster-fallback";
 import { useEarthEngineContext } from "./earth-engine-context-client";
 import { EARTH_ENGINE_CONTEXT_LAYERS } from "./earth-engine-context";
@@ -232,7 +225,7 @@ import {
   type RepositoryUpdateState,
 } from "./repository-updates";
 import { SITE_IDENTITY } from "./site-identity";
-import { PUBLIC_SITE_ORIGIN } from "./crawler-discovery";
+import { PUBLIC_SITE_ORIGIN } from "./public-site-origin";
 import {
   FEATURE_AREAS,
   FEATURE_CATALOG,
@@ -361,7 +354,6 @@ import {
   type OfficialContextState,
 } from "./live-context";
 import { canonicalLightningTime, NOAA_LIGHTNING_LEGEND_URL, type LightningManifest } from "./lightning-data";
-import { LightningFlashLoop } from "./lightning-flash-loop";
 import {
   isNoaaRadarManifest,
   nextNoaaRadarFrameIndex,
@@ -398,10 +390,10 @@ import {
 } from "./streamflow";
 import { riverDrawerObservation } from "./evidence-drawer-observation";
 import { drawerArtifactAttributes, parseUsgsStageDetail, type DrawerAttribute, type UsgsStageDetail } from "./evidence-drawer-data";
-import { HydrologyObservatory,
-  type HydrologyObservatoryState,
-  type HydrologyPlaybackSpeed,
-  type HydrologyRange,
+import type {
+  HydrologyObservatoryState,
+  HydrologyPlaybackSpeed,
+  HydrologyRange,
 } from "./hydrology-observatory";
 import { AviationControl } from "./aviation-control";
 import { boundedUtcDay, datedSourceDisplayStatus, earthquakeEventTimes, earthquakesThroughEvent, smokeInitialFrameIndex, smokeValidityTimes, smokeValidAt } from "./source-time";

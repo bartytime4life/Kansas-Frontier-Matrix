@@ -8,6 +8,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   let cursor = 0;
   const same = (a, b) => a && b && a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
   const hooks = {
+    createElement: (type, props) => ({ type, props }),
     useId() { return `test-${cursor++}`; },
     lazy: loader => ({ lazy: loader }), Suspense: "suspense",
     useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot(); },
@@ -47,6 +48,10 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
     imports={...imports,'../guided-report-actions.jsx':{default:'guided-report-actions',HistoricPhotoReportActions:'historic-photo-report-actions'}};
   if (source.includes("'../guided-report-model.mjs'") && !Object.hasOwn(imports,'../guided-report-model.mjs'))
     imports={...imports,'../guided-report-model.mjs':await import('../app/labs/guided-report-model.mjs')};
+  // Pieces split out of a component so the page can use them alone; run the real module.
+  for (const shared of ['./category-dock-shared', './geology-point-layers'])
+    if (source.includes(`"${shared}"`) && !Object.hasOwn(imports, shared))
+      imports={...imports,[shared]:(await componentHarness(`app/${shared.slice(2)}.${shared.includes('dock') ? 'tsx' : 'ts'}`,{},globals)).exports};
   const code = ts.transpileModule(source + extra, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;

@@ -27,8 +27,34 @@ file over 20 KB arrived, for a first visit and then a second one.
 | /labs/earthquakes | 2,378 KB, 3.4 s | 77 KB | 564 KB, 1.8 s | 28 KB |
 | /counties | 1,298 KB, 2.2 s | 1,063 KB | 568 KB, 1.6 s | 333 KB |
 
-The map page did not change: 1.4 MB and about 3 s. Most of it is the map library and `app/page.tsx`, which builds to one
-2.2 MB script (0.56 MB compressed). Splitting that file is the next step if the map should start faster.
+The map page did not change in this round: 1.4 MB and about 3 s. The next section covers it.
+
+## The map page, 2026-12-24
+
+The welcome screen appears only after `app/page.tsx` has downloaded and started. That was one 2.2 MB script (577 KB
+compressed). It is now 1.6 MB (425 KB compressed). Two changes did this:
+
+- `app/explorer-panels.ts` lists 22 panels that nobody sees on the first screen, such as the category map tools, aviation,
+  river gauges, archive layers and soil moisture. `app/explorer-panels-loader.tsx` downloads them together (133 KB
+  compressed) once the page responds. If that download fails, the panel says so and offers a retry.
+- The page imported the whole county table to read the site's address. The address now has its own file,
+  `app/public-site-origin.ts`.
+
+To add a panel, export it from `explorer-panels.ts`, add it to the loader, and import it in `app/page.tsx` from the
+loader only. Importing it directly puts it back in the first download; `tests/explorer-panels-loader.test.mjs` fails
+if that happens.
+
+Time until the welcome screen's buttons appear, phone size, local builds over HTTP/2 with 170 ms delay. Each figure is
+the median of 5 to 7 first visits.
+
+| Connection and processor | Before | After |
+| --- | --- | --- |
+| 9 Mbit/s | 1.75 s | 1.49 s |
+| 4 Mbit/s | 2.84 s | 2.42 s |
+| 9 Mbit/s, processor slowed 4 times (readings vary by about 1 s) | 4.7 s | 3.7 s |
+
+The total download is about the same; less of it blocks the first screen. What remains is mostly the body of
+`app/page.tsx` itself, one 12,000-line component. Going further means breaking that component up.
 
 ## What else was fixed
 

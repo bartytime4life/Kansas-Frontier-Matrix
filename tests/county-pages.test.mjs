@@ -80,7 +80,7 @@ test('the pages say where the numbers come from and never compare dollars across
 
 test('the sitemap lists every county and the public reading pages that were missing, and nothing robots.txt disallows', async () => {
   const guides = [{ slug: 'kansas-bridges' }, { slug: 'frontier-trails' }];
-  const discovery = await compile('app/crawler-discovery.ts', { './county-pages': pages, './landing-guides': { LANDING_GUIDES: guides } });
+  const discovery = await compile('app/crawler-discovery.ts', { './county-pages': pages, './landing-guides': { LANDING_GUIDES: guides }, './public-site-origin': await compile('app/public-site-origin.ts') });
   const locs = [...discovery.SITEMAP_XML.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1].replace(discovery.PUBLIC_SITE_ORIGIN, ''));
   assert.equal(locs.length, 4 + guides.length + 1 + 105 + discovery.PUBLIC_PAGES.length);
   assert.equal(new Set(locs).size, locs.length, 'no address twice');

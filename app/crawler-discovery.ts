@@ -1,7 +1,8 @@
 // Public discovery metadata for this GoDaddy composition, not release authority.
 import { COUNTY_PAGES } from "./county-pages";
 import { LANDING_GUIDES } from "./landing-guides";
-export const PUBLIC_SITE_ORIGIN = "https://kansasfrontiermatrix.com";
+import { PUBLIC_SITE_ORIGIN } from "./public-site-origin";
+export { PUBLIC_SITE_ORIGIN };
 
 export const ROBOTS_TEXT = `# Guidance only. Authentication and release controls remain separate.
 User-agent: *
