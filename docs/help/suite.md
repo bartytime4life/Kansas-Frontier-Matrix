@@ -109,6 +109,8 @@ These addresses are meant to be linked to. They work from a web page, a spreadsh
 | A county | `https://kansasfrontiermatrix.com/counties/ford` |
 | One part of a county page | Add a section, such as `#county-jobs`, `#county-climate` or `#county-population` |
 | Today's conditions in a county | `https://kansasfrontiermatrix.com/today?county=ford` |
+| A county poster | `https://kansasfrontiermatrix.com/county-poster?county=ford&design=climate`, or `design=people` for population |
+| One dataset and its files | `https://kansasfrontiermatrix.com/datasets#dataset-income`. The [downloads page](https://kansasfrontiermatrix.com/datasets) lists all 17. |
 | A map view you set up | **Share current view** on the map. The link keeps the place, layers and time. |
 | A chart | `https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/population-change.svg` |
 | A table | `https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/data/published/…` followed by its path in the [data catalog](../gallery/data-catalog.md) |

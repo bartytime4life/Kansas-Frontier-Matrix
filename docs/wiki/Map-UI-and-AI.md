@@ -21,7 +21,7 @@ Open the layer key and record the [source date](https://github.com/bartytime4lif
 
 ## December map and research controls
 
-The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Local Studio Qwen receipts apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
+The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Receipts from the local Studio apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
 
 ## Repository update — November 11, 2026
 
@@ -81,7 +81,7 @@ The [research tools guide](https://github.com/bartytime4life/Kansas-Frontier-Mat
 
 **During development**, AI helps author, explain, and test artifacts under human direction. [Contributing](Contributing.md) describes that review workflow.
 
-**Inside an application**, any optional model integration has its own runtime, availability, evidence and privacy boundaries. The presence of [Qwen-related application code](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/apps/site/source/README.md#local-qwen-companion-setup-opt-in) does not establish that a provider is connected or that an AI answer is governed evidence. This wiki renovation does not start a model or qualify its answers.
+**Inside an application**, any optional model integration has its own runtime, availability, evidence and privacy boundaries. The presence of [optional local-model code](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/apps/site/source/README.md) does not establish that a provider is connected or that an AI answer is governed evidence. This wiki renovation does not start a model or qualify its answers.
 
 **Next:** [Understand the architecture](Architecture.md) → [inspect privacy and trust](Security-and-Sensitivity.md) → [evaluate the product visually](visual-tour.md).
 

@@ -228,9 +228,9 @@
     "docs/gallery/screens/weather-twin.webp": "sha256:41e179a8296667c22cee2f230734fd26132f1cd200ee5cf8fe4cf1a7ace7976b",
     "docs/gallery/screens/which-map-is-older.webp": "sha256:7c0245400cbb17b1edfdf3f50ea316a625a1dc58471c81359cb9e67171e65cae",
     "docs/help/README.md": "sha256:e15d822dbc56c87e93ea7ca2ea6516472570a73960515facd39467f5d3f747ea",
-    "docs/help/faq.md": "sha256:80dc0a30b45be1d791e4223af341d9b66ac514a47ea5f82cff03a99486826154",
+    "docs/help/faq.md": "sha256:18f89f263a351b814174c673c4574897968bcaac9f34523c316eb8655bdf3497",
     "docs/help/how-it-works.md": "sha256:9647f636aca804c34959888f4f228fec72a9b85a241903dca8fae3c103b308a4",
-    "docs/help/suite.md": "sha256:11d5a0ad8f2b18fc0bb2a66a4cbad51decc2be9567db32aa06db5cb64eb70b4a",
+    "docs/help/suite.md": "sha256:1acf55ebcb32f15a0beb9ee3967dab7fd90617629d10f260fb8bfc94d4a2f988",
     "docs/help/troubleshooting.md": "sha256:3e7763dcf0fdb002f9cbed657b5871786474c675002285b71721d0f7f09519ec",
     "docs/help/uninstall.md": "sha256:fd809b317e9674c0ba30e2480f2dc90778f41d178e6167aadb616d9fadd81729",
     "docs/help/website.md": "sha256:84132b4ecab465e146df4bc99d851efe90b5d6b02dfeffb9c08d8898ad02f184",
@@ -242,7 +242,7 @@
     "docs/wiki/Domains.md": "sha256:081d66a284660b5a626666ae0839fa6f27e4777b7d6971edf531dddbdec07333",
     "docs/wiki/Getting-Started.md": "sha256:fb43bf70edf675353d0c568f5b4f8e58e8e12881c6bf7cfb7c1f0f4a69369b4a",
     "docs/wiki/Home.md": "sha256:091c3e90d15cde5eae89c321a8d0dfa0dcd870f3eabec23f31ca4ee5ddb764c2",
-    "docs/wiki/Map-UI-and-AI.md": "sha256:5051e89b5e82ecd49930a7134def5f2aa63706e7059f9f9cdbec7ba63dac9c7a",
+    "docs/wiki/Map-UI-and-AI.md": "sha256:3425c2b1bd11c949aebd9c3b8f62b7e9fc17e79df5331c4332670e63d0aac040",
     "docs/wiki/Project-Status.md": "sha256:ad613d5229e3840322dbf146e7e226a9f09bf4a045028d6f6e2be7ecd9f6e620",
     "docs/wiki/README.md": "sha256:bb8eb384a67356aa00880356f4a808e1017de2a42acfe9e31572b88cd06c14f6",
     "docs/wiki/Repository-Map.md": "sha256:f99ae14cd6353c87d9b04bdff0187be6a5a621f1478494f9fa9a2c8ce359353f",
@@ -250,11 +250,11 @@
     "docs/wiki/_Footer.md": "sha256:0ee9876ca77e7823c127e90002526fc028c6956d4155012ee4547d899b824a43",
     "docs/wiki/_Sidebar.md": "sha256:9409d12ffdcaaaf68a6d83e5a7d0069a7030cebedd48ebc504817b30672205f8",
     "docs/wiki/data-catalog.md": "sha256:4f4f44678e0f6e1ff972f2aca92a41bd8540d846f7ae7525e8470774efa9d36f",
-    "docs/wiki/faq.md": "sha256:9f14edc7564715460e62408d81269185e7f0f67e8f03b910a6ba93a06e6b1834",
+    "docs/wiki/faq.md": "sha256:1b3790bcb7350a65a7f8674850d3390283e32803269dbd58eea2ea87e6c70c63",
     "docs/wiki/how-it-works.md": "sha256:2ddfba3cfe9662170b5959a2195bee9c3fae6a888448564dfb911220987a1c94",
     "docs/wiki/install-and-update.md": "sha256:0d7f5b6350adc8ce891e27dc7493aac6b69ecc5de4eec48ac74065deef6942b9",
     "docs/wiki/kansas-in-charts.md": "sha256:e00b63d58ad6da7b1e59e0e3483830e651239ba9edc3929872205578019ca231",
-    "docs/wiki/kfm-suite.md": "sha256:8d5ad61dbb4c67f47766e44a88b7ca8bf1c27b8f0d2e2cf4560c580b3e13f3d1",
+    "docs/wiki/kfm-suite.md": "sha256:0f70f7577c3defee5969d8cd3e8b6d62996703f5460ce19694111f515ec77367",
     "docs/wiki/troubleshooting.md": "sha256:a3280e88ed6c227879a1e3e555ceb3c05fc852fc9266bbf3abe8f8d084a64c8d",
     "docs/wiki/uninstall.md": "sha256:4530ba349a5e92e9774102a23b637123084444268a2cb3af326a0ff434f2bd1d",
     "docs/wiki/visual-tour.md": "sha256:781e0c365c5848326570145b0622d22c50df368859d119ff9360013dabd150d9",
@@ -526,7 +526,7 @@
   "human_review": {
     "state": "pending"
   },
-  "created_at": "2026-12-24T01:47:42Z",
+  "created_at": "2026-12-24T01:56:28Z",
   "emitter": "Claude Code",
   "notes": "Adds the data gallery, help pages, uninstaller and wiki source, rebuilds the README and corrects release wording on 17 dataset pages. No released data, schema, policy, workflow, baseline or public website file changed. Charts draw U.S. Census Bureau outlines only. Truth labels mark drawings and programs CONFIRMED because tests reproduce them, and prose PROPOSED until the owner reviews it. Revert the commit to undo it."
 }
