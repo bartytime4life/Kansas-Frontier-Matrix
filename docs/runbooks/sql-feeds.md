@@ -222,7 +222,7 @@ header records the provider details.
 | `loc-kansas` | loc.gov JSON API: photos, maps, HABS/HAER/HALS, Chronicling America titles and issues | `kfm_loc_items`, `kfm_loc_newspaper_titles` | Up to 50 pages a run, 6 s apart. Buckets every 28 days, title list every 7, a title's issues when its listing changes and every 182 days. Stops with `LOC_RATE_LIMITED` on 429, 403 or HTML; a segment that keeps failing waits for the next run (`LOC_UNAVAILABLE`). No images or OCR text |
 
 **Interrupted tower and OpenFEMA refreshes.** Before retrying, confirm the
-installed kit, DATA14TB mount and free space, independent recovery evidence,
+installed kit, data drive mount and free space, independent recovery evidence,
 lock owner and provider backoff. Let the lock holder finish. Never remove a
 lock file or start a competing writer. Verify the loaded timer and next run on
 the actual host. The seven-day tower recheck interval does not install a timer.
@@ -793,7 +793,7 @@ launcher selected `sql-feeds-ab1c0137106c75f498a746b6814da8c398132609`, the merg
 PR #5889 commit. Its 115 source files matched the committed archive and manifest.
 The previous `sql-feeds-e87494a7d29390fabe7f6398d0b345ff884f2fe8` release from PR #5882
 and its exact launcher were retained for rollback. Earlier NID and November 7
-releases were also retained. The DATA14TB arguments and mount guard were preserved.
+releases were also retained. The data drive arguments and mount guard were preserved.
 
 Validation recorded with that installation:
 

@@ -2,11 +2,11 @@
 doc_id: kfm://doc/runbooks/local-pc-data-store
 title: Prepare a local PC and maintain its data store
 type: runbook
-version: v0.6
+version: v0.7
 status: repository-integrated; private offline quarantine only
 owners: ["@bartytime4life"]
 created: 2026-09-17
-updated: 2026-12-19
+updated: 2026-12-23
 policy_label: public-documentation
 owning_root: docs/
 responsibility: Guide private local setup, offline quarantine capture, verification, backup, and update without granting downstream authority.
@@ -31,13 +31,18 @@ originals, source ZIPs, manifests, receipts, backups and registered intake files
 outside this inbox. Existing retention policy still applies. This workflow
 leaves native review, HOLD and signed release gates unchanged.
 
-From a reviewed checkout on the HDD, as the ordinary Dev account, check the
-mount and the Python and Node versions. The helper requires Python 3.10+ with
-standard-library ZIP support. The December 16 grain lab uses Node 22+.
-Confirm the expected HDD identity and free space before saving a download.
+The helper works on one separate data drive. `MOUNT` and `LABEL` at the top of
+[`dev_kit_zip.py`](../../tools/local_data/dev_kit_zip.py) name that drive, so
+set both to yours before the first run.
+
+From a reviewed checkout, as your ordinary account, check the mount and the
+Python and Node versions. The helper requires Python 3.10+ with standard-library
+ZIP support. The December 16 grain lab uses Node 22+. Confirm that it is the
+right drive and has enough free space before saving a download.
 
 ```sh
-findmnt --mountpoint /run/media/user/DATA14TB -o SOURCE,TARGET,LABEL,UUID,AVAIL
+drive=/path/to/your/data-drive
+findmnt --mountpoint "$drive" -o SOURCE,TARGET,LABEL,UUID,AVAIL
 python3 --version
 python3 -B -c 'import zipfile, zlib'
 node --version
@@ -46,15 +51,15 @@ node --version
 On first use, run the following command with an empty inbox to create the
 private directories. On later runs this same command processes the newest
 completed matching download by modification time, breaking ties by filename.
-The helper checks the mount against the DATA14TB label and rejects the root
+The helper checks the mount against the drive's label and rejects the root
 device before creating directories. Stop on a mismatch. Never use sudo.
 
 ```sh
 python3 -IB tools/local_data/dev_kit_zip.py --apply
 ```
 
-Save the disposable ZIP directly into
-`/run/media/user/DATA14TB/KFM-disposable-kits/incoming/` on the HDD.
+Save the disposable ZIP directly into `KFM-disposable-kits/incoming/` on that
+drive.
 Finish downloads under a temporary suffix such as .part and rename to
 KFM-*.zip only after closing the file. Keep this inbox private and give the
 helper exclusive access while processing. Avoid syncing or replacing files
@@ -77,7 +82,7 @@ own expected value. A newer unknown ZIP blocks automatic selection. Explicit
 selection lets you process an older approved kit without touching the newer one.
 
 The plan shows compressed input identity, expanded bytes, file count and
-destination. Apply stages on the same HDD, keeps a 2 GiB free-space reserve,
+destination. Apply stages on the same drive, keeps a 2 GiB free-space reserve,
 and limits input to 1 GiB, output to 4 GiB, 10,000 entries and 300-fold
 expansion per file. It rejects unsafe paths, links and encrypted members.
 Every file is rechecked against its ZIP member before unlinking the selected
@@ -92,7 +97,7 @@ The helper never executes downloaded code.
 ```sh
 (
   set -eu
-  root=/run/media/user/DATA14TB/KFM-disposable-kits
+  root=/path/to/your/data-drive/KFM-disposable-kits
   digest=1413c7651e79c1dc3321538f643235b3683d61f61a3ce19a4e2185ee3eb60637
   cd "$root/$digest/KFM-Grain-Evidence-Extension"
   sha256sum --check SHA256SUMS
@@ -109,12 +114,14 @@ can be downloaded again using the same trusted digest.
 On a verification failure preserve the ZIP and inspect the error. A retry
 rechecks existing files in the digest directory without overwriting them.
 Resolve changed output manually. After a hard shutdown inspect any .stage-
-directories on the HDD and confirm the worker is idle before manual cleanup.
+directories on the drive and confirm the worker is idle before manual cleanup.
 A failure syncing the inbox after unlink can leave the ZIP already removed.
 No automated pruning of earlier editions, shared downloads or intake is provided.
 
 
-## Build a workstation like Dev
+<a id="build-a-workstation-like-dev"></a>
+
+## Set up a second Linux machine
 
 Use this sequence for a second Linux machine or a rebuild. A fresh checkout can
 exercise capture and private Studio locally. An unattended SQL host also needs
@@ -162,7 +169,7 @@ check stops commissioning. Preserve the last working installation.
 
 - Keep the checkout, pinned runtime, primary data volume and independent
   backup distinct. Size for retained editions, SQLite journals and temporary
-  files, plus space for an actual restore. Dev's disk sizes are examples.
+  files, plus space for an actual restore.
 - Mount the data and backup volumes by stable identity. Record their expected
   UUIDs and store markers privately. Run `findmnt --target "$KFM_DATA_ROOT"`
   and `df -h "$KFM_DATA_ROOT"` against the intended existing mount before
@@ -188,21 +195,22 @@ disposable workspace for the first review. Keep the Library read-only.
 
 For local review, start Ollama on loopback. Check `ollama list`, inspect the
 full digest in `curl -fsS http://127.0.0.1:11434/api/tags`, then pin the
-qualified model name and digest using [Qwen configuration](local-qwen-acceptance.md#local-model-configuration).
+qualified model name and digest using
+[Qwen configuration](local-qwen-acceptance.md#local-model-configuration).
 Use `ollama ps` during a small synthetic review to check memory placement.
-Dev recorded `qwen3.5:9b-q4_K_M` in a December 14 run. Requalify on the
-target hardware. Require a saved review receipt, correct attribution and a
-held case that stays held before enabling [bounded automation](local-qwen-intake-automation.md).
-Set batch, run-time and concurrency limits. Qwen can draft reviews. Separate
-rights, sensitivity, evidence and release checks still apply.
+Qualify the model on the target hardware. Require a saved review receipt,
+correct attribution and a held case that stays held before enabling
+[bounded automation](local-qwen-intake-automation.md). Set batch, run-time and
+concurrency limits. Qwen can draft reviews. Separate rights, sensitivity,
+evidence and release checks still apply.
 
 ### 4. Commission the scheduled pipeline
 
 The [SQL installation notes](sql-feeds.md#install-and-run) distinguish an
 existing pinned deployment from a fresh installation. The original SQL and
-relay install scripts named in older notes were absent on the inspected Dev
-workspace on December 14. **Stop at private operation if the deployment kit
-is unavailable.** Do not treat an update helper as a clean-machine installer.
+relay install scripts named in older notes could not be found on December 14.
+**Stop at private operation if the deployment kit is unavailable.** Do not
+treat an update helper as a clean-machine installer.
 
 1. Inventory the source revision, pinned release manifests and file hashes,
    runtime versions, user units and overrides, mount guards, timer calendars,
@@ -218,10 +226,9 @@ is unavailable.** Do not treat an update helper as a clean-machine installer.
    SQL load. Confirm the input receipt, hash, row count and observation period.
    Verify lock contention defers work without concurrent writers. Then enable
    the reviewed timers in stages and observe an unattended cycle.
-4. Check the installed schedule. Dev's December 14 overrides specified intake
-   analysis at 00:10, 06:10, 12:10 and 18:10 Central, hourly capture SQL at
-   minute 25 with jitter, and bulk backup at 05:15 Central. Inspect the
-   target machine before reusing those times.
+4. Check the installed schedule. Give intake analysis, hourly capture SQL and
+   bulk backup start times that do not overlap, and confirm them on the target
+   machine.
 
 ```bash
 timedatectl status
@@ -296,12 +303,12 @@ and all signed release gates in place. Do not
 copy another machine's home directory, volume IDs, credentials or service
 environment into Git.
 
-**Evidence boundary, December 19, 2026.** The reference workstation showed
-a working private history timer and matching receipt and payload hashes for
-all three hourly feeds through the morning check. The bulk restore was still
-running. The intake guard, separate restore worker and second hourly retry
-were queued changes. Verify each on the target. The names below describe
-private deployment components and do not imply that a checkout installs them.
+**Evidence boundary, December 19, 2026.** On one machine checked that day, the
+private history timer worked, and receipt and payload hashes matched for all
+three hourly feeds. The intake guard, separate restore worker and second
+hourly retry were still queued changes. Verify each on the target. The names
+below describe private deployment components and do not imply that a checkout
+installs them.
 
 #### Bind storage by role
 
@@ -390,11 +397,10 @@ final reconciliation of missing items.
 
 #### Accept a backup and a restore separately
 
-Follow the [native SQL backup procedure](sql-feeds.md#backup). The reference
-schedule starts observations at 02:30, files at 04:00 and bulk at 05:15
-Central. These are start times. Measure overlap, lock waits and completion
-before adopting them. Include the private history tree in the file backup
-scope and recover a sample receipt and object together.
+Follow the [native SQL backup procedure](sql-feeds.md#backup). Give the
+observations, files and bulk jobs separate start times. Measure overlap, lock
+waits and completion before settling on them. Include the private history tree
+in the file backup scope and recover a sample receipt and object together.
 
 - **Snapshot evidence.** Record the completed job, latest retained manifest,
   snapshot name, bytes and SHA-256. An active timer or an in-progress
@@ -420,42 +426,7 @@ the replacement schedules, restore the saved unit bindings and pinned
 runtime, then recheck timers, pending checks and receipts. Preserve the
 archive and unresolved work. Publication still requires separate approval.
 
-## Recorded Dev workstation, October 23, 2026
-
-This historical inventory describes the October installation. Desktop launchers
-and helper commands below require separately installed host components.
-
-The owner’s PC had imported the verified `KFM-data/data` collection from
-the test PC. The preserved archive stays on the large HDD; a derived searchable
-index runs from the spare SSD. The test PC has no production service or backup
-role. New captures and review work use a separate private `KFM-pipeline` store.
-
-Open **KFM Data Library** from the application menu to browse the imported
-catalog, filter by domain/format/geography/time, inspect provenance and pending
-review holds, and find each file's local path. Catalog-only mode uses an immutable
-SQLite snapshot and rejects analysis, apply and preview writes. Exact-hash-bound
-prepared water/map packages retain their private review interface.
-
-Open **KFM Working Data** for new bounded USGS/NWS captures and ordinary local
-intake analysis. Use `kfm-data status`, `kfm-data refresh` or `kfm-data backup` in a
-new terminal. `kfm-data library` and `kfm-data intake` print current private
-connection links if a browser needs reconnecting after a service restart.
-The command is installed at `~/.local/bin/kfm-data` and also exists at
-`/home/user/Documents/ChatGPT/Kansas-Frontier-Matrix/kfm-data` (the PC's host
-name is `dev`; its account is `user`, read back on 2026-11-22).
-
-Local user timers check hourly source slots every five minutes, analyze new
-captures hourly, back up the working store nightly, and perform a monthly restore
-test. Actual acquisition, repeated backup verification and restoration have been
-exercised. UUID boot mounts and user lingering are configured. The backup SSD
-covers the new working store; a full-size independent backup of the preserved
-archive remains outstanding. Existing source copies must be retained.
-The working backup runs at 02:30 America/Chicago each night; the restore test
-runs at 03:30 on the first day of each month. Boot configuration has been read
-back successfully; a reboot has not yet been exercised. A private dated setup
-receipt is saved at the workspace's `pc-pipeline-data/setup-state.json`.
-GoDaddy SQL/FTP publication remains separately gated and unpaired; local setup
-does not approve imported data for public release or factual evidence.
+## Store files you have already downloaded
 
 <!-- kfm-showcase:start -->
 <p>
@@ -780,7 +751,7 @@ recommends placements without promoting or publishing anything.
 
 ## On the KFM pipeline host
 
-See [Build a workstation like Dev](#build-a-workstation-like-dev) for pinned deployment, current schedule checks and recovery.
+See [Set up a second Linux machine](#set-up-a-second-linux-machine) for pinned deployment, current schedule checks and recovery.
 
 ## Validation and placement
 
@@ -816,7 +787,7 @@ so a failing result does not block a merge; check it before merging. The job has
 transfers no provider data. Hosted results and independent acceptance remain
 separate from local test output.
 
-Results on the `dev` PC, 2026-10-30, with Python 3.14.4: 447 passed, and the
+Results on one Linux PC, 2026-10-30, with Python 3.14.4: 447 passed, and the
 three NWM binary-fixture tests skipped.
 
 Accepted [ADR-0029](../adr/ADR-0029-adopt-directory-governance-standard-v2.md) and

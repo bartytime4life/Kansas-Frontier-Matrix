@@ -128,7 +128,7 @@ The rest of this page has the full detail for each part.
 
 This guide covers the current repository checkout. Choose the component you need; the root Python tools, root JavaScript workspace, and Explorer Site have separate dependency installs. Run commands from the repository root unless a step changes directory.
 
-**Setting up a second PC?** [Build a workstation like Dev](runbooks/local-pc-data-store.md#build-a-workstation-like-dev) covers a disposable capture, storage, Studio, Qwen, scheduled SQL, backups and website verification.
+**Setting up a second PC?** [Set up a second Linux machine](runbooks/local-pc-data-store.md#set-up-a-second-linux-machine) covers a test capture, storage, the Studio, scheduled data loads, backups and checking the website connection.
 
 ## Start the private Studio on Linux
 
