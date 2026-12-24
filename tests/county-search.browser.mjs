@@ -242,6 +242,10 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
   test(`hydrated county search at ${width}x${height}`, { timeout: 240000 }, async t => {
     const b = await browser(t), p = await pageSession(b, width, height);
     t.after(async () => { try { await p.close(); } catch { /* Browser cleanup may already have closed its targets. */ } });
+    const onlyTown = async message => {
+      await p.wait(`document.querySelectorAll('#global-search-results button').length > 0`, message);
+      assert.deepEqual((await p.snapshot()).rows, [{ title: 'Ellsworth', text: 'placeEllsworthEllsworth County · city' }], message);
+    };
     await t.test('coordinate clicks refuse an obscured control instead of bypassing it', async () => {
       await p.open();
       const scope = '#qwen-map-panel form > div:last-child';
@@ -423,7 +427,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       await p.wait(`document.querySelector('#global-search-results [role=status]')?.textContent === 'Loading county matches…'`, 'pending before failure');
       await p.release({ error: 'Synthetic county outage.' }, 503);
       await p.wait(`document.querySelector('#global-search-results [role=status]')?.textContent.startsWith('County search is unavailable.')`, 'outage feedback');
-      assert.deepEqual((await p.snapshot()).rows, []);
+      // The town list ships with the site, so the town stays findable without the county feed.
+      await onlyTown('the town survives the outage and no county is claimed');
       await p.fill('water');
       await p.wait(`document.querySelector('#global-search-results [role=status]')?.textContent === 'County search is unavailable. Showing available matches.'`, 'available matches on outage');
       assert.ok((await p.snapshot()).rows.length > 0);
@@ -441,7 +446,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       await p.wait(`document.querySelector('#global-search-results [role=status]')?.textContent === 'Loading county matches…'`, 'pending before empty');
       await p.release(payload('empty', []));
       await p.wait(`document.querySelector('#global-search-results [role=status]')?.textContent === 'No counties are available to search.'`, 'empty inventory');
-      const snapshot = await p.snapshot(); assert.equal(snapshot.busy, 'false'); assert.deepEqual(snapshot.rows, []);
+      await onlyTown('an empty county inventory leaves only the town');
+      const snapshot = await p.snapshot(); assert.equal(snapshot.busy, 'false');
       assert.doesNotMatch(snapshot.status, /No matches/);
       assert.deepEqual(p.errors, []);
     });
