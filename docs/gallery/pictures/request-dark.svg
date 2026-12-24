@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">What happens when you open a map</title>
+<desc id="d">What happens when you open a map. Live layers and released numbers take different roads. Each keeps its own source. You choose: A place, a subject and a time. The map then asks an agency&#x27;s service (live layers, such as radar, river gauges and roads) or KFM’s released files (numbers that were checked and then fixed in place). You inspect: The source, its date and its limits sit beside the result. You keep it: A link, a saved view or a dated report.</desc>
+<rect x=".5" y=".5" width="959" height="399" rx="14" fill="#161B22" stroke="#262D37"/>
+<text x="30" y="50" font-size="26" fill="#E6EDF3" font-weight="700">What happens when you open a map</text>
+<text x="30" y="78" font-size="16" fill="#A3ADB8">Live layers and released numbers take different roads. Each keeps its own source.</text>
+<rect x="30" y="177" width="199.5" height="122" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="48" y="207" font-size="17" fill="#E6EDF3" font-weight="700">You choose</text>
+<text x="48" y="230" font-size="14.5" fill="#A3ADB8">A place, a subject and</text>
+<text x="48" y="250.3" font-size="14.5" fill="#A3ADB8">a time.</text>
+<rect x="263.5" y="104" width="199.5" height="122" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="281.5" y="134" font-size="17" fill="#E6EDF3" font-weight="700">An agency’s service</text>
+<text x="281.5" y="157" font-size="14.5" fill="#A3ADB8">Live layers, such as</text>
+<text x="281.5" y="177.3" font-size="14.5" fill="#A3ADB8">radar, river gauges and</text>
+<text x="281.5" y="197.6" font-size="14.5" fill="#A3ADB8">roads.</text>
+<rect x="263.5" y="250" width="199.5" height="122" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="281.5" y="280" font-size="17" fill="#E6EDF3" font-weight="700">KFM’s released files</text>
+<text x="281.5" y="303" font-size="14.5" fill="#A3ADB8">Numbers that were</text>
+<text x="281.5" y="323.3" font-size="14.5" fill="#A3ADB8">checked and then fixed</text>
+<text x="281.5" y="343.6" font-size="14.5" fill="#A3ADB8">in place.</text>
+<rect x="497" y="177" width="199.5" height="122" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="515" y="207" font-size="17" fill="#E6EDF3" font-weight="700">You inspect</text>
+<text x="515" y="230" font-size="14.5" fill="#A3ADB8">The source, its date</text>
+<text x="515" y="250.3" font-size="14.5" fill="#A3ADB8">and its limits sit beside</text>
+<text x="515" y="270.6" font-size="14.5" fill="#A3ADB8">the result.</text>
+<rect x="730.5" y="177" width="199.5" height="122" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="748.5" y="207" font-size="17" fill="#E6EDF3" font-weight="700">You keep it</text>
+<text x="748.5" y="230" font-size="14.5" fill="#A3ADB8">A link, a saved view or</text>
+<text x="748.5" y="250.3" font-size="14.5" fill="#A3ADB8">a dated report.</text>
+<path d="M229.5 238l14 0l0 -73l12 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M263.5 165L252.5 170.5L252.5 159.5Z" fill="#4B8AD2"/>
+<path d="M463 165l14 0l0 73l12 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M497 238L486 243.5L486 232.5Z" fill="#4B8AD2"/>
+<path d="M229.5 238l14 0l0 73l12 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M263.5 311L252.5 316.5L252.5 305.5Z" fill="#4B8AD2"/>
+<path d="M463 311l14 0l0 -73l12 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M497 238L486 243.5L486 232.5Z" fill="#4B8AD2"/>
+<path d="M696.5 238l26 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M730.5 238L719.5 243.5L719.5 232.5Z" fill="#4B8AD2"/>
+</svg>

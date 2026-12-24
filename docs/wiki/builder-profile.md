@@ -3,9 +3,10 @@ KFM_WIKI_SOURCE
 page_id: Builder-Profile
 title: The builder — AI-assisted product and systems work
 status: source-grounded showcase; independent review pending
-updated: 2026-10-09
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/builder-profile.md
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: native wiki documentation only; no data admission or release
 evidence_checkpoint: main@459ffbe892929cbe994add8665805549694740b6
 -->
@@ -42,14 +43,11 @@ Each row gives a reviewer a concrete artifact to inspect and a decision to discu
 
 ## How human direction and AI work together
 
-```mermaid
-flowchart LR
-    A[Human question and constraints] --> B[Source research and design]
-    B --> C[AI-assisted implementation]
-    C --> D[Focused tests and evidence]
-    D --> E[Human review and next decision]
-    E --> A
-```
+<!-- gallery:start picture loop -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/loop-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/loop.svg" width="100%" alt="A person decides, AI does the legwork. One question goes around like this, and the answer raises the next one. 1. A person asks: The question, its limits and what done looks like. 2. Sources first: What is published, by whom and under what terms. 3. AI drafts: Code, charts and words, with a record of what it made. 4. Checks run: Tests, data checks and reviews on every change. 5. A person decides: Merge it, change it or drop it. 6. It goes out: Published by hand, with a note of what changed. Then it starts again."></picture>
+
+<!-- gallery:end -->
 
 The project owner's role is to define useful outcomes, select priorities, challenge the result, and decide what is ready for the next step. AI contributes drafts, code, alternative designs, research synthesis, and checks. The public artifacts are the basis for evaluating that collaboration; this page does not assign every line of code to a person or model.
 

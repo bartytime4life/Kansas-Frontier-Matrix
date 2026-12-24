@@ -10,7 +10,7 @@ owners:
   - "@bartytime4life — verified GitHub review route"
   - "NEEDS VERIFICATION — accountable runbook, domain, security, release, and independent-review assignments"
 created: 2026-05-12
-updated: 2026-12-14
+updated: 2026-12-24
 policy_label: repository-facing; mixed child sensitivity
 current_path: docs/runbooks/README.md
 owning_root: docs/
@@ -124,13 +124,16 @@ every operational procedure or remove its holds.
 [![Publisher: no](https://img.shields.io/badge/publisher-no-6e7781?style=flat-square)](#authority-and-negative-authority)
 [![Evidence refreshed: 2026-08-28](https://img.shields.io/badge/evidence%20refreshed-2026--08--28-0969da?style=flat-square)](#last-reviewed-and-rollback)
 
-> [!IMPORTANT]
+> **Important**
+>
 > **A runbook is an instruction surface, not an authority surface.** It may cite an accepted decision, policy result, EvidenceBundle, ReviewRecord, ReleaseManifest, CorrectionNotice, RollbackCard, validator result, or workflow conclusion. It cannot create or replace any of them.
 
-> [!CAUTION]
+> **Caution**
+>
 > A tracked path, long document, copy-paste command, green workflow, successful rehearsal, merged pull request, or operator action is not publication authority. Promotion remains a governed state transition through the owning evidence, policy, review, lifecycle, release, correction, and rollback surfaces.
 
-> [!WARNING]
+> **Warning**
+>
 > KFM is not an emergency-alert or life-safety authority. Hazard, atmosphere, hydrology, and incident procedures must preserve official-source redirection and must not convert KFM guidance into actionable public warning instructions.
 
 **Quick navigation:** [Purpose](#purpose) · [Authority](#authority-and-negative-authority) · [Status](#status-and-evidence-boundary) · [Direct children](#direct-child-map) · [Start here](#start-here) · [Root index](#root-level-runbook-index) · [Domain lanes](#domain-lane-inventory) · [Belongs](#what-belongs-here) · [Prohibited](#what-does-not-belong-here) · [Inputs and outputs](#inputs-outputs-and-permitted-writers) · [Exposure](#exposure-and-sensitivity) · [Authoring](#runbook-authoring-contract) · [Outcomes](#procedure-states-and-finite-outcomes) · [Validation](#validation-and-rehearsal-evidence) · [Review](#ownership-review-and-escalation) · [Drift](#scaffolds-aliases-and-drift) · [Related](#related-responsibility-roots) · [ADRs](#adrs) · [Change discipline](#change-discipline-and-correction) · [Open work](#open-verification-backlog) · [Evidence](#evidence-basis) · [Last reviewed](#last-reviewed-and-rollback)

@@ -2,11 +2,11 @@
 doc_id: kfm://doc/brand/readme-artwork
 title: docs/brand/readme — README artwork
 type: readme
-version: v1.7
+version: v1.8
 status: draft
 owners: ["@bartytime4life"]
 created: 2026-10-08
-updated: 2026-12-23
+updated: 2026-12-24
 policy_label: public
 owning_root: docs/
 responsibility: "Human-facing inventory of illustrative SVG artwork and separately attributed recorded map-tour derivatives; not map product, evidence, policy, review, release, or publication authority."
@@ -180,7 +180,7 @@ Paired assets follow your GitHub theme. Open the light or dark file directly to 
 | [`kfm-layer-stack.svg`](kfm-layer-stack.svg) | “One place, many layers” | Six layer plates separating and settling beside a shared clock |
 | [`kfm-focus-mode.svg`](kfm-focus-mode.svg) | “Ask, and see why” | Intents, an example six-gate trace and the four finite outcomes, using names and codes from `app/focus-mode.ts` |
 | [`kfm-capability-board.svg`](kfm-capability-board.svg) | Build status; Explorer README | All 23 entries of `app/site-features.ts` grouped by declared status |
-| [`kfm-trust-membrane.svg`](kfm-trust-membrane.svg) | Trust section | Public clients, Governed API and internal stores; a refused direct read |
+| [`kfm-trust-membrane.svg`](kfm-trust-membrane.svg) | Trust section | What public pages may read (released files and the Governed API), and a refused direct read of the internal stores |
 | [`kfm-feature-roads-rail.svg`](kfm-feature-roads-rail.svg) | Feature tour | 1918-style roads drawing over today's grid; a moving train; bridges |
 | [`kfm-feature-hazards.svg`](kfm-feature-hazards.svg) | Feature tour | Declared counties, flood-zone bands and lightning-density cells |
 | [`kfm-feature-survey.svg`](kfm-feature-survey.svg) | Feature tour | One PLSS township with sections numbered from the northeast |
@@ -192,7 +192,7 @@ Paired assets follow your GitHub theme. Open the light or dark file directly to 
 | [`kfm-local-store-flow.svg`](kfm-local-store-flow.svg) | Local-data runbook and tools README | doctor → init → describe → plan → sync → verify, and the private store kept apart from the checkout |
 | [`kfm-domain-constellation.svg`](kfm-domain-constellation.svg) | Domain atlas chapter | The thirteen domains around Kansas, each with the distinction it preserves |
 | [`kfm-sensitive-dispositions.svg`](kfm-sensitive-dispositions.svg) | Sensitive-material chapter | Six kinds of sensitive material → authorized review → five dispositions |
-| [`kfm-install-paths.svg`](kfm-install-paths.svg) | Installation guide | Four independent components with their tools and first command |
+| [`kfm-install-paths.svg`](kfm-install-paths.svg) | Installation guide | Four independent components with their tools and the command that starts each one |
 | `kfm-banner-*.svg` (14) | Linked pages | 1280 × 220 page headers with a topic motif: trust membrane, lifecycle law, security, installation, local data store, local data tools, acquisition, verification backlog, brand, changelog, code of conduct, domain atlas, feature matrix, sensitive material |
 
 ### Light and dark themes
@@ -217,7 +217,8 @@ Re-count these when their sources change, and update the images and the README t
 - **Palette** — the PROPOSED roles in [`visual-language.md` §6.2](../visual-language.md#62-proposed-palette). Linked-document artwork uses neutral accents for holds, verification and other non-STALE motifs; it does not borrow the reserved amber/gold lane. The remaining front-door gallery also uses logo navy and gold from [`logo/tokens/colors.tokens.json`](../logo/tokens/colors.tokens.json) and requires separate design disposition. Each image carries its own background so it reads in GitHub light and dark themes.
 - **Motion** — linked-page banners and their topic graphics use either a complete still or CSS-only decorative motion that plays once and stops within four seconds. Command text and diagram labels stay visible throughout. Animated files retain `@media (prefers-reduced-motion: reduce)` for an instant still. Other front-door artwork has its own motion profile; this bounded review does not certify the entire gallery.
 - **Trust signals stay static** — lifecycle stages, membrane routes, verification cards, sensitive dispositions and capability labels do not animate or imply an automatic decision. Static branches describe possible dispositions; they record no promotion, release or acceptance, per [`trust-state-visuals.md`](../trust-state-visuals.md).
-- **Icons** — linked-document artwork uses its existing shapes and text labels; decorative emoji pictograms have been removed rather than substituted with unratified glyphs.
+- **Icons** — linked-document artwork uses its existing shapes and text labels; decorative emoji pictograms have been removed rather than substituted with unratified glyphs. When a pictogram goes, close the gap it leaves.
+- **Labels fit** — in the contributor paths, install paths, trust membrane, sensitive dispositions and domain constellation, words are at least 13 pixels on the 1280-pixel canvas, stay inside their boxes and never overlap. `test_readme_artwork.py` checks this with the widths of a common sans-serif font.
 - **Accessibility** — every SVG has `role="img"`, a `<title>` and a `<desc>`; embedding `<img>` tags supply the accessible alternative. An embedded image does not expose its inner SVG description as page text. The linked page remains the authoritative text alternative; governance headers explicitly identify their illustrative role.
 - **Self-contained** — no scripts, external fonts, `foreignObject` or remote references, for image embedding. GitHub rendering is checked separately from XML validity.
 

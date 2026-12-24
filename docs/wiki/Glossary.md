@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Glossary
 title: Glossary
 status: source-grounded orientation; independent review pending
-updated: 2026-10-29
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Glossary.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -83,7 +83,8 @@ A new download is not necessarily a new observation. A green check is not necess
 
 KFM uses precise vocabulary because similar-looking objects can carry very different authority. This page gives concise reader-facing definitions and the distinctions needed to navigate the project safely.
 
-> [!IMPORTANT]
+> **Important**
+>
 > This glossary is an **orientation projection**, not a second vocabulary authority. Exact meaning comes from adopted doctrine and ADRs, the owning semantic contract, paired machine schema, applicable policy, tests and validators, and current implementation evidence. A term appearing here does not prove that its object family is accepted, fully implemented, released, deployed, or published.
 
 ## At a glance

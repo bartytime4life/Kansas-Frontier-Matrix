@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Domains
 title: Domains
 status: source-grounded orientation; independent review pending
-updated: 2026-12-23
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Domains.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -19,9 +19,14 @@ publication_effect: native wiki documentation only; no application deployment or
 
 **Connect domains through a question while preserving what each source means.**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-domain-constellation-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-domain-constellation.svg" alt="Illustrative constellation of Kansas knowledge domains and their connections." width="100%" /></picture>
+<!-- gallery:start picture subjects -->
 
-<sub>Illustrative project artwork; not a runtime screenshot or measured data.</sub>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/subjects-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/subjects.svg" width="100%" alt="Thirteen subjects, one Kansas. Each keeps apart things that are easy to confuse. Blue marks the five with released datasets. Settlements (8 datasets): Counties, towns, homes, jobs and services. Hydrology (3 datasets): Rivers, wells and watersheds. A reading is not a forecast. Agriculture (3 datasets): Crops, cattle and farms by county, never by owner. Hazards (2 datasets): Storms, quakes and declared disasters. Not a warning service. Atmosphere (1 dataset): Weather and climate, with measured and modeled kept apart. Soil: Soil types, their layers and how wet they are. Geology: Rock and wells. What lies between two wells is a model. Flora: Plant records. Rare plants are not pinpointed. Fauna: Animal records. A sighting is not a population. Habitat: Land cover, and an estimate of what it suits. Archaeology: Sites and collections. Exact places are held back. People, DNA &amp; land: Family and land history. Living people stay private. Roads, rail &amp; trade: Routes old and new, with the date of each map. In the middle is a map of Kansas made of 2,057 watersheds."></picture>
+
+<!-- gallery:end -->
+
+The files behind the blue cards are in the [data catalog](data-catalog.md). The other eight subjects have their rules written
+down, and most have live layers on the map, but none has a released dataset yet.
 
 | Investigation | Useful source roles | A distinction to retain |
 |---|---|---|
@@ -101,10 +106,12 @@ KFM domains are **bounded knowledge contexts** that own domain meaning, vocabula
 
 A domain is not a repository root, not a public-data permission, and not a license to absorb adjacent knowledge. It appears as a lane inside the responsibility roots that actually own documentation, contracts, schemas, policy, fixtures, tests, pipelines, lifecycle instances, and release decisions.
 
-> [!IMPORTANT]
+> **Important**
+>
 > This page is a public orientation projection. It does not create a domain, assign a steward, activate a source, adopt a sensitivity policy, authorize a cross-domain join, prove implementation maturity, release data, or publish KFM truth.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** reviewed against [`main@0abdce42ea0a41f88e86b7d97df0ebd79961e37b`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/0abdce42ea0a41f88e86b7d97df0ebd79961e37b). The current machine register is a `PROPOSED` projection only. Repository bytes and documentation do not by themselves prove source rights, runtime enforcement, deployment, release, or native-wiki synchronization.
 
 ## At a glance
@@ -333,7 +340,8 @@ Domains and seams normally requiring heightened review include:
 
 Public-safe handling may require aggregation, coordinate generalization, field removal, delayed release, role-gated access, minimum-count thresholds, redacted evidence summaries, or denial.
 
-> [!CAUTION]
+> **Caution**
+>
 > Transform sensitive material before delivery. Client-side filters, hidden map layers, CSS, or AI instructions are not security boundaries when restricted values are already present in the payload, DOM, logs, cache, or browser state.
 
 Read [Security and Sensitivity](Security-and-Sensitivity.md) for the public-facing handling rules.

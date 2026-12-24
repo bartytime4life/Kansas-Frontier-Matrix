@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 428" width="960" height="428" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">A person decides, AI does the legwork</title>
+<desc id="d">A person decides, AI does the legwork. One question goes around like this, and the answer raises the next one. 1. A person asks: The question, its limits and what done looks like. 2. Sources first: What is published, by whom and under what terms. 3. AI drafts: Code, charts and words, with a record of what it made. 4. Checks run: Tests, data checks and reviews on every change. 5. A person decides: Merge it, change it or drop it. 6. It goes out: Published by hand, with a note of what changed. Then it starts again.</desc>
+<rect x=".5" y=".5" width="959" height="427" rx="14" fill="#FAF7F0" stroke="#E8E1D3"/>
+<text x="30" y="50" font-size="26" fill="#0E1F3A" font-weight="700">A person decides, AI does the legwork</text>
+<text x="30" y="78" font-size="16" fill="#51606F">One question goes around like this, and the answer raises the next one.</text>
+<rect x="30" y="124" width="277.3" height="116" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<circle cx="62" cy="156" r="14" fill="#2B66AE"/>
+<text x="62" y="161.5" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<text x="86" y="162" font-size="17.5" fill="#0E1F3A" font-weight="700">A person asks</text>
+<text x="50" y="197" font-size="15" fill="#51606F">The question, its limits and what</text>
+<text x="50" y="218" font-size="15" fill="#51606F">done looks like.</text>
+<path d="M307.3 182l26 0" fill="none" stroke="#2B66AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M341.3 182L330.3 187.5L330.3 176.5Z" fill="#2B66AE"/>
+<rect x="341.3" y="124" width="277.3" height="116" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<circle cx="373.3" cy="156" r="14" fill="#2B66AE"/>
+<text x="373.3" y="161.5" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<text x="397.3" y="162" font-size="17.5" fill="#0E1F3A" font-weight="700">Sources first</text>
+<text x="361.3" y="197" font-size="15" fill="#51606F">What is published, by whom and</text>
+<text x="361.3" y="218" font-size="15" fill="#51606F">under what terms.</text>
+<path d="M618.7 182l26 0" fill="none" stroke="#2B66AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M652.7 182L641.7 187.5L641.7 176.5Z" fill="#2B66AE"/>
+<rect x="652.7" y="124" width="277.3" height="116" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<circle cx="684.7" cy="156" r="14" fill="#2B66AE"/>
+<text x="684.7" y="161.5" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<text x="708.7" y="162" font-size="17.5" fill="#0E1F3A" font-weight="700">AI drafts</text>
+<text x="672.7" y="197" font-size="15" fill="#51606F">Code, charts and words, with a</text>
+<text x="672.7" y="218" font-size="15" fill="#51606F">record of what it made.</text>
+<path d="M791.3 240l0 23l-622.6 0l0 15" fill="none" stroke="#2B66AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M168.7 286L163.2 275L174.2 275Z" fill="#2B66AE"/>
+<rect x="30" y="286" width="277.3" height="116" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<circle cx="62" cy="318" r="14" fill="#2B66AE"/>
+<text x="62" y="323.5" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<text x="86" y="324" font-size="17.5" fill="#0E1F3A" font-weight="700">Checks run</text>
+<text x="50" y="359" font-size="15" fill="#51606F">Tests, data checks and reviews</text>
+<text x="50" y="380" font-size="15" fill="#51606F">on every change.</text>
+<path d="M307.3 344l26 0" fill="none" stroke="#2B66AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M341.3 344L330.3 349.5L330.3 338.5Z" fill="#2B66AE"/>
+<rect x="341.3" y="286" width="277.3" height="116" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<circle cx="373.3" cy="318" r="14" fill="#2B66AE"/>
+<text x="373.3" y="323.5" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<text x="397.3" y="324" font-size="17.5" fill="#0E1F3A" font-weight="700">A person decides</text>
+<text x="361.3" y="359" font-size="15" fill="#51606F">Merge it, change it or drop it.</text>
+<path d="M618.7 344l26 0" fill="none" stroke="#2B66AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M652.7 344L641.7 349.5L641.7 338.5Z" fill="#2B66AE"/>
+<rect x="652.7" y="286" width="277.3" height="116" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<circle cx="684.7" cy="318" r="14" fill="#2B66AE"/>
+<text x="684.7" y="323.5" font-size="15.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+<text x="708.7" y="324" font-size="17.5" fill="#0E1F3A" font-weight="700">It goes out</text>
+<text x="672.7" y="359" font-size="15" fill="#51606F">Published by hand, with a note of</text>
+<text x="672.7" y="380" font-size="15" fill="#51606F">what changed.</text>
+<path d="M930 344l15 0l0 -240l-776.3 0l0 12" fill="none" stroke="#A5501C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5"/>
+<path d="M168.7 124L163.2 113L174.2 113Z" fill="#A5501C"/>
+</svg>

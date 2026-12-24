@@ -12,7 +12,7 @@ reviewers_required:
   - Owner of any destination lane affected by a future migration
   - Relevant domain steward before substantive domain content is admitted
 created: 2026-05-09
-updated: 2026-10-08
+updated: 2026-12-24
 policy_label: public; planning-reference; scaffold; cite-or-abstain; no-sensitive-detail
 owning_root: docs/
 responsibility: >-
@@ -150,13 +150,16 @@ The inventory counts, no-population scope and currentness statements below descr
 [![chapter files: 17](https://img.shields.io/badge/chapter%20files-17-0969da?style=flat-square)](#directory-tree-proposed)
 [![publication: none](https://img.shields.io/badge/publication-none-6e7781?style=flat-square)](#outputs)
 
-> [!IMPORTANT]
+> **Important**
+>
 > **The folder exists; its authority does not follow from that fact.** Current repository evidence confirms `docs/encyclopedia/`, its placeholder files, and its chapter scaffold. Accepted Directory Rules v2 and the current `docs/` root contract do not list `encyclopedia/` as a canonical direct-child lane. The safe placement result is therefore **HOLD** until an accepted decision classifies the lane, its single writer, its source artifact, and its migration or retention path.
 
-> [!CAUTION]
+> **Caution**
+>
 > **Use the current repository surfaces for orientation.** [`docs/KFM-encyclopedia.md`](../KFM-encyclopedia.md) is the repository-grounded planning index for the source manuscript. [`docs/doctrine/encyclopedia.md`](../doctrine/encyclopedia.md) is the separate doctrine-vocabulary surface. This README and its placeholders must not silently compete with either surface.
 
-> [!WARNING]
+> **Warning**
+>
 > A placeholder, chapter filename, directory tree, source manuscript, map, diagram, badge, generated summary, pull request, or green documentation check does not establish doctrine, source authority, evidence closure, policy approval, review, promotion, release, implementation maturity, or KFM publication.
 
 **Quick navigation:** [Status](#status--authority) · [Scope](#scope) · [Evidence](#evidence-boundary) · [Repo fit](#repo-fit) · [Allowed material](#what-belongs-here) · [Exclusions](#exclusions) · [Current tree](#directory-tree-proposed) · [Source structure](#encyclopedia-structure) · [Domain coverage](#domain-coverage) · [Docs relationships](#how-this-folder-relates-to-the-rest-of-docs) · [Quickstart](#quickstart) · [Inputs](#inputs) · [Outputs](#outputs) · [Validation](#validation) · [Review](#review-burden) · [Related](#related-folders) · [ADRs](#adrs) · [Open questions](#open-questions) · [Definition of done](#task-list--definition-of-done-for-the-encyclopedia-folder) · [FAQ](#faq) · [Rollback](#rollback-and-correction) · [Last reviewed](#last-reviewed)
@@ -339,7 +342,8 @@ Until the placement HOLD is resolved, admissible changes are intentionally narro
 
 Substantive encyclopedia chapters, matrices, policy summaries, domain implementations, examples, diagrams, and generated manuscript copies do **not** become admissible merely because a placeholder path exists.
 
-> [!TIP]
+> **Tip**
+>
 > A missing planning topic should be repaired in the current owning surface first. Update doctrine in the owning doctrine file, domain guidance in [`docs/domains/`](../domains/README.md), and the repository-grounded planning crosswalk in [`docs/KFM-encyclopedia.md`](../KFM-encyclopedia.md). Reflect material into this scaffold only after its role is accepted.
 
 [Back to top](#top)
@@ -367,7 +371,8 @@ Substantive encyclopedia chapters, matrices, policy summaries, domain implementa
 | A second copy of the source manuscript or PDF | No destination selected | Provenance, canonicality, and single-writer rules are unresolved |
 | Sensitive exact locations or private details | No public documentation surface | Rights and sensitivity uncertainty fail closed |
 
-> [!WARNING]
+> **Warning**
+>
 > Do not “complete” a scaffold by copying narrative from a planning PDF into paths that look authoritative. Content migration must preserve source identity, status, rights, citations, unique wording, current corrections, and one writable owner.
 
 [Back to top](#top)

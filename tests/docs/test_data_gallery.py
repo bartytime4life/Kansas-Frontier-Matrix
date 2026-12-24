@@ -25,8 +25,9 @@ def tool():
         import build_gallery
         import gallery_catalog
         import gallery_charts
+        import gallery_diagrams
         import gallery_pictures
-        yield SimpleNamespace(build=build_gallery, catalog=gallery_catalog, charts=gallery_charts, pictures=gallery_pictures)
+        yield SimpleNamespace(build=build_gallery, catalog=gallery_catalog, charts=gallery_charts, diagrams=gallery_diagrams, pictures=gallery_pictures)
     finally:
         while str(TOOL) in sys.path:
             sys.path.remove(str(TOOL))
@@ -70,6 +71,11 @@ def test_diagrams_name_real_folders_and_real_options(tool):
     script = (ROOT / "scripts" / "dev" / "uninstall.py").read_text(encoding="utf-8")
     options = set(re.findall(r'add_argument\("(--[a-z-]+)"', script)) - {"--yes", "--confirm", "--root", "--home"}
     assert options == {"--site-data", "--services", "--studio", "--studio-files", "--data-store"}
+
+
+def test_the_board_of_subjects_shows_every_registered_subject(tool):
+    register = (ROOT / "control_plane" / "domain_lane_register.yaml").read_text(encoding="utf-8")
+    assert sorted(lane for lane, *_ in tool.diagrams.SUBJECTS) == sorted(re.findall(r"^\s*- lane_id: (\S+)", register, re.MULTILINE))
 
 
 def test_only_the_newberry_files_are_marked_non_commercial(tool):

@@ -3,17 +3,118 @@ KFM_WIKI_SOURCE
 page_id: Map-UI-and-AI
 title: Map, UI, and AI
 status: source-grounded orientation; independent review pending
-updated: 2026-12-14
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Map-UI-and-AI.md
 previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
+reviewed_sources: main@c2f8703f41fc35bae75a247a69856844a3f1fc27; hosted@f13cf9a4d505bcd75db40ed5596ce5ab6da3d124; live site opened 2026-12-24; December 14 edition used main@fcc5df777150e40430b7570833297a6c00fb1141 and hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
 <a id="top"></a>
 
 # Map, UI, and AI
+
+**Every layer on the map says who published it, what time it shows and what it cannot tell you. The chat helps you look. It is
+not a source.**
+
+<a href="https://kansasfrontiermatrix.com/?ctx=usgs-streamflow"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/screens/map-river-gauges.webp" width="100%" alt="The live map of Kansas with one layer on. Colored circles mark river gauges, and the panel beside the map names the U.S. Geological Survey as the source and gives the exact time of the readings."></a>
+
+<sub>River gauges on the live map, December 24, 2026, 11:10 AM Central. A filled circle is a gauge with a reading, and a larger one carries more
+water. Blue is rising, purple is falling and green is steady. Data: U.S. Geological Survey, which can still revise it. Select the picture to open
+the map with today's readings.</sub>
+
+[Open the map](https://kansasfrontiermatrix.com/) · [Website tour](website-tour.md) · [How KFM works](how-it-works.md)
+
+## Choose what to see
+
+Open **Layers** at the top of the map. The panel has four parts:
+
+| Part | What is in it |
+|---|---|
+| **On map** | What is on now, with its source, its status and a slider to make it lighter |
+| **Browse** | Every layer in 22 topics, from weather and water to roads and history |
+| **Imagery** | Pictures from satellites and aircraft, by date |
+| **Status** | How each source answered, with its details and limits |
+
+**Start with a purpose** turns on a small set that fits together, such as Rivers & watersheds, Fire season or Trails west.
+The map can show 60 layers that come straight from the organizations that publish them, and none of them is on until you
+choose it. The screen that greets you also has 21 ready-made maps by topic, and five
+[map guides](https://kansasfrontiermatrix.com/explore) each walk you through one.
+
+## What every layer tells you
+
+Open **Details & controls** under a layer, then **Source details & quality**.
+
+| You can read | Why it matters |
+|---|---|
+| Who publishes it, with a link | You can check the original |
+| How often it is updated, and the time you are looking at | A picture from this morning is not the weather now |
+| What it cannot tell you | River gauges, for example, say nothing about a stretch of river without a gauge |
+| What a gap means | A missing gauge reading is shown as missing. It is never shown as zero |
+
+The status beside the name is just as useful:
+
+| Status | What it means |
+|---|---|
+| **Displayed** | The source answered, and you see what it sent |
+| **Displayed · partial response** | Only part of the answer arrived, so expect holes |
+| **Selected · no features in response** | The source answered and has nothing for this place and time |
+| **Selected · not displayed** | It is on but out of sight, usually because you need to zoom in |
+| **Held** | The source does not cover the date on the timeline, or it needs the flat map |
+| **Loading** | The source has not answered yet |
+| **Unavailable** | The source did not answer. That does not mean there is nothing to see |
+
+## Three kinds of chat
+
+Open **Chat with KFM**. The buttons above the box give very different kinds of answers:
+
+| Button | What it does | How far to trust it |
+|---|---|---|
+| **Find** | Looks up places and layers by name, without AI | It finds what is in its lists, and nothing else |
+| **Ask** | An AI writes an answer | A starting point. It can be wrong, and its answers are not released data |
+| **Evidence** | Searches released records, without AI | It shows only what it can support. When it cannot answer, it says so and gives no number |
+
+**What the AI is told.** With each question it gets the date you chose, the names of up to 14 layers that are on, and the title,
+source and date of the item you selected. It does not see your screen or the exact area you are looking at. If the map is
+using your own location, or you selected a protected place, the layers and the item stay in your browser.
+
+**What it cannot do.** It has no files, no internet and no controls of the website. Your question goes to a project-managed
+inference service. The conversation stays in your browser tab, and a finished answer expires on the service after 15
+minutes.
+
+## Follow a map claim back to its source
+
+1. Select the thing on the map. Its record shows the value with the source, the date and the limits.
+2. Follow the link to the publisher and find the same value there.
+3. Write down the date of the data as well as the day you looked.
+4. If a number changes between two visits, compare those dates before you decide that the land or the river changed.
+5. If the chat gives you a number without a source, treat the question as open.
+
+For a number you want to publish, start from the [data catalog](data-catalog.md) or a
+[county page](https://kansasfrontiermatrix.com/counties). Those come from files with a release record, so they stay the same
+until a new version is released.
+
+**Share current view** copies a link that opens the same map settings again. The sources may have newer data by then, so make a
+dated report if you need to keep what you saw.
+
+## For developers
+
+The live website is built from the
+[website branch](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/a0-hosted-ai-web-20261017). These files hold what
+this page describes, as published on December 24, 2026:
+
+| To change or check | Look at |
+|---|---|
+| The outside layers, with their sources, limits and gap rules | [`app/live-context.ts`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f13cf9a4d505bcd75db40ed5596ce5ab6da3d124/app/live-context.ts) |
+| Topics, the layer catalog and the status words | [`app/layer-workspaces.ts`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f13cf9a4d505bcd75db40ed5596ce5ab6da3d124/app/layer-workspaces.ts) |
+| The three kinds of chat | [`app/assistant/workspace.tsx`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f13cf9a4d505bcd75db40ed5596ce5ab6da3d124/app/assistant/workspace.tsx) and the [public chat guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f13cf9a4d505bcd75db40ed5596ce5ab6da3d124/docs/public-hosted-ai.md) |
+| Shared links | [`app/map-share-dialog.tsx`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f13cf9a4d505bcd75db40ed5596ce5ab6da3d124/app/map-share-dialog.tsx) |
+
+[Repository Map](Repository-Map.md) shows how this branch relates to `main`.
+
+<details>
+<summary>Notes from earlier editions: December 14, November 11, October 27 and October 9, 2026</summary>
 
 ## Follow a map claim back to its source
 
@@ -35,7 +136,7 @@ for current usage. This source update does not synchronize the native wiki or
 establish a new deployed version.
 
 
-## Current public application · October 27, 2026
+## Public application · October 27, 2026
 
 Use [the public Node composition](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560) for the October 27 Explorer,
 map controls and server-mediated AI. The [moving tour](visual-tour.md) shows dated
@@ -107,10 +208,12 @@ The [research tools guide](https://github.com/bartytime4life/Kansas-Frontier-Mat
 
 KFM is **map-first**, but the browser is downstream of trust. Maps, panels, popups, timelines, stories, exports, and AI explanations make released knowledge usable; they do not create evidence, decide policy, approve release, or become sovereign truth.
 
-> [!IMPORTANT]
+> **Important**
+>
 > This page is a **public orientation projection**. It does not accept an ADR, define a canonical contract or schema, approve a model or plugin, prove deployment, activate a source, promote data, synchronize the native wiki, or publish KFM claims.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** repository claims below were reviewed against [`main@85fa02e81d0e8ca0b746d5b659aa987b910aecd2`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/85fa02e81d0e8ca0b746d5b659aa987b910aecd2). A commit proves bytes at that revision. It does not by itself prove production behavior, live service availability, rights clearance, policy approval, release state, or native-wiki synchronization.
 
 ## At a glance
@@ -147,7 +250,8 @@ A map click is a **candidate interaction**, not proof. A feature property is a *
 | **Why is it allowed here?** | Preserve source role, rights, sensitivity, audience, review, release, and transformation state |
 | **How can it change?** | Expose freshness, correction, withdrawal, supersession, replay, and rollback context where material |
 
-> [!TIP]
+> **Tip**
+>
 > Ask **“What claim does this surface carry, what evidence supports it, what policy applies, and what release state made it visible?”** before asking whether the layer, popup, export, or answer looks complete.
 
 [Back to top](#top)
@@ -281,7 +385,8 @@ MapLibre is the proposed disciplined browser renderer family for KFM. It should 
 
 The repository includes MapLibre architecture and boundary documentation, a private `@kfm/maplibre` `0.0.0` package scaffold, a placeholder export, a comment-only Explorer adapter, import-boundary checks, and readiness tooling. The sole-renderer ADR remains proposed, and a functioning, pinned, browser-tested runtime is not established at this checkpoint.
 
-> [!CAUTION]
+> **Caution**
+>
 > Do not describe KFM as having a working MapLibre map merely because the package, adapter path, performance scripts, schemas, or proposed ADR exist.
 
 **Inspect:** [MapLibre architecture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/maplibre.md) · [MapLibre package](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/packages/maplibre/README.md) · [Renderer ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0007%20%E2%80%94%20MapLibre%20GL%20JS%20Is%20the%20Sole%20Browser-Side%20Renderer.md)
@@ -346,7 +451,8 @@ At the checkpoint, the executable app registers three GET routes:
 
 That behavior is valuable because it fails closed. It does **not** prove authentication, authorization, evidence resolution, accepted policy evaluation, release binding, AI orchestration, client-facing `RuntimeResponseEnvelope` convergence, deployed isolation, or public availability.
 
-> [!IMPORTANT]
+> **Important**
+>
 > The trust-membrane ADR remains proposed. Repository configuration and placement evidence do not silently accept it.
 
 **Inspect:** [Governed API README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/governed-api/README.md) · [proposed trust-membrane ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0004-apps-governed-api-is-the-trust-membrane.md) · [runtime envelope contract](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/contracts/runtime/runtime_response_envelope.md)
@@ -603,7 +709,8 @@ Terrain, globe views, extrusions, point clouds, reconstructed places, camera pat
 - Can the view fall back to an accessible non-map or 2D representation?
 - Can its manifests, caches, screenshots, and offline copies be corrected or withdrawn?
 
-> [!CAUTION]
+> **Caution**
+>
 > A reconstruction is not an observation. A terrain mesh is not a measured subsurface volume. An extrusion is not proof of building height. A digital twin or synthetic scene needs an explicit reality-boundary note.
 
 PMTiles, COGs, vector tiles, GeoParquet, screenshots, and offline bundles should remain bound to release identity, integrity, evidence references, policy posture, and rollback/correction handling. A downloadable or cacheable artifact is not automatically public-safe merely because it is technically static.
@@ -745,6 +852,8 @@ A source-only change to this page:
 For projection and rollback procedure, read [Wiki Maintenance](Wiki-Maintenance.md).
 
 [Back to top](#top)
+
+</details>
 
 </details>
 

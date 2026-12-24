@@ -49,10 +49,10 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Added
 
-- Data gallery (`docs/gallery/`, `tools/docs/gallery/`): 19 charts covering all 17 released datasets, a wall that shows every dataset at once, seven other pictures and a data catalog with every file, its terms and its limits. One command redraws them all from the released files, and a test fails if a picture and its data disagree. Charts use U.S. Census Bureau outlines only.
-- Help pages (`docs/help/`): how KFM works, how the parts fit together and link to other work, a website tour, uninstall, troubleshooting, questions and answers, and what KFM can do for a project, with what may be reused in paid work.
-- Uninstaller (`scripts/dev/uninstall.py`): lists what the installers added and removes it with `--yes`. Private files and the local data store stay until you ask for them to go and confirm it, and the script names what it leaves. Tested from a clean copy on Linux; macOS and Windows are not tested.
-- Wiki source: ten pages made from the help pages and the gallery by `tools/docs/wiki/build_wiki_pages.py`, with a new home page, menu and footer. The native wiki is published separately.
+- Data gallery (`docs/gallery/`, `tools/docs/gallery/`; [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): 19 charts covering all 17 released datasets, a wall that shows every dataset at once, seven other pictures and a data catalog with every file, its terms and its limits. One command redraws them all from the released files, and a test fails if a picture and its data disagree. Charts use U.S. Census Bureau outlines only.
+- Help pages (`docs/help/`; [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): how KFM works, how the parts fit together and link to other work, a website tour, uninstall, troubleshooting, questions and answers, and what KFM can do for a project, with what may be reused in paid work.
+- Uninstaller (`scripts/dev/uninstall.py`; [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): lists what the installers added and removes it with `--yes`. Private files and the local data store stay until you ask for them to go and confirm it, and the script names what it leaves. Tested from a clean copy on Linux; macOS and Windows are not tested.
+- Wiki source ([#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): ten pages made from the help pages and the gallery by `tools/docs/wiki/build_wiki_pages.py`, with a new home page, menu and footer. The native wiki is published separately.
 - Private Studio overview starts with research questions (`tools/local_data/intake_studio`; [#6404](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6404)): six cards (county timeline, precipitation, river gauge, water samples, wheat and drought, place records) report whether the installed archive can answer each one, name the missing provider captures, and open a curated example. New read-only route `/api/workspace/research/overview`. The Overview now also links Research, Working Data and the Data Library, with live inbox, index, Library and recovery status. Research section links mark views that need data.
   - Validated with unit tests and a browser check against a synthetic local archive; no installed-machine or production-data result is claimed.
 - Studio Research tools (`tools/local_data/intake_studio`; [#6404](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6404)): monthly drought, precipitation, air, flood and river charts read out each month's exact value by pointer, touch or arrow keys. County, river, water-sample and wheat tables download as CSV with numeric columns and empty missing values; text that could start a spreadsheet formula is escaped. Year arrows step through years and start the read on hover or focus.
@@ -131,6 +131,9 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Changed
 
+- Older wiki pages (`docs/wiki/`; follows [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): six plain flow diagrams are now drawn pictures that the gallery tool redraws (`tools/docs/gallery/gallery_diagrams.py`), and a new board of the thirteen subjects counts the released datasets from their release records. The map page and the testing page now open with what a visitor can see and run today, and keep their earlier notes in a closed section at the end.
+- Repository artwork (`docs/brand/readme/`): the contributor paths, install paths, trust membrane, sensitive dispositions and domain constellation pictures are laid out again, light and dark, so that every label fits its box. The install picture now shows complete commands. A test measures the labels in all five.
+
 - Revised the repository, wiki-source and operator guides for Dev Studio, feed recovery and private evidence inspection. The [December 8 documentation review](docs/reports/documentation-review-20261208.md) cross-references the standalone hosted investigation and report guides and identifies the native capture blocker at the inspected revision.
 
 - Studio Research performance (`tools/local_data/intake_studio`; [#6404](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6404)): server responses are reused until the underlying SQLite files, index, county layer or feed folders change; the county list is read once per layer version. The page keeps answers for five minutes and debounces source search. Overview reads run in parallel.
@@ -159,6 +162,7 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Fixed
 
+- Note boxes inside collapsed sections of the wiki, help and landing pages showed raw code on GitHub, which does not draw them there. They are now plain labels, and a test keeps new ones out.
 - `docs/runbooks/sql-feeds.md` listed the `census-decennial` timer twice ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)); the copy among the weekly rows is removed.
 - Follow-up to the Explorer older-and-newer layers change (`apps/site/source`; [note](apps/site/source/docs/explorer-old-and-new-data-2026-11-18.md#follow-up-corrections-after-merge)). Two fixes:
   - The owner release console no longer treats an unreadable successful reply as "no package active". Before, that enabled activation while the real state was unknown.

@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gallery_charts as charts  # noqa: E402
 from gallery_catalog import Dataset, datasets, size  # noqa: E402
 from gallery_charts import GALLERY, ROOT, Entry, commas  # noqa: E402
+from gallery_diagrams import DIAGRAMS  # noqa: E402
 from gallery_pictures import PICTURES, social_card  # noqa: E402
 from gallery_svg import LIGHT, THEMES, Chart  # noqa: E402
 
@@ -48,7 +49,7 @@ BLOCK = re.compile(r"(<!-- gallery:start ([a-z-]+)(?: ([a-z0-9-]+))? -->\n).*?(<
 def drawings() -> dict[str, tuple[Path, Chart, dict[str, str]]]:
     """Every picture by name: its file, its light version, and the file contents to write."""
     out = {}
-    for folder, entries in (("charts", GALLERY), ("pictures", PICTURES)):
+    for folder, entries in (("charts", GALLERY), ("pictures", PICTURES + DIAGRAMS)):
         for entry in entries:
             path = OUTPUT / folder / f"{entry.slug}.svg"
             themes = (LIGHT,) if entry.slug in SAME_IN_BOTH_THEMES else THEMES

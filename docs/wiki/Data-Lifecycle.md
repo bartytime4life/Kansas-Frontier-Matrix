@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Data-Lifecycle
 title: Data Lifecycle
 status: source-grounded orientation; independent review pending
-updated: 2026-12-23
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Data-Lifecycle.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -19,20 +19,15 @@ publication_effect: native wiki documentation only; no application deployment or
 
 **Keep acquisition, interpretation, and publication as separate decisions.**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-source-lanes-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-source-lanes.svg" alt="Illustrative source lanes preserving provenance and distinct roles on the way to reviewed use." width="100%" /></picture>
+<!-- gallery:start picture lifecycle -->
 
-<sub>Illustrative project artwork; not a runtime screenshot or measured data.</sub>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/lifecycle-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/lifecycle.svg" width="100%" alt="The life of a dataset. Each arrow is a decision that gets written down. No file moves on by itself. 1. Found: A useful source. Nothing has been copied yet. 2. Raw: Saved exactly as it came, with its fingerprint. 3. Work or quarantine: Checked and tidied, or held back if its rights are unclear. 4. Processed: One clean shape, with every change written down. 5. Catalog: Listed with its source, its years and its limits. 6. Published: Released by a person, and still open to correction."></picture>
 
-```mermaid
-flowchart LR
-    D[Discovery candidate] --> R[RAW]
-    R --> W[WORK or QUARANTINE]
-    W --> P[PROCESSED]
-    P --> C[CATALOG and TRIPLET]
-    C --> U[PUBLISHED]
-```
+<!-- gallery:end -->
 
-The arrows are governed transitions, not automatic file moves. The adopted [Lifecycle Law](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/docs/doctrine/lifecycle-law.md) supplies the authoritative interpretation.
+The stages have fixed names in the repository: RAW, WORK or QUARANTINE, PROCESSED, CATALOG and TRIPLET, and PUBLISHED. The
+[Lifecycle Law](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/docs/doctrine/lifecycle-law.md)
+has the exact rules.
 
 ### The first releases · December 22, 2026
 
@@ -46,6 +41,12 @@ Seventeen datasets have been through every step. This is the path of one number 
 
 [How KFM works](how-it-works.md) explains each step in plain words, and the [data catalog](data-catalog.md) lists every
 released file with its checksums, its release record and its limits.
+
+### Where the data comes from
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/brand/readme/kfm-source-lanes-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/brand/readme/kfm-source-lanes.svg" alt="Seven themes, dozens of public providers, one gate. Water, sky and air, earth and geology, land and agriculture, living things, history and people, built world and hazards each lead to the KFM evidence gate." width="100%" /></picture>
+
+<sub>Project artwork, not measured data. It shows the providers KFM is building connections to, which is not the same as what has been released. The [data catalog](data-catalog.md) names the source of every released file.</sub>
 
 ### A practical intake story
 
@@ -98,7 +99,8 @@ It is a governance state machine, not a folder conveyor belt.
 (Pre-RAW) -> RAW -> WORK / QUARANTINE -> PROCESSED -> CATALOG / TRIPLET -> PUBLISHED
 ```
 
-> [!IMPORTANT]
+> **Important**
+>
 > A path is not a promotion decision. A file, digest, receipt, proof, catalog record, workflow result, pull request, merge, or placement under `data/published/` does not become factual truth, policy permission, release authority, or KFM publication by location alone.
 
 ## At a glance
@@ -241,7 +243,8 @@ They may consume:
 
 They do **not** use RAW, WORK, QUARANTINE, unpublished candidates, canonical/internal databases, proof internals, private registries, or direct model output as normal public truth paths.
 
-> [!CAUTION]
+> **Caution**
+>
 > Sensitive material must be transformed **before** delivery. Client-side hiding, styling, filtering, or an AI instruction is not an acceptable substitute for redaction, generalization, staged access, delayed release, or denial.
 
 ## Watchers and connectors
