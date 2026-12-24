@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Contributing
 title: Contributing
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Contributing.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -18,7 +18,7 @@ publication_effect: native wiki documentation only; no application deployment or
 
 **Make the change small enough to explain and complete enough to evaluate.**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-contributor-paths-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-contributor-paths.svg" alt="Different contributor disciplines converging on a reviewable change." width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/brand/readme/kfm-contributor-paths-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/brand/readme/kfm-contributor-paths.svg" alt="Six kinds of contributors, each with the folder to start in. Every path leads to one small draft pull request." width="100%" /></picture>
 
 <sub>Illustrative project artwork; not a runtime screenshot or measured data.</sub>
 
@@ -62,13 +62,15 @@ The [root contribution guide](https://github.com/bartytime4life/Kansas-Frontier-
 
 [Home](Home.md) · [Getting Started](Getting-Started.md) · [Repository Map](Repository-Map.md) · [Development and Validation](Development-and-Validation.md) · [Security and Sensitivity](Security-and-Sensitivity.md)
 
-> [!IMPORTANT]
+> **Important**
+>
 > This page is a public orientation guide, not the contribution authority. The current repository
 > [`CONTRIBUTING.md`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/CONTRIBUTING.md),
 > [Directory Rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/doctrine/directory-rules.md),
 > accepted ADRs, path-local READMEs, current contracts and schemas, applicable policy, and current repository evidence control the work.
 
-> [!NOTE]
+> **Note**
+>
 > Editing this source page does not update the separate native GitHub Wiki. Native-wiki synchronization remains a later, explicit, reviewed action governed by [Wiki Maintenance](Wiki-Maintenance.md).
 
 ## Current profile

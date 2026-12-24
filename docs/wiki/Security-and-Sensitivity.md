@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Security-and-Sensitivity
 title: Security and Sensitivity
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Security-and-Sensitivity.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -18,7 +18,7 @@ publication_effect: native wiki documentation only; no application deployment or
 
 **A boundary is useful when its effect survives the full path to the user.**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-trust-membrane-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/9666e026682c514c0086155a8754cbe58abed0eb/docs/brand/readme/kfm-trust-membrane.svg" alt="Conceptual separation of internal source material, review boundaries, and public-safe delivery." width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/brand/readme/kfm-trust-membrane-dark.svg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/brand/readme/kfm-trust-membrane.svg" alt="Public pages read released files and ask the Governed API. A direct read of the internal stores is refused." width="100%" /></picture>
 
 <sub>Illustrative project artwork; not a runtime screenshot or measured data.</sub>
 
@@ -59,13 +59,16 @@ A focused security finding, an advisory dependency check, a synthetic negative-p
 
 KFM security and sensitivity are related but not interchangeable. **Security** protects the system against unauthorized access, leakage, tampering, bypass, abuse, and supply-chain failure. **Sensitivity** asks whether releasing otherwise valid information at a particular precision, time, audience, or combination could cause harm.
 
-> [!IMPORTANT]
+> **Important**
+>
 > **Unknown is not permission.** When identity, rights, consent, sovereignty, source role, evidence, sensitivity, review, release state, or public consequence is unresolved, KFM holds, quarantines, generalizes, abstains, denies, or errors rather than guessing a permissive result.
 
-> [!CAUTION]
+> **Caution**
+>
 > Do not post credentials, exploit details, private endpoints, restricted source payloads, living-person private data, DNA or genomic material, exact rare-species or archaeology locations, sacred or culturally controlled knowledge, harmful infrastructure detail, or reconstructable sensitive joins in public issues, pull requests, wiki pages, logs, screenshots, fixtures, or generated receipts.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** reviewed against [`main@dc5549980158a9df81d643e367dc9d861494f378`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/dc5549980158a9df81d643e367dc9d861494f378). A commit proves repository bytes at that revision. It does not by itself prove deployed controls, an active policy evaluator, private-reporting availability, release readiness, operational rehearsal, or native-wiki synchronization.
 
 ## At a glance
@@ -145,7 +148,8 @@ Several kinds of status may apply to the same object. Combining them into one �
 
 The draft sensitivity doctrine further distinguishes three questions—content sensitivity, audience/access class, and release-transform tier. The exact machine mapping remains subject to accepted contracts and policy; this wiki page does not ratify one.
 
-> [!TIP]
+> **Tip**
+>
 > When someone says an object is “safe,” ask: **safe against which threat, for which audience and purpose, under which rights, after which transform, at what time, and under which release?**
 
 [Back to top](#top)
@@ -207,7 +211,8 @@ Explorer Web / MapLibre / Evidence Drawer / search / export / Focus Mode
 | Review console | Explicitly authenticated, role-bounded review projection | Public-path reuse or undocumented admin shortcut |
 | Static screenshots and stories | Released view with citation, release, and correction context | A frozen leak that bypasses current withdrawal or sensitivity state |
 
-> [!WARNING]
+> **Warning**
+>
 > A private-looking URL, hidden layer, client-side permission check, low zoom level, popup omission, or CSS class is not a security control when the protected bytes already reached the client.
 
 [Back to top](#top)
@@ -320,7 +325,8 @@ Public responses may identify a broad class such as `EVIDENCE_UNRESOLVED`, `ACCE
 
 Use the repository-root [security policy](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/SECURITY.md).
 
-> [!IMPORTANT]
+> **Important**
+>
 > **Report privately first.** Do not open a public issue, pull-request comment, Discussion, or wiki edit containing vulnerability details or sensitive exposure evidence.
 
 At the reviewed snapshot, `SECURITY.md` prefers GitHub private vulnerability reporting **if enabled** and otherwise directs reporters to a private maintainer channel. The exact operational contact remains `NEEDS VERIFICATION`; do not use placeholder addresses as if they were monitored.

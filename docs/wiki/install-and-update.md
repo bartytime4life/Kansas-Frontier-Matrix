@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Install-and-Update
 title: Install and update KFM
 status: public guide
-updated: 2026-12-23
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/install-and-update.md
 made_from: docs/installation.md

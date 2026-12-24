@@ -2,11 +2,11 @@
 doc_id: kfm://doc/wiki/scientific-methods
 title: Scientific Methods
 type: wiki
-version: v0.2.0
+version: v0.3.0
 status: proposed; orientation only; review required
 owners: ["@bartytime4life"]
 created: 2026-10-29
-updated: 2026-12-14
+updated: 2026-12-24
 policy_label: public
 owning_root: docs/
 responsibility: Provide a reader-oriented projection of the scientific-analysis explanation and proposed Kansas studies.
@@ -23,11 +23,12 @@ KFM_WIKI_SOURCE
 page_id: Scientific-Methods
 title: Scientific Methods
 status: proposed scientific program; orientation only; independent review pending
-updated: 2026-11-26
+updated: 2026-12-24
 authority: explanatory orientation; no scientific qualification, policy, or release authority
 source_path: docs/wiki/scientific-methods.md
 previous_evidence_checkpoint: main@01bf54386be6d4c727373726587e32a24a73e6af; analysis-guide@c1e0de90604c0634b30846cad4a222d2c7023f24; teaching-run: 2026-11-26 CPython 3.12.14
 reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: public documentation only; no analytical engine, source admission, deployment, or data release
 -->
 
@@ -134,13 +135,11 @@ changes need another exploratory record and fresh confirmatory evidence.
 
 ## How a study would become inspectable
 
-```mermaid
-flowchart LR
-    Q["Question and support"] --> P["Advance evaluation plan"]
-    P --> B["Baseline and candidate"]
-    B --> T["Held-out tests and sensitivity"]
-    T --> L["Limitations and qualified review"]
-```
+<!-- gallery:start picture study -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/study-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/study.svg" width="100%" alt="How a study is planned. The way to judge the result is written down before anyone sees the result. 1. Question: What is measured, where and when, and what data supports it. 2. Plan the test: How it will be scored, and what would count as failure. 3. A simple baseline: The plain answer that a better method has to beat. 4. Held-out data: Judged on places and years the method has not seen. 5. Shake it: Change the assumptions and see if the answer survives. 6. Report it either way: Limits and failures included, reviewed by someone qualified."></picture>
+
+<!-- gallery:end -->
 
 Keep exploratory work separate from the final evaluation. Record rejected models,
 missing coverage, and deviations from the plan. Review scientific fitness

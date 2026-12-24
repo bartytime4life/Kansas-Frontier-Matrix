@@ -2,11 +2,11 @@
 doc_id: kfm://doc/wiki-source/readme
 title: docs/wiki — GitHub Wiki Source Set
 type: readme
-version: v0.4.0
-status: proposed; review-required; not-native-wiki-published
+version: v0.4.1
+status: proposed; review-required; publication record in Wiki-Maintenance.md
 owners: ["@bartytime4life"]
 created: 2026-08-07
-updated: 2026-12-23
+updated: 2026-12-24
 policy_label: public-documentation
 current_path: docs/wiki/README.md
 owning_root: docs/
@@ -50,7 +50,7 @@ notes:
 | Native-wiki synchronization helper | [`tools/docs/wiki/`](../../tools/docs/wiki/README.md) |
 | Native page navigation | [`_Sidebar.md`](_Sidebar.md) and [`_Footer.md`](_Footer.md) |
 | Canonical KFM authority | Main-repository evidence, adopted doctrine, accepted ADRs, and the owning responsibility roots |
-| Native-wiki publication state | **Not established by this README or by a source-only pull request** |
+| Native-wiki publication state | Last published on December 24, 2026. [`Wiki-Maintenance.md`](Wiki-Maintenance.md#a-reproducible-publication-record) has the exact commits. **A merge alone does not publish anything** |
 
 ## Purpose
 
@@ -96,6 +96,16 @@ Wiki pages use KFM's core truth labels:
 | `PROPOSED` | A recommended design or future state, not verified as current implementation |
 | `UNKNOWN` | Available evidence is insufficient |
 | `NEEDS VERIFICATION` | A concrete check remains before the claim can be relied upon |
+
+## December 24 pictures and plain openings
+
+Six flow diagrams that stood in plain view are now pictures drawn by the
+[gallery tool](../../tools/docs/gallery/README.md), and Domains has a new board of the thirteen subjects. Map/UI/AI and
+Development and Validation open with what a visitor can see and run today. Their earlier notes are kept in a closed section
+at the end of each page.
+
+GitHub does not draw note boxes such as `> [!NOTE]` inside a collapsed section. Use a bold label there. The test
+`tests/docs/test_wiki_pages.py` finds the ones that slip in.
 
 ## December 23 help pages and charts
 

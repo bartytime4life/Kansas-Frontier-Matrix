@@ -6,11 +6,18 @@ browser, screen-reader, forced-colors, design approval, or release acceptance.
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools/docs/gallery'))
+try:
+    from gallery_svg import text_width
+finally:
+    sys.path.pop(0)
+
 ART = ROOT / 'docs/brand/readme'
 NS = {'s': 'http://www.w3.org/2000/svg'}
 NEW = (
@@ -26,6 +33,10 @@ REUSED = ('trust-membrane', 'trust-path', 'capability-board', 'layer-stack',
 STATIC = ('banner-brand', 'banner-domain-atlas', 'banner-lifecycle-law', 'banner-trust-membrane',
           'banner-verification-backlog', 'banner-sensitive-material',
           'sensitive-dispositions', 'trust-path', 'trust-membrane', 'capability-board')
+
+
+# Laid out again on December 24, 2026, after removed pictograms had left gaps and overlaps.
+LAID_OUT = ('contributor-paths', 'domain-constellation', 'install-paths', 'sensitive-dispositions', 'trust-membrane')
 
 
 def variants(names):
@@ -92,7 +103,42 @@ class ReadmeArtworkTests(unittest.TestCase):
                 for text in root.findall('.//s:text', NS):
                     value = text.text or ''
                     if not re.search('[A-Za-z0-9]', value):
-                        self.assertNotRegex(value, '[\U0001F000-\U0001FAFF\u2600-\u27BF]')
+                        self.assertNotRegex(value, '[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]')
+
+    def test_words_stay_inside_their_boxes_and_boxes_stay_apart(self):
+        def walk(element, x, y):
+            place = re.fullmatch(r'translate\(([-\d.]+),([-\d.]+)\)', element.attrib.get('transform', 'translate(0,0)'))
+            if not place:
+                return  # the outline of Kansas, which is scaled
+            x, y = x + float(place[1]), y + float(place[2])
+            number = lambda key: float(element.attrib.get(key, 0))
+            if element.tag.endswith('}rect'):
+                boxes.append((x + number('x'), y + number('y'), x + number('x') + number('width'), y + number('y') + number('height')))
+            elif element.tag.endswith('}text') and 'font-size' in element.attrib:
+                size = number('font-size')
+                self.assertGreaterEqual(size, 13, element.text)
+                mono, bold = 'mono' in element.attrib['class'], number('font-weight') >= 600
+                width = len(element.text) * size * .61 if mono else text_width(element.text, size, bold=bold)
+                left = x + number('x') - {'middle': width / 2, 'end': width}.get(element.attrib.get('text-anchor'), 0)
+                words.append((element.text, left, y + number('y') - size * .75, left + width, y + number('y') + size * .25))
+            for child in element:
+                walk(child, x, y)
+
+        for p in variants(LAID_OUT):
+            with self.subTest(asset=p.name):
+                boxes, words = [], []
+                walk(ET.parse(p).getroot().find('s:g', NS), 0, 0)
+                inside = lambda a, b: a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
+                apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+                for text, *box in words:
+                    for other in boxes:
+                        self.assertTrue(inside(box, other) or apart(box, other), f'{text!r} crosses the edge of {other}')
+                for k, one in enumerate(boxes):
+                    for two in boxes[k + 1:]:
+                        self.assertTrue(apart(one, two) or inside(one, two) or inside(two, one), (one, two))
+                for k, (text, *one) in enumerate(words):
+                    for other, *two in words[k + 1:]:
+                        self.assertTrue(apart(one, two), (text, other))
 
     def test_banner_does_not_invent_a_gold_brand_palette_role(self):
         for p in variants(('banner-brand',)):

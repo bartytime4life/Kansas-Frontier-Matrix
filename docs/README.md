@@ -9,7 +9,7 @@ owners:
   - "@bartytime4life"
 created: 2026-08-08
 created_note: "2026-08-08 identifies the same-path root-README modernization revision recorded under Evidence review and triggers below, not the file's original repository-backed creation provenance, which predates this modernization and is outside this shallow-clone repository's available Git history."
-updated: 2026-12-23
+updated: 2026-12-24
 policy_label: repository-facing
 owning_root: docs/
 responsibility: "Define the docs/ responsibility boundary, navigation contract, exposure posture, validation expectations, and relationships to KFM authority roots."
@@ -147,7 +147,8 @@ every domain, release procedure, external URL or deployed application.
   </tr>
 </table>
 
-> [!TIP]
+> **Tip**
+>
 > Want the 60-second version? Watch the [animated Explorer walkthrough](../README.md#see-it-in-action), or follow a [guided exploration](../README.md#things-to-try).
 
 <sub>Illustrations, not screenshots or data products — see <a href="brand/readme/README.md">README artwork</a>.</sub>
@@ -218,7 +219,8 @@ The encyclopedia links are draft reference aids; they do not alter the formal la
 
 `docs/` is KFM's canonical human-readable governance and explanation surface. It explains doctrine, decisions, architecture, domain guidance, operations, source use, standards, security, drift, and verification without taking over the machine authority of contracts, schemas, policy, evidence, release objects, or lifecycle data.
 
-> [!IMPORTANT]
+> **Important**
+>
 > **Documentation is part of the working control system, but documentation is not sovereign truth.** A Markdown file, PDF, diagram, badge, pull request, or passing documentation check does not by itself create source authority, evidence closure, policy approval, release state, promotion, publication, or runtime behavior.
 
 </details>

@@ -75,6 +75,21 @@ def test_links_lead_somewhere_from_the_wiki(tool, path):
             assert not name or name in tool.anchors(words), target
 
 
+def test_no_callout_is_hidden_in_a_collapsed_section():
+    """GitHub formats "> [!NOTE]" only outside <details>. Inside one, the brackets show as they are, so use a bold label."""
+    front = ("README.md", "CONTRIBUTING.md", "docs/README.md", "docs/installation.md", "docs/encyclopedia/README.md", "docs/runbooks/README.md")
+    pages = [ROOT / name for name in front] + [path for folder in ("wiki", "help", "gallery") for path in (ROOT / "docs" / folder).glob("*.md")]
+    found = []
+    for path in pages:
+        text = re.sub(r"^```.*?^```$", "", path.read_text(encoding="utf-8"), flags=re.DOTALL | re.MULTILINE)
+        inside = 0
+        for part in re.split(r"(<details\b|</details>)", text):
+            inside += {"<details": 1, "</details>": -1}.get(part, 0)
+            if inside:
+                found += [f"{path.relative_to(ROOT)}: {line}" for line in re.findall(r"^ *> *\[![A-Z]+\].*$", part, re.MULTILINE)]
+    assert not found
+
+
 def test_a_guide_with_a_dead_link_stops_the_build(tool):
     page = tool.PAGES[0]
     with pytest.raises(tool.BrokenLink, match="does not exist"):

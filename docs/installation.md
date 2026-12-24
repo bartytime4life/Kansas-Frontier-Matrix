@@ -6,7 +6,7 @@ version: v1.2.0
 status: repository-grounded; local-development-only
 owners: ["@bartytime4life"]
 created: 2026-09-27
-updated: 2026-12-23
+updated: 2026-12-24
 policy_label: public-documentation
 current_path: docs/installation.md
 owning_root: docs/
@@ -171,7 +171,7 @@ instead of treating historical machine paths as defaults for your installation.
 
 <!-- kfm-showcase:start -->
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme/kfm-install-paths-dark.svg" /><img src="brand/readme/kfm-install-paths.svg" alt="Four installable components — local data store, validators and fixture API, shared JavaScript and MapLibre, and the Explorer Site — each with its tools and first command." width="100%" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme/kfm-install-paths-dark.svg" /><img src="brand/readme/kfm-install-paths.svg" alt="Four installable components — local data store, validators and fixture API, shared JavaScript and MapLibre, and the Explorer Site — each with its tools and the command that starts it." width="100%" /></picture>
 </p>
 
 <sub>Illustration, not a data product — this page's text is authoritative. See <a href="brand/readme/README.md">README artwork</a>.</sub>

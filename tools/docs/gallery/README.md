@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools/docs/gallery
 title: tools/docs/gallery — draw the data gallery
 type: readme
-version: v1.0
+version: v1.1
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 policy_label: public
 owning_root: tools/
 responsibility: "Draw the charts and pictures in docs/gallery/ from the released datasets and fill in the pages that show them."
@@ -34,7 +34,8 @@ It takes about two seconds, needs no packages and no network, and gives the same
 |---|---|
 | `build_gallery.py` | The command. Writes the pictures and fills in the pages. |
 | `gallery_charts.py` | The 19 charts, one function each, with their captions. |
-| `gallery_pictures.py` | The banner, the number tiles, the wall of datasets and the diagrams. |
+| `gallery_pictures.py` | The banner, the number tiles, the wall of datasets and the diagrams on the help pages. |
+| `gallery_diagrams.py` | The wiki's diagrams: numbered steps, what happens when a map opens, and the thirteen subjects. |
 | `gallery_catalog.py` | Plain-language notes for each released dataset and file. |
 | `gallery_svg.py` | Colors, text fitting, legends and the map of Kansas. |
 | `make_outline.py` | Makes `kansas_county_outline.json` from the Census boundary file. Needed only for a newer file. |

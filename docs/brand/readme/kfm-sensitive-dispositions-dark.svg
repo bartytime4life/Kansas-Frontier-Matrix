@@ -1,40 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="1280" height="520" role="img" aria-labelledby="t d">
-  <title id="t">Sensitive-material decision path</title>
-  <desc id="d">Six kinds of sensitive material — living-person and genetic records, rare-species records, archaeological and cultural sites, infrastructure records, land and community boundaries, credentials and private endpoints — flow into an authorized review, which selects one of five dispositions: restricted retention, generalized representation, omission, abstention or denial. Note: a generalized map is not enough if its download exposes original coordinates.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 552" width="1280" height="552" role="img" aria-labelledby="t d">
+  <title id="t">What can happen to sensitive material</title>
+  <desc id="d">Six kinds of sensitive material — living-person and genetic records, rare-species records, archaeological and cultural sites, infrastructure records, land and community boundaries, and credentials and private endpoints — pass through one authorized review, which chooses among five dispositions: restricted retention, generalized representation, omission, abstention and denial.</desc>
   <defs>
-    <clipPath id="frame"><rect x="1" y="1" width="1278" height="518" rx="18"/></clipPath>
+    <clipPath id="frame"><rect x="1" y="1" width="1278" height="550" rx="18"/></clipPath>
     <style>
-      .serif{font-family:Georgia,'Times New Roman',serif}
       .sans{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
       .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-      .lbl{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;letter-spacing:2.5px;font-weight:700}
-
+      .lbl{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;letter-spacing:2.5px;font-weight:700}
     </style>
   </defs>
   <g clip-path="url(#frame)">
-    <rect width="1280" height="520" fill="#161B22"/>
-<defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#E27B7B"/></marker></defs>
-    <text x="40" y="48" class="lbl" fill="#E27B7B">SENSITIVE MATERIAL</text><text x="40" y="76" class="sans" font-size="17" fill="#A8C4EA">Recognize the exposure, find the real authority, then choose a disposition it supports.</text>
-    <g class="mt"><rect x="40" y="100" width="420" height="52" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="94" y="123" class="sans" font-size="14" font-weight="700" fill="#E6EDF3">Living-person &amp; genetic records</text><text x="94" y="141" class="sans" font-size="11.5" fill="#9198A1">identity · familial inference</text></g>
-    <g class="mt"><rect x="40" y="162" width="420" height="52" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="94" y="185" class="sans" font-size="14" font-weight="700" fill="#E6EDF3">Rare-species records</text><text x="94" y="203" class="sans" font-size="11.5" fill="#9198A1">location precision · collection</text></g>
-    <g class="mt"><rect x="40" y="224" width="420" height="52" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="94" y="247" class="sans" font-size="14" font-weight="700" fill="#E6EDF3">Archaeological &amp; cultural sites</text><text x="94" y="265" class="sans" font-size="11.5" fill="#9198A1">exact location · community authority</text></g>
-    <g class="mt"><rect x="40" y="286" width="420" height="52" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="94" y="309" class="sans" font-size="14" font-weight="700" fill="#E6EDF3">Infrastructure records</text><text x="94" y="327" class="sans" font-size="11.5" fill="#9198A1">condition · harmful precision</text></g>
-    <g class="mt"><rect x="40" y="348" width="420" height="52" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="94" y="371" class="sans" font-size="14" font-weight="700" fill="#E6EDF3">Land &amp; community boundaries</text><text x="94" y="389" class="sans" font-size="11.5" fill="#9198A1">title · sovereignty inference</text></g>
-    <g class="mt"><rect x="40" y="410" width="420" height="52" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="94" y="433" class="sans" font-size="14" font-weight="700" fill="#E6EDF3">Credentials &amp; private endpoints</text><text x="94" y="451" class="sans" font-size="11.5" fill="#9198A1">account or service access</text></g>
-    <path d="M480,126 C560,126 560,300 620,300 M480,436 C560,436 560,300 620,300" fill="none" stroke="#E27B7B" stroke-opacity=".35" stroke-width="2"/>
-    <g><rect x="620" y="250" width="200" height="100" rx="16" fill="#0B1F3A"/><text x="720" y="284" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#FFFFFE">Authorized review</text><text x="720" y="306" text-anchor="middle" class="sans" font-size="11.5" fill="#DCE6F3">audience · operation · joins</text><text x="720" y="326" text-anchor="middle" class="sans" font-size="11.5" fill="#DCE6F3">terms · real reviewer</text></g>
-
-    <path d="M820,300 C880,300 880,136 930,136" fill="none" stroke="#9AAABA" stroke-opacity=".5" stroke-width="2" marker-end="url(#ar2)"/>
-    <g class="dp"><rect x="940" y="110" width="300" height="52" rx="26" fill="#0D1117" stroke="#9AAABA" stroke-width="2"/><circle cx="966" cy="136" r="8" fill="#9AAABA"/><text x="986" y="141" class="sans" font-size="14.5" font-weight="700" fill="#E6EDF3">Restricted retention</text></g>
-    <path d="M820,300 C880,300 880,206 930,206" fill="none" stroke="#7FA9E3" stroke-opacity=".5" stroke-width="2" marker-end="url(#ar2)"/>
-    <g class="dp"><rect x="940" y="180" width="300" height="52" rx="26" fill="#0D1117" stroke="#7FA9E3" stroke-width="2"/><circle cx="966" cy="206" r="8" fill="#7FA9E3"/><text x="986" y="211" class="sans" font-size="14.5" font-weight="700" fill="#E6EDF3">Generalized representation</text></g>
-    <path d="M820,300 C880,300 880,276 930,276" fill="none" stroke="#D2A06A" stroke-opacity=".5" stroke-width="2" marker-end="url(#ar2)"/>
-    <g class="dp"><rect x="940" y="250" width="300" height="52" rx="26" fill="#0D1117" stroke="#D2A06A" stroke-width="2"/><circle cx="966" cy="276" r="8" fill="#D2A06A"/><text x="986" y="281" class="sans" font-size="14.5" font-weight="700" fill="#E6EDF3">Omission</text></g>
-    <path d="M820,300 C880,300 880,346 930,346" fill="none" stroke="#B1BAC4" stroke-opacity=".5" stroke-width="2" marker-end="url(#ar2)"/>
-    <g class="dp"><rect x="940" y="320" width="300" height="52" rx="26" fill="#0D1117" stroke="#B1BAC4" stroke-width="2"/><circle cx="966" cy="346" r="8" fill="#B1BAC4"/><text x="986" y="351" class="sans" font-size="14.5" font-weight="700" fill="#E6EDF3">Abstention</text></g>
-    <path d="M820,300 C880,300 880,416 930,416" fill="none" stroke="#E27B7B" stroke-opacity=".5" stroke-width="2" marker-end="url(#ar2)"/>
-    <g class="dp"><rect x="940" y="390" width="300" height="52" rx="26" fill="#0D1117" stroke="#E27B7B" stroke-width="2"/><circle cx="966" cy="416" r="8" fill="#E27B7B"/><text x="986" y="421" class="sans" font-size="14.5" font-weight="700" fill="#E6EDF3">Denial</text></g>
-    <text x="40" y="500" class="sans" font-size="12.5" fill="#E27B7B">A generalized map is not enough if its download still exposes the original coordinates.</text>
+    <rect width="1280" height="552" fill="#161B22"/>
+    <text x="40" y="48" class="lbl" fill="#E27B7B">SENSITIVE MATERIAL</text>
+    <text x="40" y="78" class="sans" font-size="19" fill="#A8C4EA">Recognize the exposure, find who has the authority, then choose a disposition that authority supports.</text>
+    <rect x="40" y="104" width="420" height="58" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="60" y="129" class="sans" font-size="17" font-weight="700" fill="#E6EDF3">Living-person and genetic records</text><text x="60" y="150" class="sans" font-size="15" fill="#9198A1">identity · what it says about relatives</text>
+    <rect x="40" y="170" width="420" height="58" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="60" y="195" class="sans" font-size="17" font-weight="700" fill="#E6EDF3">Rare-species records</text><text x="60" y="216" class="sans" font-size="15" fill="#9198A1">exact places · collecting</text>
+    <rect x="40" y="236" width="420" height="58" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="60" y="261" class="sans" font-size="17" font-weight="700" fill="#E6EDF3">Archaeological and cultural sites</text><text x="60" y="282" class="sans" font-size="15" fill="#9198A1">exact places · community authority</text>
+    <rect x="40" y="302" width="420" height="58" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="60" y="327" class="sans" font-size="17" font-weight="700" fill="#E6EDF3">Infrastructure records</text><text x="60" y="348" class="sans" font-size="15" fill="#9198A1">condition · detail that could cause harm</text>
+    <rect x="40" y="368" width="420" height="58" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="60" y="393" class="sans" font-size="17" font-weight="700" fill="#E6EDF3">Land and community boundaries</text><text x="60" y="414" class="sans" font-size="15" fill="#9198A1">mistaken ownership, title or sovereignty</text>
+    <rect x="40" y="434" width="420" height="58" rx="12" fill="#0D1117" stroke="#E27B7B" stroke-opacity=".35"/><text x="60" y="459" class="sans" font-size="17" font-weight="700" fill="#E6EDF3">Credentials and private endpoints</text><text x="60" y="480" class="sans" font-size="15" fill="#9198A1">access to accounts or services</text>
+    <path d="M460,133 H484 M460,199 H484 M460,265 H484 M460,331 H484 M460,397 H484 M460,463 H484 M484,133 V463 M484,298 H532" fill="none" stroke="#E27B7B" stroke-opacity=".45" stroke-width="2"/><path d="M530,291 L544,298 L530,305 Z" fill="#E27B7B"/>
+    <rect x="544" y="232" width="256" height="132" rx="16" fill="#0B1F3A"/><text x="672" y="271" text-anchor="middle" class="sans" font-size="18.5" font-weight="700" fill="#FFFFFE">Authorized review</text><text x="672" y="300" text-anchor="middle" class="sans" font-size="15" fill="#DCE6F3">who will see it · what for</text><text x="672" y="322" text-anchor="middle" class="sans" font-size="15" fill="#DCE6F3">what it can be joined to</text><text x="672" y="344" text-anchor="middle" class="sans" font-size="15" fill="#DCE6F3">terms · a real reviewer</text>
+    <path d="M800,298 C860,298 852,133 906,133" fill="none" stroke="#B1BAC4" stroke-opacity=".6" stroke-width="2"/><path d="M904,126 L918,133 L904,140 Z" fill="#B1BAC4"/>
+    <g class="dp"><rect x="918" y="104" width="322" height="58" rx="29" fill="#0D1117" stroke="#B1BAC4" stroke-width="2"/><circle cx="948" cy="133" r="9" fill="#B1BAC4"/><text x="970" y="139" class="sans" font-size="18" font-weight="700" fill="#E6EDF3">Restricted retention</text></g>
+    <path d="M800,298 C860,298 852,215.5 906,215.5" fill="none" stroke="#7FA9E3" stroke-opacity=".6" stroke-width="2"/><path d="M904,208.5 L918,215.5 L904,222.5 Z" fill="#7FA9E3"/>
+    <g class="dp"><rect x="918" y="186.5" width="322" height="58" rx="29" fill="#0D1117" stroke="#7FA9E3" stroke-width="2"/><circle cx="948" cy="215.5" r="9" fill="#7FA9E3"/><text x="970" y="221.5" class="sans" font-size="18" font-weight="700" fill="#E6EDF3">Generalized representation</text></g>
+    <path d="M800,298 C860,298 852,298 906,298" fill="none" stroke="#D2A06A" stroke-opacity=".6" stroke-width="2"/><path d="M904,291 L918,298 L904,305 Z" fill="#D2A06A"/>
+    <g class="dp"><rect x="918" y="269" width="322" height="58" rx="29" fill="#0D1117" stroke="#D2A06A" stroke-width="2"/><circle cx="948" cy="298" r="9" fill="#D2A06A"/><text x="970" y="304" class="sans" font-size="18" font-weight="700" fill="#E6EDF3">Omission</text></g>
+    <path d="M800,298 C860,298 852,380.5 906,380.5" fill="none" stroke="#B1BAC4" stroke-opacity=".6" stroke-width="2"/><path d="M904,373.5 L918,380.5 L904,387.5 Z" fill="#B1BAC4"/>
+    <g class="dp"><rect x="918" y="351.5" width="322" height="58" rx="29" fill="#0D1117" stroke="#B1BAC4" stroke-width="2"/><circle cx="948" cy="380.5" r="9" fill="#B1BAC4"/><text x="970" y="386.5" class="sans" font-size="18" font-weight="700" fill="#E6EDF3">Abstention</text></g>
+    <path d="M800,298 C860,298 852,463 906,463" fill="none" stroke="#E27B7B" stroke-opacity=".6" stroke-width="2"/><path d="M904,456 L918,463 L904,470 Z" fill="#E27B7B"/>
+    <g class="dp"><rect x="918" y="434" width="322" height="58" rx="29" fill="#0D1117" stroke="#E27B7B" stroke-width="2"/><circle cx="948" cy="463" r="9" fill="#E27B7B"/><text x="970" y="469" class="sans" font-size="18" font-weight="700" fill="#E6EDF3">Denial</text></g>
+    <text x="40" y="526" class="sans" font-size="16.5" fill="#E27B7B">A generalized map is not enough if its download still holds the original coordinates.</text>
   </g>
-  <rect x="1" y="1" width="1278" height="518" rx="18" fill="none" stroke="#30363D" stroke-width="2"/>
+  <rect x="1" y="1" width="1278" height="550" rx="18" fill="none" stroke="#30363D" stroke-width="2"/>
 </svg>

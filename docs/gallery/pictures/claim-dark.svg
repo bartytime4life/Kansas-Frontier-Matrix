@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 408" width="960" height="408" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">How to read a claim</title>
+<desc id="d">How to read a claim. Each step can be opened and checked. If one is missing, the claim is weaker. 1. Source and date: Who published it, and when it was true. 2. Recorded changes: What KFM did to the file, one step at a time. 3. Evidence and limits: What supports the claim, and what it cannot say. 4. Review and release: A person approves it before it goes out. 5. The claim you see: With its place, its dates and its source. 6. Correction: If it is wrong, it is corrected or taken back in the open.</desc>
+<rect x=".5" y=".5" width="959" height="407" rx="14" fill="#161B22" stroke="#262D37"/>
+<text x="30" y="50" font-size="26" fill="#E6EDF3" font-weight="700">How to read a claim</text>
+<text x="30" y="78" font-size="16" fill="#A3ADB8">Each step can be opened and checked. If one is missing, the claim is weaker.</text>
+<rect x="30" y="104" width="277.3" height="116" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="62" cy="136" r="14" fill="#4B8AD2"/>
+<text x="62" y="141.5" font-size="15.5" fill="#0B1626" font-weight="700" text-anchor="middle">1</text>
+<text x="86" y="142" font-size="17.5" fill="#E6EDF3" font-weight="700">Source and date</text>
+<text x="50" y="177" font-size="15" fill="#A3ADB8">Who published it, and when it</text>
+<text x="50" y="198" font-size="15" fill="#A3ADB8">was true.</text>
+<path d="M307.3 162l26 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M341.3 162L330.3 167.5L330.3 156.5Z" fill="#4B8AD2"/>
+<rect x="341.3" y="104" width="277.3" height="116" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="373.3" cy="136" r="14" fill="#4B8AD2"/>
+<text x="373.3" y="141.5" font-size="15.5" fill="#0B1626" font-weight="700" text-anchor="middle">2</text>
+<text x="397.3" y="142" font-size="17.5" fill="#E6EDF3" font-weight="700">Recorded changes</text>
+<text x="361.3" y="177" font-size="15" fill="#A3ADB8">What KFM did to the file, one</text>
+<text x="361.3" y="198" font-size="15" fill="#A3ADB8">step at a time.</text>
+<path d="M618.7 162l26 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M652.7 162L641.7 167.5L641.7 156.5Z" fill="#4B8AD2"/>
+<rect x="652.7" y="104" width="277.3" height="116" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="684.7" cy="136" r="14" fill="#4B8AD2"/>
+<text x="684.7" y="141.5" font-size="15.5" fill="#0B1626" font-weight="700" text-anchor="middle">3</text>
+<text x="708.7" y="142" font-size="17.5" fill="#E6EDF3" font-weight="700">Evidence and limits</text>
+<text x="672.7" y="177" font-size="15" fill="#A3ADB8">What supports the claim, and</text>
+<text x="672.7" y="198" font-size="15" fill="#A3ADB8">what it cannot say.</text>
+<path d="M791.3 220l0 23l-622.6 0l0 15" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M168.7 266L163.2 255L174.2 255Z" fill="#4B8AD2"/>
+<rect x="30" y="266" width="277.3" height="116" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="62" cy="298" r="14" fill="#4B8AD2"/>
+<text x="62" y="303.5" font-size="15.5" fill="#0B1626" font-weight="700" text-anchor="middle">4</text>
+<text x="86" y="304" font-size="17.5" fill="#E6EDF3" font-weight="700">Review and release</text>
+<text x="50" y="339" font-size="15" fill="#A3ADB8">A person approves it before it</text>
+<text x="50" y="360" font-size="15" fill="#A3ADB8">goes out.</text>
+<path d="M307.3 324l26 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M341.3 324L330.3 329.5L330.3 318.5Z" fill="#4B8AD2"/>
+<rect x="341.3" y="266" width="277.3" height="116" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="373.3" cy="298" r="14" fill="#4B8AD2"/>
+<text x="373.3" y="303.5" font-size="15.5" fill="#0B1626" font-weight="700" text-anchor="middle">5</text>
+<text x="397.3" y="304" font-size="17.5" fill="#E6EDF3" font-weight="700">The claim you see</text>
+<text x="361.3" y="339" font-size="15" fill="#A3ADB8">With its place, its dates and its</text>
+<text x="361.3" y="360" font-size="15" fill="#A3ADB8">source.</text>
+<path d="M618.7 324l26 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M652.7 324L641.7 329.5L641.7 318.5Z" fill="#4B8AD2"/>
+<rect x="652.7" y="266" width="277.3" height="116" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="684.7" cy="298" r="14" fill="#4B8AD2"/>
+<text x="684.7" y="303.5" font-size="15.5" fill="#0B1626" font-weight="700" text-anchor="middle">6</text>
+<text x="708.7" y="304" font-size="17.5" fill="#E6EDF3" font-weight="700">Correction</text>
+<text x="672.7" y="339" font-size="15" fill="#A3ADB8">If it is wrong, it is corrected or</text>
+<text x="672.7" y="360" font-size="15" fill="#A3ADB8">taken back in the open.</text>
+</svg>

@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Repository-Map
 title: Repository Map
 status: source-grounded orientation; independent review pending
-updated: 2026-12-23
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Repository-Map.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -56,10 +56,12 @@ A generated receipt is process memory, not a proof or release manifest. A displa
 
 KFM is a **responsibility-root monorepo**. A top-level path says which kind of authority may own an artifact. Domain, source, geography, Focus Mode, cross-domain seam, and object-family segments narrow that responsibility only after the root is selected.
 
-> [!IMPORTANT]
+> **Important**
+>
 > **A path is an authority claim, not proof of truth or release.** Correct placement does not grant source authority, rights clearance, sensitivity approval, review, promotion, deployment, publication, or public access.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** reviewed against [`main@2d7f3014d52cc51556f1ecb1660f8998e8654035`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2d7f3014d52cc51556f1ecb1660f8998e8654035), its exact top-level tree, accepted [ADR-0029](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md), the adopted [Directory Rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/doctrine/directory-rules.md), and [`control_plane/root_registry.yaml`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/control_plane/root_registry.yaml). The registry is a machine projection; it does not create or amend authority.
 
 ## At a glance
@@ -219,7 +221,8 @@ Pre-RAW -> RAW -> WORK / QUARANTINE -> PROCESSED -> CATALOG / TRIPLETS -> PUBLIS
 
 Promotion, release, correction, withdrawal, rollback, and signature **decisions** stay under `release/`.
 
-> [!WARNING]
+> **Warning**
+>
 > The current `data/` tree contains inherited naming and containment drift, including multiple triplet variants. Existing siblings are not templates for new work. Check [`data/README.md`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/data/README.md), adopted rules, registries, and active migration decisions before creating a deeper path.
 
 Read [Data Lifecycle](Data-Lifecycle.md) for the stage-by-stage trust model.
@@ -320,7 +323,8 @@ A compatibility mirror is derived one-way from canonical source and is not hand-
 
 A safe migration identifies the source, canonical target, object family, writers, readers, links, imports, generators, compatibility window, validation, correction path, and rollback target. Root creation, retirement, promotion, split, or merge normally requires an accepted ADR followed by a separate implementation change.
 
-> [!CAUTION]
+> **Caution**
+>
 > Do not delete merely because a canonical target is known, and do not let a proposed document authorize its own dependent structural change.
 
 [Back to top](#top)
@@ -375,7 +379,8 @@ Continue with [Development and Validation](Development-and-Validation.md) and [C
 
 Reader routes: [Architecture](Architecture.md) · [Data Lifecycle](Data-Lifecycle.md) · [Domains](Domains.md) · [Governance and Evidence](Governance-and-Evidence.md) · [Project Status](Project-Status.md) · [Wiki Maintenance](Wiki-Maintenance.md)
 
-> [!IMPORTANT]
+> **Important**
+>
 > When this page and a current canonical source disagree, use the canonical source, record the drift, and correct this page.
 
 [Back to top](#top)

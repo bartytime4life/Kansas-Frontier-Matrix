@@ -3,10 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Architecture
 title: Architecture
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Architecture.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
@@ -24,17 +25,16 @@ publication_effect: native wiki documentation only; no application deployment or
 
 ### Follow a request through the application
 
-```mermaid
-flowchart LR
-    Q[Area, source and time] --> UI[Explorer interface]
-    UI --> C[Provider context adapters]
-    UI --> R[Reviewed snapshot readers]
-    C --> I[Inspect source and limitations]
-    R --> I
-    I --> S[Saved settings or dated report]
-```
+<!-- gallery:start picture request -->
 
-This diagram describes the application responsibilities at the inspected source revision. Provider display context and reviewed snapshot readers retain different eligibility rules; the arrows do not imply a universal release pipeline or an active dataset.
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/request-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/request.svg" width="100%" alt="What happens when you open a map. Live layers and released numbers take different roads. Each keeps its own source. You choose: A place, a subject and a time. The map then asks an agency&#x27;s service (live layers, such as radar, river gauges and roads) or KFM’s released files (numbers that were checked and then fixed in place). You inspect: The source, its date and its limits sit beside the result. You keep it: A link, a saved view or a dated report."></picture>
+
+<!-- gallery:end -->
+
+A live layer comes straight from the agency that publishes it, so it is as current, and as incomplete, as that agency's own
+service. A released number comes from a file that KFM checked and then fixed in place, so it stays the same until a correction
+is released. The map keeps the two apart and names the source of each. [How KFM works](how-it-works.md) follows one number the
+whole way.
 
 | Layer | What it does | Inspect the implementation |
 |---|---|---|
@@ -67,10 +67,12 @@ This diagram describes the application responsibilities at the inspected source 
 
 KFM is best understood as a **governed spatial evidence and publication system**. The map is the primary operating surface, but the architecture is centered on a controlled path from source admission to evidence-backed release—and on keeping every downstream carrier subordinate to that path.
 
-> [!IMPORTANT]
+> **Important**
+>
 > This wiki page is an orientation projection. It explains architecture; it does not create doctrine, accept an ADR, define a contract or schema, approve policy, prove deployment, promote data, or publish KFM truth.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** reviewed against [`main@695c4e67063481236e627f8652faf17619260a5a`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/695c4e67063481236e627f8652faf17619260a5a). A commit proves repository bytes at that revision. It does not by itself prove runtime behavior, operational availability, rights clearance, release readiness, or native-wiki synchronization.
 
 ## At a glance
@@ -145,7 +147,8 @@ A KFM-grade claim lets a reader or reviewer reconstruct:
 
 A map pixel, tile, popup, graph edge, search result, model score, dashboard, story, 3D scene, or generated explanation may **carry** a claim. It does not establish the claim by itself.
 
-> [!TIP]
+> **Tip**
+>
 > Ask **“What claim does this surface carry, what evidence supports it, what policy applies, and what release state made it visible?”** before asking whether a layer or answer can be shown.
 
 [Back to top](#top)
@@ -290,7 +293,8 @@ KFM uses recurring trust-bearing families so handoffs can be inspected consisten
 | `ReleaseManifest` | Identify a reviewed release and its included public-safe artifacts |
 | `CorrectionNotice`, `WithdrawalNotice`, supersession links, and rollback records | Preserve repair, retirement, propagation, and reversibility |
 
-> [!CAUTION]
+> **Caution**
+>
 > Similar names do not justify collapsing responsibilities. A receipt is not a proof. A proof is not a policy decision. A catalog record is not a release. A release is not publication merely because a file exists under a published-looking path.
 
 [Back to top](#top)

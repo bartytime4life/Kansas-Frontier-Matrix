@@ -3,10 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Wiki-Maintenance
 title: Wiki Maintenance
 status: source-grounded orientation; independent review pending
-updated: 2026-12-23
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Wiki-Maintenance.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
@@ -20,15 +21,11 @@ publication_effect: native wiki documentation only; no application deployment or
 
 ### The current publishing path
 
-```mermaid
-flowchart LR
-    G[Guides in docs/help, docs/gallery and docs/installation.md] --> B[build_wiki_pages.py]
-    B --> S[docs/wiki source]
-    S --> C[Immutable source commit]
-    C --> D[Dry-run projection and link checks]
-    D --> P[Authorized native wiki push]
-    P --> V[Remote readback and rendered review]
-```
+<!-- gallery:start picture wiki -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/wiki-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/wiki.svg" width="100%" alt="From a guide to this wiki. The repository holds the words. The wiki is a checked copy of them. 1. Edit the guide: In docs/help, docs/gallery or docs/installation.md. 2. Make the copies: build_wiki_pages.py writes the ten wiki copies again. 3. Merge: The checks pass and the owner merges the change. 4. Dry run: List what would change, and follow every link. 5. Publish: The owner approves the push to the wiki. 6. Read it back: Compare every live page with its source."></picture>
+
+<!-- gallery:end -->
 
 Ten pages are copies: Kansas in charts, Data catalog, Website tour, How it works, The KFM suite, Install and update,
 Uninstall, Troubleshooting, FAQ and Work with KFM. Edit the guide named at the top of the copy, not the copy. Then run:
@@ -51,13 +48,18 @@ Record source SHA, previous wiki SHA, resulting wiki SHA, changed page set, vali
 
 For the first renovation, source `b279457d3c7f3562e9c7a75b23a901e207402df0` produced wiki `45b03bb48f4c15b2aa4552532d1355cec89e5335`. Its source PR #4979 subsequently merged as `9666e026682c514c0086155a8754cbe58abed0eb`. These are historical checkpoint identities, not automatic evidence of this edition's later publication.
 
+The December edition was built from `main` at `c2f8703f41fc35bae75a247a69856844a3f1fc27` and published on December 24, 2026 as
+wiki commit `72f2ac781eed76a0e5b09a68bbf41a44271a0257`, on top of `aca01d2d3c79f9024a582098913cef2e2a49227d`. All 30 pages were
+read back and matched their source. Nine leftover pages from August, whose names ended in `.md.md`, were removed with the
+owner's approval.
+
 ### What to verify before and after projection
 
 Before publication, resolve local links and fragments, check pinned repository targets, validate authoring receipts and inspect the staged allowlist. After publication, read back the remote wiki commit and inspect actual page navigation, images and diagrams. A successful Git push cannot prove rendering.
 
 Use a forward revert or corrected publication to recover from an incorrect page. Source rollback and native-wiki rollback are separate. The older detailed material below preserves original operational context, including historical commands and unresolved questions; use the current helper and selected immutable source when operating today.
 
-**Next:** [Source packet contract](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f06e477a30ee307d3f440d1f5141db47388ae7f1/docs/wiki/README.md) · [Contribution workflow](Contributing.md) · [Security reporting](Security-and-Sensitivity.md).
+**Next:** [Source packet contract](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/wiki/README.md) · [Contribution workflow](Contributing.md) · [Security reporting](Security-and-Sensitivity.md).
 
 <sub>Current introduction grounded in repository `9666e026682c`; historical details retain their own dates. [Portfolio home](Home.md) · [Builder profile](builder-profile.md).</sub>
 
@@ -72,13 +74,16 @@ Use a forward revert or corrected publication to recover from an incorrect page.
 
 KFM maintains its wiki pages as reviewed source files under `docs/wiki/` in the main repository. The native GitHub Wiki is a separate Git repository and a **derived public orientation mirror**. Source authoring, pull-request review, merge, native-wiki synchronization, readback, rendering review, correction, and rollback are distinct steps.
 
-> [!IMPORTANT]
+> **Important**
+>
 > **A source merge is not a wiki synchronization, and a wiki synchronization is not KFM data publication.** Neither operation adopts doctrine, approves policy, releases lifecycle data, proves runtime behavior, or makes wiki prose authoritative.
 
-> [!CAUTION]
+> **Caution**
+>
 > **Native-wiki synchronization is a public remote mutation.** Use an immutable reviewed source commit, stage only the allowlisted pages, inspect the diff, push without force, read back the remote commit, and preserve a correction path.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** reviewed against [`main@2be86d8d60ba2b33e724935208682153fc06d812`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2be86d8d60ba2b33e724935208682153fc06d812). Repository metadata reports `has_wiki: true`. The GitHub connector did not resolve a readable native `Home` page or a normal REST repository for `Kansas-Frontier-Matrix.wiki`; that observation does **not** prove whether the native wiki is empty, uninitialized, inaccessible through this connector, or already populated. Native-wiki state remains `NEEDS VERIFICATION` until an authorized operator performs Git readback.
 
 ## At a glance
@@ -144,7 +149,8 @@ authority and repository evidence
 | Generated authoring receipt | AI-authoring provenance and artifact binding | Human review, proof, release, or publication |
 | Wiki commit | Exact native-wiki byte revision | Proof that the content is correct, current, safe, or canonical |
 
-> [!IMPORTANT]
+> **Important**
+>
 > **The native wiki must remain downstream of the main repository.** Emergency native edits may be necessary, but they must be backported into `docs/wiki/` immediately so a later synchronization cannot resurrect the defect.
 
 [Back to top](#top)
@@ -234,7 +240,8 @@ The source packet currently contains 17 Markdown files. Sixteen are native-wiki 
 
 [`README.md`](README.md) is deliberately excluded from synchronization. It governs the source packet, page inventory, editing rules, validation, and projection boundary. Publishing it as an ordinary native page would blur source governance with reader navigation.
 
-> [!CAUTION]
+> **Caution**
+>
 > **Allowlist changes are structural documentation changes.** Adding, renaming, removing, or retiring a native page requires synchronized updates to the source packet, helper allowlist, contract test, sidebar, source README, links, receipts, and rollback plan. This page alone cannot change that set.
 
 [Back to top](#top)
@@ -366,7 +373,8 @@ An authorized repository owner or maintainer should use this bounded sequence:
 9. Record the resulting source and wiki commits.
 10. Perform page, link, rendering, accessibility, and public-safety readback.
 
-> [!CAUTION]
+> **Caution**
+>
 > If initialization creates any page outside the 16-page allowlist, the current helper will not delete it. Remove or retain that page only through a separate reviewed native-wiki change with a recorded rollback target.
 
 [Back to top](#top)
@@ -416,7 +424,8 @@ Review:
 
 Use `-KeepWorkspace` only when inspection or troubleshooting requires retaining the temporary clones. The default cleanup behavior removes the temporary workspace after success or failure.
 
-> [!WARNING]
+> **Warning**
+>
 > Running the helper without `-SourceCommit` selects its built-in historical foundation commit. That may be useful for a controlled historical comparison, but it is not a safe shortcut for synchronizing the current reviewed page set.
 
 [Back to top](#top)

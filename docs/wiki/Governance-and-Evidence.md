@@ -3,10 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Governance-and-Evidence
 title: Governance and Evidence
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-24
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Governance-and-Evidence.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
@@ -20,16 +21,14 @@ publication_effect: native wiki documentation only; no application deployment or
 
 ### Read a claim as a chain
 
-```mermaid
-flowchart LR
-    S[Source and time] --> T[Recorded transformations]
-    T --> E[Evidence and limitations]
-    E --> R[Applicable review and release]
-    R --> V[Scoped visible claim]
-    V --> C[Correction or withdrawal]
-```
+<!-- gallery:start picture claim -->
 
-This is the governed claim model. It is not a statement that every application layer has completed every transition.
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/claim-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/claim.svg" width="100%" alt="How to read a claim. Each step can be opened and checked. If one is missing, the claim is weaker. 1. Source and date: Who published it, and when it was true. 2. Recorded changes: What KFM did to the file, one step at a time. 3. Evidence and limits: What supports the claim, and what it cannot say. 4. Review and release: A person approves it before it goes out. 5. The claim you see: With its place, its dates and its source. 6. Correction: If it is wrong, it is corrected or taken back in the open."></picture>
+
+<!-- gallery:end -->
+
+The [seventeen released datasets](data-catalog.md) have been through these steps, and each release record keeps a place for a
+later correction. Live layers have not: they come straight from the agency that publishes them, and the map names that agency.
 
 ### One observation, several different assertions
 
@@ -65,13 +64,16 @@ The [reviewed-water guide](https://github.com/bartytime4life/Kansas-Frontier-Mat
 
 KFM governance is not a substitute for truth. It is the inspectable system of boundaries and decisions that keeps source identity, evidence support, rights, sensitivity, validation, review, release, correction, and rollback from being collapsed into one persuasive-looking output.
 
-> [!IMPORTANT]
+> **Important**
+>
 > **A consequential claim cites resolvable, admissible, released evidence—or the system does not present it as an answer.** Missing support produces `ABSTAIN`; policy or exposure barriers produce `DENY`; operational failure produces `ERROR`.
 
-> [!NOTE]
+> **Note**
+>
 > **Evidence checkpoint:** reviewed against [`main@85fa02e81d0e8ca0b746d5b659aa987b910aecd2`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/85fa02e81d0e8ca0b746d5b659aa987b910aecd2). A commit proves repository bytes at that revision. It does not by itself prove active policy, deployed runtime behavior, source rights, human approval, release readiness, public availability, or native-wiki synchronization.
 
-> [!CAUTION]
+> **Caution**
+>
 > This page is an orientation projection. It cannot define evidence semantics, change a schema, approve policy, clear rights, accept a review, promote data, or create a release. Follow the linked responsibility roots for authority.
 
 ## At a glance
@@ -144,7 +146,8 @@ KFM uses several vocabularies that answer different questions. Similar words do 
 | Release state | Which reviewed public-safe package is in force? | candidate, held, released, corrected, withdrawn, superseded | Source authority or claim accuracy by itself |
 | Placement outcome | Where may a repository artifact live? | `PLACE`, `SPLIT`, `MIGRATE`, `MIRROR`, `HOLD`, `DENY` | Truth, rights, or publication |
 
-> [!TIP]
+> **Tip**
+>
 > When a status looks ambiguous, ask **“Status of what, decided by which authority, against which evidence, at what time?”**
 
 ### Core truth labels
@@ -250,7 +253,8 @@ Before a consequential public claim can return `ANSWER`, the governing flow shou
 | Is the required human or steward review complete? | hold |
 | Is a reviewed release, correction path, and rollback target in force? | `ABSTAIN`, `DENY`, or hold depending on the request |
 
-> [!IMPORTANT]
+> **Important**
+>
 > **Shape-valid evidence is not automatically admissible evidence. Admissible evidence is not automatically released evidence. Released evidence does not license a claim broader than its scope.**
 
 [Back to top](#top)
@@ -306,7 +310,8 @@ KFM keeps meaning, shape, admissibility, enforcement, accountability, and releas
 | Release, correction, withdrawal, rollback | [`release/`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/release) | Records reviewed release decisions and reversible public state |
 | Public orientation | `docs/wiki/Governance-and-Evidence.md` | Explains the model; creates no authority |
 
-> [!WARNING]
+> **Warning**
+>
 > A file under a plausible path does not inherit truth, rights, review, or release merely from location. A path is an authority claim, not a magic promotion mechanism.
 
 For the full placement model, read [Repository Map](Repository-Map.md) and the adopted [Directory Rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/doctrine/directory-rules.md).
@@ -500,7 +505,8 @@ The repository contains meaningful evidence-family structure, but the end-to-end
 | Accountability lanes | `data/proofs/`, `data/receipts/`, `data/catalog/`, `data/published/`, and `release/` exist as separate responsibility families | Presence does not prove that one end-to-end claim closes across every family |
 | Public and production behavior | No evidence inspected for this page proves a deployed evidence resolver, public evidence route, active policy evaluator, production source-rights evaluation, or completed release integration | Treat production maturity as `UNKNOWN` or `NEEDS VERIFICATION` |
 
-> [!IMPORTANT]
+> **Important**
+>
 > The strongest current conclusion is **bounded capability, not completed authority**: KFM has evidence semantics, machine shapes, validation surfaces, and an internal resolver candidate, while accepted evidence policy, governed runtime binding, full release closure, and production operation remain unproved.
 
 ### Evidence checkpoint links
