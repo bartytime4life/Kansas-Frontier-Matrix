@@ -19,6 +19,8 @@ import type { MoonStrip } from "./moon";
 import type { CropFamily, RotationPattern } from "./crop-history";
 import type { OutlookDay, OutlookProduct } from "./spc-outlook";
 import type { ReportDay, StormReport } from "./storm-reports";
+import { nextSunStep, renderMapKeys, SUN_PLAY_RESTART_STEP, SUN_TIME_STEPS } from "./category-dock-shared";
+export { nextSunStep, renderMapKeys, SUN_PLAY_RESTART_STEP, SUN_TIME_STEPS };
 
 export type AquiferView = "kgs-saturated-thickness" | "kgs-depth-to-water" | "kgs-aquifer-high-plains";
 const AQUIFER_VIEWS: readonly (readonly [AquiferView, string, string])[] = [
@@ -39,20 +41,6 @@ export function azimuthLabel(degrees: number): string {
   return names[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 }
 
-/**
- * Quarter-hour steps through the day for the time-of-day study. The last step
- * is 11:45 PM: a full fraction would be tomorrow's midnight, outside the day
- * the slider measures against.
- */
-export const SUN_TIME_STEPS = 96;
-/** Play the day restarts here once it has reached the end: 5:00 AM, before sunrise in every Kansas season. */
-export const SUN_PLAY_RESTART_STEP = 20;
-
-/** The day fraction of the next quarter-hour step, or null once the last step (11:45 PM) is reached. */
-export function nextSunStep(dayFraction: number): number | null {
-  const step = Math.min(SUN_TIME_STEPS - 1, Math.max(0, Math.floor((Number.isFinite(dayFraction) ? dayFraction : 0) * SUN_TIME_STEPS + 1e-9)));
-  return step >= SUN_TIME_STEPS - 1 ? null : (step + 1) / SUN_TIME_STEPS;
-}
 const SUN_CLOCK = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
 /** Plain reading of the computed sun over the map center, at the time it was computed. */
@@ -87,23 +75,6 @@ const OUTLOOK_PRODUCT_CHOICES: readonly (readonly [OutlookProduct, string, strin
   ["wind", "Wind", "Probability of damaging gusts (50 kt+) within 25 miles of a point, with SPC's intensity areas"],
   ["hail", "Hail", "Probability of hail 1 inch or larger within 25 miles of a point, with SPC's intensity areas"],
 ];
-
-/** Shared checked symbols for the map menu and category tools. */
-export const renderMapKeys = (keys: readonly MapKey[]) => (
-      <div>
-      {keys.map(key => <section className="category-map-dock-legend category-map-dock-key" key={key.id} aria-label={`Key: ${key.title}`}>
-      <strong>{key.title}</strong>
-      {key.ramp && <div className="category-map-dock-key-ramp">
-        <span className="category-map-dock-key-ramp-bar" aria-hidden="true" style={{ background: key.ramp.css }} />
-        <span className="category-map-dock-key-ramp-ticks">{key.ramp.ticks.map(tick => <span key={tick.label} style={{ left: `${tick.at}%` }}>{tick.label}</span>)}</span>
-      </div>}
-      {key.items.length > 0 && <ul>{key.items.map(item => <li key={item.label}><span className={`category-map-dock-key-${item.shape}`} aria-hidden="true"
-        data-dashed={item.dashed ? "true" : undefined}
-        style={{ "--key": item.color, ...(item.size ? { "--size": `${item.size}px` } : {}), ...(item.stroke ? { "--stroke": item.stroke } : {}) } as CSSProperties} /><span>{item.label}</span></li>)}</ul>}
-      <small>{key.note}</small>
-    </section>)}
-      </div>
-);
 
 export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, terrainSource, onTerrainProvider, onTerrainPlace, onTerrainRetry, sourceCatalog, lidarLayers, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, fauna, onFauna, onFaunaYear, onFaunaOpacity, onFaunaRetry, wildlifeAreas, onWildlifeAreas, onWildlifeAreasRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, onCropHistory, cropConditions, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
   civic?: Readonly<{ visible: boolean; state: string; day?: string | null; congress?: number | null; options?: readonly Readonly<{ value: number; label: string }>[]; items: readonly Readonly<{ id: string; label: string }>[] }>;

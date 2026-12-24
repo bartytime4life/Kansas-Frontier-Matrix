@@ -9,6 +9,7 @@ import { MINE_OPERATIONS, RESOURCE_SOURCES, type MineVisibility, type MineOperat
 import type { LocatorCluster, LocatorPoint } from "./geology-locator-model";
 import { geologyResourceCells, layoutResourceGroups, type ResourceCell, type ResourceGroup } from "./geology-resource-grid";
 import { GeologyLayerControls, type GeologyPointVisibility, type GeologyPointKind, type GeologyEarthquakeMode } from "./geology-layer-controls";
+import { GEOLOGY_POINT_LAYER_IDS, GEOLOGY_POINT_SOURCE_ID as SOURCE_ID } from "./geology-point-layers";
 import s from "./geology-point-explorer.module.css";
 
 type SourceResult = { rows: ResourceLocation[]; partial: boolean };
@@ -24,8 +25,6 @@ const emptySource = (): SourceState => ({ rows: [], groups: [], unavailable: 0, 
 const emptyLocator = (): LocatorState => ({ total: 0, wells: 0, cores: 0, points: [], clusters: [], error: false, loading: true });
 const pendingLocator = emptyLocator();
 const KANSAS: AreaBounds = [-102.1, 36.95, -94.55, 40.05];
-const SOURCE_ID = "kfm-geology-source-points";
-export const GEOLOGY_POINT_LAYER_IDS = [`${SOURCE_ID}-circles`, `${SOURCE_ID}-counts`] as const;
 const formatCount = (value: number) => value.toLocaleString("en-US");
 const compactCount = (value: number) => value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k` : String(value);
 const safeKgsLink = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" && (url.hostname === "kgs.ku.edu" || url.hostname.endsWith(".kgs.ku.edu")) ? url.href : null; } catch { return null; } };

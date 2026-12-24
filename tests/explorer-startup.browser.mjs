@@ -188,10 +188,11 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
     const { createRequire } = await import('node:module');
     const { renderToStaticMarkup } = await import('react-dom/server');
     const { createElement } = await import('react');
-    const dock = {}, looks = {};
-    new Function('exports', 'require', ts.transpileModule(await readFile('app/category-map-dock.tsx', 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-    }).outputText)(dock, createRequire(import.meta.url));
+    const dock = {}, shared = {}, looks = {}, packages = createRequire(import.meta.url);
+    for (const [file, target] of [['category-dock-shared', shared], ['category-map-dock', dock]])
+      new Function('exports', 'require', ts.transpileModule(await readFile(`app/${file}.tsx`, 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+      }).outputText)(target, name => name === './category-dock-shared' ? shared : packages(name));
     new Function('exports', ts.transpileModule(await readFile('app/category-maps.ts', 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText)(looks);
