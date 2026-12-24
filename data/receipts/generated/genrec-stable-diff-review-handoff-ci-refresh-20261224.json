@@ -1,0 +1,63 @@
+{
+  "receipt_id": "genrec-stable-diff-review-handoff-ci-refresh-20261224",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/stable-diff-review-handoff.yml",
+    "tools/ci/build_stable_diff_review_handoff.py",
+    "tests/diff/test_build_stable_diff_review_handoff.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/stable-diff-review-handoff.yml": "sha256:f7dbc002faa1fe3947d9289268a50d2382f3e20e076cdb71da6953fe3cb29b7b",
+    "tools/ci/build_stable_diff_review_handoff.py": "sha256:19fd729cbfcfa19acf4edc288c3c620676ffc0d4bec830c957050bc0041238c7",
+    "tests/diff/test_build_stable_diff_review_handoff.py": "sha256:bd7d8925baf7f2941dbf4d73208c969dc0e6054bbccec1f4f9f47f198f6b45cf"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:data/receipts/generated/genrec-stable-diff-review-handoff-dangling-output-20261024.json@0a3b79302a4837f0bf87c5faf2db87fc2fc7b7d2",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2c823da71885dcef6dc74cb250913ebb50298e85"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/stable-diff-review-handoff.yml": "CONFIRMED",
+    "tools/ci/build_stable_diff_review_handoff.py": "CONFIRMED",
+    "tests/diff/test_build_stable_diff_review_handoff.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Artifact inventory",
+      "outcome": "PASS",
+      "reason": "Read and hashed every current path from the predecessor inventory."
+    },
+    {
+      "gate": "Candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Hosted validation follows publication of the candidate branch."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-12-24T06:06:55Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Successor integrity snapshot after dependency pin updates. Prior receipts retain their original bytes. The hashes attest only to file contents at capture time. Review and release decisions remain pending."
+}

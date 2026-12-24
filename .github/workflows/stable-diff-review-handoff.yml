@@ -120,7 +120,8 @@ jobs:
           receipts=(
             "genrec-stable-diff-review-handoff-20260808.json e2f10e37668f4d90eb4a369875a6c16782e1f9aa"
             "genrec-stable-diff-review-handoff-20260830.json 370e9ad30911fef806aa4fbd2ff25bea6eaf1626"
-            "genrec-stable-diff-review-handoff-dangling-output-20261024.json current"
+            "genrec-stable-diff-review-handoff-dangling-output-20261024.json 0a3b79302a4837f0bf87c5faf2db87fc2fc7b7d2"
+            "genrec-stable-diff-review-handoff-ci-refresh-20261224.json current"
           )
           validated=" "
           for entry in "${receipts[@]}"; do

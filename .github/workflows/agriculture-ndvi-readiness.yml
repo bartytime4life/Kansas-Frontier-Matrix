@@ -76,7 +76,8 @@ jobs:
           receipts=(
             "genrec-agriculture-ndvi-readiness-20260806.json d0479dc293e2ab79fe94698e471d3cfe6b4017de"
             "genrec-agriculture-ndvi-readiness-reader-bounds-20261019.json e54c6092d1d45a5dcab7b00570b4fbba7fd87db4"
-            "genrec-agriculture-ndvi-readiness-receipt-list-20261019.json current"
+            "genrec-agriculture-ndvi-readiness-receipt-list-20261019.json 13c273c3e74a8b844809580bf7467f3c62d7cf68"
+            "genrec-agriculture-ndvi-readiness-ci-refresh-20261224.json current"
           )
           validated=" "
           for entry in "${receipts[@]}"; do

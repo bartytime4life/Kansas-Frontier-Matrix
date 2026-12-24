@@ -1,0 +1,123 @@
+{
+  "receipt_id": "genrec-map-context-evidence-drawer-admission-ci-refresh-20261224",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/architecture/ui/map-context-evidence-drawer-admission.md",
+    "docs/domains/agriculture/sublanes/README.md",
+    "docs/domains/habitat/sublanes/README.md",
+    "docs/quality/explorer-reviewed-integration.md",
+    "docs/registers/repository-gap-fill-goal-2026-10-02.md",
+    "docs/runbooks/QUARANTINE_HANDLING.md",
+    "tests/qa/test_gap_scan.py",
+    "tools/qa/README.md",
+    "tools/qa/gap_scan.py",
+    "tools/qa/gap_scan_baseline.json",
+    ".github/workflows/map-context-evidence-drawer-admission.yml"
+  ],
+  "artifact_hashes": {
+    "docs/architecture/ui/map-context-evidence-drawer-admission.md": "sha256:ba99227ac4269fc26f642b5595b83c91ed12679b0804436fae7dbf5f1eb37e43",
+    "docs/domains/agriculture/sublanes/README.md": "sha256:0dc7d292be5a091e9bc056ff6098f6b4ca16cdbb9ed0cee1e5c8aed29d326406",
+    "docs/domains/habitat/sublanes/README.md": "sha256:bf1c513a3d8519a0f2ecfdae827ac8d10002dc5e036ace354278633e4e00e3ee",
+    "docs/quality/explorer-reviewed-integration.md": "sha256:2cf805238733d1508f8df0529881863926db45e7e2065affaa7009c240de165c",
+    "docs/registers/repository-gap-fill-goal-2026-10-02.md": "sha256:c134877060623d625d50be0541e1b0f8d238386d7d8fca5f3995e29e43cfddb7",
+    "docs/runbooks/QUARANTINE_HANDLING.md": "sha256:72c22750f4b2ca50fb4d69690550c53badec073d83d8afbb11a5594211f31b8c",
+    "tests/qa/test_gap_scan.py": "sha256:43d2c7c3ca7791473221d1f25f36951492ce43b569343fdc4e94503677e777e9",
+    "tools/qa/README.md": "sha256:c1773511ffc0b8076e038995b1f39a953ac8dee5d462d8f7aafe719ec35bb98d",
+    "tools/qa/gap_scan.py": "sha256:3eddb444bb1b7cad03b2b317b26cd9595ae28a8d68aff15a2863ea7398673c6e",
+    "tools/qa/gap_scan_baseline.json": "sha256:78df8adcd724fc48d7942327767f656b906e9aedbb5fdf2a7c599fca9469936a",
+    ".github/workflows/map-context-evidence-drawer-admission.yml": "sha256:e71cc63fbec68f42dd6fa46b6dda112e801d56d1684ea6d983b8d50cd84c41ad"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:data/receipts/generated/genrec-map-context-evidence-drawer-admission-docs-guided-20261016.json@1b87c612755295529edd4228241eeea183f16798",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2c823da71885dcef6dc74cb250913ebb50298e85"
+    ]
+  },
+  "truth_labels": {
+    "docs/architecture/ui/map-context-evidence-drawer-admission.md": "CONFIRMED",
+    "docs/domains/agriculture/sublanes/README.md": "CONFIRMED",
+    "docs/domains/habitat/sublanes/README.md": "CONFIRMED",
+    "docs/quality/explorer-reviewed-integration.md": "CONFIRMED",
+    "docs/registers/repository-gap-fill-goal-2026-10-02.md": "CONFIRMED",
+    "docs/runbooks/QUARANTINE_HANDLING.md": "CONFIRMED",
+    "tests/qa/test_gap_scan.py": "CONFIRMED",
+    "tools/qa/README.md": "CONFIRMED",
+    "tools/qa/gap_scan.py": "CONFIRMED",
+    "tools/qa/gap_scan_baseline.json": "CONFIRMED",
+    ".github/workflows/map-context-evidence-drawer-admission.yml": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Artifact inventory",
+      "outcome": "PASS",
+      "reason": "Read and hashed every current path from the predecessor inventory."
+    },
+    {
+      "gate": "Candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Hosted validation follows publication of the candidate branch."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "baseline-document-0",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/docs/architecture/ui/map-context-evidence-drawer-admission.md"
+    },
+    {
+      "id": "baseline-document-1",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/docs/domains/agriculture/sublanes/README.md"
+    },
+    {
+      "id": "baseline-document-2",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/docs/domains/habitat/sublanes/README.md"
+    },
+    {
+      "id": "baseline-document-3",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/docs/quality/explorer-reviewed-integration.md"
+    },
+    {
+      "id": "baseline-document-4",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/docs/registers/repository-gap-fill-goal-2026-10-02.md"
+    },
+    {
+      "id": "baseline-document-5",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/docs/runbooks/QUARANTINE_HANDLING.md"
+    },
+    {
+      "id": "baseline-document-7",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/tools/qa/README.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-12-24T06:06:55Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Successor integrity snapshot after dependency pin updates. Prior receipts retain their original bytes. The hashes attest only to file contents at capture time. Review and release decisions remain pending."
+}
