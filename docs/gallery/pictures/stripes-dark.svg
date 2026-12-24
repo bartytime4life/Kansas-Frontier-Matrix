@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 104" width="960" height="104" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Kansas temperature stripes</title>
+<desc id="d">Kansas temperature, one stripe for each year. Blue ran cooler than average, red ran warmer. The band starts in 1895 and ends in 2025, and most of the red is on the right.</desc>
+<rect x=".5" y=".5" width="959" height="103" rx="14" fill="#161B22" stroke="#262D37"/>
+<path d="M150.2 22v44M184.6 22v44M232.7 22v44M418.2 22v44M706.7 22v44" stroke="#5B90D2" stroke-width="7.2"/>
+<path d="M33.4 22v44M54 22v44M60.9 22v44M88.4 22v44M102.1 22v44M170.8 22v44M177.7 22v44M198.3 22v44M267 22v44M480 22v44M486.9 22v44M603.7 22v44M610.5 22v44M651.8 22v44" stroke="#4376B6" stroke-width="7.2"/>
+<path d="M81.5 22v44M95.3 22v44M109 22v44M115.9 22v44M129.6 22v44M205.2 22v44M287.6 22v44M322 22v44M342.6 22v44M376.9 22v44M397.6 22v44M404.4 22v44M411.3 22v44M459.4 22v44M466.3 22v44M473.1 22v44M521.2 22v44M535 22v44M541.8 22v44M562.4 22v44M631.1 22v44M638 22v44M679.2 22v44M727.3 22v44M734.2 22v44M809.8 22v44M816.6 22v44M844.1 22v44M851 22v44" stroke="#284972" stroke-width="7.2"/>
+<path d="M47.2 22v44M74.7 22v44M157.1 22v44M191.5 22v44M225.8 22v44M246.4 22v44M253.3 22v44M260.2 22v44M273.9 22v44M356.3 22v44M363.2 22v44M370.1 22v44M390.7 22v44M493.7 22v44M514.4 22v44M528.1 22v44M548.7 22v44M555.6 22v44M569.3 22v44M576.2 22v44M583.1 22v44M589.9 22v44M644.9 22v44M699.8 22v44M720.5 22v44M885.3 22v44" stroke="#38414C" stroke-width="7.2"/>
+<path d="M40.3 22v44M67.8 22v44M122.7 22v44M136.5 22v44M143.4 22v44M164 22v44M218.9 22v44M239.5 22v44M308.2 22v44M315.1 22v44M349.5 22v44M425 22v44M445.6 22v44M507.5 22v44M617.4 22v44M672.4 22v44M713.6 22v44M768.5 22v44M775.4 22v44M782.3 22v44M802.9 22v44M823.5 22v44M830.4 22v44M878.5 22v44M906 22v44" stroke="#6C3532" stroke-width="7.2"/>
+<path d="M452.5 22v44M500.6 22v44M596.8 22v44M624.3 22v44M665.5 22v44M686.1 22v44M693 22v44M747.9 22v44M754.8 22v44M761.7 22v44M789.2 22v44M892.2 22v44M899.1 22v44M926.6 22v44" stroke="#AE5653" stroke-width="7.2"/>
+<path d="M212.1 22v44M280.8 22v44M294.5 22v44M328.9 22v44M335.7 22v44M383.8 22v44M431.9 22v44M658.6 22v44M741.1 22v44M796 22v44M857.9 22v44M871.6 22v44M912.8 22v44" stroke="#CA706B" stroke-width="7.2"/>
+<path d="M301.4 22v44M438.8 22v44M837.3 22v44M864.7 22v44M919.7 22v44" stroke="#ECB4B0" stroke-width="7.2"/>
+<text x="30" y="87" font-size="14.5" fill="#A3ADB8">1895</text>
+<text x="480" y="87" font-size="14.5" fill="#A3ADB8" text-anchor="middle">Kansas temperature, one stripe for each year. Blue ran cooler than average, red ran warmer.</text>
+<text x="930" y="87" font-size="14.5" fill="#A3ADB8" text-anchor="end">2025</text>
+</svg>

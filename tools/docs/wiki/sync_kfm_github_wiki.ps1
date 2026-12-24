@@ -12,12 +12,14 @@ repository settings, merge pull requests, release KFM data, or convert the nativ
 canonical source.
 
 .EXAMPLE
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit <commit>
 
 Runs the full clone, copy, allowlist, and staged-diff validation path without committing or pushing.
+Name a commit that holds every page listed below. The built-in default is the first wiki edition,
+which holds fewer, so a run without -SourceCommit stops at the first missing page.
 
 .EXAMPLE
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -Publish
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit <commit> -Publish
 
 Commits and pushes the validated page set to the current native-wiki branch, then verifies the
 remote commit by readback.
@@ -48,6 +50,16 @@ $WikiRepo = "https://github.com/bartytime4life/Kansas-Frontier-Matrix.wiki.git"
 
 $Pages = @(
     "Home.md",
+    "Kansas-in-Charts.md",
+    "Data-Catalog.md",
+    "Website-Tour.md",
+    "How-It-Works.md",
+    "The-KFM-Suite.md",
+    "Install-and-Update.md",
+    "Uninstall.md",
+    "Troubleshooting.md",
+    "FAQ.md",
+    "Work-with-KFM.md",
     "Builder-Profile.md",
     "Visual-Tour.md",
     "Engineering-Case-Studies.md",
@@ -70,7 +82,19 @@ $Pages = @(
 )
 
 # Repository paths follow lowercase grammar; native page names remain stable.
+# The first ten are made from docs/help, docs/gallery and docs/installation.md by
+# build_wiki_pages.py, which holds the same names.
 $SourcePageNames = @{
+    "Kansas-in-Charts.md" = "kansas-in-charts.md"
+    "Data-Catalog.md" = "data-catalog.md"
+    "Website-Tour.md" = "website-tour.md"
+    "How-It-Works.md" = "how-it-works.md"
+    "The-KFM-Suite.md" = "kfm-suite.md"
+    "Install-and-Update.md" = "install-and-update.md"
+    "Uninstall.md" = "uninstall.md"
+    "Troubleshooting.md" = "troubleshooting.md"
+    "FAQ.md" = "faq.md"
+    "Work-with-KFM.md" = "work-with-kfm.md"
     "Builder-Profile.md" = "builder-profile.md"
     "Visual-Tour.md" = "visual-tour.md"
     "Engineering-Case-Studies.md" = "engineering-case-studies.md"

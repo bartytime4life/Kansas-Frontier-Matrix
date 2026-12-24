@@ -2,51 +2,61 @@
 KFM_WIKI_SOURCE
 page_id: _Sidebar
 title: Kansas Frontier Matrix Wiki Navigation
-status: PROPOSED wiki source; review required
-updated: 2026-11-11
+status: public guide
+updated: 2026-12-23
 authority: navigation-only; canonical repository evidence and adopted KFM authority outrank this page
 source_path: docs/wiki/_Sidebar.md
 publication_effect: none until separately synchronized to the native GitHub Wiki
 -->
 
-**Kansas Frontier Matrix**
+### [Kansas Frontier Matrix](Home.md)
 
-*Place. Time. Evidence. Explore the product, then inspect how it works.*
+**[Open the website](https://kansasfrontiermatrix.com)**
 
-**Portfolio tour**
+**See it**
 
-- [Builder profile](builder-profile.md) — capabilities and human–AI workflow
-- [Visual tour](visual-tour.md) — five recorded map views
-- [Engineering case studies](engineering-case-studies.md) — decisions, code, and tests
+- [Kansas in charts](kansas-in-charts.md)
+- [Tour the website](website-tour.md)
+- [Visual tour](visual-tour.md) (recordings)
 
-**Technical reference**
+**Use it**
 
-- [Home](Home.md) — project purpose and public entry point
-- [Getting Started](Getting-Started.md) — first reading and contribution paths
-- [Project Status](Project-Status.md) — November repository checkpoint and dated hosted qualification
-- [Explorer guide index](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/site/source/docs/README.md) — current usage and historical notes
+- [Data catalog](data-catalog.md)
+- [The KFM suite](kfm-suite.md)
+- [Use KFM for a project](work-with-kfm.md)
 
-**Go deeper · system design**
+**Run it**
 
-- [Architecture](Architecture.md) — operating model and trust membrane
-- [Repository Map](Repository-Map.md) — responsibility roots and placement
-- [Governance and Evidence](Governance-and-Evidence.md) — cite-or-abstain, review, and correction
-- [Data Lifecycle](Data-Lifecycle.md) — Pre-RAW through governed publication
+- [Install and update](install-and-update.md)
+- [Uninstall](uninstall.md)
+- [Troubleshooting](troubleshooting.md)
+- [Questions and answers](faq.md)
 
-**Go deeper · product and trust**
+**How it works**
 
-- [Domains](Domains.md) — Kansas knowledge lanes and cross-domain seams
-- [Scientific Methods](scientific-methods.md) — study design, uncertainty, and proposed Kansas investigations
-- [Map, UI, and AI](Map-UI-and-AI.md) — MapLibre, Evidence Drawer, and Focus Mode
-- [Security and Sensitivity](Security-and-Sensitivity.md) — fail-closed public-safety posture
+- [How KFM works](how-it-works.md)
+- [Project status](Project-Status.md)
+- [Architecture](Architecture.md)
+- [Data lifecycle](Data-Lifecycle.md)
+- [Governance and evidence](Governance-and-Evidence.md)
+- [Security and sensitivity](Security-and-Sensitivity.md)
 
-**Build, verify, and contribute**
+**Go deeper**
 
-- [Development and Validation](Development-and-Validation.md) — environment, tests, and CI
-- [Contributing](Contributing.md) — branches, pull requests, review, and rollback
-- [Glossary](Glossary.md) — shared KFM vocabulary
-- [Wiki Maintenance](Wiki-Maintenance.md) — source, synchronization, correction, and drift
+- [Domains](Domains.md)
+- [Map, UI and AI](Map-UI-and-AI.md)
+- [Scientific methods](scientific-methods.md)
+- [Glossary](Glossary.md)
 
----
+**Build and contribute**
 
-[Repository](https://github.com/bartytime4life/Kansas-Frontier-Matrix) · [Documentation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/docs) · [Directory Rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/doctrine/directory-rules.md)
+- [Getting started](Getting-Started.md)
+- [Repository map](Repository-Map.md)
+- [Development and validation](Development-and-Validation.md)
+- [Contributing](Contributing.md)
+- [Wiki maintenance](Wiki-Maintenance.md)
+
+**The builder**
+
+- [Builder profile](builder-profile.md)
+- [Engineering case studies](engineering-case-studies.md)

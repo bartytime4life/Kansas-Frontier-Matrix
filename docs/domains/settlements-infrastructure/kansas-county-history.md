@@ -3,10 +3,10 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-county-history
 title: Kansas county history v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
+status: released on 2026-12-22; promoted by the project owner on 2026-12-17; shown on the public county pages
 owners: ["project-owner"]
 created: 2026-12-17
-updated: 2026-12-22
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/settlements-infrastructure/kansas-county-history.md
 owning_root: docs/
@@ -25,7 +25,7 @@ KFM dataset built from real, pinned sources instead of a placeholder. It answers
 for every Kansas county: **when and how did its boundary change**, and **how many people lived
 there at each census from 1860 to 2020**.
 
-**Status:** promoted. The project owner approved the release and the CC BY-NC-SA terms on
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/settlements-infrastructure/kansas-county-history/v1/) with a [release record](../../../release/manifests/settlements-infrastructure/kansas-county-history-v1.published.json). The project owner approved the release and the CC BY-NC-SA terms on
 2026-12-17. The county pages on the public site get a History section built from a checksummed
 copy of these files (see [Promotion](#promotion)).
 

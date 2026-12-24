@@ -2,424 +2,283 @@
 doc_id: kfm://doc/root-readme
 title: Kansas Frontier Matrix — Project Home
 type: repository-readme
-version: v3.9.1
-status: source-grounded documentation candidate; independent review pending
+version: v4.0.0
+status: active
 owners: ["@bartytime4life"]
 created: 2026-05-11
-updated: 2026-12-17
+updated: 2026-12-23
 policy_label: public
 current_path: README.md
 owning_root: repository-root
-responsibility: repository-wide identity, orientation, contribution, and validation entry point
-truth_posture: cite-or-abstain; implementation and validation claims retain exact source identities
-previous_base_commit: d0192637d2afa0c0d572ac6ebc982c2d943c26dc
-previous_hosted_commit: eb0878c3ba4c9c5a17d2f158e349f51a095f6943
-base_commit: fcc5df777150e40430b7570833297a6c00fb1141
-hosted_commit: ccdf1e3d112420cf6eb82c16354a44bd289e0e09
-media_commit: 974d3b340e619effc91d8da98cf9e67d95119df9
+responsibility: show what KFM is, what its data says, and where to go next
+truth_posture: "CONFIRMED: charts and counts are computed from data/published/; commands were run from a clean copy on 2026-12-23; screenshots carry their dates"
+base_commit: 4bf2e4e9198281b106e3b55e0bd1a83ee6f0f1fb
 related:
-  - docs/doctrine/directory-rules.md
-  - docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md
-  - docs/runbooks/godaddy-node-hosting.md
+  - docs/help/README.md
+  - docs/gallery/README.md
+  - docs/gallery/data-catalog.md
+  - docs/installation.md
   - docs/wiki/Home.md
-  - docs/reports/documentation-showcase-qualification-20261027.md
+  - docs/doctrine/directory-rules.md
+  - docs/reports/project-home-autumn-2026.md
 notes:
-  - "Recorded display tours are derivatives, not real-time speed benchmarks, live observations, scientific validation or released datasets."
-  - "Public Node composition, monorepo and preserved Sites source are different trees."
-  - "A native wiki sync remains separate from review of this source packet."
-  - "The November 23 screenshots are display captures of the public site, not readbacks, live observations or released datasets."
+  - "Blocks between gallery comments are written by tools/docs/gallery/build_gallery.py. Edit the tool, not the block."
+  - "The dated readbacks this page carried from October to December 2026 are in docs/reports/project-home-autumn-2026.md."
 [/KFM_META_BLOCK_V2] -->
 
+<!-- gallery:start picture hero -->
+
+<img src="docs/gallery/pictures/hero.svg" width="100%" alt="Kansas Frontier Matrix. Kansas on one map, with the source behind every number. Beside the name is a map of Kansas made of 2,057 watersheds, each joined to the one it drains into: blue for water bound for the Missouri River, brown for the Arkansas River.">
+
+<!-- gallery:end -->
 
 # Kansas Frontier Matrix
 
-Explore a Kansas place, follow a change through time and inspect the source behind the map.
+Public records about Kansas, on one map and in plain charts, with the source beside every number. KFM covers people, water,
+weather, farms, land and history in all 105 counties.
 
-**What this is.** Kansas Frontier Matrix (KFM) is a public map of Kansas. It puts county
-facts, rivers, drought, weather replays, bridges and historic trails on one map you can
-move through time.
+**[Open the website](https://kansasfrontiermatrix.com)** · [See the charts](docs/gallery/README.md) · [Get the data](docs/gallery/data-catalog.md) · [Help](docs/help/README.md) · [Wiki](https://github.com/bartytime4life/Kansas-Frontier-Matrix/wiki) · [Use it for a project](docs/help/work-with-kfm.md)
 
-**Try it.** [Open the Explorer](https://kansasfrontiermatrix.com/), pick a county or a
-topic, and open **Layers** to see each source and its date.
+It is free, needs no account and works on a phone.
 
-**How it's built.** Every layer names its source and date, and the site says what is
-still unknown. The public site is built from a separate branch
-([which source should I use?](#which-source-should-i-use)); this repository holds the
-software, the source registry and the rules that keep them honest.
+## Kansas in charts
 
-[Open the Explorer](https://kansasfrontiermatrix.com/) · [Tour the map](docs/wiki/visual-tour.md) · [Browse documentation](docs/README.md) · [Contribute](CONTRIBUTING.md)
+<!-- gallery:start picture wall -->
 
-## December source guide
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/pictures/wall-dark.svg"><img src="docs/gallery/pictures/wall.svg" width="100%" alt="17 released datasets at a glance. A wall of small charts, one for each released dataset: climate, population, towns, county history, age, river flow, earthquakes, storms, groundwater, household income, health insurance, jobs, homes permitted, farm size, watersheds, crops and cattle."></picture>
 
-| I want to… | Start here | Check before drawing a conclusion |
-| --- | --- | --- |
-| Investigate a river or county | [Map and time controls](docs/wiki/Map-UI-and-AI.md) · [Water records](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/collection-data-lab.md#documented-usgs-water-fields) | Match the station, parameter, unit and observation time. A map refresh tells you when the view changed. |
-| Compare records or save a study | [Hosted collection browser](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/collection-browser-usability.md) · [Report backups](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/kansas-research-report-portability-20261207.md) | Keep source editions and missing values. Matching field names alone cannot justify a comparison. |
-| Work with a private collection | [Install locally](docs/installation.md) · [Studio](docs/runbooks/local-intake-studio.md) | Select the intended store. Keep originals, local receipts and Qwen drafts private. |
-| Investigate a gap | [Feed recovery](docs/runbooks/sql-feeds.md) · [Check an edition](docs/runbooks/local-acceptance-evidence.md) | Trace the last complete source period through capture and review. |
-| Change the software | [Choose a checkout](#which-source-should-i-use) · [Build and test](#try-it-yourself) | Match the tested commit to the intended application before claiming a fix shipped. |
+<!-- gallery:end -->
 
-**Release HOLD.** [Project status](docs/wiki/Project-Status.md) separates reviewed source, historical observations and checks still needed on the delivered build.
+Every tile is drawn from a dataset KFM has released. [See all 19 charts](docs/gallery/README.md) full size, or
+[pick a table](docs/gallery/data-catalog.md) and use it yourself. Here are two of them.
 
-**What ships today, and what is still a plan.** The public Explorer's county pages, records and live provider layers work. No governed KFM dataset has been released yet. [What works, what is promised, and the plan to close the gap](docs/project-reality-and-delivery-plan.md).
+<!-- gallery:start chart climate-quilt -->
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/readme/kfm-tour-terrain.jpg" /><img src="docs/brand/readme/kfm-tour-terrain.webp" alt="Recorded Explorer map tour: Flint Hills elevation relief. Attributed October 20 display; seven-second finite playback." width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/charts/climate-quilt-dark.svg"><img src="docs/gallery/charts/climate-quilt.svg" width="100%" alt="131 years of heat and cold in 105 counties. Heat map with a row for each Kansas county and a column for each year from 1895 to 2025. 2012 was the warmest year, 4.1 °F above average. The last 30 years averaged 1.9 °F warmer than the first 30."></picture>
 
-*Actual Explorer renderer output: Flint Hills terrain, captured October 20, 2026.
-Mixed-source elevation and imagery; 1.0× vertical display. This seven-second rendered
-tour is not a recording of real-time performance. [Still image](docs/brand/readme/kfm-tour-terrain.jpg) · [Source and attribution](docs/brand/readme/README.md#recorded-map-tours--october-27-2026).*
+13,755 county-years of temperature, 1895 to 2025. 2012 was the warmest, 4.1 °F above the 1901 to 2000 average, and the last 30 years ran 1.9 °F warmer than the first 30.
+[Get the data: climate by county](docs/gallery/data-catalog.md#kansas-county-climate).
 
-<details>
-<summary>November 2026 public readbacks and screenshots</summary>
+<!-- gallery:end -->
 
-## New on the public site — November 2026
+<!-- gallery:start chart population-change -->
 
-**Six views recorded on November 23.** Every picture below is the public site itself,
-captured on November 23, 2026. Select one to open that view.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/charts/population-change-dark.svg"><img src="docs/gallery/charts/population-change.svg" width="100%" alt="77 of 105 counties have fewer people than in 1980. Map of Kansas counties coloured by population change from 1980 to 2025. 77 of 105 counties lost people. The fastest growth was in Johnson, Pottawatomie, Douglas, Miami and Finney; the largest losses were in Jewell, Osborne, Ness, Rawlins and Graham."></picture>
 
-<table>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/?ctx=kdot-bridges-state,kdot-bridges-local&c=-97.34,37.69&z=9.2"><img src="docs/brand/readme/live-20261123/kfm-live-bridges.jpg" alt="Public Explorer around Wichita with numbered circles for KDOT bridges and an in-view count in the status bar." width="100%" /></a><br/><strong>Count what is in view</strong><br/>Every bridge in the KDOT inventory, drawn as numbered circles that split into exact bridges as you zoom. The status bar counts what the map shows: 643 state highway bridges and 1,829 local bridges in this view. Inventory records, not a safety assessment.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/explore/frontier-trails"><img src="docs/brand/readme/live-20261123/kfm-live-trails.jpg" alt="Public Explorer showing National Park Service historic trail routes and trail sites across Kansas." width="100%" /></a><br/><strong>Follow the frontier trails</strong><br/>National Park Service historic trail routes across Kansas, with 96 trail sites in this view. The lines are the Park Service's mapped alignments, shown on a modern basemap.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/?topic=agriculture&drought=newest"><img src="docs/brand/readme/live-20261123/kfm-live-drought.jpg" alt="Public Explorer showing the U.S. Drought Monitor categories over Kansas with county lines." width="100%" /></a><br/><strong>Watch drought move</strong><br/>The weekly U.S. Drought Monitor over Kansas with county lines, and a week-by-week history back to January 2000. This map is valid for November 17, 2026; it is the authors' weekly assessment, not a forecast.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/observatory"><img src="docs/brand/readme/live-20261123/kfm-live-observatory.jpg" alt="Event Observatory on the public site with radar returns over Kansas and a shared event clock." width="100%" /></a><br/><strong>Replay a day of weather</strong><br/>The Event Observatory puts radar, storm cells, rivers and more on one clock. A dated replay for study, not a live warning service.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/counties/sedgwick"><img src="docs/brand/readme/live-20261123/kfm-live-county.jpg" alt="Sedgwick County page on the public site with Census estimates and margins of error." width="100%" /></a><br/><strong>Look up any county</strong><br/>A page for each of the 105 Kansas counties: population, income, age, homes and bridges. Survey figures carry their margin of error, and every number names its source.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/records"><img src="docs/brand/readme/live-20261123/kfm-live-records.jpg" alt="Kansas records page on the public site listing extremes for people, income, bridges and tornadoes." width="100%" /></a><br/><strong>Find the Kansas records</strong><br/>The most and fewest people, the oldest and longest bridges, the longest and widest tornado paths. Each entry is the extreme of one named dataset for the years it covers, and nothing more.</td>
-</tr>
-</table>
+Kansas grew 26% between 1980 and 2025, but 77 of 105 counties shrank. Johnson County more than doubled (+136%); Jewell County lost almost half its people (−46%).
+[Get the data: population by year](docs/gallery/data-catalog.md#kansas-county-population-estimates).
 
-*Headless Chromium captures of the public site at 06:18 UTC. Display records, not live
-readings or acceptance evidence. [Capture method and limits](docs/brand/readme/README.md#live-site-screenshots--november-23-2026).*
-
-### Kansas by the numbers
-
-| | What it counts | Where it comes from |
-|---:|---|---|
-| **105** | county pages, one for every Kansas county | [kansasfrontiermatrix.com/counties](https://kansasfrontiermatrix.com/counties) |
-| **24,877** | bridge records on the map, as numbered circles | KDOT bridge inventory as of November 16, 2026 |
-| **4,582** | tornado tracks that started in Kansas, 1950–2025 | NOAA Storm Prediction Center |
-| **1,403** | weeks of drought history for Kansas since January 2000 | U.S. Drought Monitor, read November 22, 2026 |
-| **22** | Kansas records, each with its source and limits | [kansasfrontiermatrix.com/records](https://kansasfrontiermatrix.com/records) |
-| **130** | public pages listed for search engines | [sitemap](https://kansasfrontiermatrix.com/sitemap.xml), read November 23, 2026 |
-
-Counts describe the named dataset on the date shown. Providers revise their data.
-
-### From provider to your screen
-
-```mermaid
-flowchart LR
-    P["Public providers<br/>USGS · NOAA · Census · KDOT · NPS"] --> F["Live feeds<br/>one good answer kept per feed"]
-    P --> B["Shipped data bundles<br/>hashed, with source addresses"]
-    F --> M["The map<br/>counted circles and in-view tallies"]
-    B --> T["Generated tables<br/>rebuilt and compared by tests"]
-    T --> C["County pages and Kansas records"]
-    M --> V["You<br/>source, date and limits beside every view"]
-    C --> V
-```
-
-Provider context on the public map is not the governed release path described under
-[How KFM protects meaning](#how-kfm-protects-meaning). Both are real; they carry
-different authority.
-
-</details>
+<!-- gallery:end -->
 
 ## See it in action
 
-**Five glimpses of the program. One source trail for every view.** Select a picture
-for its moving tour. Dates and limitations stay visible in the captured image.
-Only the hero animates inline; gallery thumbnails are still images.
+<a id="take-the-tour"></a>
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/readme/kfm-tour-terrain.jpg"><img src="docs/brand/readme/kfm-tour-terrain.webp" width="100%" alt="Recording of the KFM map moving over the Flint Hills with real elevation. Credits for the imagery and elevation are along the bottom."></picture>
+
+<sub>The Flint Hills in 3D, recorded from the map on October 20, 2026. Heights are not exaggerated.</sub>
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/brand/readme/kfm-tour-water.webp"><img src="docs/brand/readme/kfm-tour-water.jpg" alt="Play the Tuttle Creek rendered map tour: hydrography above terrain." width="100%" /></a><br/><strong>Follow the water</strong><br/>Mapped tributaries over Tuttle Creek terrain. Water geometry does not establish present discharge, flood extent or lake-bed depth.</td>
-<td width="50%" valign="top"><a href="docs/brand/readme/kfm-tour-groundwater.webp"><img src="docs/brand/readme/kfm-tour-groundwater.jpg" alt="Play the KGS High Plains aquifer saturated-thickness tour." width="100%" /></a><br/><strong>Look beneath the plains</strong><br/>KGS High Plains classified saturated thickness, 2022–2024. Regional estimates, not parcel measurements or current well levels.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/counties/ford#county-jobs"><img src="docs/gallery/screens/county-page.webp" width="100%" alt="The jobs section of the Ford County page, with a line chart since 1998 and a table of industries."></a><br><strong>A page for every county</strong><br>People, jobs, homes, farms, climate and more.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/harvest-since-1866"><img src="docs/gallery/screens/crops-since-1866.webp" width="100%" alt="Acres of wheat, corn, sorghum and soybeans harvested from 1866 to 2025."></a><br><strong>160 years of crops</strong><br>Move the year and watch wheat give way.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="docs/brand/readme/kfm-tour-history.webp"><img src="docs/brand/readme/kfm-tour-history.jpg" alt="Play the tour of digitized 1918 Kansas road routes on modern imagery." width="100%" /></a><br/><strong>Trace an earlier network</strong><br/>Digitized 1918 road routes on explicitly modern imagery. Approximate route alignment, not a reconstructed historic landscape.</td>
-<td width="50%" valign="top"><a href="docs/brand/readme/kfm-tour-wind.webp"><img src="docs/brand/readme/kfm-tour-wind.jpg" alt="Play the October 20 forecast wind-grid visualization." width="100%" /></a><br/><strong>Read the atmosphere</strong><br/>October 20 GFS 10 m forecast-grid trails. Illustrative motion driven by the model; not measured air parcels or today's forecast.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/explore/frontier-trails"><img src="docs/brand/readme/live-20261123/kfm-live-trails.jpg" width="100%" alt="The map of Kansas with historic trail routes and numbered trail sites."></a><br><strong>Frontier trails</strong><br>National Park Service routes and trail sites.</td>
+<td width="50%" valign="top"><a href="docs/brand/readme/kfm-tour-water.webp"><img src="docs/brand/readme/kfm-tour-water.jpg" width="100%" alt="Tuttle Creek Lake in 3D with every mapped stream around it."></a><br><strong>Tuttle Creek in 3D</strong><br>Mapped streams over real terrain. Click to play.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/observatory"><img src="docs/brand/readme/live-20261123/kfm-live-observatory.jpg" width="100%" alt="The Event Observatory with radar over Kansas and a clock along the bottom."></a><br><strong>Replay a day of weather</strong><br>Radar, storm cells and rivers on one clock.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/flint-hills-fires"><img src="docs/gallery/screens/flint-hills-fires.webp" width="100%" alt="A map of the Flint Hills from Manhattan to El Dorado, colored by how many of 17 springs each piece of ground burned, beside a chart of acres burned each year."></a><br><strong>Flint Hills fires</strong><br>Where the prairie burned each spring, seen from space.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/county-poster"><img src="docs/gallery/screens/county-poster.webp" width="100%" alt="The county poster maker with a Riley County poster of climate stripes from 1895 to 2025."></a><br><strong>A poster of any county</strong><br>Climate stripes, population or its shape, ready to print.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/older-map"><img src="docs/gallery/screens/which-map-is-older.webp" width="100%" alt="Which map is older? Two old survey maps of Newton side by side."></a><br><strong>Which map is older?</strong><br>Two old survey maps, one question.</td>
 </tr>
 </table>
 
-[Full tour and source guides](docs/wiki/visual-tour.md) · [Exact input/output hashes](docs/brand/readme/showcase-media.json)
+[Take the full tour](docs/help/website.md) for the rest, with the date of every picture.
 
-## Why KFM
+### Things to try
 
-A map becomes more useful when it can explain **where, when, what supports the
-result, and what remains unknown**. KFM connects spatial exploration to source
-context, temporal limits, inspectable records and reversible engineering.
+1. Open [your county](https://kansasfrontiermatrix.com/counties) and jump to **Climate** or **Jobs**.
+2. Check [today's warnings, rivers and drought](https://kansasfrontiermatrix.com/today) where you live.
+3. Look up the [largest, smallest and oldest](https://kansasfrontiermatrix.com/records) in Kansas, then follow one to its source.
+4. Make [a poster of your county](https://kansasfrontiermatrix.com/county-poster) to print or keep.
+5. Guess [the county of the day](https://kansasfrontiermatrix.com/kansas-guess).
 
-The interface is an active build. Provider context, admitted evidence, AI discussion
-and released KFM data have different authority. A polished map never removes those
-differences. [Trust membrane](docs/doctrine/trust-membrane.md) · [Truth posture](docs/doctrine/truth-posture.md).
+## How one number gets here
 
-## Take the tour
+<a id="how-kfm-protects-meaning"></a>
 
-The October 27 public welcome contained **19 categories in four groups**, verified against the
-[category source](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/app/layer-workspaces.ts) and the public welcome on October 27.
-These are navigation choices; this count does not certify every layer or provider.
-The repository Explorer in `apps/site/source` currently arranges its layers into 17 subjects
-in four groups, with 20 themed starters and 13 plain-language map guides under `/explore`
-([November 18 note](apps/site/source/docs/explorer-old-and-new-data-2026-11-18.md)). Those
-repository counts are not a hosted-site readback.
+<!-- gallery:start picture one-number -->
 
-| Start with | Explore next | Read the implementation guide |
-|---|---|---|
-| Water & watersheds | Station observations, hydrography and modeled guidance | [Water paths](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/water-flow-paths.md) |
-| Aquifers & groundwater | Aquifer extents, classified estimates and monitoring locations | [Groundwater](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/aquifers-groundwater.md) |
-| Terrain & elevation | Relief, slope, imagery and scene controls | [Terrain](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/terrain-surface.md) |
-| Weather & climate | Wind, radar, satellite and dated lightning products | [Weather](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/governed-weather.md) · [Lightning](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/lightning-flash-loop.md) |
-| History & transportation | Historic route references, map editions and construction records | [Transport history](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/transport-construction-history.md) |
-| Evidence & research tools | Sources, comparison, saved investigations and draft reports | [Research tools](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/map-research-tools.md) |
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/pictures/one-number-dark.svg"><img src="docs/gallery/pictures/one-number.svg" width="100%" alt="How one number gets here. Five steps for one number, 2,977,220 people in Kansas in 2025. 1. An agency publishes: The U.S. Census Bureau posts its yearly county estimates. 2. KFM records it: The file’s fingerprint is saved, so a changed file is caught. 3. KFM checks it: 105 counties, 1980 to 2025: 4,830 rows, none missing. 4. KFM releases it: Released December 22, 2026, with a record of the exact bytes. 5. A page shows it: 2,977,220 people in 2025, with the source beside the number."></picture>
 
-## Things to try
+<!-- gallery:end -->
 
-1. Open [the Explorer](https://kansasfrontiermatrix.com/), choose **Water & watersheds**, and inspect a tour's source/date/limitation caption.
-2. Open its map and inspect the available layers. Distinguish mapped channels from a station observation or a forecast.
-3. Explore **Aquifers & groundwater**. Read the regional class legend before drawing a local conclusion.
-4. Use **Time**, **Layers** and the research tools to keep the chosen place and source period explicit.
-5. Open [your county's page](https://kansasfrontiermatrix.com/counties), then press **Open the map** to land on it with county outlines on.
-6. Turn on the bridge layers and zoom: the numbered circles split until each one is a single bridge, and the status bar keeps count.
-7. Read [Kansas records](https://kansasfrontiermatrix.com/records), then check one against its source line.
+- **You can check it.** Every released file has a fingerprint, and a link back to the agency's own file.
+- **Gaps stay gaps.** Where an agency published nothing, KFM shows nothing.
+- **Releases are never edited.** A correction is a new version, and the old one stays.
+- **Limits are written down.** Every dataset lists what it cannot tell you.
 
-These are exploration prompts. Network availability and installed/admitted coverage
-still determine what a particular request can return.
+[How KFM works](docs/help/how-it-works.md) shows how to check a number yourself in a few seconds. The rules behind it are in
+[the lifecycle law](docs/doctrine/lifecycle-law.md) and [the trust membrane](docs/doctrine/trust-membrane.md).
 
-## Travel through time
+<a id="where-the-data-comes-from"></a>
 
-KFM offers several kinds of time: observation time, source edition, forecast valid
-time and historical reference. A control's selected year does not make every visible
-layer valid in that year. Missing imagery stays missing; modern backgrounds remain
-modern. [History comparison](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/history-comparison.md) · [Calendar and time sweep](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/compact-calendar-time-sweep.md).
+**Where the data comes from.** The released datasets are built from files published by the U.S. Census Bureau, USGS, NOAA,
+USDA, FEMA, the University of Kansas and the Newberry Library. The map adds live layers from other agencies, such as the
+Kansas Department of Transportation, the Kansas Geological Survey and the National Park Service.
+[Licenses and credits](docs/governance/third_party_credits.md) names them all.
 
-## Where the data comes from
+## Get started
 
-The program integrates attributed external-provider context, with separate capture,
-validation and governed release machinery in the monorepo. The tour manifest names
-USGS, KGS, KDOT, Mapzen, Esri and Open-Meteo/GFS roles for these particular views.
-Provider rights and attribution remain attached; KFM's code license does not
-relicense provider data. [Connectors](connectors/README.md) · [Curated-source installer](docs/runbooks/github-data-baseline.md).
+<a id="try-it-yourself"></a>
 
-[Licenses and third-party credits](docs/governance/third_party_credits.md)
-recognizes the data providers, open-source projects, apps and media creators
-behind KFM, with links to their terms and existing attribution records.
+Most people only need [the website](https://kansasfrontiermatrix.com). To go further:
 
-## How KFM protects meaning
+**Open a table in a spreadsheet.** The website's [dataset downloads](https://kansasfrontiermatrix.com/datasets) page has all
+17 datasets as free files.
 
-This is the **governed lifecycle**, not a claim that every public provider overlay
-has completed it. [Lifecycle law](docs/doctrine/lifecycle-law.md) and
-[the trust membrane](docs/doctrine/trust-membrane.md) define the boundary.
+**Use a table in Python.** Paste this in. It needs no download and no packages.
 
-```mermaid
-flowchart TD
-    RAW["RAW: captured source"] --> WORK["WORK / QUARANTINE"]
-    WORK --> PROCESSED["PROCESSED: validated transforms"]
-    PROCESSED --> CATALOG["CATALOG / TRIPLET"]
-    CATALOG --> GATE{"Rights, sensitivity, evidence and review"}
-    GATE -->|approved release| PUB["PUBLISHED: governed public artifacts"]
-    GATE -->|unresolved| HOLD["Hold, correct or abstain"]
+```python
+import csv, io, urllib.request
+
+TABLE = (
+    "https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/"
+    "data/published/settlements-infrastructure/kansas-county-population-estimates/"
+    "v1/county_population_years.csv"
+)
+with urllib.request.urlopen(TABLE) as page:
+    rows = list(csv.DictReader(io.TextIOWrapper(page, encoding="utf-8")))
+
+ford = [row for row in rows if row["county"] == "Ford"]
+print(len(rows), "rows;", "Ford County in 2025:", ford[-1]["population"])
 ```
 
-Promotion is a governed transition. `EvidenceRef` resolves through an
-`EvidenceBundle`; maps, tiles, graphs, summaries and AI remain carriers.
-The governed outcome vocabulary is **ANSWER / ABSTAIN / DENY / ERROR**.
-
-Historical private enrichment: [USGS water](docs/runbooks/historical-water-enrichment.md),
-[NOAA monthly climate normals](docs/runbooks/historical-climate-normals-enrichment.md) and
-[the KGS 2008 geology map](docs/runbooks/historical-geology-enrichment.md) reuse preserved
-captures in pinned WORK review packages with release authority disabled.
-
-<details>
-<summary>Historical build results and their limits</summary>
-
-## Build status at a glance
-
-**Repository Explorer checkpoint — November 11, 2026.** At
-`8a532b34eb691c06a53325ef553ea248ebbb11d5`, merged to main as
-`d4d84171653a2f2582b48ece511dc010857fde15`, the Site mirror passed its production
-build, types, 1,804 Site tests, 380 bounded conformance checks and 110 local route
-smoke checks. Lint had zero errors and 77 inherited warnings. The PR reported
-52 successful workflows and one skip at readback. Browser acceptance for the
-interval-load correction remains pending. These results concern the repository
-mirror; the [review record](docs/reports/documentation-currentness-review-20261111.md)
-keeps the source and acceptance boundaries explicit.
-
-**Historical public Node qualification — October 27, 2026.** The following
-results remain bound to that application revision and environment.
-
-| Evidence | Result | Scope |
-|---|---|---|
-| Public Node source `bbcec824` | Exact-lock `npm ci`, production build and TypeScript completed | Local Linux execution host; no hosted-source parity claim |
-| Node application suite | **1,934 passed · 19 skipped · 0 failed** out of 1,953 tests | Existing program tests; synthetic/isolated coverage is not real-provider acceptance |
-| Five documentation tours | Source hashes, finite playback, dimensions, duration and decoded motion checked | Derived recorded display pixels; not live readings or an FPS benchmark |
-| Public welcome | Category screen and water-tour selection inspected in Chrome | Bounded browser observation, not whole-site or device acceptance |
-| Remaining acceptance | **NEEDS VERIFICATION** | Provider health, full accessibility/device matrix, sustained performance, scientific validation and release closure |
-
-Commands, skip boundaries and review limits are in the [qualification record](docs/reports/documentation-showcase-qualification-20261027.md).
-
-</details>
-
-## Which source should I use?
-
-| Work | Source |
-|---|---|
-| Public Node application and science reports | [Inspected hosted tree](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/ccdf1e3d112420cf6eb82c16354a44bd289e0e09) · [December 8 evidence](docs/reports/documentation-review-20261208.md) |
-| Contracts, schemas, connectors, validators and release support | This monorepo's `main`; root npm commands report intentional `WORKFLOW_HOLD` |
-| Current repository Explorer and preserved Sites lineage | [apps/site/](apps/site/README.md), with its own source, lockfile, [guide index](apps/site/source/docs/README.md) and checks; deployment is separately verified |
-| Wiki orientation | Reviewable [docs/wiki/](docs/wiki/README.md); native sync follows source review |
-
-[Hosting/source runbook](docs/runbooks/godaddy-node-hosting.md). A later main merge or
-site publication has its own identity; it does not retroactively change this test run.
-
-## Try it yourself
-
-To reproduce the **November 11 repository Explorer**, use a separate checkout and the
-Site's own lockfile:
+**Check every release on your own computer.** You need Git and Python 3.11 or newer.
 
 ```bash
-git clone --branch main https://github.com/bartytime4life/Kansas-Frontier-Matrix.git kfm-review
-cd kfm-review
-git checkout --detach d4d84171653a2f2582b48ece511dc010857fde15
-cd apps/site/source
-npm run install:ci
-npm run build
-../serve-local.sh
+git clone https://github.com/bartytime4life/Kansas-Frontier-Matrix.git
+cd Kansas-Frontier-Matrix
+python3 -m venv .venv
+. .venv/bin/activate
+python tools/ci/install_python_ci.py project-test
+python tools/validators/release/validate_published_release.py --all
 ```
 
-On Linux, use Node.js 22.13 or newer plus `flock`, `curl`, `sha256sum` and GNU
-`timeout`. The built Worker launcher prints a loopback URL, normally
-`http://127.0.0.1:4173`. Read [Installation](docs/installation.md#explorer-site-mirror)
-for local state, port conflicts and configuration boundaries.
+**Remove it again.** `python3 scripts/dev/uninstall.py` lists everything the installers added. Add `--yes` to delete it.
 
-To reproduce the **October 27 public Node composition**, use another separate
-checkout. These are its historical tested
-source revision and build commands; application startup/provider setup remain
-separate from the tests performed here.
-
-```bash
-git clone --single-branch --branch a0-hosted-ai-web-20261017 https://github.com/bartytime4life/Kansas-Frontier-Matrix.git kfm-public-review
-cd kfm-public-review
-git checkout --detach bbcec824fe57e6be0409ba1e35d737fa99581560
-npm ci
-npm run build
-PORT=5187 npm start
-```
-
-Use Node.js `>=22.13.0`. Chat requires separately configured server-side inference;
-provider map layers require network access. Read the [hosting runbook](docs/runbooks/godaddy-node-hosting.md)
-before changing settings. The [installation guide](docs/installation.md) covers the
-monorepo, preserved Sites app and separate local-data tools.
-
-## Start here
-
-| You want to… | Open |
+| Next | Page |
 |---|---|
-| See the experience | [Visual tour](docs/wiki/visual-tour.md) |
-| Evaluate the engineering | [Case studies](docs/wiki/engineering-case-studies.md) · [This edition's tests](docs/reports/documentation-showcase-qualification-20261027.md) |
-| Find a responsibility root | [Repository map](#repository-map) · [Directory Rules](docs/doctrine/directory-rules.md) |
-| Work with local research and evidence | [Dev Studio](docs/runbooks/local-intake-studio.md) · Source discovery, archive coverage, intake, Working Data and handoff evidence |
-| Run source or store local data | [Installation](docs/installation.md) · [Local data store](docs/runbooks/local-pc-data-store.md) |
-| Review trust or contribute | [Doctrine](docs/doctrine/README.md) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) |
+| Install, run the site copy, or update | [Installation guide](docs/installation.md) |
+| Every option for removing it | [Uninstall KFM](docs/help/uninstall.md) |
+| Put a table, chart or map link in your own work | [Link KFM to your own work](docs/help/suite.md#link-kfm-to-your-own-work) |
 
-## Contributing
+## How the parts fit together
 
-Choose a bounded, reversible improvement. Inspect governing material and source,
-state exact base/head, check overlap, run proportionate validation and open a draft
-with remaining unknowns and rollback. [Contributor guide](CONTRIBUTING.md).
+<!-- gallery:start picture suite -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/pictures/suite-dark.svg"><img src="docs/gallery/pictures/suite.svg" width="100%" alt="How the parts of KFM fit together. Diagram of the KFM suite. Public sources feed the pipelines and the website’s live map layers. Pipelines produce the released datasets. Released datasets feed the website, the charts and the guides. On your own computer, optional tools keep a local data store and a private Studio; the governed API answers only from snapshots a person approved."></picture>
+
+<!-- gallery:end -->
+
+[The full guide](docs/help/suite.md) says what connects to what today, and what does not.
+
+<a id="which-source-should-i-use"></a>
+
+| To work on | Use |
+|---|---|
+| The public website | The [`a0-hosted-ai-web-20261017`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/a0-hosted-ai-web-20261017) branch, and the [hosting guide](docs/runbooks/godaddy-node-hosting.md) |
+| Data, pipelines, releases, checks and guides | This branch, `main` |
+| The preserved site copy | [`apps/site/`](apps/site/README.md) on `main` |
+
+## Use KFM for a project
+
+<!-- gallery:start picture numbers -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/pictures/numbers-dark.svg"><img src="docs/gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,769 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 429 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
+
+<!-- gallery:end -->
+
+The website, data, charts and code are free. If you need something made for your own question, you can ask for a **custom
+evidence brief**, a **reusable data pack** or a **guided team walkthrough**. You see the scope and the cost before any work
+begins.
+
+[See what KFM can answer today](docs/help/work-with-kfm.md) · [Start a conversation](https://kansasfrontiermatrix.com/science/services)
+
+> [!IMPORTANT]
+> **Two data files are not for commercial use.** The old county boundaries come from the Newberry Library under a
+> non-commercial license. Everything else in the released data may be used if you name the source.
+> [What you may reuse](docs/help/work-with-kfm.md#what-you-may-reuse) has the full list.
+
+## What works today
+
+| Works | Not yet |
+|---|---|
+| The public website, with a page for each of the 105 counties | Answers from the governed API. No data has been approved for it to answer from. |
+| 17 released datasets, each with fingerprints and a release record | Signed releases, and review by anyone outside the project |
+| Install, update and uninstall, tested on Linux | The same on a Mac or Windows |
+| Charts and guides drawn from the released files | Automatic yearly updates. New years are added by hand. |
+
+[Project status](docs/wiki/Project-Status.md) has the detail, and the
+[delivery plan](docs/project-reality-and-delivery-plan.md) says what comes next.
+
+## Help
+
+| I want to… | Go to |
+|---|---|
+| Find the right page | [Help](docs/help/README.md) |
+| Fix a problem | [Troubleshooting](docs/help/troubleshooting.md) |
+| Get a quick answer | [Questions and answers](docs/help/faq.md) |
+| Report a wrong number | [Correction form](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/new?template=evidence_correction.md) |
+| Report a security problem in private | [Security policy](SECURITY.md) |
 
 ## FAQ
 
-**Is the Explorer public?** The website was reachable and its welcome inspected on
-October 27. Current uptime, deployed revision and route/provider health require
-fresh verification.
+**Is it an official government site?** No. KFM is an independent project. It uses records that agencies publish, and none of
+them runs or endorses it.
 
-**Are the moving images live?** No. They are dated renderer tours. Their camera
-motion is assembled from captured frames, and wind trails are illustrative.
+**Does a map layer mean KFM released that data?** No. Most map layers come live from the agency that keeps them. The
+[data catalog](docs/gallery/data-catalog.md) lists what KFM has released.
 
-**Does a map layer mean KFM has released the data?** No. External context and
-governed releases retain separate identities. See [lifecycle law](docs/doctrine/lifecycle-law.md).
+**Can I trust the chat?** Use it to find and understand things. It can be wrong, and its answers are not released data.
+Check any number against the source it names.
 
-**What does AI contribute?** The public app has [server-mediated discussion](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/public-hosted-ai.md).
-Generated discussion is interpretive and unverified; it cannot replace evidence,
-policy, approval or release state. Current live model/worker operation was not tested here.
+**Are the moving pictures live?** No. They are recordings of the map, dated in each caption.
 
-## Current posture
-
-An active, inspectable build with a runnable public application source and extensive
-bounded tests. Read [Project Status](docs/wiki/Project-Status.md) for the source split
-and exact qualification. Neither visual polish nor a passing test suite establishes
-production readiness, security certification or scientific validity.
+[More questions and answers](docs/help/faq.md)
 
 ## Repository map
 
-| Responsibility | Owning root |
+| Folder | What it holds |
 |---|---|
-| Human doctrine, design, decisions and runbooks | [docs/](docs/README.md) |
-| Deployable apps and reusable adapters | [apps/](apps/README.md) · [packages/](packages/README.md) |
-| Meaning, shape and admissibility | [contracts/](contracts/README.md) · [schemas/](schemas/README.md) · [policy/](policy/README.md) |
-| Source capture and transformations | [connectors/](connectors/README.md) · [pipelines/](pipelines/README.md) |
-| Lifecycle records and release decisions | [data/](data/README.md) · [release/](release/README.md) |
-| Verification and operator tooling | [tests/](tests/README.md) · [tools/](tools/README.md) |
+| [`docs/`](docs/README.md) | Guides, charts, decisions, rules and the wiki's source |
+| [`data/`](data/README.md) · [`release/`](release/README.md) | Released files, capture records and release records |
+| [`pipelines/`](pipelines/README.md) · [`connectors/`](connectors/README.md) | Programs that download, check and shape each source |
+| [`apps/`](apps/README.md) · [`packages/`](packages/README.md) | The site copy, the governed API and shared code |
+| [`contracts/`](contracts/README.md) · [`schemas/`](schemas/README.md) · [`policy/`](policy/README.md) | What each record means, its shape, and what may be published |
+| [`tests/`](tests/README.md) · [`tools/`](tools/README.md) · [`scripts/`](scripts/README.md) | Checks and helper programs |
 
-Placement follows adopted [Directory Rules](docs/doctrine/directory-rules.md) and
-[ADR-0029](docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md).
+New files go where the [Directory Rules](docs/doctrine/directory-rules.md) say. The root `npm test`, `lint` and `build`
+commands stop on purpose, because each part has its own; the [installation guide](docs/installation.md) lists them.
 
-## Validation
+## Contributing
 
-Run the command for the component under review. The November 11 repository
-checks are recorded in the [November review](docs/reports/documentation-currentness-review-20261111.md).
-The October 27 edition ran `npm test`
-(build plus Node tests) and `node_modules/.bin/tsc --noEmit` in the pinned standalone
-application. Root npm scripts intentionally fail with `WORKFLOW_HOLD`; they are
-not substitute application checks. See [performed checks and limitations](docs/reports/documentation-showcase-qualification-20261027.md)
-and [Development and Validation](docs/wiki/Development-and-Validation.md).
+Small, reversible improvements are welcome. Read the [contributor guide](CONTRIBUTING.md) first. It covers what to check,
+which tests to run and how to write a pull request.
 
-## Governing principles
+## License and history
 
-Evidence outranks fluency. Public access crosses governed boundaries. Sensitive
-material fails closed. Generation and approval stay separate. Corrections,
-supersession and rollback remain traceable. [KFM doctrine](docs/doctrine/README.md).
+KFM's code is under the [Apache License 2.0](LICENSE). Data and map pictures keep their providers' terms. To cite the
+project, use [CITATION.cff](CITATION.cff).
 
-## A finished KFM with a Science Pack
+<!-- gallery:start picture stripes -->
 
-**PROPOSED north-star:** a versioned, governed cross-domain science workbench.
-There is no claim here that a single installable, admitted, scientifically qualified
-Science Pack exists. [Verification backlog](docs/registers/VERIFICATION_BACKLOG.md).
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/gallery/pictures/stripes-dark.svg"><img src="docs/gallery/pictures/stripes.svg" width="100%" alt="Kansas temperature stripes. Kansas temperature, one stripe for each year. Blue ran cooler than average, red ran warmer. The band starts in 1895 and ends in 2025, and most of the red is on the right."></picture>
 
-The [scientific-analysis guide](docs/architecture/scientific-analysis.md) develops
-seven directions for that program: measurement support, uncertainty propagation,
-spatial and temporal validation, Bayesian model checking, causal study design,
-inverse problems, and experimental design. Four Kansas study proposals show how
-to test an idea before treating it as a capability. These are research designs,
-not newly implemented analytical services.
+<!-- gallery:end -->
 
-## Current edges and non-goals
-
-The November 23 refresh adds six screenshots of the public site, a numbers table
-and one diagram. The screenshots are display captures with their own
-[capture record](docs/brand/readme/README.md#live-site-screenshots--november-23-2026).
-Existing SVG illustrations and October tour derivatives retain their own provenance. Source admission, inference configuration, access,
-deployment, merge and release remain separate actions.
-
-## Project references
-
-[Documentation](docs/README.md) · [Wiki sources](docs/wiki/README.md) · [Source/hosting](docs/runbooks/godaddy-node-hosting.md) · [LICENSE](LICENSE) · [CITATION.cff](CITATION.cff) · [CHANGELOG](CHANGELOG.md) · [Verification backlog](docs/registers/VERIFICATION_BACKLOG.md)
-
-## Evidence review history
-
-The [December 8 review](docs/reports/documentation-review-20261208.md) covers Studio, pipeline recovery and hosted science and reporting.
-
-Public site readbacks through November 23, 2026 are recorded in the
-[hosting runbook](docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third);
-the six screenshots were captured the same day from the public site.
-Repository documentation inspected at main
-`d4d84171653a2f2582b48ece511dc010857fde15` on November 11, 2026; see the
-[November review](docs/reports/documentation-currentness-review-20261111.md).
-The earlier showcase inspected monorepo `17f106d558674ec92a11809bcf3a06c82453777e` and standalone application `bbcec824fe57e6be0409ba1e35d737fa99581560`;
-October 27, 2026. Media is pinned independently at `974d3b340e619effc91d8da98cf9e67d95119df9`.
-The [qualification record](docs/reports/documentation-showcase-qualification-20261027.md) is the detailed account of this edition's
-execution, source limits, placement, risks and rollback. Native wiki synchronization
-and independent review remain separate steps.
+[Changelog](CHANGELOG.md) · [Earlier project home, October to December 2026](docs/reports/project-home-autumn-2026.md) · [Verification backlog](docs/registers/VERIFICATION_BACKLOG.md)

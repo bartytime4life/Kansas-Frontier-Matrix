@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Wiki-Maintenance
 title: Wiki Maintenance
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Wiki-Maintenance.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -22,11 +22,26 @@ publication_effect: native wiki documentation only; no application deployment or
 
 ```mermaid
 flowchart LR
-    S[docs/wiki source] --> C[Immutable source commit]
+    G[Guides in docs/help, docs/gallery and docs/installation.md] --> B[build_wiki_pages.py]
+    B --> S[docs/wiki source]
+    S --> C[Immutable source commit]
     C --> D[Dry-run projection and link checks]
     D --> P[Authorized native wiki push]
     P --> V[Remote readback and rendered review]
 ```
+
+Ten pages are copies: Kansas in charts, Data catalog, Website tour, How it works, The KFM suite, Install and update,
+Uninstall, Troubleshooting, FAQ and Work with KFM. Edit the guide named at the top of the copy, not the copy. Then run:
+
+```bash
+python3 tools/docs/gallery/build_gallery.py
+python3 tools/docs/wiki/build_wiki_pages.py
+```
+
+The first redraws the charts and fills in every page that shows one. The second writes the copies again with addresses that
+work from the wiki, and stops if a link leads nowhere. A test fails if either was forgotten. Pictures come from the `main`
+branch, so a chart on the wiki changes as soon as a new version of it is merged. The words around it change when the wiki is
+next published.
 
 The [synchronization helper](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/tools/docs/wiki/sync_kfm_github_wiki.ps1) has a finite allowlist. It maps repository-style local `.md` links onto native wiki routes, retains fragments, and points source-contract README links to the selected source commit. Existing extra native pages remain preserved. The [helper guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/tools/docs/wiki/README.md) explains the transport boundary.
 

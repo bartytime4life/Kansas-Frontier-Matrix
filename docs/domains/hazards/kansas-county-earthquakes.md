@@ -3,10 +3,10 @@ doc_id: kfm://doc/hazards/kansas-county-earthquakes
 title: Kansas county earthquake catalog v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-18; shown on the public county pages once the live-site change is deployed
+status: released on 2026-12-22; promoted by the project owner on 2026-12-18; shown on the public county pages
 owners: ["project-owner"]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/hazards/kansas-county-earthquakes.md
 owning_root: docs/
@@ -32,7 +32,7 @@ The data lives under `hazards/`, not `geology/`, for two reasons:
   is already in the hazards domain.
 - `data/processed/hazards/` already holds data, so this release needs no change to the topology baseline.
 
-**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages on the
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/hazards/kansas-county-earthquakes/v1/) with a [release record](../../../release/manifests/hazards/kansas-county-earthquakes-v1.published.json). The project owner approved the release on 2026-12-18. The county pages on the
 public site show each county's earthquakes from a checksummed copy of these files (see
 [Promotion](#promotion)).
 
@@ -123,6 +123,13 @@ works in the public domain, and the county polygons come from an already promote
 The manifest now has rights `APPROVED` and points to that decision. Like
 [county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
 `CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
+
+That changed on 2026-12-22 under [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md). The candidate
+record stays as it is. v1 is now released in `data/published/hazards/kansas-county-earthquakes/v1/` and recorded
+in `release/manifests/hazards/kansas-county-earthquakes-v1.published.json` with audience `PUBLIC` and state
+`RELEASED`. The released files are identical to the promoted ones, and
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review authentication and
+signing are not set up, and the record says so.
 
 ## Rollback
 

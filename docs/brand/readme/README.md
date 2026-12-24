@@ -2,11 +2,11 @@
 doc_id: kfm://doc/brand/readme-artwork
 title: docs/brand/readme — README artwork
 type: readme
-version: v1.6
+version: v1.7
 status: draft
 owners: ["@bartytime4life"]
 created: 2026-10-08
-updated: 2026-11-23
+updated: 2026-12-23
 policy_label: public
 owning_root: docs/
 responsibility: "Human-facing inventory of illustrative SVG artwork and separately attributed recorded map-tour derivatives; not map product, evidence, policy, review, release, or publication authority."
@@ -25,6 +25,9 @@ related:
 # README visuals
 
 Illustrative, animated SVG artwork for the repository's front doors: the [root README](../../../README.md), the [docs landing page](../../README.md), the [Explorer README](../../../apps/site/README.md), the [connectors README](../../../connectors/README.md) and the [contribution guide](../../../CONTRIBUTING.md).
+
+The charts and diagrams at the front of the root README, the help pages and the wiki are not here. They are drawn from the
+released datasets and live in the [data gallery](../../gallery/README.md).
 
 > [!IMPORTANT]
 > **The legacy SVG images below are artwork, not data.** They depict the *kind* of experience an Explorer workspace offers. They are not screenshots, map products, data displays, acceptance evidence, or released KFM layers. Kansas outlines and rivers are hand-simplified; grids, echoes, columns and curves are invented for illustration. Numbers that appear (for example the Underground record counts) are quoted from the linked Site guides at the README's evidence commit and are labelled there.
@@ -76,8 +79,9 @@ byte-identical output across different versions is not claimed.
 
 ## Live site screenshots · November 23, 2026
 
-Six JPEG captures of the public site, used in the root README's
-"New on the public site" section. They live in [`live-20261123/`](live-20261123/).
+Six JPEG captures of the public site, used in the [website tour](../../help/website.md), the root README and the
+[earlier project home](../../reports/project-home-autumn-2026.md#new-on-the-public-site--november-2026). They live in
+[`live-20261123/`](live-20261123/).
 
 | File | Address captured | What it shows |
 |---|---|---|
@@ -184,7 +188,7 @@ Paired assets follow your GitHub theme. Open the light or dark file directly to 
 | [`kfm-contributor-paths.svg`](kfm-contributor-paths.svg) | Contributing; `CONTRIBUTING.md` | Six contributor paths flowing into one draft pull request |
 | [`kfm-divider.svg`](kfm-divider.svg) | Section breaks | A sunflower (the Kansas state flower) on a gold rule with a travelling glint; transparent, works in both themes |
 | [`kfm-footer.svg`](kfm-footer.svg) | Page footer | Prairie at dusk with stars, a grain elevator, a turning windmill and swaying grass |
-| [`kfm-social-preview.png`](kfm-social-preview.png) | Repository social card | 1280 × 640 still built from the hero plus four counted figures. To use it, a repository admin uploads it under **Settings → General → Social preview**; nothing in this repository applies it automatically |
+| [`kfm-social-preview.png`](kfm-social-preview.png) | Repository social card | 1280 × 640 still drawn on December 23, 2026 from the released watershed table, with counts from the release records. `python3 tools/docs/gallery/build_gallery.py --social-card card.svg` draws it again. To use it, a repository admin uploads it under **Settings → General → Social preview**; nothing in this repository applies it automatically |
 | [`kfm-local-store-flow.svg`](kfm-local-store-flow.svg) | Local-data runbook and tools README | doctor → init → describe → plan → sync → verify, and the private store kept apart from the checkout |
 | [`kfm-domain-constellation.svg`](kfm-domain-constellation.svg) | Domain atlas chapter | The thirteen domains around Kansas, each with the distinction it preserves |
 | [`kfm-sensitive-dispositions.svg`](kfm-sensitive-dispositions.svg) | Sensitive-material chapter | Six kinds of sensitive material → authorized review → five dispositions |

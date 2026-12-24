@@ -9,6 +9,16 @@ SCRIPT = REPO_ROOT / "tools" / "docs" / "wiki" / "sync_kfm_github_wiki.ps1"
 EXPECTED_SOURCE_COMMIT = "3b2c4dc05a2a30ed045e7a04a6d15d103ce83a0d"
 EXPECTED_PAGES = [
     "Home.md",
+    "Kansas-in-Charts.md",
+    "Data-Catalog.md",
+    "Website-Tour.md",
+    "How-It-Works.md",
+    "The-KFM-Suite.md",
+    "Install-and-Update.md",
+    "Uninstall.md",
+    "Troubleshooting.md",
+    "FAQ.md",
+    "Work-with-KFM.md",
     "Builder-Profile.md",
     "Visual-Tour.md",
     "Engineering-Case-Studies.md",

@@ -3,10 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Data-Lifecycle
 title: Data Lifecycle
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Data-Lifecycle.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
@@ -32,6 +33,19 @@ flowchart LR
 ```
 
 The arrows are governed transitions, not automatic file moves. The adopted [Lifecycle Law](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/docs/doctrine/lifecycle-law.md) supplies the authoritative interpretation.
+
+### The first releases · December 22, 2026
+
+Seventeen datasets have been through every step. This is the path of one number in them, with the real file names:
+
+<!-- gallery:start picture one-number -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/one-number-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/one-number.svg" width="100%" alt="How one number gets here. Five steps for one number, 2,977,220 people in Kansas in 2025. 1. An agency publishes: The U.S. Census Bureau posts its yearly county estimates. 2. KFM records it: The file’s fingerprint is saved, so a changed file is caught. 3. KFM checks it: 105 counties, 1980 to 2025: 4,830 rows, none missing. 4. KFM releases it: Released December 22, 2026, with a record of the exact bytes. 5. A page shows it: 2,977,220 people in 2025, with the source beside the number."></picture>
+
+<!-- gallery:end -->
+
+[How KFM works](how-it-works.md) explains each step in plain words, and the [data catalog](data-catalog.md) lists every
+released file with its checksums, its release record and its limits.
 
 ### A practical intake story
 

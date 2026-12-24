@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Repository-Map
 title: Repository Map
 status: source-grounded orientation; independent review pending
-updated: 2026-10-09
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Repository-Map.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
@@ -25,6 +25,8 @@ publication_effect: native wiki documentation only; no application deployment or
 | A developer's first run | [docs/installation.md](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f06e477a30ee307d3f440d1f5141db47388ae7f1/docs/installation.md) | Site package scripts and local launcher |
 | Source discovery or acquisition | [connectors/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/connectors/README.md) | Source-specific runbook, terms, bounds and candidate state |
 | Object shape or meaning | [schemas/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/schemas/README.md) and [contracts/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/contracts/README.md) | Consumers, fixtures, and adopted definitions |
+| A help page or a guide | [docs/help/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/help/README.md) | The program or page it describes. The wiki copy is made from it. |
+| A chart or the data catalog | [tools/docs/gallery/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/tools/docs/gallery/README.md) | The released table it is drawn from |
 | Public documentation | [docs/wiki/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f06e477a30ee307d3f440d1f5141db47388ae7f1/docs/wiki/README.md) | The implementation behind every material claim |
 | AI-authored provenance | [data/receipts/generated/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/data/receipts/generated/README.md) | Artifact hashes and actual review state |
 | Release decisions | [release/](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/release/README.md) | Applicable review, rights, policy and correction records |

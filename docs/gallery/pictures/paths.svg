@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 512" width="960" height="512" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Five ways to use KFM</title>
+<desc id="d">Five ways to use KFM. Just look: Open the website. It works on a phone and needs no account. Needs: Nothing to install. Time: seconds. Use the data: Download a table, or clone the repository and open the CSV files. Needs: A browser, or Git. Time: about a minute. Run the checks: Install the Python tools and prove the released files are intact. Needs: Python 3.11 or newer. Time: about 5 minutes. Run the site copy: Build the preserved website and open it on your own computer. Needs: Linux and Node.js 22. Time: about 5 minutes. Keep private files: Start the Studio to read and hold photos and PDFs locally. Needs: Linux and Python 3. Time: about 10 minutes.</desc>
+<rect x=".5" y=".5" width="959" height="511" rx="14" fill="#FAF7F0" stroke="#E8E1D3"/>
+<text x="30" y="50" font-size="26" fill="#0E1F3A" font-weight="700">Pick how far you want to go</text>
+<text x="30" y="78" font-size="16" fill="#51606F">Each step works by itself. Most people only need the first one.</text>
+<rect x="30" y="104" width="900" height="66" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<path d="M31 116Q31 105 42 105V169Q31 169 31 158Z" fill="#83ACE1"/>
+<text x="62" y="132" font-size="17.5" fill="#0E1F3A" font-weight="700">Just look</text>
+<text x="62" y="155" font-size="15.5" fill="#51606F">Open the website. It works on a phone and needs no account.</text>
+<text x="750" y="132" font-size="15.5" fill="#0E1F3A" font-weight="600">Nothing to install</text>
+<text x="750" y="155" font-size="15" fill="#51606F">seconds</text>
+<rect x="30" y="182" width="900" height="66" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<path d="M31 194Q31 183 42 183V247Q31 247 31 236Z" fill="#5E90CF"/>
+<text x="62" y="210" font-size="17.5" fill="#0E1F3A" font-weight="700">Use the data</text>
+<text x="62" y="233" font-size="15.5" fill="#51606F">Download a table, or clone the repository and open the CSV files.</text>
+<text x="750" y="210" font-size="15.5" fill="#0E1F3A" font-weight="600">A browser, or Git</text>
+<text x="750" y="233" font-size="15" fill="#51606F">about a minute</text>
+<rect x="30" y="260" width="900" height="66" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<path d="M31 272Q31 261 42 261V325Q31 325 31 314Z" fill="#3E74B8"/>
+<text x="62" y="288" font-size="17.5" fill="#0E1F3A" font-weight="700">Run the checks</text>
+<text x="62" y="311" font-size="15.5" fill="#51606F">Install the Python tools and prove the released files are intact.</text>
+<text x="750" y="288" font-size="15.5" fill="#0E1F3A" font-weight="600">Python 3.11 or newer</text>
+<text x="750" y="311" font-size="15" fill="#51606F">about 5 minutes</text>
+<rect x="30" y="338" width="900" height="66" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<path d="M31 350Q31 339 42 339V403Q31 403 31 392Z" fill="#275A98"/>
+<text x="62" y="366" font-size="17.5" fill="#0E1F3A" font-weight="700">Run the site copy</text>
+<text x="62" y="389" font-size="15.5" fill="#51606F">Build the preserved website and open it on your own computer.</text>
+<text x="750" y="366" font-size="15.5" fill="#0E1F3A" font-weight="600">Linux and Node.js 22</text>
+<text x="750" y="389" font-size="15" fill="#51606F">about 5 minutes</text>
+<rect x="30" y="416" width="900" height="66" rx="12" fill="#FFFFFF" stroke="#E8E1D3"/>
+<path d="M31 428Q31 417 42 417V481Q31 481 31 470Z" fill="#164174"/>
+<text x="62" y="444" font-size="17.5" fill="#0E1F3A" font-weight="700">Keep private files</text>
+<text x="62" y="467" font-size="15.5" fill="#51606F">Start the Studio to read and hold photos and PDFs locally.</text>
+<text x="750" y="444" font-size="15.5" fill="#0E1F3A" font-weight="600">Linux and Python 3</text>
+<text x="750" y="467" font-size="15" fill="#51606F">about 10 minutes</text>
+</svg>

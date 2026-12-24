@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 268" width="960" height="268" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">KFM in numbers</title>
+<desc id="d">KFM in numbers: 17 released datasets, free to download; 365,769 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 429 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records.</desc>
+<rect x=".5" y=".5" width="959" height="267" rx="14" fill="#161B22" stroke="#262D37"/>
+<text x="50" y="74" font-size="38" fill="#E6EDF3" font-weight="700">17</text>
+<text x="50" y="101" font-size="17" fill="#E6EDF3" font-weight="600">released datasets</text>
+<text x="50" y="123" font-size="15" fill="#A3ADB8">free to download</text>
+<path d="M330 36L330 120" stroke="#262D37" stroke-width="1"/>
+<text x="350" y="74" font-size="38" fill="#E6EDF3" font-weight="700">365,769</text>
+<text x="350" y="101" font-size="17" fill="#E6EDF3" font-weight="600">rows of data</text>
+<text x="350" y="123" font-size="15" fill="#A3ADB8">in 37 files, 27 MB in all</text>
+<path d="M630 36L630 120" stroke="#262D37" stroke-width="1"/>
+<text x="650" y="74" font-size="38" fill="#E6EDF3" font-weight="700">105</text>
+<text x="650" y="101" font-size="17" fill="#E6EDF3" font-weight="600">Kansas counties</text>
+<text x="650" y="123" font-size="15" fill="#A3ADB8">every one covered</text>
+<text x="50" y="190" font-size="38" fill="#E6EDF3" font-weight="700">429</text>
+<text x="50" y="217" font-size="17" fill="#E6EDF3" font-weight="600">source files</text>
+<text x="50" y="239" font-size="15" fill="#A3ADB8">each one fingerprinted on arrival</text>
+<path d="M330 152L330 236" stroke="#262D37" stroke-width="1"/>
+<text x="350" y="190" font-size="38" fill="#E6EDF3" font-weight="700">1854</text>
+<text x="350" y="217" font-size="17" fill="#E6EDF3" font-weight="600">earliest record</text>
+<text x="350" y="239" font-size="15" fill="#A3ADB8">when Kansas became a territory</text>
+<path d="M630 152L630 236" stroke="#262D37" stroke-width="1"/>
+<text x="650" y="190" font-size="38" fill="#E6EDF3" font-weight="700">88</text>
+<text x="650" y="217" font-size="17" fill="#E6EDF3" font-weight="600">released files</text>
+<text x="650" y="239" font-size="15" fill="#A3ADB8">data, checks and source records</text>
+</svg>

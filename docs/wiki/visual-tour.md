@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Visual-Tour
 title: Visual tour — recorded Explorer map views
 status: source-grounded documentation candidate; independent review pending
-updated: 2026-10-27
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/visual-tour.md
 evidence_checkpoint: main@17f106d558674ec92a11809bcf3a06c82453777e; hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
@@ -13,6 +13,9 @@ publication_effect: none until reviewed source is separately synchronized
 # Visual tour
 
 **Five views. Real renderer output. Dates and limits in the frame.**
+
+This page is about five recordings of the map. For every part of the website, with newer screenshots, see
+[Tour the website](website-tour.md).
 
 These are excerpts from the program's existing October 20 rendered map tours,
 rechecked and converted for this documentation edition. Camera poses are assembled

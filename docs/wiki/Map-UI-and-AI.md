@@ -21,7 +21,7 @@ Open the layer key and record the [source date](https://github.com/bartytime4lif
 
 ## December map and research controls
 
-The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Local Studio Qwen receipts apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
+The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Receipts from the local Studio apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
 
 ## Repository update — November 11, 2026
 
@@ -81,7 +81,7 @@ The [research tools guide](https://github.com/bartytime4life/Kansas-Frontier-Mat
 
 **During development**, AI helps author, explain, and test artifacts under human direction. [Contributing](Contributing.md) describes that review workflow.
 
-**Inside an application**, any optional model integration has its own runtime, availability, evidence and privacy boundaries. The presence of [Qwen-related application code](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/apps/site/source/README.md#local-qwen-companion-setup-opt-in) does not establish that a provider is connected or that an AI answer is governed evidence. This wiki renovation does not start a model or qualify its answers.
+**Inside an application**, any optional model integration has its own runtime, availability, evidence and privacy boundaries. The presence of [optional local-model code](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9666e026682c514c0086155a8754cbe58abed0eb/apps/site/source/README.md) does not establish that a provider is connected or that an AI answer is governed evidence. This wiki renovation does not start a model or qualify its answers.
 
 **Next:** [Understand the architecture](Architecture.md) → [inspect privacy and trust](Security-and-Sensitivity.md) → [evaluate the product visually](visual-tour.md).
 
@@ -205,7 +205,7 @@ KFM keeps map rendering, user experience, evidence, policy, release, and model e
 
 | Responsibility | Owning surface | Public-experience relationship |
 |---|---|---|
-| Deployable browser composition | [`apps/explorer-web/`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web) | Composes governed responses and released carriers into the map-first shell |
+| Deployable browser composition | [`apps/explorer-web/`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web) | Composes governed responses and released carriers into the map-first shell |
 | Dynamic trust boundary | [`apps/governed-api/`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/governed-api) | Validates request scope and assembles finite public envelopes |
 | Shared UI primitives | [`packages/ui/`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/packages/ui) | Reusable trust-visible presentation only |
 | Renderer adapter seam | [`packages/maplibre/`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/packages/maplibre) | Proposed reusable MapLibre boundary; renderer remains downstream |
@@ -311,7 +311,7 @@ The repository includes MapLibre architecture and boundary documentation, a priv
 
 The current entrypoint is intentionally fail closed. It does not establish live API transport, a working map, authentication, a production route tree, released data, or deployment. Separately tested feature modules demonstrate important boundaries, but repository presence does not prove they are fully composed into the default user journey.
 
-**Inspect:** [Explorer Web README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/explorer-web/README.md) · [Explorer features](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web/src/features) · [proposed shell ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0005-apps-explorer-web-is-the-canonical-map-first-shell.md)
+**Inspect:** [Explorer Web README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/README.md) · [Explorer features](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features) · [proposed shell ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0005-apps-explorer-web-is-the-canonical-map-first-shell.md)
 
 [Back to top](#top)
 
@@ -391,7 +391,7 @@ For `DENY` and `ERROR`, the Drawer must not leak protected or private content th
 
 The current fixture-first implementation includes finite-state rendering, keyboard close, focus return, labeled landmarks, and synthetic no-leak tests. Live API lookup, accepted cross-root payload binding, production telemetry, and full accessibility remain bounded or unproved.
 
-**Inspect:** [Evidence Drawer feature](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/explorer-web/src/features/evidence_drawer/README.md) · [implementation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/explorer-web/src/features/evidence_drawer/index.tsx) · [architecture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/ui/EVIDENCE_DRAWER.md)
+**Inspect:** [Evidence Drawer feature](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/evidence_drawer/README.md) · [implementation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/evidence_drawer/index.tsx) · [architecture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/ui/EVIDENCE_DRAWER.md)
 
 [Back to top](#top)
 
@@ -455,7 +455,7 @@ This proves a bounded client-side projection and anti-bypass pattern. It does no
 
 `MockAdapter.py` is a deterministic no-I/O selector for prevalidated synthetic envelopes covering `ANSWER`, `ABSTAIN`, `DENY`, and `ERROR`. It does not interpret a request, choose an outcome semantically, resolve evidence, evaluate policy, validate citations, call a provider, or emit a receipt. `OllamaAdapter.py` remains a placeholder.
 
-**Inspect:** [Focus Panel source](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web/src/features/focus_panel) · [Focus tests](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/explorer-web/tests/focus-composed-claim.test.ts) · [Focus flow](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/governed-ai/FOCUS_FLOW.md) · [model adapters](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/runtime/model_adapters) · [proposed adapter ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0019-ai-adapter-contract-and-finite-envelopes.md)
+**Inspect:** [Focus Panel source](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/focus_panel) · [Focus tests](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/tests/focus-composed-claim.test.ts) · [Focus flow](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/governed-ai/FOCUS_FLOW.md) · [model adapters](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/runtime/model_adapters) · [proposed adapter ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0019-ai-adapter-contract-and-finite-envelopes.md)
 
 [Back to top](#top)
 
@@ -691,9 +691,9 @@ Use this checklist before describing a map, UI, or AI feature as operational.
 | Goal | Reading path |
 |---|---|
 | Understand the whole trust path | [Architecture](Architecture.md) → this page → [Governance and Evidence](Governance-and-Evidence.md) |
-| Understand current implementation | [Project Status](Project-Status.md) → [Explorer Web README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/explorer-web/README.md) → [Governed API README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/governed-api/README.md) |
+| Understand current implementation | [Project Status](Project-Status.md) → [Explorer Web README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/README.md) → [Governed API README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/governed-api/README.md) |
 | Review map rendering | [MapLibre architecture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/maplibre.md) → [MapLibre package](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/packages/maplibre/README.md) |
-| Review evidence UI | [Evidence Drawer architecture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/ui/EVIDENCE_DRAWER.md) → [Drawer feature](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web/src/features/evidence_drawer) |
+| Review evidence UI | [Evidence Drawer architecture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/ui/EVIDENCE_DRAWER.md) → [Drawer feature](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/evidence_drawer) |
 | Review governed AI | [Governed AI index](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/governed-ai/README.md) → [Focus flow](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/architecture/governed-ai/FOCUS_FLOW.md) → [adapter ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0019-ai-adapter-contract-and-finite-envelopes.md) |
 | Review sensitive-data posture | [Security and Sensitivity](Security-and-Sensitivity.md) → [deny-by-default ADR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/ADR-0010-deny-by-default-for-dna-rare-species-archaeology-infrastructure.md) |
 | Contribute safely | [Development and Validation](Development-and-Validation.md) → [Contributing](Contributing.md) → [Wiki Maintenance](Wiki-Maintenance.md) |
@@ -717,11 +717,11 @@ Use this checklist before describing a map, UI, or AI feature as operational.
 
 - [Directory Rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/doctrine/directory-rules.md)
 - [ADR index](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/adr/INDEX.md)
-- [Explorer Web](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web)
+- [Explorer Web](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web)
 - [Governed API](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/governed-api)
-- [Evidence Drawer implementation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/explorer-web/src/features/evidence_drawer/index.tsx)
-- [Focus Panel implementation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web/src/features/focus_panel)
-- [Map runtime feature boundary](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/apps/explorer-web/src/features/map_runtime)
+- [Evidence Drawer implementation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/evidence_drawer/index.tsx)
+- [Focus Panel implementation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/focus_panel)
+- [Map runtime feature boundary](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/13f66982ef1db9dc733ed3588d42bf1b92e19e8d/apps/explorer-web/src/features/map_runtime)
 - [MapLibre package](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/packages/maplibre)
 - [UI package](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/packages/ui)
 - [Model adapters](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/main/runtime/model_adapters)

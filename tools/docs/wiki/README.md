@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-docs-wiki-readme
 title: tools/docs/wiki — Native GitHub Wiki Synchronization Helper
 type: readme
-version: v0.1.0
+version: v0.2.0
 status: proposed; review-required; manual-operator-tool; derived-mirror-only
 owners: OWNER_TBD — Docs steward · Documentation tooling steward · Repository owner
 created: 2026-08-07
-updated: 2026-10-29
+updated: 2026-12-23
 policy_label: public-documentation-tooling; explicit-remote-write; dry-run-first
 current_path: tools/docs/wiki/README.md
 owning_root: tools/
@@ -14,6 +14,7 @@ responsibility: provide a bounded operator tool that mirrors reviewed docs/wiki 
 truth_posture: cite-or-abstain; the tool transports reviewed bytes but does not approve content, create doctrine, establish release authority, or make the native wiki canonical
 related:
   - ../README.md
+  - ../gallery/README.md
   - ../../../docs/wiki/README.md
   - ../../../docs/wiki/Wiki-Maintenance.md
   - ../../../docs/doctrine/directory-rules.md
@@ -44,9 +45,23 @@ The helper may transport reviewed bytes after an authorized operator selects `-P
 - force-push or rewrite shared history;
 - store credentials or tokens.
 
-## Tool
+## Tools
 
-[`sync_kfm_github_wiki.ps1`](sync_kfm_github_wiki.ps1) performs this bounded flow:
+[`build_wiki_pages.py`](build_wiki_pages.py) makes ten of the pages in `docs/wiki/` from the guides in `docs/help/`,
+`docs/gallery/` and `docs/installation.md`. The words are written once. The tool changes only the addresses, because a link
+such as `../installation.md` leads nowhere from the native wiki, which is a separate repository. It stops if a link leads to
+a file or a heading that does not exist. It never contacts the wiki.
+
+```bash
+python3 tools/docs/wiki/build_wiki_pages.py            # write the pages again
+python3 tools/docs/wiki/build_wiki_pages.py --check    # only report what is out of date
+```
+
+Run it after [`tools/docs/gallery/build_gallery.py`](../gallery/README.md), which fills in the charts. A new page also needs
+its name in `$Pages` and `$SourcePageNames` in the script below; `tests/docs/test_wiki_pages.py` checks that the two lists
+agree.
+
+[`sync_kfm_github_wiki.ps1`](sync_kfm_github_wiki.ps1) publishes the pages. It performs this bounded flow:
 
 ```text
 immutable KFM source commit
@@ -64,27 +79,29 @@ The default source revision is the reviewed wiki-foundation merge:
 3b2c4dc05a2a30ed045e7a04a6d15d103ce83a0d
 ```
 
-Change that input only to another immutable commit whose `docs/wiki/` source set has completed the intended repository review.
+That first edition holds fewer pages than the list below, so always name a newer commit with `-SourceCommit`. Use an
+immutable commit whose `docs/wiki/` source set has completed the intended repository review.
 
 ## Native navigation projection
 
-The finite page set includes the Builder Profile, Visual Tour, Engineering Case
-Studies, and Scientific Methods.
+The finite page set has 30 pages. Ten are copies made by `build_wiki_pages.py`; the
+rest are written by hand in `docs/wiki/`.
 Source links retain `.md` filenames for repository browsing. At synchronization,
 `Convert-WikiLinks` maps exact allowlisted local Markdown and HTML links to the
 native Wiki's extensionless routes, retaining fragments. External URLs and unknown
 paths stay unchanged. The source-only README link points to the selected immutable
 repository commit. Existing extra native pages are preserved.
 
-Four mapped source files use lowercase paths: `builder-profile.md`,
-`visual-tour.md`, `engineering-case-studies.md`, and `scientific-methods.md`.
+The ten copies and four older mapped source files use lowercase paths. The four are
+`builder-profile.md`, `visual-tour.md`, `engineering-case-studies.md`, and
+`scientific-methods.md`.
 The explicit source-name map projects them to `Builder-Profile`, `Visual-Tour`,
 `Engineering-Case-Studies`, and `Scientific-Methods`. The three existing native
 URLs remain stable; Scientific Methods is an additive page.
 For the three renamed portfolio pages, the former source filenames remain
 supported. Old and current local link destinations resolve to the same native
 URLs. The selected source commit must contain the complete requested page set;
-the historical default pin is not a target for publishing this 20-page edition.
+the historical default pin is not a target for publishing this 30-page edition.
 
 Single-line Git outputs are captured as arrays before indexing so a commit SHA
 cannot be truncated to its first character by PowerShell scalar enumeration.
@@ -99,16 +116,17 @@ cannot be truncated to its first character by PowerShell scalar enumeration.
 
 ## Safe execution
 
-Run the full preparation and validation path without committing or pushing:
+Run the full preparation and validation path without committing or pushing. This names the newest commit on `main`:
 
 ```powershell
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1
+git fetch origin main
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit "$(git rev-parse origin/main)"
 ```
 
 After reviewing the immutable source commit and staged page list, perform the explicit remote synchronization:
 
 ```powershell
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -Publish
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit "$(git rev-parse origin/main)" -Publish
 ```
 
 Use a different reviewed source commit only when deliberate:
@@ -126,6 +144,16 @@ pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 `
 The helper synchronizes exactly these native-wiki pages:
 
 - `Home.md`
+- `Kansas-in-Charts.md`
+- `Data-Catalog.md`
+- `Website-Tour.md`
+- `How-It-Works.md`
+- `The-KFM-Suite.md`
+- `Install-and-Update.md`
+- `Uninstall.md`
+- `Troubleshooting.md`
+- `FAQ.md`
+- `Work-with-KFM.md`
 - `Builder-Profile.md`
 - `Visual-Tour.md`
 - `Engineering-Case-Studies.md`
