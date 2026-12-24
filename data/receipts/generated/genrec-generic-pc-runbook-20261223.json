@@ -1,0 +1,85 @@
+{
+  "receipt_id": "genrec:generic-pc-runbook:20261223",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/installation.md",
+    "docs/runbooks/local-pc-data-store.md",
+    "docs/runbooks/sql-feeds.md",
+    "runtime/ollama/README.md"
+  ],
+  "artifact_hashes": {
+    "docs/installation.md": "sha256:d1c09a8af337e465273598712abbe4d5af41d08a9951941cace5037aa5b494ed",
+    "docs/runbooks/local-pc-data-store.md": "sha256:2fb64a1005f926278542b9b19018ee7451a2ccc3a871060925526bacab9d6b28",
+    "docs/runbooks/sql-feeds.md": "sha256:406afa527b7cc125fa204c753380a219c880a3cd9d24b64fdc54edc463112440",
+    "runtime/ollama/README.md": "sha256:b8878a397d5dad99c5af248a5ff80bc806d4f30cd5120425b92c9827f00dff82"
+  },
+  "model_identity": {
+    "provider": "Anthropic",
+    "model": "Claude Opus 5.6",
+    "version": "claude-opus-5-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:f8ccf92b31e5f0977876660269f0e02424878a79feac002a384c28f14193d113",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790"
+    ],
+    "evidence_refs": [
+      "git:22cff48f962c1fb2ae8bb1cf89b1cf5d7ac9c379",
+      "git:22cff48f962c1fb2ae8bb1cf89b1cf5d7ac9c379:tools/local_data/dev_kit_zip.py"
+    ]
+  },
+  "truth_labels": {
+    "docs/installation.md": "PROPOSED",
+    "docs/runbooks/local-pc-data-store.md": "PROPOSED",
+    "docs/runbooks/sql-feeds.md": "PROPOSED",
+    "runtime/ollama/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused tests",
+      "outcome": "PASS",
+      "reason": "tests/docs, the kit helper tests, the feed recovery table test and the manifest contract tests."
+    },
+    {
+      "gate": "documentation checks",
+      "outcome": "PASS",
+      "reason": "Metadata, document graph, freshness, link check, gap scan, scaffold inventory, critical structure and personal-context guard. No current finding on a changed page."
+    },
+    {
+      "gate": "repository topology against the trusted baseline",
+      "outcome": "PASS",
+      "reason": "0 invariant failures and 0 new drift."
+    },
+    {
+      "gate": "hosted checks",
+      "outcome": "SKIPPED",
+      "reason": "Pending pull request creation."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "kit-helper-drive-setting",
+      "validated": true,
+      "evidence_ref": "git:22cff48f962c1fb2ae8bb1cf89b1cf5d7ac9c379:tools/local_data/dev_kit_zip.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-12-24T03:21:46Z",
+  "emitter": "Claude Code",
+  "notes": "Rewrites the PC setup runbook and three single lines in other guides so they describe any Linux PC. Steps, commands and checks are unchanged apart from a placeholder for the drive path. No program, schema, policy, workflow or released file changed. Revert the commit to undo it."
+}

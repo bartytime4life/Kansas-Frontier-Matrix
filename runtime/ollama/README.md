@@ -113,7 +113,7 @@ This is a bounded operating record for the owner-private Explorer on one Mac. It
 
 | Item | Recorded state |
 |---|---|
-| Host | **CONFIRMED** — owner machine running macOS on an Apple M4 with 32 GB memory. |
+| Host | **CONFIRMED** — one owner-local Mac with Apple silicon. |
 | Ollama | **CONFIRMED owner-local observation** — version `0.35.1`; upstream remains loopback-only at `127.0.0.1:11434` and is never exposed directly to the browser. Since Site contract `kfm-qwen-local-v2`, `0.35.1` is a tested floor rather than an exact pin, because Ollama.app updates itself; newer releases are **NEEDS VERIFICATION** on the owner Mac. This is not a governing version approval. |
 | Model | **CONFIRMED owner-local observation; test-pinned** — `qwen3:8b` (8.2B, GGUF `Q4_K_M`), digest `sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`. This is not model-registry admission or a rights determination. |
 | Companion | **CONFIRMED** — binds only to `127.0.0.1:8768` and forwards only to the loopback Ollama upstream. |
