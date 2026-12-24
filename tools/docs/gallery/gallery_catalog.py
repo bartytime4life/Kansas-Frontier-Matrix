@@ -12,8 +12,8 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-import charts
-from charts import ROOT
+import gallery_charts as charts
+from gallery_charts import ROOT
 
 
 @dataclass(frozen=True)

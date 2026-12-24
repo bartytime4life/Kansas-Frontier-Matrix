@@ -12,12 +12,14 @@ repository settings, merge pull requests, release KFM data, or convert the nativ
 canonical source.
 
 .EXAMPLE
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit <commit>
 
 Runs the full clone, copy, allowlist, and staged-diff validation path without committing or pushing.
+Name a commit that holds every page listed below. The built-in default is the first wiki edition,
+which holds fewer, so a run without -SourceCommit stops at the first missing page.
 
 .EXAMPLE
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -Publish
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit <commit> -Publish
 
 Commits and pushes the validated page set to the current native-wiki branch, then verifies the
 remote commit by readback.

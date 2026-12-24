@@ -15,7 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-from svgkit import (
+from gallery_svg import (
     Chart, Kansas, MapFrame, Theme, bar_path, bucket, commas, compact, num, polyline, text_width,
 )
 

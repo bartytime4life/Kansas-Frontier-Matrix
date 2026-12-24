@@ -20,19 +20,16 @@ RESERVED = ("#C9A227", "#9A7A12", "#D9B440", "#DDBB55", "#E3C46A")
 
 @pytest.fixture(scope="module")
 def tool():
-    names = ("build_gallery", "catalog", "charts", "pictures", "svgkit")
     sys.path.insert(0, str(TOOL))
     try:
         import build_gallery
-        import catalog
-        import charts
-        import pictures
-        yield SimpleNamespace(build=build_gallery, catalog=catalog, charts=charts, pictures=pictures)
+        import gallery_catalog
+        import gallery_charts
+        import gallery_pictures
+        yield SimpleNamespace(build=build_gallery, catalog=gallery_catalog, charts=gallery_charts, pictures=gallery_pictures)
     finally:
         while str(TOOL) in sys.path:
             sys.path.remove(str(TOOL))
-        for name in names:
-            sys.modules.pop(name, None)
 
 
 def test_every_picture_and_page_matches_the_released_data():

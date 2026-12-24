@@ -33,7 +33,7 @@ open your browser's settings and delete the site data for `kansasfrontiermatrix.
 
 ## Uninstall in two steps
 
-Run these from the repository folder. The script needs only Python, not the project's own tools.
+Run these from the repository folder. The script needs Python and Git, and none of the project's own tools.
 
 **1. See what would be removed.** This deletes nothing.
 
@@ -164,6 +164,7 @@ reinstalling the Python tools took five seconds, and the site copy took about 45
 | `does not look like the KFM repository` | You are not in the repository folder | Move to the folder you cloned and run it again |
 | `The Studio is running. Stop it first` | It will not delete files in use | Run the stop command above |
 | `holds files tracked by Git, so nothing was removed` | A tracked file is inside a folder it would delete | Move the file, or run `git status` to see it |
+| `Git could not check which files it tracks here` | Git is missing, or it will not read this folder | Run `git status` in the folder and follow what it says |
 | `has no .kfm-local-store.json` | That folder is not a KFM data store | Check the path. Nothing was removed. |
 | `not confirmed. Nothing was removed.` | The typed phrase did not match | Run it again and type the phrase exactly |
 

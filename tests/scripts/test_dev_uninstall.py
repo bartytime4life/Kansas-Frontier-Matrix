@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -118,6 +119,25 @@ def test_tracked_files_stop_the_whole_run(copy, capsys) -> None:
     assert run(copy, "--yes") == 2
     assert files(copy[0]) == before
     assert "tracked by Git" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("problem", ["Git is missing", "the repository is damaged"])
+def test_no_answer_from_git_stops_the_whole_run(copy, capsys, monkeypatch, problem) -> None:
+    before = files(copy[0])
+    if problem == "Git is missing":
+        monkeypatch.setenv("PATH", "")
+    else:
+        (copy[0] / ".git" / "HEAD").unlink()
+    assert run(copy, "--yes") == 2
+    assert files(copy[0]) == before
+    assert "Git could not check" in capsys.readouterr().err
+
+
+def test_a_download_with_no_repository_can_be_cleaned(copy, capsys) -> None:
+    shutil.rmtree(copy[0] / ".git")
+    assert run(copy, "--yes") == 0
+    assert not (copy[0] / ".venv").exists() and (copy[0] / ".env").exists()
+    assert "Git could not check it for work that exists nowhere else" in capsys.readouterr().out
 
 
 def test_links_are_removed_without_following_them(copy, tmp_path) -> None:

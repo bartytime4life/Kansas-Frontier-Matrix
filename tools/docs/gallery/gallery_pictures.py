@@ -16,9 +16,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
-import charts
-from charts import DATA, ROOT, commas, kansas
-from svgkit import DARK, LIGHT, Chart, MapFrame, Theme, bar_path, bucket, num, polyline, wrap
+import gallery_charts as charts
+from gallery_charts import DATA, ROOT, commas, kansas
+from gallery_svg import DARK, LIGHT, Chart, MapFrame, Theme, bar_path, bucket, num, polyline, wrap
 
 SERIF = "Georgia,'Times New Roman',serif"
 MANIFESTS = ROOT / "release" / "manifests"

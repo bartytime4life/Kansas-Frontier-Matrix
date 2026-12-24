@@ -2,7 +2,7 @@
 
 Standard library only. It knows how to lay out a titled chart, measure text,
 colour values and draw Kansas counties. It does not know anything about the
-datasets; those live in ``charts.py``.
+datasets; those live in ``gallery_charts.py``.
 
 Every colour comes from the four brand hue families in
 ``docs/brand/visual-language.md`` (river, prairie, cottonwood, ember), stepped

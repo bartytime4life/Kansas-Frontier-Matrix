@@ -130,12 +130,12 @@
     "tools/docs/README.md",
     "tools/docs/gallery/README.md",
     "tools/docs/gallery/build_gallery.py",
-    "tools/docs/gallery/catalog.py",
-    "tools/docs/gallery/charts.py",
+    "tools/docs/gallery/gallery_catalog.py",
+    "tools/docs/gallery/gallery_charts.py",
+    "tools/docs/gallery/gallery_pictures.py",
+    "tools/docs/gallery/gallery_svg.py",
     "tools/docs/gallery/kansas_county_outline.json",
     "tools/docs/gallery/make_outline.py",
-    "tools/docs/gallery/pictures.py",
-    "tools/docs/gallery/svgkit.py",
     "tools/docs/wiki/README.md",
     "tools/docs/wiki/build_wiki_pages.py",
     "tools/docs/wiki/sync_kfm_github_wiki.ps1"
@@ -232,7 +232,7 @@
     "docs/help/how-it-works.md": "sha256:9647f636aca804c34959888f4f228fec72a9b85a241903dca8fae3c103b308a4",
     "docs/help/suite.md": "sha256:1acf55ebcb32f15a0beb9ee3967dab7fd90617629d10f260fb8bfc94d4a2f988",
     "docs/help/troubleshooting.md": "sha256:3e7763dcf0fdb002f9cbed657b5871786474c675002285b71721d0f7f09519ec",
-    "docs/help/uninstall.md": "sha256:fd809b317e9674c0ba30e2480f2dc90778f41d178e6167aadb616d9fadd81729",
+    "docs/help/uninstall.md": "sha256:2cfc6ca82251bd79d662e04953c64cf834c80afb8d567e20272cae49e84bd152",
     "docs/help/website.md": "sha256:84132b4ecab465e146df4bc99d851efe90b5d6b02dfeffb9c08d8898ad02f184",
     "docs/help/work-with-kfm.md": "sha256:37b953188dede364bf822dbdb524de2038d24e45491d5e66d1d5c5ccd177edd2",
     "docs/installation.md": "sha256:d2e44a111e2bbb584c50289118eb28c0c02a7911a9da7c08d8f6fbc308eebe1d",
@@ -256,28 +256,28 @@
     "docs/wiki/kansas-in-charts.md": "sha256:e00b63d58ad6da7b1e59e0e3483830e651239ba9edc3929872205578019ca231",
     "docs/wiki/kfm-suite.md": "sha256:0f70f7577c3defee5969d8cd3e8b6d62996703f5460ce19694111f515ec77367",
     "docs/wiki/troubleshooting.md": "sha256:a3280e88ed6c227879a1e3e555ceb3c05fc852fc9266bbf3abe8f8d084a64c8d",
-    "docs/wiki/uninstall.md": "sha256:4530ba349a5e92e9774102a23b637123084444268a2cb3af326a0ff434f2bd1d",
+    "docs/wiki/uninstall.md": "sha256:14e10d2f846656e96db6a5dafe93184437d4e97b6788085a9fe777319b7ba03c",
     "docs/wiki/visual-tour.md": "sha256:781e0c365c5848326570145b0622d22c50df368859d119ff9360013dabd150d9",
     "docs/wiki/website-tour.md": "sha256:28afea1083b05d9c84d698a7f9510e91d3f15ae9bd7cae25c8a47257ba63b4e7",
     "docs/wiki/work-with-kfm.md": "sha256:85c3547392d2cb7540cd32abf2ddd368580565d3e7af466bb97a4f3a1d9a880f",
     "scripts/dev/README.md": "sha256:c4e202c05c2eb79510af9346e11a8a6cd2e0782e11d9a52d1686163f14c60791",
-    "scripts/dev/uninstall.py": "sha256:f8666334a7f01721891a306f47176fecf28f1e3a599f0f55c1efdc5f6531d99c",
+    "scripts/dev/uninstall.py": "sha256:5f65876265d9481fe6b01429cc15f5d1e31cfaec259e4420a87ff9f119e05ee4",
     "tests/ci/test_sync_kfm_github_wiki_contract.py": "sha256:324daf742d967147d59036eba31228565c5e1ad67cf3b2614edaf627cf73de4d",
-    "tests/docs/test_data_gallery.py": "sha256:ba90c39138c8b3ee616b95ac931f3ca5bce00078fe07b30c3587b1e943dc671a",
+    "tests/docs/test_data_gallery.py": "sha256:b60672cb862a936e7cd9b2dd1c898f2a1c533bbedd0f4d5cd8e5a5cd892a88b2",
     "tests/docs/test_wiki_pages.py": "sha256:db4f48f67af395671b18da0ba8847cd887f5386e3b29580e3f1a09064b0182eb",
-    "tests/scripts/test_dev_uninstall.py": "sha256:07a1244adbbc500b5df53c0363344e26a1c53f1645831d4af3d87afb538fa884",
+    "tests/scripts/test_dev_uninstall.py": "sha256:5efa40424f7b1f8a8231747502d9b935a9656caa8ed03a0ebff7518fcf805e87",
     "tools/docs/README.md": "sha256:8fef1034ff784614ee00aff4f9afaa058acd04a588f2bbec312b5ef4293516fe",
-    "tools/docs/gallery/README.md": "sha256:12a95801d4d2802496065cb216a1c12affdf47f4d3233c2cf4713df21a8628bc",
-    "tools/docs/gallery/build_gallery.py": "sha256:190fd1262d70d4966e50ababd98dcc65ef48f1d2c242e36872a910696a1a3fd4",
-    "tools/docs/gallery/catalog.py": "sha256:fff3a09c5dd84423886012799ae1f4ff0086c08a20c4efe06d50bd7e0c64a2c4",
-    "tools/docs/gallery/charts.py": "sha256:e1a541bcb1cb70ff1f94411ea73b01d9f155846b29fe0311b04fa20ae8de2b2b",
+    "tools/docs/gallery/README.md": "sha256:5f0a8a36e0709e01308bfed747f541669cdca20560d8ee65e6d72510f05645e1",
+    "tools/docs/gallery/build_gallery.py": "sha256:182a2b537789ba50e9bafcb393bc18f4aa831dc3e4de06ec0a7dc6e6a5639465",
+    "tools/docs/gallery/gallery_catalog.py": "sha256:1f9f30b287db0cf2602b7f11dcda1e3033e3373fd62f8060888bf3a56e1e41dc",
+    "tools/docs/gallery/gallery_charts.py": "sha256:1ca7d42325581868154cb598184d02bf8fba685e35c4ce87dbdab98e7c056ab7",
+    "tools/docs/gallery/gallery_pictures.py": "sha256:21e016fdcd1649ee013670d13e2c627573fdcace201e2fd58d2b89085deeb518",
+    "tools/docs/gallery/gallery_svg.py": "sha256:ee36dbefd871a6312fb26dee93045973d9d3c046bc9aadcb6dfe1d596f4ad900",
     "tools/docs/gallery/kansas_county_outline.json": "sha256:dcf824b9df0353841a35389a70c2a144d1224b9aa41f16bd7abb1a2e8ea1d875",
     "tools/docs/gallery/make_outline.py": "sha256:b57b8592415736c2c848983478b5ab740d377fbd15a460c12a70fc97a013fff9",
-    "tools/docs/gallery/pictures.py": "sha256:c87ef44a4d4ecede2298b8a24b7f817b606286274b35d0a6fb0fb118d3c2ecba",
-    "tools/docs/gallery/svgkit.py": "sha256:22b04e5add524705a659b8572a8fb9e47ebfacd83208e455bc9de1e7b379d08a",
-    "tools/docs/wiki/README.md": "sha256:1d4ac5ad80cd44cf528e5242e9e3c1f1ff07df372d6d2171dccf2d814d481ee4",
+    "tools/docs/wiki/README.md": "sha256:03e4850d271c5c80f56c09a6755554219530fe4035c23605ad5154a86210b5e5",
     "tools/docs/wiki/build_wiki_pages.py": "sha256:9c2d93d2d432cef4d26a82662ec74b933c4ced0304f61162898a078058a7c33f",
-    "tools/docs/wiki/sync_kfm_github_wiki.ps1": "sha256:8dfd51af1114ebe1755f931059980ef2d178cd750362887c6fda860cfb53de43"
+    "tools/docs/wiki/sync_kfm_github_wiki.ps1": "sha256:7477f9f8e2fdeed166f3df7db91333390de8d697c672d73750ecf7af2bc1f51f"
   },
   "model_identity": {
     "provider": "Anthropic",
@@ -304,7 +304,7 @@
       "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
       "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
       "sha256:2bf0cc139f4f4f32c0f639abf45b480b77a52b9b2760e0563806e166d0ba081f",
-      "sha256:1d4ac5ad80cd44cf528e5242e9e3c1f1ff07df372d6d2171dccf2d814d481ee4",
+      "sha256:03e4850d271c5c80f56c09a6755554219530fe4035c23605ad5154a86210b5e5",
       "sha256:41ce6dcc1f02620b9133dcb6165e383dcaa8847a8493a193d292a3a152a59c49"
     ],
     "evidence_refs": [
@@ -443,12 +443,12 @@
     "tools/docs/README.md": "PROPOSED",
     "tools/docs/gallery/README.md": "PROPOSED",
     "tools/docs/gallery/build_gallery.py": "CONFIRMED",
-    "tools/docs/gallery/catalog.py": "CONFIRMED",
-    "tools/docs/gallery/charts.py": "CONFIRMED",
+    "tools/docs/gallery/gallery_catalog.py": "CONFIRMED",
+    "tools/docs/gallery/gallery_charts.py": "CONFIRMED",
+    "tools/docs/gallery/gallery_pictures.py": "CONFIRMED",
+    "tools/docs/gallery/gallery_svg.py": "CONFIRMED",
     "tools/docs/gallery/kansas_county_outline.json": "CONFIRMED",
     "tools/docs/gallery/make_outline.py": "CONFIRMED",
-    "tools/docs/gallery/pictures.py": "CONFIRMED",
-    "tools/docs/gallery/svgkit.py": "CONFIRMED",
     "tools/docs/wiki/README.md": "PROPOSED",
     "tools/docs/wiki/build_wiki_pages.py": "CONFIRMED",
     "tools/docs/wiki/sync_kfm_github_wiki.ps1": "CONFIRMED"
@@ -497,12 +497,12 @@
     {
       "gate": "PowerShell publishing tool executable tests",
       "outcome": "SKIPPED",
-      "reason": "PowerShell is not installed in the authoring environment. Its page list changed and its logic did not. Hosted checks run these tests."
+      "reason": "PowerShell is not installed in the authoring environment. Its page list and usage examples changed and its logic did not. Hosted checks run these tests."
     },
     {
       "gate": "hosted checks",
       "outcome": "SKIPPED",
-      "reason": "Pending pull request creation."
+      "reason": "The first hosted run of the full test suite found that two tool file names clashed with an existing package. The files are renamed here and the clash was reproduced and cleared locally. A new hosted run starts when this commit is pushed."
     }
   ],
   "policy_decisions": [],
@@ -526,7 +526,7 @@
   "human_review": {
     "state": "pending"
   },
-  "created_at": "2026-12-24T01:56:28Z",
+  "created_at": "2026-12-24T02:26:26Z",
   "emitter": "Claude Code",
   "notes": "Adds the data gallery, help pages, uninstaller and wiki source, rebuilds the README and corrects release wording on 17 dataset pages. No released data, schema, policy, workflow, baseline or public website file changed. Charts draw U.S. Census Bureau outlines only. Truth labels mark drawings and programs CONFIRMED because tests reproduce them, and prose PROPOSED until the owner reviews it. Revert the commit to undo it."
 }

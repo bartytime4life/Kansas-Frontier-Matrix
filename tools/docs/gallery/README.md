@@ -33,10 +33,10 @@ It takes about two seconds, needs no packages and no network, and gives the same
 | File | What it holds |
 |---|---|
 | `build_gallery.py` | The command. Writes the pictures and fills in the pages. |
-| `charts.py` | The 19 charts, one function each, with their captions. |
-| `pictures.py` | The banner, the number tiles, the wall of datasets and the diagrams. |
-| `catalog.py` | Plain-language notes for each released dataset and file. |
-| `svgkit.py` | Colors, text fitting, legends and the map of Kansas. |
+| `gallery_charts.py` | The 19 charts, one function each, with their captions. |
+| `gallery_pictures.py` | The banner, the number tiles, the wall of datasets and the diagrams. |
+| `gallery_catalog.py` | Plain-language notes for each released dataset and file. |
+| `gallery_svg.py` | Colors, text fitting, legends and the map of Kansas. |
 | `make_outline.py` | Makes `kansas_county_outline.json` from the Census boundary file. Needed only for a newer file. |
 
 ## Put a picture on a page
@@ -80,7 +80,7 @@ it under **Settings**, **General**, **Social preview**.
 - **No typed numbers.** Titles, labels and captions are computed. When wording depends on the data, `claim()` stops the
   build if the data no longer supports it.
 - **Gaps stay gaps.** Nothing is smoothed or filled in.
-- **Every released dataset is shown.** A new release stops the build until it has a note in `catalog.py` and a tile on the
+- **Every released dataset is shown.** A new release stops the build until it has a note in `gallery_catalog.py` and a tile on the
   wall.
 - **Census outlines only.** The county shapes are public domain. The Newberry boundary files in the county history release
   are for non-commercial use, so no chart draws them.
@@ -89,7 +89,7 @@ it under **Settings**, **General**, **Social preview**.
 ## Add a dataset
 
 1. Release it, so it has a `*.published.json` record in `release/manifests/`.
-2. Add a `Note` in `catalog.py`, with a line for each file.
-3. Add a tile in `_tiles()` in `pictures.py`, and a chart with an `Entry` in `charts.py`.
+2. Add a `Note` in `gallery_catalog.py`, with a line for each file.
+3. Add a tile in `_tiles()` in `gallery_pictures.py`, and a chart with an `Entry` in `gallery_charts.py`.
 4. Run the command, look at the new pictures in light and dark, and run
    `python3 -m pytest tests/docs/test_data_gallery.py`.

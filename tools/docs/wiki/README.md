@@ -79,7 +79,8 @@ The default source revision is the reviewed wiki-foundation merge:
 3b2c4dc05a2a30ed045e7a04a6d15d103ce83a0d
 ```
 
-Change that input only to another immutable commit whose `docs/wiki/` source set has completed the intended repository review.
+That first edition holds fewer pages than the list below, so always name a newer commit with `-SourceCommit`. Use an
+immutable commit whose `docs/wiki/` source set has completed the intended repository review.
 
 ## Native navigation projection
 
@@ -115,16 +116,17 @@ cannot be truncated to its first character by PowerShell scalar enumeration.
 
 ## Safe execution
 
-Run the full preparation and validation path without committing or pushing:
+Run the full preparation and validation path without committing or pushing. This names the newest commit on `main`:
 
 ```powershell
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1
+git fetch origin main
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit "$(git rev-parse origin/main)"
 ```
 
 After reviewing the immutable source commit and staged page list, perform the explicit remote synchronization:
 
 ```powershell
-pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -Publish
+pwsh -File tools/docs/wiki/sync_kfm_github_wiki.ps1 -SourceCommit "$(git rev-parse origin/main)" -Publish
 ```
 
 Use a different reviewed source commit only when deliberate:

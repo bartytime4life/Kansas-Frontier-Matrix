@@ -112,6 +112,14 @@ def present(path: Path) -> bool:
     return path.is_symlink() or path.exists()
 
 
+def tracked(root: Path, relative: str) -> bool:
+    """Whether Git tracks anything there. Refuses to go on when there is a repository but no answer."""
+    answer = git(root, "ls-files", "--", relative)
+    if answer is None and any(present(folder / ".git") for folder in (root, *root.parents)):
+        raise Refused("Git could not check which files it tracks here, so nothing was removed. Run git status in this folder to see why.")
+    return bool(answer)
+
+
 def item(path: Path, about: str) -> Item:
     return Item(path, about, measure(path))
 
@@ -138,7 +146,7 @@ def checkout_items(root: Path, site_data: bool = False) -> list[Item]:
         found.append(item(hook, "commit check added by pre-commit"))
     for entry in found:
         relative = entry.path.relative_to(root).as_posix()
-        if git(root, "ls-files", "--", relative):
+        if tracked(root, relative):
             raise Refused(f"{relative} holds files tracked by Git, so nothing was removed. Move them first.")
     return found
 
@@ -241,11 +249,16 @@ def show(entries: list[Item], root: Path) -> None:
 def last_step(root: Path) -> None:
     """Say how to remove the folder itself, and warn about work that exists nowhere else."""
     print(f"\nTo remove KFM completely, delete this folder yourself: {root}")
-    changed = [line for line in (git(root, "status", "--porcelain") or "").splitlines() if line]
-    unpushed = [line for line in (git(root, "log", "--branches", "--not", "--remotes", "--oneline") or "").splitlines() if line]
-    stashed = [line for line in (git(root, "stash", "list") or "").splitlines() if line]
-    unique = [text for count, text in ((len(changed), "changed or new file(s)"), (len(unpushed), "commit(s) not pushed anywhere"),
-                                       (len(stashed), "stashed change(s)")) if count for text in (f"{count} {text}",)]
+    questions = {
+        "changed or new file(s)": ("status", "--porcelain"),
+        "commit(s) not pushed anywhere": ("log", "--branches", "--not", "--remotes", "--oneline"),
+        "stashed change(s)": ("stash", "list"),
+    }
+    answers = {about: git(root, *question) for about, question in questions.items()}
+    if None in answers.values():
+        print("Before you do: Git could not check it for work that exists nowhere else, so look first.")
+        return
+    unique = [f"{len(answer.splitlines())} {about}" for about, answer in answers.items() if answer]
     if unique:
         print(f"Before you do: it holds {', '.join(unique)} that may exist nowhere else.")
 

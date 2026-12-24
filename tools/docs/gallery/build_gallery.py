@@ -27,11 +27,11 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import charts  # noqa: E402
-from catalog import Dataset, datasets, size  # noqa: E402
-from charts import GALLERY, ROOT, Entry, commas  # noqa: E402
-from pictures import PICTURES, social_card  # noqa: E402
-from svgkit import LIGHT, THEMES, Chart  # noqa: E402
+import gallery_charts as charts  # noqa: E402
+from gallery_catalog import Dataset, datasets, size  # noqa: E402
+from gallery_charts import GALLERY, ROOT, Entry, commas  # noqa: E402
+from gallery_pictures import PICTURES, social_card  # noqa: E402
+from gallery_svg import LIGHT, THEMES, Chart  # noqa: E402
 
 OUTPUT = ROOT / "docs" / "gallery"
 GALLERY_PAGE = OUTPUT / "README.md"
