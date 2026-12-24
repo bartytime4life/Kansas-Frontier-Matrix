@@ -1,0 +1,66 @@
+{
+  "receipt_id": "genrec-governed-api-ci-refresh-20261224",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "infra/docker/Dockerfile.governed-api",
+    "infra/docker/README.md"
+  ],
+  "artifact_hashes": {
+    "infra/docker/Dockerfile.governed-api": "sha256:9630f078ca7b73f1f3018c03d343b06282084880d5ac4c0de46a252961e9b639",
+    "infra/docker/README.md": "sha256:ba4467541857ebd86934fc3089d219ed982529559923abf47a6a7be3fab01d1f"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:data/receipts/generated/genrec-governed-api-shadow-e8ce10c66296.json@c2f1cab12568bbd3ee772a91e01965c3b1eb8d08",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2c823da71885dcef6dc74cb250913ebb50298e85"
+    ]
+  },
+  "truth_labels": {
+    "infra/docker/Dockerfile.governed-api": "CONFIRMED",
+    "infra/docker/README.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Artifact inventory",
+      "outcome": "PASS",
+      "reason": "Read and hashed every current path from the predecessor inventory."
+    },
+    {
+      "gate": "Candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Hosted validation follows publication of the candidate branch."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "baseline-document-1",
+      "validated": false,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2c823da71885dcef6dc74cb250913ebb50298e85/infra/docker/README.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-12-24T06:06:55Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Successor integrity snapshot after dependency pin updates. Prior receipts retain their original bytes. The hashes attest only to file contents at capture time. Review and release decisions remain pending."
+}

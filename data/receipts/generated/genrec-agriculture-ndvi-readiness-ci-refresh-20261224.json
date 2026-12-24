@@ -1,0 +1,57 @@
+{
+  "receipt_id": "genrec-agriculture-ndvi-readiness-ci-refresh-20261224",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/agriculture-ndvi-readiness.yml"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/agriculture-ndvi-readiness.yml": "sha256:02973e0d632676ddb240f65fbd9e448d06891477f528549ea339771173dacfe4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:data/receipts/generated/genrec-agriculture-ndvi-readiness-receipt-list-20261019.json@13c273c3e74a8b844809580bf7467f3c62d7cf68",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2c823da71885dcef6dc74cb250913ebb50298e85"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/agriculture-ndvi-readiness.yml": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Artifact inventory",
+      "outcome": "PASS",
+      "reason": "Read and hashed every current path from the predecessor inventory."
+    },
+    {
+      "gate": "Candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Hosted validation follows publication of the candidate branch."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-12-24T06:06:55Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Successor integrity snapshot after dependency pin updates. Prior receipts retain their original bytes. The hashes attest only to file contents at capture time. Review and release decisions remain pending."
+}

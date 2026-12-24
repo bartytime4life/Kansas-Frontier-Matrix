@@ -1,0 +1,69 @@
+{
+  "receipt_id": "genrec-source-and-trust-projection-profiles-ci-refresh-20261224",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/source-and-trust-projection-profiles.yml",
+    "tools/validators/release/validate_trust_projection_manifest.py",
+    "tests/release/test_trust_projection_manifest.py",
+    "tools/validators/source_probe/validate_source_probe_envelope.py",
+    "tests/source/test_source_probe_envelope.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/source-and-trust-projection-profiles.yml": "sha256:3185c66f663834ba989e0f3be535291c1e2537cb654c502f4c0d48b0876696d4",
+    "tools/validators/release/validate_trust_projection_manifest.py": "sha256:79b4d09a1167311a6aa3ffb0e98d100a205239fda7aeabf871633b853606d12c",
+    "tests/release/test_trust_projection_manifest.py": "sha256:38828c0b911d6ad7acb4ea2866d980680c17471325a5026ea6fcea769eddc70c",
+    "tools/validators/source_probe/validate_source_probe_envelope.py": "sha256:23790cbf24c141bbf604d381d04b707585687004964705aa9669bfe2ddcd0bc2",
+    "tests/source/test_source_probe_envelope.py": "sha256:b2c473d997d6cd19d5453cc01278115196e9e9f3b58c48076f7ab363081dd41d"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "repo:data/receipts/generated/genrec-source-and-trust-projection-profiles-json-nesting-20261120.json@ffc4c02d2b4de2b822167ac6afcaf814431879ac",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2c823da71885dcef6dc74cb250913ebb50298e85"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/source-and-trust-projection-profiles.yml": "CONFIRMED",
+    "tools/validators/release/validate_trust_projection_manifest.py": "CONFIRMED",
+    "tests/release/test_trust_projection_manifest.py": "CONFIRMED",
+    "tools/validators/source_probe/validate_source_probe_envelope.py": "CONFIRMED",
+    "tests/source/test_source_probe_envelope.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Artifact inventory",
+      "outcome": "PASS",
+      "reason": "Read and hashed every current path from the predecessor inventory."
+    },
+    {
+      "gate": "Candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Hosted validation follows publication of the candidate branch."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-12-24T06:06:55Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Successor integrity snapshot after dependency pin updates. Prior receipts retain their original bytes. The hashes attest only to file contents at capture time. Review and release decisions remain pending."
+}

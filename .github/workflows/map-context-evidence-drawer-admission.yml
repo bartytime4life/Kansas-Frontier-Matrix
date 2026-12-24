@@ -45,7 +45,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CURRENT_AUTHORING_RECEIPT: data/receipts/generated/genrec-map-context-evidence-drawer-admission-docs-guided-20261016.json
+  CURRENT_AUTHORING_RECEIPT: data/receipts/generated/genrec-map-context-evidence-drawer-admission-ci-refresh-20261224.json
   KFM_NO_NETWORK: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
   PIP_NO_INPUT: "1"
@@ -64,6 +64,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Set up repository Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -106,6 +107,9 @@ jobs:
       - name: Validate current generated authoring receipt
         run: |
           set -euo pipefail
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-map-context-evidence-drawer-admission-docs-guided-20261016.json \
+            --repo-root . --artifact-git-ref 1b87c612755295529edd4228241eeea183f16798
           python tools/validators/validate_generated_receipt.py \
             "$CURRENT_AUTHORING_RECEIPT" \
             --repo-root .
