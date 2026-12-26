@@ -182,6 +182,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Aviation layers](aviation-layers.md)
 - [County family tree](county-family-tree.md)
 - [County posters and postcards](county-poster.md)
+- [The Kansas journey](kansas-journey.md)
 - [My places](my-places.md)
 - [Field-note transcription](field-notes.md)
 - [Sanborn map comparison](sanborn.md)

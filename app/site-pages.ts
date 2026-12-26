@@ -29,6 +29,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     page("/labs/county-coverage", "County data coverage", "Which records exist for a county, and for which years."),
   ] },
   { id: "history", title: "History", about: "Kansas over time, from treaties to this decade.", pages: [
+    page("/journey", "The Kansas journey", "Follow your county through Kansas history in 3D."),
     page("/kansas-through-time", "Kansas through time", "Every county table on one time slider, with stories."),
     page("/labs/treaty-lands", "Treaty lands", "Which land each treaty, law or order named, 1825 to 1881."),
     page("/labs/kansas-in-congress", "Kansans in Congress", "Who held each seat, and when."),
@@ -103,7 +104,7 @@ const pick = (...hrefs: string[]) => hrefs.map(href => {
 });
 /** The short set under every page. Everything else is one step away on All pages. */
 export const FOOTER_GROUPS = [
-  { title: "Explore", pages: pick("/", "/topics", "/explore", "/kansas-through-time") },
+  { title: "Explore", pages: pick("/", "/journey", "/topics", "/explore", "/kansas-through-time") },
   { title: "Your county", pages: pick("/counties", "/today", "/my-places", "/records") },
   { title: "Labs and games", pages: pick("/science", "/labs", "/kansas-guess", "/older-map") },
   { title: "Data and help", pages: pick("/knowledge", "/data-library", "/about", "/privacy") },
