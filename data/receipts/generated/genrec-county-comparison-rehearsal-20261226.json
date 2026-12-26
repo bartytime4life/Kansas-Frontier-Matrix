@@ -1,0 +1,108 @@
+{
+  "receipt_id": "genrec-county-comparison-rehearsal-20261226",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/runbooks/county-comparison-rehearsal.md",
+    "tests/local_data/README.md",
+    "tests/local_data/test_county_comparison_rehearsal.py",
+    "tools/local_data/README.md",
+    "tools/local_data/county_comparison_rehearsal.py"
+  ],
+  "artifact_hashes": {
+    "docs/runbooks/county-comparison-rehearsal.md": "sha256:53959481b950c433737fb4e6b901f7baa8ea694b2b61bfe2cf6a3c822f21fc69",
+    "tests/local_data/README.md": "sha256:f3c6bafee9992539593605a09a7bae6c573086ff376605753574b9f9d0a81aa5",
+    "tests/local_data/test_county_comparison_rehearsal.py": "sha256:8309148bd0d323c168b26aaa8e55302a05bca800beaece54d82f285b3b92e2f1",
+    "tools/local_data/README.md": "sha256:e37ed134cfc33bfd0f217686df3924e935135be7ad0a1d228932110544c9c376",
+    "tools/local_data/county_comparison_rehearsal.py": "sha256:b5843e3cecc29e4fe04ba12ddf7cef23148714b36a0b10fd9c3177cb66f68d70"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-5",
+    "version": "not-exposed"
+  },
+  "prompt_or_contract": "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "isolated local Python tests",
+      "apply_patch"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/72028e65a7e1d642108312d9d726ecd5ac997f01/contracts/evidence/source_conflict_influence_assessment.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/72028e65a7e1d642108312d9d726ecd5ac997f01/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "https://arxiv.org/html/2611.29206v1"
+    ]
+  },
+  "truth_labels": {
+    "docs/runbooks/county-comparison-rehearsal.md": "CONFIRMED",
+    "tests/local_data/README.md": "CONFIRMED",
+    "tests/local_data/test_county_comparison_rehearsal.py": "CONFIRMED",
+    "tools/local_data/README.md": "CONFIRMED",
+    "tools/local_data/county_comparison_rehearsal.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused-unittest",
+      "outcome": "PASS",
+      "reason": "14 test methods passed on Python 3.12.16 in an isolated partial workspace; no production checkout, real data or full-suite claim."
+    },
+    {
+      "gate": "demo-replay",
+      "outcome": "PASS",
+      "reason": "Seven synthetic held cases; two subprocess outputs matched exactly."
+    },
+    {
+      "gate": "diff-whitespace",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "hosted-exact-head-ci",
+      "outcome": "SKIPPED",
+      "reason": "Pending after draft PR creation."
+    },
+    {
+      "gate": "full-suite-and-native-host",
+      "outcome": "SKIPPED",
+      "reason": "Repository clone failed certificate verification; no verification bypass was attempted. Changed-area standard-library tests used connector-fetched guidance and isolated authored files."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Independent human review remains pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "datarecycle-design-input",
+      "validated": true,
+      "evidence_ref": "https://arxiv.org/html/2611.29206v1"
+    },
+    {
+      "id": "existing-fixture-only-boundary",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/72028e65a7e1d642108312d9d726ecd5ac997f01/contracts/evidence/source_conflict_influence_assessment.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-26T20:10:59Z",
+  "emitter": "Codex via GitHub connector and isolated authoring workspace",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Synthetic-only comparison rehearsal based on main@72028e65a7e1d642108312d9d726ecd5ac997f01. No real county data, file input, network, model call, policy evaluation, evidence resolution, data mutation, source admission, lifecycle promotion, release, deployment or publication. All results retain HOLD. Hashes cover the five authored artifacts, excluding this receipt to avoid self-reference. Different declared origin labels do not prove independence; matching declaration labels do not prove valid scope or scientific agreement. The prompt_or_contract digest identifies the adopted Directory Rules document, not private prompt text. Model version and generation parameters were not exposed. Source-derived claims and KFM adaptation are separated in the procedure."
+}

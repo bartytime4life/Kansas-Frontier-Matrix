@@ -308,6 +308,19 @@ The local tests exercise corruption, safe retry, multi-source backup restore,
 resource limits, explicit-file selection and filesystem boundaries. They do not
 prove a production downloader, governed map integration, or Windows acceptance.
 
+## Synthetic county-year comparison rehearsal
+
+[`county_comparison_rehearsal.py`](county_comparison_rehearsal.py) exposes only
+`--demo`: seven built-in synthetic pairs, no file input, network, model, storage
+or publication. It compares declared context and retains conflicts, missingness,
+source dependence and revocation. Every result retains HOLD, including matching
+declarations. It is not a policy engine or an evidence resolver and is not
+connected to real county data. See the [rehearsal procedure](../../docs/runbooks/county-comparison-rehearsal.md).
+
+```bash
+python3 tools/local_data/county_comparison_rehearsal.py --demo
+```
+
 ## Historical archive enrichment
 
 Historical enrichment can reuse preserved source bytes without another live
