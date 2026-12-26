@@ -1341,3 +1341,7 @@
 .living-welcome .welcome-hero .welcome-journey{display:inline-grid;gap:1px;margin-top:14px;padding:11px 18px;border:1px solid #e6c77a;border-radius:12px;background:#0b2d3dd9;color:#e9f2f6;font-size:13px;line-height:1.4;text-decoration:none}
 .living-welcome .welcome-hero .welcome-journey strong{color:#f5dda0;font-size:16px;font-weight:650}
 .living-welcome .welcome-hero .welcome-journey:hover{background:#12405a}
+/* No room for it on a short screen, where the search box and cards come first. The Menu has the same link. */
+@media(max-height:600px){.living-welcome .welcome-hero .welcome-journey{display:none}}
+/* The menu takes two columns on a short, wide screen so its last entries stay in view. */
+@media(max-height:600px) and (min-width:700px){.living-welcome[data-builder=true] .welcome-preferences > div{width:460px;grid-template-columns:1fr 1fr}}
