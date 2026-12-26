@@ -1,6 +1,6 @@
 # The Kansas journey
 
-`/journey` is one guided story: a 3D map stays on screen while ten chapters scroll past, and the county the visitor picks
+`/journey` is one guided story: a 3D map stays on screen while eleven chapters scroll past, and the county the visitor picks
 is followed through all of them. `?county=<slug>` opens it on a county; without one, the first county kept in My places
 comes along.
 
@@ -8,6 +8,7 @@ comes along.
 | --- | --- |
 | Data for the page, from the released county tables | `app/journey-data.ts` |
 | Chapters, what the map shows at each point, county sentences | `app/journey-model.ts` |
+| Live "Right now" chapter: weather, then rivers | `app/journey-now.ts` |
 | Page, scrolling, Play, county picker | `app/journey/journey.tsx` |
 | 3D map | `app/journey/scene.ts` |
 | Ground elevation | `scripts/prepare-journey-ground.mjs` |
@@ -22,6 +23,11 @@ comes along.
   single county was. Royce area 430 is left out because its dates belong to another nation's treaties.
 - River columns stop growing at 16 times a usual year (1991 to 2020), because some gauges on the Arkansas River have
   since nearly dried up.
+- "Right now" reads the same two feeds as `/today` (airport weather, USGS river flow), only once the visitor is two
+  chapters away, then every 5 and 15 minutes. A county shows its nearest station's own temperature and its largest
+  reporting gauge's own flow, never an average or a filled-in value. A source that does not answer leaves the map gray,
+  says so and offers a retry; a failed refresh keeps the last answer and says that. Warnings stay on `/today`, and the
+  card says this is not a warning service.
 - Reduced motion: no camera flight, dust or lightning, and Play moves in still steps. Without WebGL a flat map shows the same figures, and
   the text reads without either.
 

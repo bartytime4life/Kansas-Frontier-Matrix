@@ -1,4 +1,4 @@
-// The Kansas journey: ten chapters, what the 3D map shows at each point of a chapter, and what each one says about the
+// The Kansas journey: eleven chapters, what the 3D map shows at each point of a chapter, and what each one says about the
 // visitor's county. Pure functions over the released figures, shared by the page, the scene and the tests.
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_RAMP, PDSI_RAMP, divergingClass, groundwaterClass, pdsiClass, PDSI_LABELS } from "./climate-scales";
 
@@ -8,6 +8,8 @@ export type JourneyCounty = {
   feet: number; created: string; moves: number;
   census: (number | null)[]; drought: number[]; rivers: (number | null)[] | null; wells: (number | null)[] | null;
   storms: number[]; tornadoes: number; people: readonly [number, number]; growth: number[];
+  /** For the live chapter: the middle of the county, and its USGS gauges listed as reporting. */
+  center: readonly [number, number]; gauges: readonly (readonly [site: string, name: string])[];
 };
 export type JourneyData = {
   width: number; height: number; groundHref: string; counties: JourneyCounty[]; censusYears: number[];
@@ -17,7 +19,7 @@ export type JourneyData = {
   kansas: readonly [number, number]; kansasGrowth: number;
 };
 
-export const CHAPTER_IDS = ["ground", "nations", "lines", "rush", "dust", "flood", "wells", "storms", "split", "yours"] as const;
+export const CHAPTER_IDS = ["ground", "nations", "lines", "rush", "dust", "flood", "wells", "storms", "split", "now", "yours"] as const;
 export type ChapterId = typeof CHAPTER_IDS[number];
 /** Camera: degrees round from due south, degrees above the ground (below when negative), and distance as a share of the fitted view. */
 export type Shot = { turn: number; tilt: number; near: number };
@@ -32,6 +34,7 @@ export const LOOKS: Record<ChapterId, Look> = {
   wells: { sky: "#2b2017", mode: "columns", shot: { turn: -10, tilt: 14, near: 1 }, end: { turn: 16, tilt: -13, near: 1 } },
   storms: { sky: "#191a35", mode: "columns", shot: { turn: 30, tilt: 26, near: 0.98 }, end: { turn: -14, tilt: 34, near: 0.96 } },
   split: { sky: "#16343a", mode: "columns", shot: { turn: -24, tilt: 12, near: 1 }, end: { turn: 18, tilt: 15, near: 0.96 } },
+  now: { sky: "#17405c", mode: "columns", shot: { turn: 18, tilt: 30, near: 0.98 }, end: { turn: -16, tilt: 38, near: 0.96 } },
   yours: { sky: "#1d3040", mode: "ground", shot: { turn: 10, tilt: 40, near: 1 }, end: { turn: -4, tilt: 46, near: 1 } },
 };
 
@@ -45,6 +48,8 @@ export type Frame = {
   lines: string | null;
 };
 export const NO_DATA = "#26323f";
+/** Height of a county with nothing to show. */
+export const LOW = 3;
 const PEOPLE_RAMP = ["#123f78", "#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"], PEOPLE_EDGES = [1000, 3000, 10000, 30000, 100000];
 const STORM_RAMP = ["#33306b", "#4b45a0", "#6b62cf", "#9489ea", "#bdb2f7", "#e6defd"], STORM_EDGES = [10, 30, 60, 120, 250];
 const GROWTH_EDGES = [-30, -15, -5, 5, 25, 75];
@@ -56,12 +61,12 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 /** Equal shares of the chapter for each step, so the first and last are held as long as the others. */
 export const stepAt = (t: number, count: number) => Math.min(count - 1, Math.floor(clamp(t) * count));
 /** Square-root height, so Johnson County does not flatten the other 104. */
-const root = (value: number, max: number, tall: number) => 2 + Math.sqrt(Math.max(0, value) / max) * tall;
-const LOW = 3;
+export const root = (value: number, max: number, tall: number) => 2 + Math.sqrt(Math.max(0, value) / max) * tall;
 /** Percent of usual flow where a river column stops growing: gauges on rivers that have since dried up run far past it. */
 export const FLOW_TOP = 1600;
 const flowText = (share: number) => share >= 1000 ? `${number(share / 100)} times its usual flow` : `${number(share)}% of its usual flow`;
 
+/** What the map shows for a chapter and how far through it. The live chapter comes from nowFrame (app/journey-now.ts). */
 export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
   const frame = (key: string | number, when: string, unit: string, read: (county: JourneyCounty) => [height: number, color: string, value: string], extra: Partial<Frame> = {}): Frame => {
     const heights: Frame["heights"] = {}, colors: Frame["colors"] = {}, values: Frame["values"] = {};
@@ -114,6 +119,7 @@ export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
       [root(storms[i], 1000, 150), STORM_RAMP[divergingClass(STORM_EDGES, storms[i])], `${number(storms[i])} storm records`]);
   }
   const i = id === "split" ? stepAt(t, data.growthYears[1] - data.growthYears[0] + 1) : data.growthYears[1] - data.growthYears[0];
+  if (id === "now") return frame("", "", "", quiet);
   if (id === "yours") return frame("", "", "", quiet, { lines: "1890-12-31" });
   return frame(i, String(data.growthYears[0] + i), "Up: more people than in 1980. Down: fewer", ({ growth }) =>
     [Math.abs(growth[i]) < 1 ? 1 : growth[i] * 1.5, PDSI_RAMP[divergingClass(GROWTH_EDGES, growth[i])], `${signed(growth[i])} since 1980`]);
@@ -143,6 +149,7 @@ export function chapters(data: JourneyData): Story[] {
     { id: "wells", when: "1961 to 2015", title: "Look underneath.", text: `Farms in the west began pumping water that had collected under the plains over thousands of years. The columns hang as deep as the well water has dropped. In ${deepest.county.name} the middle well fell about ${number(deepest.drop)} feet.`, link: { href: "/explore/drought-and-water", label: "See the aquifer on the map" } },
     { id: "storms", when: `1950 to ${data.stormLast}`, title: "The sky keeps its own record.", text: "Tornadoes, hail, wind, floods and winter storms, decade by decade. Part of the rise is better record keeping: only tornadoes were logged before 1955, then hail and wind, and every kind since 1996.", link: { href: "/labs/tornado-season", label: "See when tornadoes come" } },
     { id: "split", when: `1980 to ${data.growthYears[1]}`, title: "One state, two directions.", text: `Kansas grew ${data.kansasGrowth.toFixed(0)}% after 1980, to about ${number(Math.round(data.kansas[1] / 1000) * 1000)} people. But ${fewer} of the 105 counties now have fewer people than they had then.`, link: { href: "/kansas-through-time", label: "Play every measure on one slider" } },
+    { id: "now", when: "Right now", title: "And it is still going.", text: "The newest readings, straight from the instruments. First the temperature at the airport nearest each county, then the strongest flow at any river gauge in it.", link: { href: "/today", label: "Warnings, drought and smoke right now" } },
   ];
 }
 
