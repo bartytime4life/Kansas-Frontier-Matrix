@@ -93,3 +93,10 @@ test('the treaty layer leaves out the area whose dates belong to another nation'
   assert.equal(data.treaties.length, 46);
   assert.ok(data.treaties.every(area => area.nations.length && area.dates.length));
 });
+
+test('drought classes and the worst year come from the unrounded index', () => {
+  const county = name => data.counties.find(item => item.name === name);
+  assert.equal(county('Barton County').drought[7], -3.96);
+  assert.equal(model.frameAt(data, 'dust', 7.5 / 11).values[county('Barton County').fips], 'severe drought');
+  assert.match(model.yourCounty(data, county('Graham County'), 'dust'), /was 1937:/);
+});
