@@ -24,6 +24,8 @@ const TOPICS=TOPIC_STRUCTURE.map(t=>({...t,target:t.id,short:t.facets.join(' · 
 // identities for existing links and combined maps, without repeating a hub.
 const WORKSPACE={id:'workspace',title:'Research workspace',group:'Research & reference',description:'Compare counties and years, inspect source data and keep saved investigations.',facets:['Science','Labs','Studio','Notebook','Coverage','Evidence']};
 const WELCOME_TOPICS=[WORKSPACE,...TOPICS.filter(t=>t.id!=='evidence')];
+// Examples cover the three routes: a place, a topic with one map, a topic shared by several maps.
+const ASK_EXAMPLES=['Sedgwick County','Rivers','Drought','Bridges'];
 const CARD_COPY={
   engineering:'Inspect bridges, crossings and infrastructure records.',
   transport:'Follow KDOT roads and rail through Kansas communities.',
@@ -168,6 +170,11 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   // before React unmounts the chooser and its retained event handlers.
   const run=action=>{if(departed.current)return;departed.current=true;modalRestore.current?.();modalRestore.current=null;action?.();onClose(remember);};
   const openTopicMap=id=>run(()=>onMaps?onMaps([id]):(onMap||onTopic)(id));
+  // One question first: a single matching map opens it, several narrow the cards below, anything else is a place search.
+  const ask=value=>{const q=String(value??'').trim();if(!q)return;const matches=filterTopics(TOPICS.filter(t=>t.id!=='evidence'),q);
+    if(matches.length===1){openTopicMap(matches[0].id);return;}
+    if(matches.length>1){setTopicQuery(q);setTopicGroup('All');carouselList.current?.scrollIntoView?.({block:'start',behavior:reduced?'auto':'smooth'});return;}
+    run(()=>onSearch(q));};
   // Leaving the full-window preview clears the engaged card itself: hidden cards can
   // lose focus without a blur event, so release() alone may never run.
   function engage(id){clearTimeout(leave.current);setActive(id);setLast(id);setTouched(true);setLayersVisible(true);}
@@ -357,13 +364,17 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
         </div>
         <div className="welcome-hero"><span className="welcome-kicker">KANSAS FRONTIER MATRIX</span>
           <h1 id="living-welcome-title" tabIndex={-1} data-guide-autofocus="">Kansas is full of <em>stories.</em></h1>
-          <p>Choose a map. See what connects.</p>
-          {atlas&&<form className="welcome-record-search" onSubmit={searchRecord} aria-label="Search the record">
+          <p>Ask a question, or pick a map below.</p>
+          <form className="welcome-question" onSubmit={e=>{e.preventDefault();ask(query);}} role="search" aria-label="Ask about Kansas">
+            <label htmlFor="welcome-question-input">What do you want to know about Kansas?</label>
+            <div className="welcome-question-row"><input id="welcome-question-input" type="text" inputMode="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="A county, town or topic" maxLength={180} enterKeyHint="go"/><button type="submit" className="welcome-primary" disabled={!query.trim()}>Go <span aria-hidden="true">→</span></button></div>
+            <p className="welcome-question-examples"><span>Try</span>{ASK_EXAMPLES.map(example=><button type="button" key={example} onClick={()=>ask(example)}>{example}</button>)}</p>
+          </form>
+          {atlas&&<details className="welcome-archive-search"><summary>Search newspapers and archives</summary><form className="welcome-record-search" onSubmit={searchRecord} aria-label="Search the record">
             <label><span className="sr-only">Search words</span><input type="search" value={recordQuery} onChange={e=>setRecordQuery(e.target.value)} placeholder={recordScope==='place'?'Find a county or place':recordScope==='collections'?'Wells, bridges, census, schools…':'tornado · "dust storm" · grasshopper*'} maxLength={200}/></label>
             <label><span className="sr-only">Where to search</span><select value={recordScope} onChange={e=>setRecordScope(e.target.value)}><option value="newspapers">Newspapers 1864–1960</option><option value="texts">Archive texts</option><option value="collections">{RECORD_COUNTS.collections} collections</option><option value="place">A place on the map</option></select></label>
             <button type="submit" className="welcome-primary" disabled={!recordQuery.trim()}>Search</button>
-          </form>}
-          <details className="welcome-place-search"><summary>Looking for a place?</summary><form onSubmit={e=>{e.preventDefault();if(query.trim())run(()=>onSearch(query.trim()));}}><label><span className="sr-only">Find a county or place</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a county or place" maxLength={180}/></label><button type="submit" className="welcome-primary" disabled={!query.trim()}>Find place</button></form></details>
+          </form></details>}
         </div>
       </div>
       <div className="welcome-discovery-layout"><div className="welcome-discovery-content">

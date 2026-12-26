@@ -1302,3 +1302,38 @@
 .living-welcome .welcome-satellite-choice { position:absolute; z-index:4; left:14px; right:14px; bottom:calc(var(--welcome-deck) + 12px); max-width:340px; padding:8px 12px; border:1px solid #6b929f; border-radius:8px; background:#082635f2; }
 .living-welcome .welcome-satellite-choice .satellite-product-control { margin:0; }
 @media(max-height:500px) and (orientation:landscape) { .living-welcome .welcome-satellite-choice { left:calc(52% + 12px); bottom:170px; } .living-welcome .welcome-satellite-choice p { display:none; } }
+
+/* One question first: ask box above the topic cards. */
+.living-welcome .welcome-hero .welcome-question{display:block;flex:none;width:min(100%,560px);margin:14px 0 6px;pointer-events:auto}
+.living-welcome .welcome-hero .welcome-question>label{display:block;margin:0 0 7px;padding:0;border:0;background:none;box-shadow:none;color:#f3ead6;font-size:15px;font-weight:650;letter-spacing:0}
+.living-welcome .welcome-hero .welcome-question>label:focus-within{outline:none}
+.living-welcome .welcome-hero .welcome-question-row{display:flex;gap:6px}
+.living-welcome .welcome-hero .welcome-question-row input{flex:1 1 auto;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #8ea6b0;border-radius:10px;color:#f1f6f8;background:#0b2d3df2;font-size:16px}
+.living-welcome .welcome-hero .welcome-question-row input::placeholder{color:#a9bfc8}
+.living-welcome .welcome-hero .welcome-question-row input:focus-visible{outline:3px solid #f3d38e;outline-offset:2px}
+.living-welcome .welcome-hero .welcome-question-row .welcome-primary{flex:none;min-height:48px;padding:8px 18px;border:1px solid #e6c77a;border-radius:10px;background:#e6c77a;color:#10232d;font-size:15px;font-weight:700}
+.living-welcome .welcome-hero .welcome-question-row .welcome-primary:disabled{opacity:.55}
+.living-welcome .welcome-hero .welcome-question-examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:9px 0 0;font-size:13px;color:#b5ccd6}
+.living-welcome .welcome-hero .welcome-question-examples button{min-height:32px;padding:4px 12px;border:1px solid #6d8794;border-radius:16px;background:#0b2d3dcc;color:#e9f2f6;font-size:13px}
+.living-welcome .welcome-hero .welcome-question-examples button:hover{border-color:#e6c77a}
+.living-welcome .welcome-archive-search{width:min(100%,560px);margin:4px 0 0;pointer-events:auto;font-size:13px;color:#b5ccd6}
+.living-welcome .welcome-archive-search>summary{min-height:36px;display:inline-flex;align-items:center;cursor:pointer;color:#e8c37c}
+.living-welcome .welcome-archive-search[open]>summary{margin-bottom:2px}
+
+/* Phones: the hero stays visible above the card rail instead of an empty preview. */
+@media (max-width:760px){
+  .living-welcome[data-builder=true][data-carousel=true]:not([data-fullscreen=true]) .welcome-hero{position:absolute;z-index:5;top:150px;left:14px;right:14px;width:auto;height:auto;overflow:visible;clip-path:none;margin:0;max-width:none}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-kicker,
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero>p{display:none}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero h1{font-size:28px;margin:0 0 4px;line-height:1.1}
+  .living-welcome .welcome-hero .welcome-question{width:100%;margin-top:8px}
+  .living-welcome .welcome-hero .welcome-question>label{font-size:14px}
+}
+/* Short phones and zoomed layouts: only the question box fits above the card rail. */
+@media (max-width:760px) and (max-height:760px){
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero h1,
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question-examples{display:none}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question{margin:0}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question-row :is(input,.welcome-primary){min-height:44px}
+}
