@@ -1,0 +1,11 @@
+[Unit]
+Description=Build KFM website summaries every hour
+
+[Timer]
+# The hourly road, fire and smoke products are usually ready by a quarter past.
+OnCalendar=*-*-* *:32:00
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

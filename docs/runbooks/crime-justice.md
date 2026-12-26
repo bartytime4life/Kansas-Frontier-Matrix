@@ -1,6 +1,6 @@
 # Private Kansas crime and justice data
 
-The refresh writes a sealed SQLite snapshot and hashed source receipts to an operator-owned store. Acquisition uses official aggregate publications and endpoints. Keep the store and its contents on private KFM storage. Public release follows the existing KFM lifecycle and release review.
+The refresh writes a sealed SQLite snapshot and hashed source receipts to an operator-owned store. Acquisition uses official aggregate publications and endpoints. Keep the store and its contents on private KFM storage. Public release follows the existing KFM lifecycle and release review. The [website summaries](site-products.md) copy selected statewide and county totals from this snapshot; the public site shows them only after its own reviewed release.
 
 | SQL table | Grain and interpretation | Publisher |
 | --- | --- | --- |
