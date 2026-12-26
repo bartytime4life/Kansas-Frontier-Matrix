@@ -103,7 +103,7 @@ export function parseMetars(value: unknown, now: number): Readonly<{ records: re
     if (!isObject(item) || lon === null || lat === null || !station || !/^[A-Z0-9]{3,4}$/.test(station) || !observedAt || !raw || !inRegion(lon, lat)) { dropped++; continue; }
     const ageMinutes = (now - Date.parse(observedAt)) / 60000;
     if (ageMinutes > METAR_MAX_AGE_MINUTES || ageMinutes < -10) { dropped++; continue; }
-    const clouds = cloudLayers(item.clouds);
+    const layers = cloudLayers(item.clouds), clouds = layers.length ? layers : clearSky(raw);
     const vis = visibility(item.visib);
     const ceiling = ceilingOf(clouds, verticalVisibilityFt(item.vertVis));
     const elevationM = num(item.elev, -500, 5000);
@@ -125,6 +125,14 @@ export function parseMetars(value: unknown, now: number): Readonly<{ records: re
 
 const cloudLayers = (value: unknown): readonly CloudLayer[] => (Array.isArray(value) ? value : []).filter(isObject).slice(0, 8)
   .map(layer => Object.freeze({ cover: str(layer.cover, 8) ?? "?", baseFtAgl: num(layer.base, 0, 60000) }));
+/**
+ * A clear sky arrives with no cloud layers, exactly like a sky that was not reported, so the report's own words decide:
+ * CLR, SKC, NCD, NSC or CAVOK before the remarks. A report without one of them stays unreported.
+ */
+const clearSky = (raw: string): readonly CloudLayer[] => {
+  const cover = raw.split(/\sRMK\b/)[0].match(/(?:^|\s)(CLR|SKC|NCD|NSC|CAVOK)(?=\s|$)/)?.[1];
+  return cover ? [Object.freeze({ cover, baseFtAgl: null })] : [];
+};
 // Vertical visibility (VVhhh) may arrive in hundreds of feet or in feet; the smallest real value is 100 ft.
 const verticalVisibilityFt = (value: unknown): number | null => { const raw = num(value, 0, 10000); return raw === null ? null : raw < 100 ? raw * 100 : raw; };
 
