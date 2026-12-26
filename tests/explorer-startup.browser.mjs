@@ -6258,6 +6258,8 @@ test('Places synchronize across tabs without overwriting newer or unreadable rec
  // Delay cross-tab notifications to exercise the pre-write guard, not just the listener.
  await p.evaluate(`window.__holdPlacesStorage=true`);
  await other.evaluate(`(()=>{const records=JSON.parse(localStorage.getItem('${key}'));records.unshift({...records[0],id:'third-stop',name:'Third stop'});localStorage.setItem('${key}',JSON.stringify(records));})()`);
+ // Chrome shows one tab's write to another tab a moment later. Wait for it, so the guard has something to catch.
+ await p.wait(`localStorage.getItem('${key}').includes('third-stop')`,'the other tab\'s write is readable here');
  await p.key('Enter','Enter',13);
  await p.wait(`document.querySelector('${form}').parentElement.textContent.includes('try your change again')`,'stale edit is refused');
  await count(3);assert.equal(await p.evaluate(`document.querySelector('${form} input').value`),'Unsaved investigation');
