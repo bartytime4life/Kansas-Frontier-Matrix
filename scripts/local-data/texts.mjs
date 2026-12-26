@@ -10,7 +10,12 @@
 // pages: nearly two minutes cold). Ranking therefore uses the FTS index alone; dates, titles and
 // places come from small catalogs held in memory per database (refreshed when the tables change);
 // only the rows on the returned page are read from disk, for their snippets.
+//
+// Where the PC keeps a copy of the FTS indexes on its solid-state drive (search-copy.mjs, attached
+// by the reader as `search`), matching and ranking read that copy, but only while its recorded state
+// equals the bulk tables' own. Otherwise every step reads the bulk database, as before.
 import {only,text,oneOf,day,ordered,flag,page,num,str,fail} from './query.mjs';
+import {textState} from './search-copy.mjs';
 
 export const SEARCH_SOURCES=Object.freeze(['newspapers','texts']);
 // Marks around each matched term in a snippet, so a reader can highlight without re-matching.
@@ -81,6 +86,18 @@ function catalog(db,cache,key,table,rowid,build){
  return value;
 }
 
+/** True when the attached copy was made from the text tables exactly as they are now. */
+function currentCopy(db){
+ if(!db.prepare("SELECT 1 FROM pragma_database_list WHERE name='search'").get())return false;
+ try{return db.prepare('SELECT state FROM search.kfm_search_copy').get()?.state===textState(db);}catch{return false;}
+}
+/** A page catalog from the copy, whose recorded state stands in for the row count. */
+function copiedCatalog(db,cache,key,build){
+ const version=db.prepare('SELECT state FROM search.kfm_search_copy').get().state,held=cache.get('copy:'+key);
+ if(held?.version===version)return held.value;
+ const value=build();cache.set('copy:'+key,{version,value});return value;
+}
+
 function newspaperTitles(db,cache){
  return catalog(db,cache,'newspaper-titles','kfm_newspaper_titles','rowid',()=>{
   const titles=new Map();
@@ -93,14 +110,14 @@ function newspaperTitles(db,cache){
  });
 }
 // page_rowid -> {lccn, issueDate}; read through the (lccn, issue_date, …) index, never the OCR rows.
-const newspaperPages=(db,cache)=>catalog(db,cache,'newspaper-pages','kfm_newspaper_pages','page_rowid',()=>{
+const newspaperPages=(db,cache,copy)=>(copy?build=>copiedCatalog(db,cache,'newspaper-pages',build):build=>catalog(db,cache,'newspaper-pages','kfm_newspaper_pages','page_rowid',build))(()=>{
  const pages=new Map();
- for(const r of db.prepare('SELECT page_rowid AS id,lccn,issue_date AS issueDate FROM kfm_newspaper_pages').iterate())pages.set(r.id,{lccn:r.lccn,issueDate:r.issueDate});
+ for(const r of db.prepare('SELECT page_rowid AS id,lccn,issue_date AS issueDate FROM '+(copy?'search.kfm_newspaper_pages_catalog':'kfm_newspaper_pages')).iterate())pages.set(r.id,{lccn:r.lccn,issueDate:r.issueDate});
  return pages;
 });
-const archiveTexts=(db,cache)=>catalog(db,cache,'ia-texts','kfm_ia_texts','text_rowid',()=>{
+const archiveTexts=(db,cache,copy)=>(copy?build=>copiedCatalog(db,cache,'ia-texts',build):build=>catalog(db,cache,'ia-texts','kfm_ia_texts','text_rowid',build))(()=>{
  const texts=new Map();
- for(const r of db.prepare('SELECT text_rowid AS id,identifier,part FROM kfm_ia_texts').iterate())texts.set(r.id,{identifier:r.identifier,part:r.part});
+ for(const r of db.prepare('SELECT text_rowid AS id,identifier,part FROM '+(copy?'search.kfm_ia_texts_catalog':'kfm_ia_texts')).iterate())texts.set(r.id,{identifier:r.identifier,part:r.part});
  return texts;
 });
 const archiveItems=(db,cache)=>catalog(db,cache,'ia-items','kfm_ia_items','rowid',()=>{
@@ -110,9 +127,9 @@ const archiveItems=(db,cache)=>catalog(db,cache,'ia-items','kfm_ia_items','rowid
 });
 
 /** Stream rank using FTS5's native ordering; stop once this filtered page is filled. */
-function rankedPage(db,table,match,accept,offset,limit){
+function rankedPage(db,schema,table,match,accept,offset,limit){
  const shown=[];let skipped=0;
- for(const hit of db.prepare(`SELECT rowid AS id,rank FROM ${table} WHERE ${table} MATCH ? AND rank MATCH 'bm25()' ORDER BY rank`).iterate(match)){
+ for(const hit of db.prepare(`SELECT rowid AS id,rank FROM ${schema}.${table} WHERE ${table} MATCH ? AND rank MATCH 'bm25()' ORDER BY rank`).iterate(match)){
   if(!accept(hit.id))continue;
   if(skipped++<offset)continue;
   shown.push(hit);if(shown.length===limit)break;
@@ -120,9 +137,9 @@ function rankedPage(db,table,match,accept,offset,limit){
  return shown;
 }
 /** Counts need only posting IDs. Facets inspect all filtered IDs; ordinary totals stop at cap+1. */
-function countMatches(db,table,match,accept,facets,meta,yearOf,titleOf){
+function countMatches(db,schema,table,match,accept,facets,meta,yearOf,titleOf){
  let count=0;const years=new Map(),titles=new Map();
- for(const {id} of db.prepare(`SELECT rowid AS id FROM ${table} WHERE ${table} MATCH ?`).iterate(match)){
+ for(const {id} of db.prepare(`SELECT rowid AS id FROM ${schema}.${table} WHERE ${table} MATCH ?`).iterate(match)){
   if(!accept(id))continue;
   count++;
   if(!facets){if(count>TOTAL_CAP)break;continue;}
@@ -139,6 +156,16 @@ function snippets(db,table,match,ids){
  // constraint can read every matching document instead of just this page.
  // BigInt preserves INTEGER row IDs; returned IDs stay Numbers for the maps.
  const rows=db.prepare(`SELECT rowid AS id,snippet(${table},0,?,?,'…',24) AS snippet FROM ${table} WHERE ${table} MATCH ? AND rowid IN (${ids.map(()=>'?').join(',')})`).all(SNIPPET_OPEN,SNIPPET_CLOSE,match,...ids.map(id=>BigInt(id)));
+ return new Map(rows.map(r=>[r.id,str(r.snippet)]));
+}
+
+/** The same snippets from the page rows alone: index just those texts in memory and ask FTS5 there. */
+function copiedSnippets(db,table,match,ids){
+ if(!ids.length)return new Map();
+ const [column,rowid]=table==='kfm_newspaper_pages_fts'?['ocr_text','page_rowid']:['text','text_rowid'],content=table.replace(/_fts$/,'');
+ db.exec('PRAGMA temp_store=MEMORY; DROP TABLE IF EXISTS temp.kfm_page_fts; CREATE VIRTUAL TABLE temp.kfm_page_fts USING fts5(body)');
+ db.prepare(`INSERT INTO temp.kfm_page_fts(rowid,body) SELECT ${rowid},${column} FROM main.${content} WHERE ${rowid} IN (${ids.map(()=>'?').join(',')})`).run(...ids.map(id=>BigInt(id)));
+ const rows=db.prepare("SELECT rowid AS id,snippet(kfm_page_fts,0,?,?,'…',24) AS snippet FROM temp.kfm_page_fts WHERE kfm_page_fts MATCH ?").all(SNIPPET_OPEN,SNIPPET_CLOSE,match);
  return new Map(rows.map(r=>[r.id,str(r.snippet)]));
 }
 
@@ -161,12 +188,13 @@ export const archiveSearch={
    if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table))throw notReady();
    cache.set('ready:'+table,true);
   }
+  const copy=currentCopy(db),schema=copy?'search':'main',snip=copy?copiedSnippets:snippets;
   const dated=q.from!=='1700-01-01'||q.to!=='2100-12-31';
   if(q.source==='newspapers'){
-   const pages=newspaperPages(db,cache),titles=newspaperTitles(db,cache);
+   const pages=newspaperPages(db,cache,copy),titles=newspaperTitles(db,cache);
    const accept=id=>{const p=pages.get(id);return p&&(!dated||p.issueDate>=q.from&&p.issueDate<=q.to)&&(!q.title||p.lccn===q.title);};
-   const counted=countMatches(db,table,q.match,accept,q.facets,pages,p=>+p.issueDate.slice(0,4),p=>p.lccn);
-   const shown=counted.total>q.offset?rankedPage(db,table,q.match,accept,q.offset,q.limit):[],texts=snippets(db,table,q.match,shown.map(h=>h.id));
+   const counted=countMatches(db,schema,table,q.match,accept,q.facets,pages,p=>+p.issueDate.slice(0,4),p=>p.lccn);
+   const shown=counted.total>q.offset?rankedPage(db,schema,table,q.match,accept,q.offset,q.limit):[],texts=snip(db,table,q.match,shown.map(h=>h.id));
    const detail=db.prepare('SELECT page_rowid AS id,edition,sequence,page_url,char_count FROM kfm_newspaper_pages WHERE page_rowid=?');
    const answer={total:counted.total,totalCapped:counted.totalCapped,
     rows:shown.map(h=>{const p=pages.get(h.id),t=titles.get(p.lccn)??{},d=detail.get(h.id)??{};
@@ -178,11 +206,11 @@ export const archiveSearch={
    }
    return answer;
   }
-  const texts=archiveTexts(db,cache),items=archiveItems(db,cache);
+  const texts=archiveTexts(db,cache,copy),items=archiveItems(db,cache);
   const accept=id=>{const x=texts.get(id);if(!x)return false;const year=items.get(x.identifier)?.year??null;
    return (!dated||year!==null&&year>=+q.from.slice(0,4)&&year<=+q.to.slice(0,4))&&(!q.title||x.identifier===q.title);};
-  const counted=countMatches(db,table,q.match,accept,q.facets,texts,x=>items.get(x.identifier)?.year??null,x=>x.identifier);
-  const shown=counted.total>q.offset?rankedPage(db,table,q.match,accept,q.offset,q.limit):[],parts=snippets(db,table,q.match,shown.map(h=>h.id));
+  const counted=countMatches(db,schema,table,q.match,accept,q.facets,texts,x=>items.get(x.identifier)?.year??null,x=>x.identifier);
+  const shown=counted.total>q.offset?rankedPage(db,schema,table,q.match,accept,q.offset,q.limit):[],parts=snip(db,table,q.match,shown.map(h=>h.id));
   const detail=db.prepare('SELECT char_count FROM kfm_ia_texts WHERE text_rowid=?');
   const answer={total:counted.total,totalCapped:counted.totalCapped,
    rows:shown.map(h=>{const x=texts.get(h.id),i=items.get(x.identifier)??{};

@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {archiveSearch,searchExpression,SNIPPET_OPEN,SNIPPET_CLOSE,TOTAL_CAP} from '../scripts/local-data/texts.mjs';
+import {copiedState,leafPages,refreshSearchCopy,textState} from '../scripts/local-data/search-copy.mjs';
+import {createDatabaseReader} from '../scripts/local-data/database-reader.mjs';
+import {closeSync,existsSync,mkdtempSync,openSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {DATASETS} from '../scripts/local-data/datasets.mjs';
 import {LOCAL_DATA_ROUTES} from '../scripts/local-data/protocol.mjs';
 
@@ -162,4 +167,35 @@ for(const source of ['newspapers','texts'])test(`${source}: snippets read only t
  allowed=new Set(ranked.map(r=>r.id));reads=[];
  assert.equal(run(db,{q,source,limit:2}).rows.length,2);
  assert.deepEqual([...reads].sort((a,b)=>a-b),[...allowed].sort((a,b)=>a-b));
+});
+
+test('the search copy answers exactly as the bulk database does, and is ignored once the text changes',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'kfm-search-copy-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const bulk=join(dir,'bulk.sqlite'),target=join(dir,'search.sqlite'),memory=fixture(t);
+ memory.exec("CREATE TABLE kfm_feed_state(feed TEXT PRIMARY KEY, updated_at TEXT); INSERT INTO kfm_feed_state VALUES('newspaper-text','2026-12-01'),('archive-texts','2026-12-01')");
+ const add=memory.prepare("INSERT INTO kfm_newspaper_pages VALUES(9,?,?,'sn85032585','1910-01-01',1,1,'https://example.org/',?,10)"),index=memory.prepare('INSERT INTO kfm_newspaper_pages_fts(rowid,ocr_text) VALUES(?,?)');
+ for(let i=0;i<600;i++){const words=Array.from({length:40},(_,k)=>'w'+(i*37+k*101)%9000).join(' ')+(i%3?' wheat':' tornado wheat');add.run(i,1000+i,words);index.run(1000+i,words);}
+ memory.prepare('VACUUM INTO ?').run(bulk);
+ const questions=[{q:'tornado',source:'newspapers',facets:1},{q:'wheat',source:'newspapers',limit:7,offset:30},{q:'"terrible tornado" OR wichita',source:'newspapers',from:'1900',to:'1909'},{q:'railroad',source:'texts',facets:1},{q:'torn*',source:'texts'},{q:'absentword',source:'newspapers'}];
+ const ask=databases=>{const read=createDatabaseReader({databases});return questions.map(input=>read({kind:'dataset',id:'archive-search',input}).result);};
+ const expected=ask({bulk});assert.ok(expected[0].total>200);
+ assert.equal(refreshSearchCopy({bulk,target}).event,'search_copy_built');
+ assert.equal(refreshSearchCopy({bulk,target}).event,'search_copy_current');
+ assert.deepEqual(ask({bulk,search:target}),expected);
+ // Prove the copy is what answers: empty its postings and the matches go.
+ const copy=new DatabaseSync(target);copy.exec("INSERT INTO kfm_newspaper_pages_fts(kfm_newspaper_pages_fts) VALUES('delete-all')");copy.close();
+ assert.equal(ask({bulk,search:target})[0].total,0);
+ // Any change to the text tables sends searches back to the bulk database until the next refresh.
+ const live=new DatabaseSync(bulk);live.exec("UPDATE kfm_feed_state SET updated_at='2026-12-02' WHERE feed='newspaper-text'");assert.notEqual(textState(live),copiedState(target));live.close();
+ assert.deepEqual(ask({bulk,search:target}),expected);
+ assert.equal(refreshSearchCopy({bulk,target}).event,'search_copy_built');
+ assert.deepEqual(ask({bulk,search:target}),expected);
+ writeFileSync(target,'not a database');assert.equal(copiedState(target),null);assert.deepEqual(ask({bulk,search:target}),expected);
+ assert.deepEqual(ask({bulk,search:join(dir,'absent.sqlite')}),expected);assert.ok(!existsSync(join(dir,'absent.sqlite')));
+ // The page walk names every leaf once, in key order.
+ const db=new DatabaseSync(bulk,{readOnly:true}),fd=openSync(bulk,'r');
+ try{const root=db.prepare("SELECT rootpage AS r FROM sqlite_master WHERE name='kfm_newspaper_pages'").get().r,leaves=leafPages(fd,db.prepare('PRAGMA page_size').get().page_size,root);
+  assert.ok(leaves.length>1);assert.equal(new Set(leaves.map(l=>l.page)).size,leaves.length);assert.equal(leaves.at(-1).last,null);
+  assert.ok(leaves.slice(1,-1).every((l,i)=>l.last>leaves[i].last));
+ }finally{closeSync(fd);db.close();}
 });

@@ -18,6 +18,8 @@ export function plannedIndexes(only){
   byDatabase.get(database).set(index.name,{...index,datasets:[...(byDatabase.get(database).get(index.name)?.datasets??[]),user]});
  };
  for(const d of DATASETS.values())for(const index of d.indexes)plan(d.db,index,d.id);
+ // Optional indexes only make a dataset faster; the gateway answers without them, so they are built by name.
+ for(const d of DATASETS.values())for(const index of d.optionalIndexes??[])plan(d.db,index,d.id);
  // Freshness lookups (health) want these; a dataset is never refused for their absence.
  for(const [database,indexes] of Object.entries(FRESHNESS_INDEXES))for(const index of indexes)plan(database,index,'freshness');
  return byDatabase;
