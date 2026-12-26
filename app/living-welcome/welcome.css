@@ -1329,3 +1329,11 @@
   .living-welcome .welcome-hero .welcome-question{width:100%;margin-top:8px}
   .living-welcome .welcome-hero .welcome-question>label{font-size:14px}
 }
+/* Short phones and zoomed layouts: only the question box fits above the card rail. */
+@media (max-width:760px) and (max-height:760px){
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero h1,
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question-examples{display:none}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question{margin:0}
+  .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question-row :is(input,.welcome-primary){min-height:44px}
+}
