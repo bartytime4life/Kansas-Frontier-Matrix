@@ -10,7 +10,7 @@ reads that file through the local-data relay. The job downloads nothing and chan
 
 For each product the job keeps the reviewed fields, works out a few findings, and adds dated headline numbers to a history.
 The new file replaces the old one in a single rename. If a source is missing or damaged, its last edition stays and is marked
-stale.
+stale. The same mark appears when a source's latest attempt failed and its last good copy is used.
 
 ## Run it
 

@@ -59,6 +59,7 @@ SERVICES = (
     "kfm-daily-archive.timer", "kfm-daily-archive.service", "kfm-basemap-cache.service", "kfm-governed-api.service",
     "kfm-water-candidate.timer", "kfm-water-candidate.service", "kfm-crime-justice.timer", "kfm-crime-justice.service",
     "kfm-crime-justice-access.service", "kfm-crime-justice-backup-verify.service",
+    "kfm-site-products.timer", "kfm-site-products.service",
 )
 
 STUDIO_PHRASE = "delete my studio files"

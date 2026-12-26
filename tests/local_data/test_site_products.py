@@ -68,6 +68,38 @@ class DomainTests(Case):
         self.assertEqual(self.read("SELECT id, stale, row_count FROM products ORDER BY id"), [("fire-detections", 1, 2), ("smoke", 0, 1)])
         self.assertEqual(self.read("SELECT value_json FROM findings WHERE product_id='smoke'"), [("0",)])
 
+    def test_a_failed_attempt_shows_the_last_success_as_stale_and_an_unchanged_source_as_current(self):
+        self.fires()
+        path = self.root / "latest" / "hazards.nasa-firms.json"
+        value = json.loads(path.read_text())
+        for state, stale in (("failed", 1), ("no_action", 0)):
+            with self.subTest(state):
+                value["attempt"] = {"state": state, "finishedAt": "2026-01-02T11:00:00+00:00"}
+                path.write_text(json.dumps(value))
+                report = self.build("fire-detections")
+                self.assertEqual(report["stale"], {"fire-detections": "SOURCE_ATTEMPT_FAILED"} if stale else {})
+                self.assertEqual(self.read("SELECT stale, row_count FROM products"), [(stale, 2)])
+
+    def test_a_corrupt_compressed_block_only_affects_its_own_product(self):
+        self.fires(40)
+        self.put("hazards.noaa-hms-smoke", {"metadata": {"analysis_date": "2026-01-01"}, "rows": []}, state="empty")
+        self.build("fire-detections", "smoke")
+        path = self.root / "products" / "hazards.nasa-firms.json.gz"
+        body = bytearray(path.read_bytes())
+        body[10] = 0xFF  # an invalid deflate block type
+        path.write_bytes(body)
+        report = self.build("fire-detections", "smoke")
+        self.assertEqual((report["updated"], report["stale"]), (["smoke"], {"fire-detections": "SOURCE_MISSING"}))
+
+    def test_road_counts_use_exact_times(self):
+        def event(start, end):
+            return {"direction": "northbound", "end_date": end, "event_type": "work-zone", "id": start, "road_names": ["K 1"],
+                    "start_date": start, "vehicle_impact": "all-lanes-closed"}
+        self.put("roads-rail-trade.wzdx-v4", {"metadata": {"feed_updated_at": "2026-01-02T12:00:00Z"}, "rows": [
+            event("2026-01-02T23:00:00Z", None), event("2026-01-01T00:00:00Z", "2026-01-02T01:00:00Z"), event("2026-01-02T06:00:00Z", "2026-01-02T18:00:00.5Z")]})
+        self.build("road-events")
+        self.assertEqual([v for v, in self.read("SELECT value_json FROM findings ORDER BY position")][:3], ["1", "1", "1"])
+
     def test_nothing_readable_leaves_the_old_file_alone(self):
         self.fires()
         self.build("fire-detections")

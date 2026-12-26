@@ -26,6 +26,7 @@ import re
 import sqlite3
 import sys
 import tempfile
+import zlib
 from typing import Any, Callable, NamedTuple
 
 FORMAT = "kfm-site-products-v1"
@@ -64,6 +65,7 @@ class Edition(NamedTuple):
     period: str
     retrieved_at: str
     identity: str
+    stale: bool = False
 
 
 class Product(NamedTuple):
@@ -104,6 +106,16 @@ def iso_date(value: Any) -> str:
     return text
 
 
+def moment(value: Any) -> datetime:
+    try:
+        at = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError as error:
+        raise ProductError("TIME_EXPECTED") from error
+    if at.tzinfo is None:
+        raise ProductError("TIME_EXPECTED")
+    return at
+
+
 def plain(value: Any) -> str:
     return str(value or "").replace("-", " ").replace("_", " ").strip()
 
@@ -115,9 +127,10 @@ class DomainInput(NamedTuple):
     product: dict[str, Any]
     retrieved_at: str
     sha256: str
+    stale: bool = False
 
     def edition(self, rows: list[dict[str, Any]], findings: list[Finding], period: str) -> Edition:
-        return Edition(rows, findings, period, self.retrieved_at, self.sha256)
+        return Edition(rows, findings, period, self.retrieved_at, self.sha256, self.stale)
 
 
 def read_domain(root: Path, name: str) -> DomainInput:
@@ -128,6 +141,8 @@ def read_domain(root: Path, name: str) -> DomainInput:
     # Smoke reports "empty" when the file was read and shows none over Kansas: that is an answer.
     attempt = latest.get("attempt") or {}
     receipt = attempt if attempt.get("state") in ("data", "empty") else latest.get("lastSuccess") or {}
+    # "no_action" means the source was checked and had not changed. Any other state is a failed attempt.
+    stale = attempt.get("state") not in ("data", "empty", "no_action")
     path, digest = receipt.get("productPath"), receipt.get("sha256")
     if not path or not digest or not receipt.get("finishedAt"):
         raise ProductError("SOURCE_MISSING")
@@ -140,7 +155,7 @@ def read_domain(root: Path, name: str) -> DomainInput:
         content = file.read_bytes()
         with gzip.open(file) as stream:
             body = stream.read(MAX_PRODUCT_BYTES + 1)
-    except (OSError, EOFError) as error:
+    except (OSError, EOFError, zlib.error) as error:
         raise ProductError("SOURCE_MISSING") from error
     if len(body) > MAX_PRODUCT_BYTES:
         raise ProductError("SOURCE_TOO_LARGE")
@@ -152,7 +167,7 @@ def read_domain(root: Path, name: str) -> DomainInput:
         raise ProductError("SOURCE_SHAPE") from error
     if not isinstance(product, dict) or not isinstance(product.get("rows"), list):
         raise ProductError("SOURCE_SHAPE")
-    return DomainInput(product, receipt["finishedAt"], digest)
+    return DomainInput(product, receipt["finishedAt"], digest, stale)
 
 
 def fires(data: DomainInput) -> Edition:
@@ -185,20 +200,22 @@ def smoke(data: DomainInput) -> Edition:
 
 def road_events(data: DomainInput) -> Edition:
     updated = data.product["metadata"]["feed_updated_at"]
-    rows = [{
+    now, day = moment(updated), iso_date(updated)
+    events = [({
         "road": ", ".join(r["road_names"] or []) or None, "direction": plain(r["direction"]) or None,
         "type": plain(r["event_type"]), "impact": plain(r["vehicle_impact"]) or "not stated",
         "starts": iso_date(r["start_date"]), "ends": iso_date(r["end_date"]) if r.get("end_date") else None,
-    } for r in data.product["rows"]]
-    day = iso_date(updated)
-    rows.sort(key=lambda r: (r["impact"] != "all lanes closed", r["road"] or "~", r["starts"]))
-    under_way = [r for r in rows if r["starts"] <= day and (r["ends"] is None or r["ends"] >= day)]
+    }, moment(r["start_date"]), moment(r["end_date"]) if r.get("end_date") else None) for r in data.product["rows"]]
+    events.sort(key=lambda e: (e[0]["impact"] != "all lanes closed", e[0]["road"] or "~", e[0]["starts"]))
+    rows = [row for row, _, _ in events]
+    # The table shows dates, but the counts use exact times.
+    under_way = [row for row, starts, ends in events if starts <= now and (ends is None or ends > now)]
     closed = sum(r["impact"] == "all lanes closed" for r in under_way)
     findings = [
         Finding("Road events under way", len(under_way), "events",
                 "Each direction of a road is its own event.", day),
         Finding("With all lanes closed", closed, "events", "", day),
-        Finding("Still to start", sum(r["starts"] > day for r in rows), "events"),
+        Finding("Still to start", sum(starts > now for _, starts, _ in events), "events"),
     ]
     roads = Counter(r["road"] for r in under_way if r["road"])
     if roads:
@@ -569,10 +586,10 @@ def write_edition(db: sqlite3.Connection, position: int, product: Product, editi
     for row in edition.rows:
         if list(row) != keys:
             raise ProductError("COLUMNS_MISMATCH")
-    db.execute("INSERT INTO products VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0)", (
+    db.execute("INSERT INTO products VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
         position, product.id, product.title, product.topic, product.provider, product.url, product.cadence, product.note,
         json.dumps([{"key": k, "label": v} for k, v in product.columns]), edition.period, edition.retrieved_at,
-        edition.identity, len(edition.rows)))
+        edition.identity, len(edition.rows), int(edition.stale)))
     db.executemany("INSERT INTO product_rows VALUES(?,?,?,?)", (
         (product.id, i, row.get("county"), json.dumps(row, separators=(",", ":"), allow_nan=False)) for i, row in enumerate(edition.rows)))
     db.executemany("INSERT INTO findings VALUES(?,?,?,?,?,?)", (
@@ -618,6 +635,7 @@ def build(domain_root: Path, crime_db: Path, output: Path, now: datetime | None 
     os.close(handle)
     scratch = Path(name)
     report: dict[str, Any] = {"at": now.isoformat(timespec="seconds"), "updated": [], "stale": {}, "missing": {}}
+    read = 0
     crime: sqlite3.Connection | None = None
     try:
         with closing(sqlite3.connect(scratch, isolation_level=None)) as db:
@@ -646,7 +664,11 @@ def build(domain_root: Path, crime_db: Path, output: Path, now: datetime | None 
                         raise
                     finally:
                         db.execute("RELEASE one")
-                    report["updated"].append(product.id)
+                    read += 1
+                    if edition.stale:
+                        report["stale"][product.id] = "SOURCE_ATTEMPT_FAILED"
+                    else:
+                        report["updated"].append(product.id)
                 except (ProductError, sqlite3.Error, KeyError, TypeError, ValueError, IndexError, AttributeError) as error:
                     code = str(error) if isinstance(error, ProductError) else "SOURCE_SHAPE"
                     kept = previous and carry(db, product, position)
@@ -659,7 +681,7 @@ def build(domain_root: Path, crime_db: Path, output: Path, now: datetime | None 
                 db.execute("DETACH DATABASE previous")
             if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ProductError("OUTPUT_DAMAGED")
-        if not report["updated"]:
+        if not read:
             raise ProductError("NOTHING_UPDATED")
         os.chmod(scratch, 0o600)
         with scratch.open("rb") as stream:
