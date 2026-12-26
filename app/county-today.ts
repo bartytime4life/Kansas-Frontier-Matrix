@@ -4,6 +4,7 @@ import type { MetarObservation } from "./aviation-weather";
 import type { CountyAlert } from "./county-alerts";
 import { countyDroughtShares, USDM_CATEGORIES, type CountyDrought, type DroughtMap } from "./drought-monitor";
 import { distanceKm } from "./growing-degree-days";
+import { skyCover } from "./surface-obs";
 
 /** A county as the page needs it. Gauges are the USGS stream gauges listed as still reporting: [site number, readable name]. */
 export type TodayCounty = Readonly<{ slug: string; name: string; fips: string; center: readonly [number, number]; path: string; gauges: readonly (readonly [string, string])[] }>;
@@ -60,6 +61,12 @@ export function weatherWords(codes: string | null): string | null {
     return sign === "VC" ? `${words} nearby` : words;
   }).join(", ");
 }
+const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+const SKY: Record<string, string> = { clear: "clear sky", few: "a few clouds", scattered: "scattered clouds", broken: "mostly cloudy", overcast: "overcast", obscured: "sky hidden" };
+const mph = (knots: number) => Math.round(knots * 1.150779);
+export const windWords = (record: MetarObservation) => record.windKt === null ? "Wind not reported" : record.windKt === 0 ? "Calm"
+  : `Wind ${record.windVariable || record.windDirDeg === null ? "variable" : `from the ${COMPASS[Math.round(record.windDirDeg / 45) % 8]}`} at ${mph(record.windKt)} mph${record.gustKt ? `, gusts to ${mph(record.gustKt)}` : ""}`;
+export const skyWords = (record: MetarObservation) => [weatherWords(record.weather), SKY[skyCover(record)]].filter(Boolean).join(", ");
 
 // ---- Rivers ----
 export type GaugeReading = Readonly<{ site: string; name: string; value: number | null; observedAt: string | null; note: string | null }>;

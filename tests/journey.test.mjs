@@ -70,7 +70,7 @@ test('the story figures match the tables they come from', () => {
 test('every county gets a readable sentence in each chapter that speaks about one county', () => {
   for (const county of data.counties) for (const id of model.CHAPTER_IDS) {
     const line = model.yourCounty(data, county, id);
-    if (id === 'nations' || id === 'yours') { assert.equal(line, null, 'the treaty chapter makes no claim about a single county'); continue; }
+    if (id === 'nations' || id === 'now' || id === 'yours') { assert.equal(line, null, 'the treaty chapter makes no claim about a single county'); continue; }
     assert.match(line, /\.$/, `${county.name} ${id}`); assert.doesNotMatch(line, /NaN|undefined|null|Infinity|\b1 (feet|people|records)\b/, `${county.name} ${id}: ${line}`);
     assert.ok(line.includes(county.name));
   }
@@ -99,4 +99,43 @@ test('drought classes and the worst year come from the unrounded index', () => {
   assert.equal(county('Barton County').drought[7], -3.96);
   assert.equal(model.frameAt(data, 'dust', 7.5 / 11).values[county('Barton County').fips], 'severe drought');
   assert.match(model.yourCounty(data, county('Graham County'), 'dust'), /was 1937:/);
+});
+
+const now = await load('app/journey-now.ts'), NOW = Date.parse('2026-12-26T07:31:00Z');
+const metar = (name, lon, lat, tempC) => ({ station: 'KGCK', name, lon, lat, tempC, observedAt: '2026-12-26T07:15:00.000Z', windDirDeg: 180, windVariable: false, windKt: 10, gustKt: null, weather: null, clouds: [{ cover: 'CLR' }], ceilingCover: null });
+const weather = { retrievedAt: '2026-12-26T07:31:00.000Z', records: [metar('Garden City Rgnl, KS, US', ...finney.center, 0), metar('Alva Muni, OK, US', -98.67, 36.77, -20)] };
+const flowing = (value, more = {}) => ({ retrievedAt: '2026-12-26T07:31:00.000Z', data: { type: 'FeatureCollection', features: finney.gauges.map(([site]) => ({ type: 'Feature', geometry: null, properties: { monitoringLocationId: `USGS-${site}`, value, observedAt: '2026-12-26T06:45:00Z', ...more } })) } });
+const ready = data => ({ data, failed: false }), down = { data: null, failed: true }, waiting = { data: null, failed: false };
+const NBSP = /\u202f|\u00a0/g;
+
+test('the live chapter shows the nearest station, then the largest gauge, each with its own time', () => {
+  const live = { weather: ready(weather), rivers: ready(flowing(400)) };
+  assert.ok(finney.gauges.length);
+  const first = now.nowFrame(data, 0.2, live, finney.fips, NOW), second = now.nowFrame(data, 0.7, live, finney.fips, NOW);
+  assert.equal(first.values['20055'], '32°F'); assert.equal(first.when.replace(NBSP, ' '), '1:31 AM CST');
+  assert.equal(second.values['20055'], '400 cubic feet per second');
+  const far = data.counties.find(county => county.name === 'Doniphan County');
+  assert.equal(first.colors[far.fips], model.NO_DATA); assert.equal(first.values[far.fips], 'no station near enough');
+  for (const frame of [first, second]) for (const { fips } of data.counties) assert.ok(Number.isFinite(frame.heights[fips]) && frame.heights[fips] >= 0 && frame.heights[fips] < 420);
+  const words = now.nowWords(data, finney, live, NOW);
+  assert.match(words.weather.replace(NBSP, ' '), /^32°F, clear sky\. Wind from the south at 12 mph\. Read at 1:15 AM CST at Garden City Rgnl, less than a mile from the middle of Finney County\.$/);
+  assert.match(words.rivers.replace(NBSP, ' '), /: 400 cubic feet per second, read at 12:45 AM CST\.$/);
+  assert.match(now.nowWords(data, null, live, NOW).weather, /^1 Kansas airport station has reported/, 'stations across the state line are not counted as Kansas');
+});
+
+test('a live source that is down, slow or missing a figure never looks like a reading', () => {
+  for (const [source, unit, words] of [[down, /source did not answer/, /did not answer, so nothing is shown/], [waiting, /^Reading/, /^Reading the/]]) {
+    const live = { weather: source, rivers: source };
+    for (const t of [0.2, 0.7]) {
+      const frame = now.nowFrame(data, t, live, null, NOW);
+      assert.match(frame.unit, unit); assert.equal(frame.when, '');
+      assert.deepEqual(new Set(Object.values(frame.colors)), new Set([model.NO_DATA])); assert.deepEqual(new Set(Object.values(frame.values)), new Set(['']));
+    }
+    for (const text of Object.values(now.nowWords(data, finney, live, NOW))) assert.match(text, words);
+  }
+  const iced = { weather: ready({ ...weather, records: [] }), rivers: ready(flowing(null, { qualifier: 'ICE' })) };
+  assert.equal(now.nowFrame(data, 0.7, iced, null, NOW).values['20055'], 'no flow reading');
+  assert.match(now.nowWords(data, finney, iced, NOW).rivers, /No river gauge in Finney County has a flow reading right now/);
+  assert.match(now.nowWords(data, finney, iced, NOW).weather, /No airport station near Finney County/);
+  assert.match(now.nowWords(data, finney, { weather: { data: weather, failed: true }, rivers: down }, NOW).weather, /^32°F.*latest refresh failed/);
 });

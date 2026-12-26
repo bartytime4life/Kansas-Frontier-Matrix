@@ -8,6 +8,7 @@ import { countyClimate, KANSAS_CLIMATE_SOURCE } from "./kansas-county-climate";
 import { countyFlowShares, RIVER_FLOW_SOURCE } from "./kansas-river-flow";
 import { countyGroundwater, KANSAS_GROUNDWATER_SOURCE } from "./kansas-groundwater";
 import { countyStorms, KANSAS_STORMS_SOURCE } from "./kansas-county-storms";
+import { countyWater, readableStation } from "./kansas-watersheds";
 import { changeSinceFirst, countyPopulation, KANSAS_POPULATION, POPULATION_FIRST, POPULATION_LAST } from "./kansas-county-population";
 import { TREATY_LANDS, treatyDates } from "./labs/treaty-lands/treaty-model";
 import { DUST, FLOOD, type JourneyCounty, type JourneyData } from "./journey-model";
@@ -38,6 +39,7 @@ export function journeyData(): JourneyData {
       storms: stormDecades.map(decade => decades.get(decade) ?? 0),
       tornadoes: storms?.groups.tornado ?? 0,
       people: [people[0], people.at(-1)!],
+      center: county.center, gauges: (countyWater(county.fips)?.gauges ?? []).filter(gauge => gauge.reporting).map(gauge => [gauge.site, readableStation(gauge.name)] as const),
       growth: people.map((_, i) => changeSinceFirst(people, i)),
     };
   });

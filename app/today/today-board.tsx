@@ -6,14 +6,14 @@ import type { FeatureCollection } from "geojson";
 import type { MetarObservation } from "../aviation-weather";
 import { alertInForce, alertsForCounty, WHOLE_STATE, type CountyAlert } from "../county-alerts";
 import {
-  clockTime, countyDrought, countySmoke, droughtBands, droughtSentence, flowWords, gaugeReadings, miles, namedCounties, nearestObservation, share, weatherWords,
+  clockTime, countyDrought, countySmoke, droughtBands, droughtSentence, flowWords, gaugeReadings, miles, namedCounties, nearestObservation, share, skyWords, windWords,
   type TodayCounty,
 } from "../county-today";
 import { usdmDateLabel, type DroughtMap } from "../drought-monitor";
 import { FROST_API_PATH, validFrostDates, type FrostDates } from "../frost-dates";
 import { GDD_API_PATH, validDegreeDays, type DegreeDaysReading } from "../growing-degree-days";
 import { RAIN_NORMAL_API_PATH, validRainNormal, type RainNormalReading } from "../rain-normal";
-import { heatIndexF, relativeHumidity, skyCover, SURFACE_OBS_API_PATH, toF, validSurfaceEnvelope, windChillF } from "../surface-obs";
+import { heatIndexF, relativeHumidity, SURFACE_OBS_API_PATH, toF, validSurfaceEnvelope, windChillF } from "../surface-obs";
 import { KeepButton } from "../my-places/keep-button";
 import { KeptCounties } from "../my-places/kept-counties";
 import explore from "../explore/explore.module.css";
@@ -32,9 +32,6 @@ const isDrought = (value: unknown): value is DroughtMap => row(value) && typeof 
 const isWeather = (value: unknown): value is WeatherAnswer => validSurfaceEnvelope(value);
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE;
-const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-const SKY: Record<string, string> = { clear: "clear sky", few: "a few clouds", scattered: "scattered clouds", broken: "mostly cloudy", overcast: "overcast", obscured: "sky hidden" };
-const mph = (knots: number) => Math.round(knots * 1.150779);
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const longDay = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
 const GAUGES_SHOWN = 3;
@@ -70,9 +67,7 @@ function Weather({ data, county, now }: { data: WeatherAnswer; county: TodayCoun
   const { record, km } = nearest, temperature = toF(record.tempC!);
   const humidity = record.dewpointC === null ? null : relativeHumidity(record.tempC!, record.dewpointC);
   const felt = record.windKt !== null && windChillF(temperature, record.windKt) !== null ? windChillF(temperature, record.windKt) : humidity === null ? null : heatIndexF(temperature, humidity);
-  const wind = record.windKt === null ? "Wind not reported" : record.windKt === 0 ? "Calm"
-    : `Wind ${record.windVariable || record.windDirDeg === null ? "variable" : `from the ${COMPASS[Math.round(record.windDirDeg / 45) % 8]}`} at ${mph(record.windKt)} mph${record.gustKt ? `, gusts to ${mph(record.gustKt)}` : ""}`;
-  const sky = [weatherWords(record.weather), SKY[skyCover(record)]].filter(Boolean).join(", ");
+  const wind = windWords(record), sky = skyWords(record);
   return <>
     <p className={styles.big}>{Math.round(temperature)}°F</p>
     {felt !== null && Math.abs(felt - temperature) >= 1 && <p>Feels like {Math.round(felt)}°F</p>}

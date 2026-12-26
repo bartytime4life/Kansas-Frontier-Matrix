@@ -1,13 +1,16 @@
 "use client";
 
-// The Kansas journey: one map held on screen while the page scrolls through ten chapters. Scrolling moves the years,
+// The Kansas journey: one map held on screen while the page scrolls through eleven chapters. Scrolling moves the years,
 // Play scrolls for you, and the chosen county is followed all the way. The text is ordinary page text, so it reads
 // without the 3D map; until that starts, or if it cannot, a flat map shows the same figures.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { KANSAS_STORIES } from "../kansas-stories";
 import { LOOKS, chapters, frameAt, number, yourCounty, type ChapterId, type JourneyData } from "../journey-model";
+import { nowFrame, nowWords, type NowLive, type NowRivers, type NowWeather } from "../journey-now";
 import { STORAGE_KEY, parsePlaces } from "../my-places";
+import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
+import { useFeed } from "../today/use-feed";
 import type { Journey3D } from "./scene";
 import styles from "./journey.module.css";
 
@@ -15,6 +18,15 @@ const PICTURES: Partial<Record<ChapterId, string>> = { rush: "nicodemus", dust: 
 /** Seconds Play spends on each chapter. */
 const PACE = 11;
 const QUIET = "(prefers-reduced-motion: reduce)";
+
+/** The live sources are read once the visitor is this close to the live chapter, and then kept fresh. */
+const NEAR_NOW: readonly ChapterId[] = ["storms", "split", "now", "yours"];
+const MINUTE = 60_000;
+const isWeather = (value: unknown): value is NowWeather => validSurfaceEnvelope(value);
+const isRivers = (value: unknown): value is NowRivers => {
+  const answer = value as Partial<NowRivers> | null;
+  return typeof answer?.retrievedAt === "string" && Array.isArray(answer.data?.features);
+};
 
 type Moment = { chapter: ChapterId; progress: number };
 
@@ -28,7 +40,14 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
   const [copied, setCopied] = useState(false);
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), map = useRef<Journey3D | null>(null);
   const county = data.counties.find(item => item.fips === picked) ?? null;
-  const frame = useMemo(() => frameAt(data, moment.chapter, moment.progress), [data, moment]);
+
+  const [reading, setReading] = useState(false), [now, setNow] = useState(() => Date.now());
+  if (!reading && NEAR_NOW.includes(moment.chapter)) setReading(true);
+  const weather = useFeed(reading ? SURFACE_OBS_API_PATH : null, isWeather, 5 * MINUTE), rivers = useFeed(reading ? "/api/live-context?feed=usgs-streamflow" : null, isRivers, 15 * MINUTE);
+  useEffect(() => { if (!reading) return; const timer = setInterval(() => setNow(Date.now()), MINUTE); return () => clearInterval(timer); }, [reading]);
+  const live = useMemo<NowLive>(() => ({ weather: { data: weather.data, failed: weather.failed }, rivers: { data: rivers.data, failed: rivers.failed } }), [weather.data, weather.failed, rivers.data, rivers.failed]);
+  const frame = useMemo(() => moment.chapter === "now" ? nowFrame(data, moment.progress, live, picked, now) : frameAt(data, moment.chapter, moment.progress), [data, moment, live, picked, now]);
+  const words = nowWords(data, county, live, now);
 
   const pick = useCallback((fips: string | null) => {
     setPicked(fips); setCopied(false);
@@ -153,7 +172,7 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
     <div className={styles.chapters}>
       {stories.map((story, i) => {
         const line = county && yourCounty(data, county, story.id), picture = KANSAS_STORIES.find(item => item.id === PICTURES[story.id])?.image;
-        return <section key={story.id} id={story.id} data-chapter={story.id} className={styles.chapter}>
+        return <section key={story.id} id={story.id} data-chapter={story.id} className={styles.chapter} data-live={story.id === "now" || undefined}>
           <div className={styles.card}>
             {i === 0 && <><p className={styles.kicker}>The Kansas journey</p><h1>Watch your county become what it is</h1>{picker("journey-county", "Which county should we follow?")}
               <p className={styles.start}><button type="button" className={styles.play} data-play onClick={play}>{playing ? "Pause" : "Play the journey"}</button><span>or scroll at your own pace</span></p></>}
@@ -161,10 +180,16 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
             <h2>{story.title}</h2>
             <p>{story.text}</p>
             {line && <p className={styles.own}>{line}</p>}
+            {story.id === "now" && <div className={styles.live}>
+              {(["weather", "rivers"] as const).map(part => { const feed = part === "weather" ? weather : rivers; return <p key={part} className={styles.own}>
+                <b>{part === "weather" ? "Weather" : "Rivers"}</b> {words[part]} {feed.failed && <button type="button" onClick={feed.retry}>Try again</button>}
+              </p>; })}
+              <p className={styles.small}>Readings can be late or missing, and river flow is provisional. This is not a warning service.</p>
+            </div>}
             {picture && <figure className={styles.picture}>{/* eslint-disable-next-line @next/next/no-img-element -- a fixed local file, already sized */}
               <img src={picture.src} width={picture.width} height={picture.height} alt={picture.alt} loading="lazy" />
               <figcaption>{picture.caption} <a href={picture.href}>{picture.credit}</a></figcaption></figure>}
-            {story.link && <p className={styles.more}><Link href={story.link.href} prefetch={false}>{story.link.label} →</Link></p>}
+            {story.link && <p className={styles.more}><Link href={story.id === "now" && county ? `/today?county=${county.slug}` : story.link.href} prefetch={false}>{story.link.label} →</Link></p>}
           </div>
         </section>;
       })}
