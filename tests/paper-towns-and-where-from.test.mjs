@@ -14,7 +14,7 @@ import { buildWhereFrom, whereFromCsv } from "../scripts/prepare-where-from-1875
 const text = path => readFile(path, "utf8"), csv = async path => parseCsv(await text(path));
 const county = name => origins.COUNTED.find(item => item.name === name);
 const whereInputs = async () => ({ origins: await csv("data/lab-sources/where-from-1875/origins.csv"), controls: await csv("data/lab-sources/where-from-1875/county_controls.csv"), eras: countyMap.eras });
-const paperInputs = async () => ({ list: await csv("data/lab-sources/paper-towns-1912/town_list_1912.csv"), gnis: await csv("data/lab-sources/paper-towns-1912/gnis_matches.csv"), places: await csv("data/kansas-places-v1/places.csv"), population: await csv("data/kansas-places-v1/place_population.csv"), counties: countyMap.counties });
+const paperInputs = async () => ({ list: await csv("data/lab-sources/paper-towns-1912/town_list_1912.csv"), gnis: await csv("data/lab-sources/paper-towns-1912/gnis_matches.csv"), offices: await csv("data/lab-sources/paper-towns-1912/post_offices.csv"), places: await csv("data/kansas-places-v1/places.csv"), population: await csv("data/kansas-places-v1/place_population.csv"), counties: countyMap.counties });
 
 test("all three tables and their downloads are what the scripts build", async () => {
   const where = buildWhereFrom(await whereInputs());
@@ -68,8 +68,8 @@ test("what the page says about 1880 holds in the data", () => {
 test("a town with a population count in its own county cannot be listed", async () => {
   const inputs = await paperInputs(), row = { name: "Marysville", county_as_listed: "Marshall", evidence: "planned", year: "", note: "", post_office_note: "" };
   assert.throws(() => buildPaperTowns({ ...inputs, list: [...inputs.list, row] }), /PAPER_TOWN_WAS_COUNTED Marysville/);
-  assert.throws(() => buildPaperTowns({ ...inputs, list: [inputs.list[0], inputs.list[0]] }), /PAPER_TOWN_DUPLICATE/);
-  assert.throws(() => buildPaperTowns({ ...inputs, list: [{ ...row, county_as_listed: "Atlantis" }] }), /PAPER_TOWN_COUNTY/);
+  assert.throws(() => buildPaperTowns({ ...inputs, offices: [], list: [inputs.list[0], inputs.list[0]] }), /PAPER_TOWN_DUPLICATE/);
+  assert.throws(() => buildPaperTowns({ ...inputs, offices: [], list: [{ ...row, county_as_listed: "Atlantis" }] }), /PAPER_TOWN_COUNTY/);
 });
 
 test("paper town filters add up and the pages, labs and downloads link to each other", async () => {
@@ -83,4 +83,26 @@ test("paper town filters add up and the pages, labs and downloads link to each o
   assert.match(RECORD_SUPPORTING_TOOLS.kansans.find(tool => tool.id === "where-from-1875").detail, /^69 .* 104 /);
   assert.match(await text("app/labs/ghost-towns/GhostTowns.jsx"), /href="\/labs\/paper-towns"/);
   assert.match(await text("app/labs/paper-towns/page.tsx"), /href="\/labs\/ghost-towns"/);
+});
+
+test("a post office match needs a reason, real years and a town on the list", async () => {
+  const inputs = await paperInputs(), change = (field, value) => ({ ...inputs, offices: inputs.offices.map((row, i) => i === 0 ? { ...row, [field]: value } : row) });
+  assert.throws(() => buildPaperTowns(change("match", "unsure")), /PAPER_TOWN_OFFICE_MATCH/);
+  assert.throws(() => buildPaperTowns(change("opened", "187")), /PAPER_TOWN_OFFICE_YEARS/);
+  assert.throws(() => buildPaperTowns(change("closed", "1801")), /PAPER_TOWN_OFFICE_YEARS/);
+  assert.throws(() => buildPaperTowns(change("name", "Atlantis")), /PAPER_TOWN_OFFICE_TOWN/);
+  assert.throws(() => buildPaperTowns({ ...inputs, offices: [...inputs.offices, inputs.offices[0]] }), /PAPER_TOWN_OFFICE_DUPLICATE/);
+});
+
+test("what the page says about post offices holds in the data", () => {
+  const having = check => paper.select("all", null, check), town = name => paper.TOWNS.find(item => item.name === name);
+  assert.deepEqual(Object.keys(paper.OFFICE_CHECKS).map(check => having(check).length), [109, 90, 7, 18]);
+  assert.deepEqual(paper.select("called-paper-town", null, "found").map(item => item.name), ["Louisiana", "Urbana, or Moorestown"]);
+  const vacated = paper.select("vacated", null, "found");
+  assert.equal(vacated.length, 80);
+  assert.equal(vacated.filter(item => item.offices.some(office => !office.closed || Number(office.closed) > item.year)).length, 33);
+  assert.equal(paper.officeText(town("Louisiana")), "1856–1857");
+  assert.equal(paper.officeText(town("Petersburg")), "Petersburgh, 1850s–1859");
+  assert.equal(paper.officeText(town("Belvidere")), "opened 1890");
+  assert.match(paper.officeText(town("Springville")), /^Not certain: 1871–1875\. Opened 13 years after/);
 });
