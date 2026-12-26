@@ -25,3 +25,12 @@
   .dataset dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .dataset dt { margin-top: 8px; }
 }
+
+.check { margin-top: 16px; padding: 0 16px; background: #172330; color: #e3edf5; border: 1px solid #455d70; border-radius: 12px; }
+.check summary { cursor: pointer; color: #a3d8df; padding: 14px 0; font-weight: 600; }
+.check label, .check input, .check a { display: block; }
+.check input { width: 100%; min-width: 0; padding: 8px 0; font: inherit; }
+.check input::file-selector-button { min-height: 44px; margin-right: 10px; padding: 0 14px; background: #a3d8df; color: #102232; border: 0; border-radius: 8px; cursor: pointer; }
+.check [role="status"]:not(:empty) { margin: 8px 0 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.check a { padding: 10px 0; text-decoration: underline; color: #a3d8df; }
+.check :focus-visible { outline: 3px solid #dbbd7b; outline-offset: 2px; }

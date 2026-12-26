@@ -46,6 +46,7 @@ test('each file is served with the size and checksum the page shows', async () =
 test('the boundary files keep their own license, and no other dataset claims it', () => {
   for (const row of datasets) assert.equal(/CC BY-NC-SA 2\.5/.test(row.terms.text), row.id === 'history', row.id);
   assert.match(datasets.find(row => row.id === 'history').know, /non-commercial use only/, 'the limit shows without opening the details');
+  assert.deepEqual(files.filter(file => file.about.includes("CC BY-NC-SA 2.5")).map(file => file.name).sort(), ["county_boundaries.geojson", "county_versions.csv"]);
 });
 
 test('the notes about gaps and coverage match the files', async () => {
@@ -61,4 +62,27 @@ test('the notes about gaps and coverage match the files', async () => {
   assert.equal((await table('earthquakes', 'county_earthquakes.csv')).map(row => row.date_utc).sort()[0].slice(0, 4), '1981');
   const flow = years(await table('rivers', 'gauge_annual_flow.csv'), 'water_year');
   assert.deepEqual([Math.min(...flow), Math.max(...flow)], [1896, 2026]);
+});
+
+const { checkDownload } = await load('app/datasets/check-download');
+const references = datasets.flatMap(({ id, release, files }) => files.map(({ name, bytes, sha256 }) => ({ id, release, name, bytes, sha256 })));
+
+test('renamed downloads match their actual release and same-size edits fail', async () => {
+  for (const file of files) {
+    const bytes = await readFile(`public${file.href}`);
+    const result = await checkDownload(new File([bytes], 'renamed'), references);
+    assert.ok(result.matches.some(row => row.name === file.name && row.sha256 === file.sha256 && row.release === datasets.find(d => d.files.includes(file)).release));
+    bytes[0] ^= 1;
+    assert.deepEqual((await checkDownload(new File([bytes], file.name), references)).matches, []);
+  }
+});
+
+test('rejects unexpected sizes before reading and separates read errors from mismatches', async () => {
+  let reads = 0;
+  const probe = { size: 0, async arrayBuffer() { reads++; throw new Error('read failed'); } };
+  assert.match((await checkDownload(probe, references)).message, /size/);
+  assert.equal(reads, 0);
+  probe.size = references[0].bytes;
+  assert.match((await checkDownload(probe, references)).message, /Unable/);
+  assert.equal(reads, 1);
 });

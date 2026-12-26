@@ -19,8 +19,8 @@ const NOTES: Record<string, Note> = {
     know: "Boundaries run from 1855 to 2000, and census counts from 1860 to 2020. The two boundary files are for non-commercial use only, with credit to the Newberry Library.",
     files: {
       "county_population.csv": "One row per county and census.",
-      "county_versions.csv": "One row each time a county’s record changed, with dates, area and the law behind it.",
-      "county_boundaries.geojson": "The shape of every county in each of those periods, for mapping software.",
+      "county_versions.csv": "One row each time a county’s record changed, with dates, area and the law behind it. Newberry Library · CC BY-NC-SA 2.5 · non-commercial use only.",
+      "county_boundaries.geojson": "The shape of every county in each of those periods, for mapping software. Newberry Library · CC BY-NC-SA 2.5 · non-commercial use only.",
     },
   },
   "county-population": {
