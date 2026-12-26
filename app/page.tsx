@@ -5618,7 +5618,7 @@ export default function Home() {
       // One opening action owns one focus destination. Find must not compete
       // with a second delayed callback that sends its first keys to Close.
       const target = focusTarget === "composer" ? globalSearchInputRef.current ?? qwenPanelRef.current?.querySelector<HTMLElement>("[data-assistant-loading]")
-        : qwenPanelRef.current?.querySelector<HTMLButtonElement>(isCompact ? '.inspection-map' : '[aria-label="Close Qwen companion"]');
+        : qwenPanelRef.current?.querySelector<HTMLButtonElement>(isCompact ? '.inspection-map' : '[aria-label="Close AI chat"]');
       target?.focus({ preventScroll: true });
     }, 0);
   }, [dismissMapUtilityWithoutFocus, isCompact, setQwenOpen, setRightOpen]);

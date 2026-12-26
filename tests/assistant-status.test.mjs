@@ -798,10 +798,13 @@ test('Stop and pending-panel hide isolate unseen completed server history even w
  }
 });
 
-test('readiness names the model the server selected and ignores an unsafe label',async()=>{
- for(const [modelLabel,expected] of [['qwen3:8b','qwen3:8b ready'],['<img src=x>','AI model ready'],[undefined,'AI model ready']]){
-  const {h,render}=await workspace(async()=>Response.json({configured:true,online:true,ready:true,evidenceSearchAvailable:true,requiresLogin:false,provider:'home-ollama',...(modelLabel===undefined?{}:{modelLabel})}),{mode:'explore'});
-  try{await settle();assert.equal(text(status(render({mode:'explore'}))),expected);}finally{h.dispose();}
+test('readiness says that AI answers and never names the model, even when a server does',async()=>{
+ for(const names of [{},{provider:'home-ollama',model:'qwen3:8b · KFM home compute (local Ollama)',modelLabel:'qwen3:8b'},{modelLabel:'<img src=x>'}]){
+  const {h,render}=await workspace(async()=>Response.json({configured:true,online:true,ready:true,evidenceSearchAvailable:true,requiresLogin:false,...names}),{mode:'explore'});
+  try{
+   await settle();const tree=render({mode:'explore'});
+   assert.equal(text(status(tree)),'AI model ready');assert.doesNotMatch(text(tree),/qwen|ollama|home compute|<img/i);
+  }finally{h.dispose();}
  }
 });
 

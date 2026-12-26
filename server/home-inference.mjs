@@ -124,8 +124,8 @@ const shortModel=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9._/-]{0,95}:[A
 export class HomeInferenceModel{
  constructor({client,profile,digest,pollMs=HOME_LIMITS.pollMs,diagnostic=code=>console.warn('[KFM home inference] '+code)}){
   Object.assign(this,{client,profileId:profile,digest,diagnostic});
-  this.provider=HOME_PROVIDER;this.ready=false;this.online=true;this.reason='MODEL_CONNECTING';
-  this.label=null;this.shortLabel=null;this.limits=null;this.pending=null;this.checking=null;this.stopped=false;
+  this.ready=false;this.online=true;this.reason='MODEL_CONNECTING';
+  this.shortLabel=null;this.limits=null;this.pending=null;this.checking=null;this.stopped=false;
   void this.refresh();
   this.timer=setInterval(()=>void this.refresh(),pollMs);this.timer.unref?.();
  }
@@ -152,7 +152,8 @@ export class HomeInferenceModel{
     const output=profile.outputTokens;
     if(!Number.isSafeInteger(profile.maxInputChars)||profile.maxInputChars<1024||!Number.isSafeInteger(output?.brief)||!Number.isSafeInteger(output?.expanded)){this.setState(false,false,'GATEWAY_RESPONSE_INVALID');return;}
     this.limits={maxInputChars:profile.maxInputChars};
-    this.shortLabel=profile.model;this.label=profile.model+' · KFM home compute (local Ollama)';
+    // Private identity: replies must repeat it. The public status never carries it.
+    this.shortLabel=profile.model;
     if(profile.ready!==true||health.online!==true){this.setState(false,false,'MODEL_UNAVAILABLE');return;}
     this.setState(true,true,null);
    }catch(failure){this.setState(false,false,failure?.code&&diagnosticCodes.has(failure.code)?failure.code:'GATEWAY_UNREACHABLE');}

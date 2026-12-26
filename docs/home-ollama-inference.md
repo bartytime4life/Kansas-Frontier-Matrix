@@ -59,7 +59,7 @@ unavailable. Maps, source links, evidence discovery and exports keep working.
 | Home PC kit | [`scripts/home-inference/`](../scripts/home-inference/README.md): inventory, Ollama drop-in, gateway, hardened unit, host check, probe, tunnel/firewall examples | Inert until the owner installs it |
 | Server adapter | `server/home-inference.mjs` | Loaded only when `KFM_AI_PROVIDER=home-ollama` |
 | Provider selection | `server/public-ai-handler.mjs` (`selectAiProvider`) | Disabled until explicitly configured as `home-ollama` |
-| Truthful model label | `/api/ai/status` `provider`, `model`, `modelLabel`; `app/assistant/workspace.tsx` | Specific tag only after remote status names it; otherwise neutral "AI model" |
+| Neutral model label | `/api/ai/status`; `app/assistant/workspace.tsx`; `app/assistant/response-contract.ts` | The status carries availability only. The chat header says "AI model ready", and the page drops a model or provider name if any server sends one |
 | Tests | `tests/home-inference.test.mjs`, `tests/assistant-status.test.mjs` | — |
 
 The adapter implements the `ready`/`online`/`discuss()` interface required by
@@ -145,7 +145,7 @@ full-path tests. It is not part of this change.
 | Silent truncation | A prompt that fills the window is refused as `MODEL_CONTEXT_LIMIT`, not answered |
 | Transport hygiene (server) | One exact HTTPS origin (HTTP only for loopback proofs); no URL credentials, path or query; `redirect: 'manual'` and any 3xx refused; JSON content type and gateway marker required; error codes from a fixed set |
 | No private data in logs | Gateway and server log fixed codes and timings only; no prompts, replies, headers or secrets |
-| Browser boundary | `/api/ai/status` exposes provider, model tag and label only, never the home URL, key ID or digest |
+| Browser boundary | `/api/ai/status` exposes availability only, never the model, its provider, the home URL, key ID or digest |
 
 ## Owner reference context
 

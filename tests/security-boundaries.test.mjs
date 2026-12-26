@@ -50,8 +50,8 @@ test("the hosted Qwen route stays dormant and fail closed with zero upstream cal
       assert.equal(response.status, 503, JSON.stringify(body));
       assert.equal(response.headers.get("cache-control"), "no-store");
       const text = await response.text();
-      assert.match(text, /Hosted Qwen is disabled/);
-      assert.doesNotMatch(text, /must-not-be-used|model\.test/);
+      assert.match(text, /Hosted AI is disabled/);
+      assert.doesNotMatch(text, /must-not-be-used|model\.test|qwen/i);
     }
     assert.equal((await POST(request({ question: "x" }, { origin: "https://other.test" }))).status, 403);
     assert.equal(calls, 0);

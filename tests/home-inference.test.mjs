@@ -470,8 +470,7 @@ test('the home model becomes ready through the real gateway and answers a discus
  try{
   const {model}=await homeModel(g);
   try{
-   assert.equal(model.ready,true);assert.equal(model.provider,'home-ollama');assert.equal(model.shortLabel,'qwen3:8b');
-   assert.match(model.label,/KFM home compute/);
+   assert.equal(model.ready,true);assert.equal(model.shortLabel,'qwen3:8b');
    assert.deepEqual(await model.discuss('Synthetic question?',{depth:'brief'}),{text:'Synthetic reply.',contextTrimmed:false,outputLimited:false});
    const continued=await model.discuss(CONTINUE_REPLY,{history:[{question:'Q?',reply:'Partial'}]});
    assert.equal(continued.text,' Synthetic reply.');
@@ -506,14 +505,14 @@ test('public chat keeps its guest, status and unverified-discussion rules on the
  const request=async(path,body,cookie)=>{const response=await handler(new Request(origin+'/api/ai/'+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json',Origin:origin}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)}));return {body:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};};
  try{
   const status=await request('status');
-  assert.equal(status.body.provider,'home-ollama');assert.equal(status.body.modelLabel,'qwen3:8b');assert.equal(status.body.ready,true);assert.match(status.body.model,/qwen3:8b · KFM home compute/);
-  assert.doesNotMatch(JSON.stringify(status.body),/127\.0\.0\.1|inference\.example|x-kfm|secret/i);
+  // Availability only. The model, its provider and where it runs never reach a visitor.
+  assert.deepEqual(status.body,{configured:true,online:true,ready:true,evidenceSearchAvailable:true,requiresLogin:false});
   const job=await request('jobs',question);
   let result;for(let i=0;i<200;i++){result=await request('jobs/'+job.body.id,undefined,job.cookie);if(result.body.state==='completed')break;await new Promise(resolve=>setTimeout(resolve,5));}
   assert.equal(result.body.result.outcome,'ABSTAIN');assert.equal(result.body.result.reasonCode,'UNVERIFIED_AI_DISCUSSION');
   assert.equal(result.body.result.interpretation,'Synthetic reply.');assert.deepEqual(result.body.result.evidenceRefs,[]);
   model.stop();
-  const after=await request('status');assert.equal(after.body.ready,false);
+  const after=await request('status');assert.deepEqual(after.body,{...status.body,online:false,ready:false});
  }finally{model.stop();await g.close();}
 });
 

@@ -101,6 +101,11 @@ test('legacy optional metadata stays usable without creating approval or export 
  assert.throws(()=>validate('jobs/legacy-job',{...legacy,evidenceReleaseId:null}),AIResponseError,'an explicit absent evidence release cannot inherit the context/legacy release');
 });
 
+test('readiness drops a model, label or provider name before the page can read it',()=>{
+ const flags={configured:true,online:true,ready:true,evidenceSearchAvailable:true,requiresLogin:false};
+ assert.deepEqual(validate('status',{...flags,provider:'home-ollama',model:'qwen3:8b · KFM home compute (local Ollama)',modelLabel:'qwen3:8b'}),flags);
+});
+
 test('a malformed admission exposes only a safe known ID for best-effort cancellation',()=>{
  for(const invalid of ['0',-1,NaN,Infinity,1.5,null,8.64e15+1]){
   assert.throws(()=>validate('jobs',{id:'known-job',deadline:invalid}),error=>error instanceof AIResponseError&&error.admissionId==='known-job');

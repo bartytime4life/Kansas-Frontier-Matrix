@@ -3,7 +3,7 @@ import type { InvestigationJob, InvestigationResult } from '../assistant-investi
 // Consumer guards for the existing public AI wire format, not a release or evidence schema.
 export const AI_RESPONSE_BYTES = 128 * 1024;
 export type ChatStatus = { configured: boolean; online: boolean; ready: boolean; evidenceSearchAvailable?: boolean;
-  requiresLogin?: false; model?: string; modelLabel?: string; provider?: string; reasonCode?: string };
+  requiresLogin?: false; reasonCode?: string };
 export type ChatJob = Omit<InvestigationJob, 'result'> & { mode?: 'explore' | 'evidence'; result: (InvestigationResult & { followUpQuestion?: string }) | null };
 export type JobAdmission = { id: string; deadline?: number };
 export type JobCancellation = { cancelled: boolean };
@@ -45,8 +45,8 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
       || value.evidenceSearchAvailable !== undefined && typeof value.evidenceSearchAvailable !== 'boolean'
       || value.requiresLogin !== undefined && value.requiresLogin !== false
       || value.reasonCode !== undefined && !code(value.reasonCode)) return fail();
-    for (const key of ['model', 'modelLabel', 'provider']) if (value[key] !== undefined && !text(value[key], key === 'modelLabel' ? 96 : 160)) return fail();
-    return project(value, ['configured', 'online', 'ready', 'evidenceSearchAvailable', 'requiresLogin', 'model', 'modelLabel', 'provider', 'reasonCode']) as AIResponse<Path>;
+    // A model or provider name from any server is dropped here, so the page cannot show it.
+    return project(value, ['configured', 'online', 'ready', 'evidenceSearchAvailable', 'requiresLogin', 'reasonCode']) as AIResponse<Path>;
   }
   if (path === 'jobs') {
     if (!id(value.id) || value.deadline !== undefined && !deadline(value.deadline)) return fail();

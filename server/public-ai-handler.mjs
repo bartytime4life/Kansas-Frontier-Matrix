@@ -155,7 +155,8 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
   if(!['GET','POST'].includes(request.method))return reply({reasonCode:'METHOD_DENIED'},405);
   if(new URL(request.url).origin!==origin)return reply({reasonCode:'AI_ORIGIN_HOLD'},503);
   if(request.method==='POST'&&(request.headers.get('origin')!==origin||request.headers.get('sec-fetch-site')==='cross-site'))return reply({reasonCode:'ORIGIN_DENIED'},403);
-  if(path==='status'&&request.method==='GET')return reply({configured:true,online:model.online,ready:model.ready,evidenceSearchAvailable:true,requiresLogin:false,provider:model.provider??HOME_PROVIDER,model:model.label??'KFM home compute (connecting)',...(model.shortLabel?{modelLabel:model.shortLabel}:{})});
+  // Visitors learn that AI answers, never which model it is or where it runs.
+  if(path==='status'&&request.method==='GET')return reply({configured:true,online:model.online,ready:model.ready,evidenceSearchAvailable:true,requiresLogin:false});
   let guest=cookie(request),session=sessions.get(digest(guest)),extra={};
   try{
    if(path==='jobs'&&request.method==='POST'){
