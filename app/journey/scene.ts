@@ -204,10 +204,12 @@ export async function startJourney({ host, data, reduced, onPick, onHover, onLab
     const box = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
     caster.setFromCamera(pointer, camera);
-    // Fully faded columns still mark their county, so the ground chapters can be picked from too.
-    for (const { mesh } of columns) mesh.visible = true;
+    if (mix.ground > 0.5) {
+      // The hills stand well above the hidden columns, so in the ground chapters the hit is read off the land itself.
+      const spot = caster.intersectObject(land, false)[0]?.point;
+      return spot ? data.counties.find(county => smallPen.isPointInPath(shapes.get(county.fips)!, spot.x + cx, cy - spot.y))?.fips ?? null : null;
+    }
     const hit = caster.intersectObjects(columns.map(column => column.mesh), false)[0];
-    for (const { mesh } of columns) mesh.visible = mix.ground < 0.98;
     return hit ? hit.object.userData.fips as string : null;
   };
   const move = (event: PointerEvent) => { if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : ""; onHover(fips, event.clientX, event.clientY); } };

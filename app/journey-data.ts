@@ -32,7 +32,7 @@ export function journeyData(): JourneyData {
       feet: (ground.counties as Record<string, number>)[county.fips],
       created: history.created, moves: boundarySummary(history).moves,
       census: censusYears.map(year => history.population.find(([census]) => census === year)?.[1] ?? null),
-      drought: slice(countyClimate(county.fips)!.pdsi, KANSAS_CLIMATE_SOURCE.years[0], DUST)!.map(value => Math.round(value * 10) / 10),
+      drought: slice(countyClimate(county.fips)!.pdsi, KANSAS_CLIMATE_SOURCE.years[0], DUST)!,
       rivers: slice(countyFlowShares(county.fips), RIVER_FLOW_SOURCE.years[0], FLOOD),
       wells: countyGroundwater(county.fips)?.change ?? null,
       storms: stormDecades.map(decade => decades.get(decade) ?? 0),

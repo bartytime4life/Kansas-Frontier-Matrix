@@ -42,9 +42,10 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
     if (initial) return;
     let kept: string | undefined;
     try { kept = parsePlaces(localStorage.getItem(STORAGE_KEY)).counties[0]; } catch { /* storage is blocked: start without a county */ }
+    // Through pick, so the address names the county and a copied link carries it.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the kept list exists only in this browser
-    if (kept && data.counties.some(item => item.fips === kept)) setPicked(kept);
-  }, [data, initial]);
+    if (kept && data.counties.some(item => item.fips === kept)) pick(kept);
+  }, [data, initial, pick]);
 
   // Where the page is: the chapter crossing the middle of the screen, and how far through it.
   useEffect(() => {
@@ -126,7 +127,9 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
   return <div ref={root} className={styles.journey}>
     <div className={styles.stage} ref={stage} style={{ "--sky": LOOKS[moment.chapter].sky } as React.CSSProperties} data-view={view}>
       {view !== "3d" && <svg className={styles.flat} viewBox={`0 0 ${data.width} ${data.height}`} aria-hidden="true">
-        {data.counties.map(item => <path key={item.fips} d={item.path} fill={LOOKS[moment.chapter].mode === "ground" ? "#4c6650" : frame.colors[item.fips]} />)}
+        {data.counties.map(item => <path key={item.fips} d={item.path} className={frame.treatyDate || frame.lines ? styles.flatPlain : undefined} fill={LOOKS[moment.chapter].mode === "ground" ? "#4c6650" : frame.colors[item.fips]} />)}
+        {frame.treatyDate && data.treaties.filter(area => area.dates[0] <= frame.treatyDate! || area.dates.includes(frame.treatyDate!)).map((area, i) => <path key={i} d={area.path} className={area.dates.includes(frame.treatyDate!) ? styles.flatTreaty : styles.flatEarlier} />)}
+        {frame.lines && data.eras.filter(era => era.start <= frame.lines! && era.end >= frame.lines!).map((era, i) => <path key={i} d={era.path} className={styles.flatLine} />)}
         {county && <path d={county.path} className={styles.flatOwn} />}
       </svg>}
       <div ref={tag} className={styles.tag} aria-hidden="true">{county && <span><b>{county.name}</b>{frame.values[county.fips] && <i>{frame.values[county.fips]}</i>}</span>}</div>
