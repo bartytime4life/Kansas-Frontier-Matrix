@@ -898,3 +898,16 @@ test("aviation drawing owns selection until cancelled and supports keyboard map-
     assert.equal(ownership.at(-1), false, "opening a category does not arm a picking tool");
   } finally { h.dispose(); }
 });
+
+test("a clear sky is read from the report's own words, and an unreported one stays unreported", () => {
+  // Real Kansas-area reports from December 26, 2026; the provider lists no cloud layers for any of them.
+  const covers = rawOb => weather.parseMetars([metar({ rawOb, clouds: [] })], NOW).records[0].clouds.map(layer => layer.cover);
+  assert.deepEqual(covers("METAR K13K 260715Z AUTO 15006KT 10SM CLR 02/M06 A2996 RMK AO2 T00181059"), ["CLR"]);
+  assert.deepEqual(covers("METAR KUKL 260715Z AUTO 17009KT 10SM 04/M04 A2997 RMK AO2 T00361040"), []);
+  assert.deepEqual(covers("METAR KP28 260656Z AUTO 00000KT M03/M06 A2989 RMK AO1 SLP132 T10331061 $"), []);
+  assert.deepEqual(covers("METAR KSLN 221756Z 18012KT 10SM 21/09 A2990 RMK AO2 CLR BLW 120"), [], "remarks do not decide");
+  const layered = weather.parseMetars([metar()], NOW).records[0];
+  assert.deepEqual(layered.clouds.map(layer => layer.cover), ["BKN", "OVC"], "reported layers are kept as they are");
+  const clear = weather.parseMetars([metar({ rawOb: "METAR KSLN 221756Z 18012KT 10SM CLR 21/09 A2990", clouds: [] })], NOW).records[0];
+  assert.equal(clear.ceilingFtAgl, null); assert.equal(clear.flightCategory, "VFR");
+});
