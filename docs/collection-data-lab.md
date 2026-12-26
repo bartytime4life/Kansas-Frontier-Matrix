@@ -1,6 +1,6 @@
 # Connected collection metadata and record lab
 
-The Data library links all 183 recovered collections to source metadata,
+The Data library links all 186 recovered collections to source metadata,
 field roles, related collections, research questions and the record lab at
 `/data-lab`. Search includes topics and field names. The machine-readable
 `/api/collection-metadata` catalog also describes the existing map layers and

@@ -1,7 +1,7 @@
 // How a recovered collection relates to the Explorer's topics, and how it is named and reached.
 // Plain ESM so the welcome page and its tests can use it beside the TypeScript catalog module.
 
-const ACRONYM=/^(?:aqs|asr|blm|cdc|eia|faa|fdic|fema|fra|frs|ghcnd|ghcndex|gnis|imls|ipeds|irs|kgs|mrds|msha|narn|nasr|nass|nbi|nces|nid|nps|nrhp|nwm|osm|pbdb|prism|spc|usdm|usfs|usgs|usmin|wqp)$/;
+const ACRONYM=/^(?:aqs|asr|blm|cdc|eia|faa|fdic|fema|fra|frs|ghcnd|ghcndex|gnis|imls|ipeds|irs|kgs|loc|mrds|msha|narn|nasr|nass|nbi|nces|nid|nps|nrhp|nwm|osm|pbdb|prism|spc|usdm|usfs|usgs|usmin|wqp)$/;
 /** "ahcb changes" -> "AHCB Changes": source acronyms upper-cased, other words capitalised. */
 export const recoveredTitle=title=>title.split(' ').map(word=>ACRONYM.test(word)?word.toUpperCase():word[0].toUpperCase()+word.slice(1)).join(' ');
 
@@ -14,7 +14,7 @@ export function recoveredTopics(id){
   if(/^nid-dams(?:-|$)/.test(source))return ['water','engineering','disaster'];
   if(/^(?:usfs-ceded|blm-plss)(?:-|$)/.test(source))return ['land','history','people','government'];
   if(/^nps(?:-|$)/.test(source))return ['ecology','history','places','land'];
-  if(/^(?:newspaper|ahcb|blevins|atack|gnis|nrhp|usgs-htmc|htmc|wikidata)(?:-|$)/.test(source))return ['history','places','evidence'];
+  if(/^(?:newspaper|loc|ahcb|blevins|atack|gnis|nrhp|usgs-htmc|htmc|wikidata)(?:-|$)/.test(source))return ['history','places','evidence'];
   if(/^congress(?:-|$)/.test(source))return ['government','people','history'];
   if(/^(?:prepared|environmental-(?:capture-)?features)(?:-|$)/.test(source))return ['science','ecology','evidence'];
   if(/^osm(?:-|$)/.test(source))return ['places','land','transport','evidence'];

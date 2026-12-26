@@ -54,5 +54,6 @@ export const ARCHIVE_DATASET_USES = {
   'storm-events':'reported begin locations and unlocated record list', 'nws-alerts':'historical provider polygons', 'usgs-earthquakes':'captured epicentres',
   'usgs-streamflow-sites':'gauge locations', 'usgs-streamflow':'gauge readings', 'prism-county':'dated county climate summaries',
   'nass-wheat':'tabular county / harvest-year USDA NASS annual SURVEY winter-wheat estimates: yield and planted/harvested area; no map geometry; Dev reader, named index and retained captures require verification',
+  'kansas-latest':'latest-numbers page: statewide and county summaries built on the PC, with their own dates and sources; tables only, no map geometry',
   'nwm-reaches':'v3.0 reference geometry', 'nwm-streamflow':'spatial hold: v3.1 values / v3.0 geometry correspondence unverified',
 } as const;

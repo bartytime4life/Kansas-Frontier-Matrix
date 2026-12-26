@@ -71,6 +71,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
   ] },
   { id: "research", title: "Research and data", about: "Search, compare, download and write it up.", pages: [
     page("/knowledge", "Knowledge search", "Search the site's public datasets."),
+    page("/latest", "Latest Kansas numbers", "Road work, fires, drought, crime and more, updated from each source."),
     page("/datasets", "Dataset downloads", "Every released dataset as free CSV and map files."),
     page("/data-library", "Data library", "Browse and search every collection, and old newspapers."),
     page("/data-lab", "Data lab", "Look at one collection's records closely."),

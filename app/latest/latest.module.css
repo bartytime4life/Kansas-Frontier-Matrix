@@ -1,0 +1,26 @@
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #51647a; border-radius: 999px; text-decoration: none; }
+.section { max-width: 1112px; margin: 36px auto 0; scroll-margin-top: 16px; }
+.section > h2 { margin: 0 0 12px; color: #dbbd7b; font-size: 22px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.card { min-width: 0; padding: 20px; border: 1px solid #344151; border-radius: 14px; background: #172330; scroll-margin-top: 16px; }
+.card:has(details[open]) { grid-column: 1 / -1; }
+.card h3 { margin: 0; font-size: 19px; }
+.card h4 { margin: 18px 0 8px; font-size: 16px; }
+.card p { margin: 8px 0 0; color: #c8d4df; line-height: 1.55; }
+.card .period { margin: 2px 0 0; color: #dbbd7b; font-size: 14px; }
+.card .stale { padding-left: 12px; border-left: 3px solid #e5a14a; color: #ffe0b0; }
+.card .note { color: #aebdcb; font-size: 14px; }
+.card dl { margin: 14px 0; }
+.card dl div { padding: 10px 0; border-top: 1px solid #2a3746; }
+.card dt { color: #c8d4df; font-size: 15px; }
+.card dd { margin: 2px 0 0; color: #e6edf5; }
+.card dd strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.card dd span { display: block; color: #aebdcb; font-size: 14px; line-height: 1.45; }
+.card summary { display: flex; align-items: center; min-height: 44px; margin-top: 8px; color: #a3d8df; cursor: pointer; }
+.card button, .button { min-height: 44px; padding: 0 16px; border: 1px solid #67798c; border-radius: 999px; background: #131e2a; color: #e6edf5; font: inherit; cursor: pointer; }
+.scroll { max-height: 460px; overflow: auto; border: 1px solid #344151; border-radius: 8px; }
+.scroll table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.scroll :is(th, td) { padding: 8px 12px; border-bottom: 1px solid #2a3746; text-align: left; vertical-align: top; }
+.scroll thead th { position: sticky; top: 0; background: #1f2e3e; color: #e6edf5; }
+.scroll td[data-number] { font-variant-numeric: tabular-nums; }
