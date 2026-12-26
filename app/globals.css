@@ -4043,7 +4043,7 @@ body { font-size: 14px; }
   .toast { bottom: calc(var(--status) + 74px + env(safe-area-inset-bottom)); }
   /* The quick-start guide keeps its card rail at the bottom; refresh notices
      sit under its toolbar instead of over "Compare counties". */
-  body:has(.explorer-guide.living-welcome) .toast { top: calc(140px + env(safe-area-inset-top)); bottom: auto; }
+  body:has(.explorer-guide.living-welcome) .toast { top: calc(370px + env(safe-area-inset-top)); bottom: auto; }
 
   .map-source-status {
     z-index: 85;

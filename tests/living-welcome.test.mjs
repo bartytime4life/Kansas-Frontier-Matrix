@@ -416,7 +416,7 @@ test('nested modal Tab wraps through eligible controls and a notes-only modal ke
 
 test('welcome uses real search and draft actions without requests or implicit dismissal preferences',async()=>{
  const h=await welcome();let tree=h.render();assert.deepEqual(h.calls,[]);
- const input=findNode(tree,node=>node.type==='input'&&node.props.placeholder==='Find a county or place');
+ const input=findNode(tree,node=>node.type==='input'&&node.props.placeholder==='A county, town or topic');
  input.props.onChange({target:{value:'Douglas County'}});tree=h.render();
  findNode(tree,node=>node.type==='form').props.onSubmit({preventDefault(){}});
  assert.deepEqual(h.calls.splice(0),[['search','Douglas County'],['close',false]]);
@@ -1190,6 +1190,22 @@ test('phones have no tray: Open my map stands in for Explore freely while topics
   opener(tree).props.onClick();opener(tree).props.onClick();
   assert.deepEqual(h.calls,[['maps',['water','weather']],['close',false]],'opens the combined map once');
  }finally{h.harness.dispose();}
+});
+test('the one question opens a single matching map, narrows the cards for several, and searches places otherwise',async()=>{
+ const ask=async(value,example=false)=>{const h=await welcome(false,{window:wideWindow});let tree=h.render();tree=h.render();
+  const form=()=>findNode(tree,node=>node.props?.className==='welcome-question');
+  assert.ok(form(),'the hero leads with one question');
+  if(example){findNode(form(),node=>node.type==='button'&&node.props?.children===value).props.onClick();}
+  else{findNode(form(),node=>node.type==='input').props.onChange({target:{value}});tree=h.render();form().props.onSubmit({preventDefault(){}});}
+  tree=h.render();const status=findNode(tree,node=>node.props?.id==='topic-search-results');const flat=node=>node==null||node===false?'':typeof node!=='object'?String(node):Array.isArray(node)?node.map(flat).join(''):flat(node.props?.children);
+  const calls=h.calls;h.harness.dispose();return {calls,status:flat(status)};};
+ assert.deepEqual((await ask('Rivers',true)).calls,[['map','water'],['close',false]],'one matching map opens');
+ const bridges=await ask('Bridges',true);
+ assert.deepEqual(bridges.calls,[],'several matches stay on the welcome');
+ assert.match(bridges.status,/2 of \d+ topics match/,'and narrow the cards');
+ assert.deepEqual((await ask('Sedgwick County',true)).calls,[['search','Sedgwick County'],['close',false]],'a place goes to the map search');
+ assert.deepEqual((await ask('  Abilene  ')).calls,[['search','Abilene'],['close',false]],'typed text is trimmed');
+ assert.deepEqual((await ask('   ')).calls,[],'blank text does nothing');
 });
 test('the record search routes a place to the map and words to the data library, and the record links are well formed',async()=>{
  const visited=[];const h=await welcome(false,{window:{...wideWindow,location:{assign:url=>visited.push(url)}}});let tree=h.render();tree=h.render();
