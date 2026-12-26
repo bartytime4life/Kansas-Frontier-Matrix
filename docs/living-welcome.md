@@ -1530,5 +1530,6 @@ continue to control the real map camera.
 - "Drought" opens Agriculture & soils with the Drought Monitor on, statewide, instead of the crop picture.
 - A county or town opens by itself when it is the only match. Several matches, such as Wichita the city and Wichita
   County, stay listed for the visitor to choose. A failed county list also leaves the list open.
+  Closing the chat panel or leaving the map while the lists load cancels it.
 - Other words open the one matching topic map, narrow the topic cards, or go to Find.
 - The left rail and the phone heading have a dark backing, because a light map behind them made the text unreadable.

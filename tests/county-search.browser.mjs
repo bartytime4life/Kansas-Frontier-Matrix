@@ -264,6 +264,15 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       await p.wait(`document.querySelector('.evidence-drawer h2')?.textContent.includes('Saline')`, 'the only match opened its record');
       assert.deepEqual(p.errors, []);
     });
+    await t.test('closing the chat panel first stops the start page county from opening', async () => {
+      await p.start('Saline County');
+      await p.wait(`document.querySelector('[aria-label="Close AI chat"]')`, 'chat panel open while counties load');
+      await p.evaluate(`document.querySelector('[aria-label="Close AI chat"]').click()`);
+      await p.release(payload('ready', features));
+      await new Promise(resolve => setTimeout(resolve, 6000));
+      assert.equal(await p.evaluate(`Boolean(document.querySelector('.evidence-drawer h2')?.textContent.includes('Saline'))`), false, 'the late list does not reopen a dismissed search');
+      assert.deepEqual(p.errors, []);
+    });
     await t.test('coordinate clicks refuse an obscured control instead of bypassing it', async () => {
       await p.open();
       const scope = '#qwen-map-panel form > div:last-child';

@@ -9308,6 +9308,8 @@ export default function Home() {
   // both lists keeps an early lone match from hiding a second place with the same name.
   const openWelcomePlace = useEffectEvent(() => {
     if (welcomePlaceQuery === null) return;
+    // Closing the chat panel or leaving the map is the newer choice, so a slow list must not undo it.
+    if (!(qwenOpen || chatLayoutSuspended) || primaryWorkspace !== "map") { setWelcomePlaceQuery(null); return; }
     // The chat's search box starts empty before it takes the question; anything else typed there cancels this.
     if (globalQuery !== welcomePlaceQuery) { if (globalQuery) setWelcomePlaceQuery(null); return; }
     if (searchStatus.busy || !placeSearchRows.length || officialStates["census-counties"] !== "ready" || runtime.kind === "loading") return;
@@ -9318,7 +9320,7 @@ export default function Home() {
     if (only.kind === "place") setQwenOpen(false);
     chooseSearchResult(only);
   });
-  useEffect(() => { openWelcomePlace(); }, [welcomePlaceQuery, globalQuery, searchStatus.busy, placeSearchRows, officialStates, runtime.kind, searchResults]);
+  useEffect(() => { openWelcomePlace(); }, [welcomePlaceQuery, qwenOpen, chatLayoutSuspended, primaryWorkspace, globalQuery, searchStatus.busy, placeSearchRows, officialStates, runtime.kind, searchResults]);
 
   const activatePublicWorkspace = (workspaceId: PublicWorkspaceId) => {
     setCurrentWorkspace(workspaceId);
@@ -11827,8 +11829,11 @@ export default function Home() {
       // The crop picture steps aside. Where there is room, the tools show the week and what its colors mean.
       showCrops(false);
       setCategoryDockHidden(isCompact);
-      // Before the map starts, its first view is the one to pull out to the whole state.
-      if (!mapRef.current && pendingViewRef.current) pendingViewRef.current = { ...pendingViewRef.current, center: [-98.38, 38.5], zoom: 6.2 };
+      // The crop map has just set off for one field area. Drought is statewide, so replace that flight,
+      // or before the map starts, the first view it will open on.
+      const statewide = { center: [-98.38, 38.5] as [number, number], zoom: 6.2 };
+      if (mapRef.current) mapRef.current.easeTo({ ...statewide, duration: motionDuration(1200), essential: false });
+      else if (pendingViewRef.current) pendingViewRef.current = { ...pendingViewRef.current, ...statewide };
       return;
     }
     setWelcomePlaceQuery(query);
