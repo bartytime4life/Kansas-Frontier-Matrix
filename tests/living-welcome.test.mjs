@@ -566,8 +566,14 @@ test('production welcome handlers filter existing source UI and preserve URL/dis
  let calls=[];
  evaluate('runWelcomeTopic',{runExplorerGuideAction:x=>calls.push(['action',x]),setStarterPanelOpen:x=>calls.push(['starters',x]),setLayerCatalogView:x=>calls.push(['view',x]),setOfficialWorkspace:x=>calls.push(['topic',x])})('history');
  assert.deepEqual(calls,[['action','layers'],['starters',false],['view','official'],['topic','history']]);calls=[];
- evaluate('runWelcomeSearch',{setGlobalQuery:x=>calls.push(['query',x]),openAtlasComposer:(...x)=>calls.push(x)})('Riley County');
- assert.deepEqual(calls,[['query','Riley County'],['find','Riley County']]);calls=[];
+ const pendingViewRef={current:{center:[-97.9,37.8],zoom:9,bearing:0,pitch:0}};
+ const search=evaluate('runWelcomeSearch',{setWelcomePlaceQuery:x=>calls.push(['place',x]),setGlobalQuery:x=>calls.push(['query',x]),openAtlasComposer:(...x)=>calls.push(x),
+  runWelcomeMap:x=>calls.push(['map',x]),showDrought:x=>calls.push(['drought',x]),showCrops:x=>calls.push(['crops',x]),setCategoryDockHidden:x=>calls.push(['dock hidden',x]),isCompact:false,mapRef:{current:null},pendingViewRef});
+ search('Riley County');
+ assert.deepEqual(calls,[['place','Riley County'],['query','Riley County'],['find','Riley County']]);calls=[];
+ search('Drought');
+ assert.deepEqual(calls,[['map','agriculture'],['drought',true],['crops',false],['dock hidden',false]],'drought opens the Drought Monitor, not only the crop map that offers it');
+ assert.equal(pendingViewRef.current.zoom,6.2);calls=[];
  evaluate('runWelcomeFeature',{setGuideOpen:x=>calls.push(['open',x]),openSourceStatus:()=>calls.push(['status']),runWelcomeTopic:x=>calls.push(['topic',x])})('sources');
  assert.deepEqual(calls,[['open',false],['status']]);
 });
@@ -1200,6 +1206,7 @@ test('the one question opens a single matching map, narrows the cards for severa
   tree=h.render();const status=findNode(tree,node=>node.props?.id==='topic-search-results');const flat=node=>node==null||node===false?'':typeof node!=='object'?String(node):Array.isArray(node)?node.map(flat).join(''):flat(node.props?.children);
   const calls=h.calls;h.harness.dispose();return {calls,status:flat(status)};};
  assert.deepEqual((await ask('Rivers',true)).calls,[['map','water'],['close',false]],'one matching map opens');
+ assert.deepEqual((await ask('Drought',true)).calls,[['search','Drought'],['close',false]],'drought goes to the map page, which opens the Drought Monitor');
  const bridges=await ask('Bridges',true);
  assert.deepEqual(bridges.calls,[],'several matches stay on the welcome');
  assert.match(bridges.status,/2 of \d+ topics match/,'and narrow the cards');

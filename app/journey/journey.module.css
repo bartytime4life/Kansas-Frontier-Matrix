@@ -26,7 +26,7 @@
 
 /* The bar and dots leave with the stage, so they never cover the notes and footer below. */
 .over { position: sticky; z-index: 5; top: 0; height: 100vh; height: 100svh; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
-.bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: 12px clamp(16px, 5vw, 84px); pointer-events: none; background: linear-gradient(180deg, rgba(5, 10, 16, .97) 40%, rgba(5, 10, 16, 0)); }
+.bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: 12px clamp(16px, 5vw, 84px); pointer-events: none; background: linear-gradient(180deg, rgba(5, 10, 16, .97) 78%, rgba(5, 10, 16, 0)); }
 .bar > * { pointer-events: auto; }
 .home { display: inline-flex; align-items: center; gap: .4em; min-height: 44px; margin-right: auto; color: #eef3f7; font-size: 15px; text-shadow: 0 1px 8px rgba(5, 10, 16, .8); }
 .picker { display: flex; align-items: center; gap: 10px; font-size: 14px; }

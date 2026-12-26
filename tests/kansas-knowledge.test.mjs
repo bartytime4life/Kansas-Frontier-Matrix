@@ -192,10 +192,11 @@ test("Ask BARTA applies Unicode place and date scope before the real SQLite sear
     const cookie = accepted.headers.get("set-cookie").split(";")[0];
     const { id: jobId } = await accepted.json();
     const check = async () => (await handle(new Request(origin + "/api/ai/jobs/" + jobId, { headers: { cookie } }))).json();
-    for (let i = 0; i < 30; i++) {
+    // Wait on the clock: a fixed number of turns runs out on a busy machine.
+    for (const end = Date.now() + 10_000; Date.now() < end;) {
       const job = await check();
       if (job.state === "completed") return { result: job.result, check };
-      await new Promise(resolve => setImmediate(resolve));
+      await new Promise(resolve => setTimeout(resolve, 5));
     }
     throw new Error("Evidence job did not complete");
   };
