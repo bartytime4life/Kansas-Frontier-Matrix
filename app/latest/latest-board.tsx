@@ -9,7 +9,7 @@ import styles from "./latest.module.css";
 const REFRESH = 15 * 60_000;
 
 function Table({ product }: { product: ProductSummary }) {
-  const feed = useFeed(`${LATEST_API}?product=${product.id}`, isLatestTable);
+  const feed = useFeed(`${LATEST_API}?product=${product.id}`, isLatestTable, REFRESH);
   if (feed.data === null) return feed.failed
     ? <p>The table did not load. <button type="button" onClick={feed.retry}>Try again</button></p>
     : <p role="status">Loading…</p>;
@@ -48,7 +48,8 @@ function Card({ product }: { product: ProductSummary }) {
     <p className={styles.note}>Source: {product.url ? <a href={product.url}>{product.provider}</a> : product.provider}. Checked {product.cadence}.</p>
     {product.rowCount > 0 && <details onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>See the table</summary>
-      {open && <Table product={product} />}
+      {/* A new edition reloads the open table, so it never sits under newer totals. */}
+      {open && <Table key={`${product.period} ${product.retrievedAt}`} product={product} />}
     </details>}
   </article>;
 }
