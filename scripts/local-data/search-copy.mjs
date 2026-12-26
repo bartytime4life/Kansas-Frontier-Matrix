@@ -58,7 +58,8 @@ export function leafPages(fd,pageSize,root){
  return level;
 }
 
-const WINDOW_PAGES=262144,GAP_PAGES=64;
+// A window with its gaps is several hundred MB: small enough to stay in memory until it is copied.
+const WINDOW_PAGES=65536,GAP_PAGES=64;
 /** Bring pages into memory in disk order, reading through small gaps rather than seeking past them. */
 function readAhead(fd,pageSize,pages){
  const sorted=[...pages].sort((a,b)=>a-b),buffer=Buffer.alloc(pageSize*1024);
