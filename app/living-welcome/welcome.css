@@ -1337,3 +1337,7 @@
   .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question{margin:0}
   .living-welcome[data-carousel=true]:not([data-fullscreen=true]) .welcome-hero .welcome-question-row :is(input,.welcome-primary){min-height:44px}
 }
+/* The way into /journey: the one entry that tells a story instead of opening a map. */
+.living-welcome .welcome-hero .welcome-journey{display:inline-grid;gap:1px;margin-top:14px;padding:11px 18px;border:1px solid #e6c77a;border-radius:12px;background:#0b2d3dd9;color:#e9f2f6;font-size:13px;line-height:1.4;text-decoration:none}
+.living-welcome .welcome-hero .welcome-journey strong{color:#f5dda0;font-size:16px;font-weight:650}
+.living-welcome .welcome-hero .welcome-journey:hover{background:#12405a}
