@@ -171,7 +171,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const run=action=>{if(departed.current)return;departed.current=true;modalRestore.current?.();modalRestore.current=null;action?.();onClose(remember);};
   const openTopicMap=id=>run(()=>onMaps?onMaps([id]):(onMap||onTopic)(id));
   // One question first: a single matching map opens it, several narrow the cards below, anything else is a place search.
-  const ask=value=>{const q=String(value??'').trim();if(!q)return;const matches=filterTopics(TOPICS.filter(t=>t.id!=='evidence'),q);
+  const ask=value=>{const q=String(value??'').trim();if(!q)return;if(/^droughts?( map| monitor)?$/i.test(q)){run(()=>onSearch(q));return;}const matches=filterTopics(TOPICS.filter(t=>t.id!=='evidence'),q);
     if(matches.length===1){openTopicMap(matches[0].id);return;}
     if(matches.length>1){setTopicQuery(q);setTopicGroup('All');carouselList.current?.scrollIntoView?.({block:'start',behavior:reduced?'auto':'smooth'});return;}
     run(()=>onSearch(q));};

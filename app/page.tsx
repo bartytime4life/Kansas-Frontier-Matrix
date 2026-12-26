@@ -95,7 +95,7 @@ import { LivingWatersControl } from "./living-waters-control";
 import { LIVING_WATERS_SOURCE } from "./living-waters-fixture";
 import { resizeMapAfterLayout } from "./cutaway-locator";
 
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { InspectionPanelSwitch, useInspectionPanel } from "./inspection-panel";
 import "./inspection-panel.css";
 import "./explorer-controls.css";
@@ -1936,6 +1936,7 @@ export default function Home() {
   const [atlasViewQuery, setAtlasViewQuery] = useState("");
   const [atlasTopic, setAtlasTopic] = useState<LayerWorkspace>("all");
   const [globalQuery, setGlobalQuery] = useState("");
+  const [welcomePlaceQuery, setWelcomePlaceQuery] = useState<string | null>(null);
   const [year, setYear] = useState<number>(OFFICIAL_CONTEXT_PRESENT_FRAME);
   const [previewYear, setPreviewYear] = useState<number>(OFFICIAL_CONTEXT_PRESENT_FRAME);
   const [baselineDay, setBaselineDay] = useState(currentUtcDay);
@@ -9303,6 +9304,22 @@ export default function Home() {
     mapRef.current?.fitBounds([[layer.bounds[0], layer.bounds[1]], [layer.bounds[2], layer.bounds[3]]], { padding: 70, maxZoom: 9, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650 });
   };
 
+  // A county or town asked for on the start page opens by itself when it is the only answer. Waiting for
+  // both lists keeps an early lone match from hiding a second place with the same name.
+  const openWelcomePlace = useEffectEvent(() => {
+    if (welcomePlaceQuery === null) return;
+    // The chat's search box starts empty before it takes the question; anything else typed there cancels this.
+    if (globalQuery !== welcomePlaceQuery) { if (globalQuery) setWelcomePlaceQuery(null); return; }
+    if (searchStatus.busy || !placeSearchRows.length || officialStates["census-counties"] !== "ready" || runtime.kind === "loading") return;
+    setWelcomePlaceQuery(null);
+    const only = searchResults.length === 1 ? searchResults[0] : null;
+    if (!only || (only.kind !== "county" && only.kind !== "place")) return;
+    // A town has no record to read, so the map takes the whole screen.
+    if (only.kind === "place") setQwenOpen(false);
+    chooseSearchResult(only);
+  });
+  useEffect(() => { openWelcomePlace(); }, [welcomePlaceQuery, globalQuery, searchStatus.busy, placeSearchRows, officialStates, runtime.kind, searchResults]);
+
   const activatePublicWorkspace = (workspaceId: PublicWorkspaceId) => {
     setCurrentWorkspace(workspaceId);
     if (workspaceDetailsRef.current) workspaceDetailsRef.current.open = false;
@@ -11803,6 +11820,18 @@ export default function Home() {
     announce(`${activeCategoryMap.name} view reset`);
   };
   const runWelcomeSearch = (query: string) => {
+    // Drought is a weekly map on Agriculture & soils, whose own opening picture is crops.
+    if (/^droughts?( map| monitor)?$/i.test(query.trim())) {
+      runWelcomeMap("agriculture");
+      showDrought(true);
+      // The crop picture steps aside. Where there is room, the tools show the week and what its colors mean.
+      showCrops(false);
+      setCategoryDockHidden(isCompact);
+      // Before the map starts, its first view is the one to pull out to the whole state.
+      if (!mapRef.current && pendingViewRef.current) pendingViewRef.current = { ...pendingViewRef.current, center: [-98.38, 38.5], zoom: 6.2 };
+      return;
+    }
+    setWelcomePlaceQuery(query);
     setGlobalQuery(query);
     openAtlasComposer("find", query);
   };

@@ -1524,3 +1524,11 @@ provider and display-scale label. This sample is removed on the first rendered
 frame and is never described as live. The live caption describes the Flint Hills
 camera and the actual 1× Mapzen display scale. Pause and reduced-motion behavior
 continue to control the real map camera.
+
+## Where the start page question goes (2026-12-26)
+
+- "Drought" opens Agriculture & soils with the Drought Monitor on, statewide, instead of the crop picture.
+- A county or town opens by itself when it is the only match. Several matches, such as Wichita the city and Wichita
+  County, stay listed for the visitor to choose. A failed county list also leaves the list open.
+- Other words open the one matching topic map, narrow the topic cards, or go to Find.
+- The left rail and the phone heading have a dark backing, because a light map behind them made the text unreadable.

@@ -228,12 +228,25 @@ async function pageSession(browser, width, height) {
     await wait(`document.querySelector('#global-search-results [role=status]')`, 'search hydration');
     await fill('');
   };
+  // Ask the start page's one question with real keys, while the county feed is still held.
+  const start = async question => {
+    mode = 'held'; held.length = 0;
+    await call('Page.navigate', { url: origin.href });
+    await wait(`document.querySelector('.welcome-question input')`, 'start page question');
+    const deadline = Date.now() + 30000;
+    while (!held.length && Date.now() < deadline) { await interceptions.assertHealthy(); await pause(50); }
+    await evaluate(`document.querySelector('.welcome-question input').focus()`);
+    await call('Input.insertText', { text: question });
+    await wait(`document.querySelector('.welcome-question input').value === ${JSON.stringify(question)}`, 'question typed');
+    await key('Enter', 'Enter', 13);
+    await wait(`!document.querySelector('.explorer-guide')`, 'start page closed');
+  };
   const release = async (body, status = 200) => {
     assert.ok(held.length, 'county request was intercepted, not merely an idle UI');
     mode = 'respond'; fixture = body; httpStatus = status;
     for (const requestId of held.splice(0)) await fulfill(requestId, body, status);
   };
-  return { call, evaluate, wait, key, fill, snapshot, displayTime, clickButton, open, release, held, errors,
+  return { call, evaluate, wait, key, fill, snapshot, displayTime, clickButton, open, start, release, held, errors,
     close: async () => { browser.listeners.delete(listener); await browser.call('Target.closeTarget', { targetId }); },
   };
 }
@@ -246,6 +259,11 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       await p.wait(`document.querySelectorAll('#global-search-results button').length > 0`, message);
       assert.deepEqual((await p.snapshot()).rows, [{ title: 'Ellsworth', text: 'placeEllsworthEllsworth County · city' }], message);
     };
+    await t.test('a county asked for on the start page opens by itself', async () => {
+      await p.start('Saline County'); await p.release(payload('ready', features));
+      await p.wait(`document.querySelector('.evidence-drawer h2')?.textContent.includes('Saline')`, 'the only match opened its record');
+      assert.deepEqual(p.errors, []);
+    });
     await t.test('coordinate clicks refuse an obscured control instead of bypassing it', async () => {
       await p.open();
       const scope = '#qwen-map-panel form > div:last-child';
