@@ -35,6 +35,19 @@ network acquisition, source admission, map rendering integration or native
 Windows ACL/crash behavior. The operator tools use the Python standard library;
 these tests additionally use the repository's declared test dependencies.
 
+## County comparison rehearsal regressions
+
+`test_county_comparison_rehearsal.py` covers the synthetic-only comparison tool:
+exact context matching, missing versus zero, distinct uncertainty types,
+conflicting values, shared origins, revocation, unresolved declarations,
+order invariance, non-mutation and a deterministic no-input demo CLI. All
+results remain held. No assertion proves real source independence, scientific
+agreement, evidence resolution, permissions or public fitness.
+
+```bash
+python3 -m unittest discover -s tests/local_data -p test_county_comparison_rehearsal.py -v
+```
+
 ## Photo/PDF studio regressions
 
 `test_intake_studio.py` uses synthetic extraction for portable core checks. Set
