@@ -6,8 +6,6 @@ import {assistantSurface} from '../assistant-surfaces.mjs';
 import {buildInvestigationDraft,investigationMarkdown} from '../assistant-investigation';
 import {readBoundedJson} from '../bounded-json';
 import {AI_RESPONSE_BYTES,validateAIResponse,type AIResponse,type ChatStatus,type ChatJob as Job} from './response-contract';
-// Show a specific model only after the selected remote provider names it.
-const chatModelLabel=(status:ChatStatus|null)=>typeof status?.modelLabel==='string'&&/^[\w.:/-]{1,96}$/.test(status.modelLabel)?status.modelLabel:'AI model';
 type ChatFailureDetails={code:string;httpStatus?:number};
 type Turn={question:string;job:Job;contextKey:string;generation:number};
 type RequestRun={generation:number;id:string|null;stopped:boolean;poll:AbortController|null;noticeGeneration:number;cancel?:Promise<void>};
@@ -222,7 +220,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
  const jumpToLatest=()=>{const body=bodyRef.current;if(body)body.scrollTo({top:body.scrollTop+conversationEnd(),behavior:'auto'});nearBottomRef.current=true;setAwayFromLatest(false);};
  const sourceContext=mode==='explore'&&focus?.context.selection?.kind==='subsurface';
  const canSubmit=mode==='find'?Boolean(discovery):Boolean(investigationId&&chatStatus?.configured&&(mode==='evidence'?chatStatus.evidenceSearchAvailable===true:sourceContext||chatStatus.ready));
- const statusText=mode==='find'?'Places & layers · no AI required':!chatStatus?(chatFailure?'AI connection unavailable':'Checking hosted AI'):!chatStatus.configured?'Awaiting owner setup':mode==='evidence'?(chatStatus.evidenceSearchAvailable?'Evidence search available':'Evidence search unavailable'):sourceContext?'Source summary available':!chatStatus.online?'AI unavailable':!chatStatus.ready?'Loading model…':chatModelLabel(chatStatus)+' ready';
+ const statusText=mode==='find'?'Places & layers · no AI required':!chatStatus?(chatFailure?'AI connection unavailable':'Checking hosted AI'):!chatStatus.configured?'Awaiting owner setup':mode==='evidence'?(chatStatus.evidenceSearchAvailable?'Evidence search available':'Evidence search unavailable'):sourceContext?'Source summary available':!chatStatus.online?'AI unavailable':!chatStatus.ready?'Loading model…':'AI model ready';
  const notices=<>
    {!investigationId&&mode!=='find'&&<p role='alert' className={styles.notice}>A secure investigation session is unavailable in this browser. Place and layer discovery remains available.</p>}
    {chatFailure&&<p role='alert' data-ai-error={chatFailureDetails?.code} data-http-status={chatFailureDetails?.httpStatus} className={styles.notice}>{chatFailure}</p>}

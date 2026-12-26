@@ -11,10 +11,10 @@ const reply = (body: Record<string, unknown>, status: number) =>
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) {
-    return reply({ status: "disabled", message: "Hosted Qwen is not available from this origin." }, 403);
+    return reply({ status: "disabled", message: "Hosted AI is not available from this origin." }, 403);
   }
   return reply({
     status: "disabled",
-    message: "Hosted Qwen is disabled. Use the governed owner-local companion.",
+    message: "Hosted AI is disabled. Use the governed owner-local companion.",
   }, 503);
 }

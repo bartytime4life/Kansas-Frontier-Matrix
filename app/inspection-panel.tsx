@@ -30,6 +30,6 @@ export function InspectionPanelSwitch({ active, onEvidence, onQwen, onClose, rea
     <button type="button" aria-pressed={active === "evidence"} onClick={onEvidence}>Evidence</button>
     <button type="button" aria-pressed={active === "qwen"} onClick={onQwen}>AI chat</button>
     {active === "qwen" && onReading && <button className="inspection-reading" type="button" aria-pressed={reading} onClick={onReading}>{reading ? "Less chat" : "More chat"}</button>}
-    <button className="inspection-close" type="button" onClick={onClose} aria-label={active === "qwen" ? "Close Qwen companion" : "Close Evidence Drawer"} title="Return to map">×</button>
+    <button className="inspection-close" type="button" onClick={onClose} aria-label={active === "qwen" ? "Close AI chat" : "Close Evidence Drawer"} title="Return to map">×</button>
   </nav>;
 }

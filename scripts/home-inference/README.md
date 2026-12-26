@@ -293,8 +293,11 @@ Then confirm the change from anywhere:
 curl -s https://kansasfrontiermatrix.com/api/ai/status
 ```
 
-The response should show the new `modelLabel` and `"ready":true`. Then ask one
-brief question on the site and time the reply.
+The response should show `"ready":true`. It does not name the model, because
+visitors can read this answer too. The site reports ready only while the gateway
+serves the exact digest you set in step 4, so ready after the publish means the
+new model is answering. To see its name, run the `api/tags` command above on the
+inference PC. Then ask one brief question on the site and time the reply.
 
 **To undo:** restore the backed-up profiles file, reload the gateway, put the
 old digest back in GoDaddy, and publish. Keep the old model downloaded until

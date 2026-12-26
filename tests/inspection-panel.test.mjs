@@ -32,7 +32,7 @@ test("inspection switches expose the active view and invoke their actual callbac
     const tree = h.render(h.exports.InspectionPanelSwitch, { active, onEvidence: () => calls.push("evidence"), onQwen: () => calls.push("qwen"), onClose: () => calls.push("close") });
     const close = findNode(tree, n => n.props?.className === "inspection-close");
     close.props.onClick(); assert.equal(calls.at(-1), "close");
-    assert.equal(close.props["aria-label"], active === "qwen" ? "Close Qwen companion" : "Close Evidence Drawer");
+    assert.equal(close.props["aria-label"], active === "qwen" ? "Close AI chat" : "Close Evidence Drawer");
     for (const [label, mode] of [["Evidence", "evidence"], ["AI chat", "qwen"]]) {
       const button = findNode(tree, n => n.type === "button" && n.props.children === label);
       assert.equal(button.props["aria-pressed"], active === mode);

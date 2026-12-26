@@ -658,8 +658,8 @@ await waitFor(explorerReady, 20_000);
 covered("Today's baseline", 1024);
 
 await activateSelector(".qwen-map-launch", "Qwen launcher");
-await waitFor(`Boolean(document.querySelector("#qwen-map-panel") && document.activeElement?.getAttribute("aria-label") === "Close Qwen companion")`);
-await assertMinimumTarget('#qwen-map-panel button[aria-label="Close Qwen companion"]', "Qwen close");
+await waitFor(`Boolean(document.querySelector("#qwen-map-panel") && document.activeElement?.getAttribute("aria-label") === "Close AI chat")`);
+await assertMinimumTarget('#qwen-map-panel button[aria-label="Close AI chat"]', "Qwen close");
 await pressKey("Escape");
 await waitFor(`!document.querySelector("#qwen-map-panel")`);
 assert.equal(await evaluate(`document.activeElement === document.querySelector(".qwen-map-launch")`), true);
@@ -732,7 +732,7 @@ covered("Mobile Style", 390);
 
 await reloadAt(390);
 await activateSelector(".qwen-map-launch", "Mobile Qwen launcher");
-await waitFor(`Boolean(document.querySelector("#qwen-map-panel") && document.activeElement?.getAttribute("aria-label") === "Close Qwen companion")`);
+await waitFor(`Boolean(document.querySelector("#qwen-map-panel") && document.activeElement?.getAttribute("aria-label") === "Close AI chat")`);
 assert.equal(await evaluate(`document.querySelector("#qwen-map-panel")?.getAttribute("aria-modal")`), "true");
 await waitFor(`document.querySelector(".topbar")?.inert === true && Boolean(document.querySelector(".map-chrome-dock")?.closest("[inert]")) && Boolean(document.querySelector(".map-mobile-actions")?.closest("[inert]"))`);
 assert.deepEqual(await evaluate(`(() => {

@@ -2,6 +2,22 @@
 
 For a factual claim, follow the source reference and verify its edition. A discussion or a job completion message cannot approve data. For owner-local model evaluation see [private Qwen acceptance](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-qwen-acceptance.md).
 
+## What visitors can see about the model — December 26, 2026
+
+The chat header, the public status answer, page descriptions and labels say that
+AI answers. They do not name the model, its provider or where it runs. The server
+still checks the model's exact identity on every reply, and still refuses a
+different one.
+
+`tests/public-model-name.test.mjs` renders every public page and follows every
+script of the build. It fails if a model name comes back in words a visitor could
+read. Class names, element ids and two older routes that are switched off still
+carry a model family's name, because other code depends on them.
+
+To confirm which model answers after a change, see "Change the chat model" in
+[the home kit guide](../scripts/home-inference/README.md). To roll back, revert the
+change; no setting or stored data is involved.
+
 ## Client response checks — December 1, 2026
 
 Chat checks each successful response before it can replace readiness, an accepted
@@ -200,8 +216,8 @@ unset or `hosted-qwen3`, the server runs the embedded model described below.
 and never starts the embedded model process. An unknown value or an invalid
 home configuration leaves chat `HOSTED_AI_NOT_CONFIGURED`; nothing falls back.
 Guest jobs, budgets, evidence and context rechecks, and output qualification
-are the same for both. `/api/ai/status` reports the selected `provider` and
-`model`; the home provider adds a short `modelLabel` for the chat header. See
+are the same for both. `/api/ai/status` reports availability only; it does not name
+the provider or the model. See
 [home Ollama inference](home-ollama-inference.md) for activation, gates and rollback.
 
 ## Model and execution

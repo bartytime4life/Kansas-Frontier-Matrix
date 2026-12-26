@@ -100,7 +100,7 @@ test('the worker relays signed gateway calls end to end and the site verifies ev
   const model=new HomeInferenceModel({client:createRelayClient({relay:s.relay,secret:gatewaySecret}),profile:'kfm-default-chat',digest:'sha256:'+DIGEST,pollMs:60000,diagnostic:()=>{}});
   try{
    await model.refresh();
-   assert.equal(model.ready,true,model.reason);assert.match(model.label,/qwen3:4b/);
+   assert.equal(model.ready,true,model.reason);assert.equal(model.shortLabel,'qwen3:4b');
    assert.deepEqual(await model.discuss('Synthetic question?',{depth:'brief'}),{text:'Relayed reply.',contextTrimmed:false,outputLimited:false});
   }finally{model.stop();}
   // The site settles the job before the worker logs its own completion line.

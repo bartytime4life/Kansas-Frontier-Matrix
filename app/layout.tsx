@@ -17,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: "Kansas Frontier Matrix Explorer",
-    description: "Explore Kansas through a MapLibre vector-map-first Living Atlas, then use bounded evidence, time, reports, and Qwen context when needed.",
+    description: "Explore Kansas through a MapLibre vector-map-first Living Atlas, then use bounded evidence, time, reports, and AI context when needed.",
     metadataBase,
     openGraph: {
       title: "Kansas Frontier Matrix Explorer",
-      description: "Start on a real MapLibre Kansas vector context, inspect place and time context, and ask Qwen about bounded map context.",
+      description: "Start on a real MapLibre Kansas vector context, inspect place and time context, and ask the AI chat about bounded map context.",
       type: "website",
       url: PUBLIC_SITE_ORIGIN,
       images: [{ url: socialImage, width: 1731, height: 909, alt: "Kansas Frontier Matrix map and source context" }],
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: {
       card: "summary_large_image",
       title: "Kansas Frontier Matrix Explorer",
-      description: "Start on a real MapLibre Kansas vector context, inspect place and time context, and ask Qwen about bounded map context.",
+      description: "Start on a real MapLibre Kansas vector context, inspect place and time context, and ask the AI chat about bounded map context.",
       images: [socialImage],
     },
   };

@@ -15,6 +15,9 @@ test('adapter is off without a token and refuses wrong token, Site, actor and ar
 test('status names only pinned Qwen and never falls back to the previous model',async()=>{
  const h=createSitesQwenHandler({token,origin,handle:async()=>status()});assert.equal((await(await h(req('status'))).json()).model,'onnx-community/Qwen3-0.6B-ONNX');
  const bad=createSitesQwenHandler({token,origin,handle:async()=>Response.json({provider:'hosted-smollm2',ready:true})});assert.equal((await bad(req('jobs',question))).status,503);
+ // The public status names no model, so it can never open this retired adapter.
+ const unnamed=createSitesQwenHandler({token,origin,handle:async()=>Response.json({configured:true,online:true,ready:true,evidenceSearchAvailable:true,requiresLogin:false})});
+ for(const request of [req('status'),req('jobs',question)]){const held=await unnamed(request);assert.equal(held.status,503);assert.equal((await held.json()).reasonCode,'QWEN_MODEL_MISMATCH');}
 });
 test('public runtime cookies stay private and actor sessions remain separate',async()=>{
  const calls=[];const handle=async request=>{
