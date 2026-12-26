@@ -19,7 +19,7 @@ const futuresReferences: Readonly<Partial<Record<string,string>>> = {
 const crops = ["Corn", "Sorghum", "Soybeans", "Hard red winter wheat"];
 const grainRegions = ["Northwest", "North", "Northeast", "West", "Central", "East", "Southwest", "South", "Southeast"];
 type Bid = { crop:string; region:string; low:number; high:number; average:number };
-type Grain = { releaseId:string; reportDate:string; retrievedAt:string; approvalExpiresAt:string; rows:Bid[] };
+type Grain = { state:"available"; releaseId:string; reportDate:string; retrievedAt:string; approvalExpiresAt:string; rows:Bid[] };
 type GrainReleaseHistory = { items: { releaseId:string; publishedAt:string }[] };
 type Point = { lon:number; lat:number };
 const usd = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
@@ -194,16 +194,24 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
   },[]);
   const watching=query>0 && open && visible;
   const bidUrl = releaseId ? `${GRAIN_PATH}?release=${releaseId}` : GRAIN_PATH;
-  const grain = useSource(watching ? bidUrl : null,
-    (value): value is Grain => validGrain(value) && (!releaseId || value.releaseId === releaseId), query, 12000);
+  type Pending = {state:"withheld";reason:"PIPELINE_NOT_CONFIGURED"};
+  const response = useSource(watching ? bidUrl : null,
+    (value): value is Grain | Pending => {
+      const status = value as Partial<Pending> | null;
+      return (status?.state === "withheld" && status.reason === "PIPELINE_NOT_CONFIGURED") ||
+        (validGrain(value) && (!releaseId || value.releaseId === releaseId));
+    }, query, 12000);
+  const setupPending = response?.state === "withheld";
+  const grain = response?.state === "withheld" ? null : response;
   const history = useSource(standalone && watching ? GRAIN_PATH + "/history" : null, validGrainReleaseHistory, query, 12000);
   useEffect(()=>{
     if (!open) return;
     const resume=()=>{
       const foreground=document.visibilityState==="visible";
       setVisible(foreground);
-      if (foreground) refresh();
+      if (foreground) refresh(true);
     };
+    if (standalone) resume();
     const suspend=()=>setVisible(false);
     document.addEventListener("visibilitychange",resume);
     window.addEventListener("pageshow",resume);
@@ -213,7 +221,7 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
       window.removeEventListener("pageshow",resume);
       window.removeEventListener("pagehide",suspend);
     };
-  },[open,refresh]);
+  },[open,refresh,standalone]);
   useEffect(()=>{
     if (!watching || grain===undefined) return;
     const timer=setTimeout(refresh,GRAIN_RECHECK_MS);
@@ -236,7 +244,16 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
     <button type="button" className="category-map-dock-tool" onClick={()=>refresh(true)}>{query?"Refresh reviewed bids":"Load reviewed Kansas bids"}</button>
     <div role="status">{watching && (grain===undefined?"Checking the release…":report?
       <p>USDA AMS · {report.reportDate} · conventional country elevators, current truck delivery. {crop==="Hard red winter wheat"?"Ordinary protein.":""} {clock-Date.parse(report.reportDate)>7*86400000?"Historical report.":""}</p>:
+      setupPending ? <p>Reviewed Kansas bids are not connected yet. Open the USDA report below or enter a local bid.</p> :
       <p>Reviewed bids unavailable. Use the USDA report or enter a local bid.</p>)}</div>
+    {watching && <p>Checks KFM every minute while visible. USDA publishes separate daily reports.</p>}
+    {report && <p>{releaseId ? "Selected release" : "Active release"} · Retrieved {report.retrievedAt.slice(0,10)} UTC · {rows.length} regions for {crop}. Prices in USD per bushel.</p>}
+    {report && rows.length > 0 && <div style={{overflowX:"auto"}}><table>
+      <caption>{crop} · {report.reportDate} · USD/bu</caption>
+      <thead><tr><th scope="col">Region</th><th scope="col">Low</th><th scope="col">Average</th><th scope="col">High</th></tr></thead>
+      <tbody>{rows.map(row=><tr key={row.region}><th scope="row">{row.region}</th>
+        <td>{row.low.toFixed(4)}</td><td>{row.average.toFixed(4)}</td><td>{row.high.toFixed(4)}</td></tr>)}</tbody>
+    </table></div>}
     <a href={USDA_REPORT} target="_blank" rel="noreferrer">Open USDA’s latest Kansas daily grain report ↗</a>
     {standalone && <p><a href="https://mymarketnews.ams.usda.gov/node/9580">Find the original report by date in the USDA archive</a></p>}
     {!standalone && <p><a href="/science/wheat-trade">Open Kansas grain markets &amp; freight</a></p>}
@@ -306,8 +323,9 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
     const next=e.currentTarget.open;
     setOpen(next);
     if (next) {
-      setVisible(document.visibilityState==="visible");
-      refresh();
+      const foreground=document.visibilityState==="visible";
+      setVisible(foreground);
+      if (foreground) refresh(true);
     }
   }}><summary data-category-tool="farm-planning">Cash bids &amp; break-even</summary>{contents}</details>;
 }

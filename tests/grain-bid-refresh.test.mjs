@@ -62,9 +62,8 @@ async function market(t, { standalone = false } = {}) {
     timers.delete(id);
     timer.callback();
   }
-  const first = standalone ? render() : toggle(true);
-  assert.equal(calls.length, 0);
-  findNode(first, node => node.props?.children === "Load reviewed Kansas bids").props.onClick();
+  if (standalone) render();
+  else { render(); assert.equal(calls.length, 0); toggle(true); }
   render();
   assert.equal(calls.length, standalone ? 2 : 1);
   assert.equal(calls[0].cache, "no-store");
@@ -190,4 +189,22 @@ test("historical selection requests an exact release and refuses another release
   retry.resolve(Response.json({ ...report, releaseId: earlierId, reportDate: "2026-11-24" }));
   await settle();
   assert.equal(view.hasRelease(view.render()), true);
+});
+
+test("show only reviewed prices, explain missing setup and recover on automatic check", async t => {
+  const view = await market(t);
+  const price = tree => findNode(tree, node => node.type === "td" && node.props.children === "4.5000");
+  assert.ok(price(view.render()));
+  view.recheck();
+  assert.equal(price(view.render()), undefined);
+  view.calls[1].resolve(Response.json({state:"withheld", reason:"PIPELINE_NOT_CONFIGURED", rows:report.rows}));
+  await settle();
+  const pending = view.render();
+  assert.equal(price(pending), undefined);
+  assert.ok(findNode(pending, node => node.type === "p" && String(node.props.children).includes("not connected")));
+  view.recheck();
+  view.render();
+  view.calls[2].resolve(Response.json(report));
+  await settle();
+  assert.ok(price(view.render()));
 });
