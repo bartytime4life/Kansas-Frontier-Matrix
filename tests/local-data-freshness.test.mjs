@@ -93,7 +93,7 @@ test('every published dataset declares a freshness basis and answers one, never 
   assert.ok('reason' in answer||'retrievedAt' in answer,d.id);
   kinds.add(answer.basis);
  }
- assert.deepEqual([...kinds].sort(),['collections','feed','geopackage','sources','tables']);
+ assert.deepEqual([...kinds].sort(),['collections','feed','geopackage','products','sources','tables']);
  assert.deepEqual(datasetFreshness(db,{id:'x',freshness:{sources:['noaa-ghcnd']}}),{file:11,sourceId:'noaa-ghcnd-diff',retrievedAt:'2026-11-05T18:03:00.000Z',modifiedAt:'2026-11-05T04:01:12.000Z',basis:'sources'});
  assert.deepEqual(datasetFreshness(db,{id:'x',freshness:{tables:['kfm_newspaper_pages','absent']}}),{file:14,sourceId:'noaa-storm-events-details',retrievedAt:'2026-11-01T23:30:00.000Z',modifiedAt:'2026-10-26T16:57:18.000Z',basis:'tables'});
  assert.deepEqual(datasetFreshness(db,{id:'x',freshness:{collections:[{id:'c',table:'absent'}]}}),{reason:'NO_FILES',basis:'collections'});

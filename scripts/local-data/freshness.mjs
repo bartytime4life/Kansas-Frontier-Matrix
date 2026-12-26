@@ -8,9 +8,11 @@
 //    of those families through the (source_id, file_id) index declared below, which the pipeline
 //    builds with `indexes.mjs apply`; until then the answer is INDEX_MISSING, never a scan;
 //  - a dataset loaded outside kfm_sql_sources (PRISM): the feed's own kfm_feed_state row;
-//  - a GeoPackage: gpkg_contents.last_change.
+//  - a GeoPackage: gpkg_contents.last_change;
+//  - the PC's own summaries: when their file was last built.
 // No dependencies.
 import {str} from './query.mjs';
+import {productsFreshness} from './site-products.mjs';
 
 export const SOURCES_INDEX=Object.freeze({name:'kfm_sql_sources_source_file',sql:'CREATE INDEX IF NOT EXISTS kfm_sql_sources_source_file ON kfm_sql_sources(source_id, file_id)'});
 const STORM_FILE_INDEXES=['details','fatalities','locations'].map(kind=>{
@@ -139,6 +141,7 @@ export function datasetFreshness(db,dataset,{cache}={}){
  if(!spec)return {reason:'NOT_DECLARED'};
  try{
   if(spec.geopackage)return {...geopackageFreshness(db),basis:'geopackage'};
+  if(spec.products)return {...productsFreshness(db),basis:'products'};
   if(spec.feed)return {...feedFreshness(db,spec.feed),basis:'feed'};
   if(spec.sources)return {...sourcesFreshness(db,spec.sources,{cache}),basis:'sources'};
   const tables=spec.tables??(spec.collections??[]).map(c=>c.table);
@@ -149,5 +152,5 @@ export function datasetFreshness(db,dataset,{cache}={}){
    const f=indexedTableFreshness(db,table);if(f){seen++;best=newer(best,f);}
   }
   return best?{...best,basis:spec.tables?'tables':'collections'}:{reason:seen?'NO_DATES':'NO_FILES',basis:spec.tables?'tables':'collections'};
- }catch{return {reason:'UNAVAILABLE',basis:spec.geopackage?'geopackage':spec.feed?'feed':spec.sources?'sources':'tables'};}
+ }catch{return {reason:'UNAVAILABLE',basis:spec.geopackage?'geopackage':spec.products?'products':spec.feed?'feed':spec.sources?'sources':'tables'};}
 }

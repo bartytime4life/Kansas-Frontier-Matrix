@@ -13,6 +13,7 @@ import {archiveSearch} from './texts.mjs';
 import {nearObservations,nearBulk} from './near.mjs';
 import {storyBundles} from './stories.mjs';
 import {nassWheat} from './nass.mjs';
+import {kansasLatest} from './site-products.mjs';
 
 const stormEvents={
  id:'storm-events',db:'observations',title:'NOAA Storm Events (Kansas)',indexes:[],freshness:{sources:['noaa-storm-events']},source:STORM_EVENTS_SOURCE,
@@ -47,11 +48,12 @@ archiveSearch,
 nearObservations,
 nearBulk,
 nassWheat,
+kansasLatest,
 ];
 export const DATASETS=new Map(PUBLISHED.map(d=>[d.id,d]));
 // Pending owner publication approval; move into DATASETS only after the owner approves.
 export const PENDING_DATASETS=new Map([storyBundles].map(d=>[d.id,d]));
-export const DATABASES=Object.freeze(['observations','tiger','nwm','bulk']);
+export const DATABASES=Object.freeze(['observations','tiger','nwm','bulk','products']);
 
 /** Public description of every dataset, for the website's catalog. */
 export function datasetCatalog(){

@@ -30,7 +30,7 @@ collections pending field-level review of contact, signature, and free-text
 fields. These tables were empty in the observations database at the review.
 The shared catalogue applies the hold to Data Library, record and field reads,
 map queries, and collection health. The local intake schema remains available
-for stewardship. The public catalogue has 183 collections, including 55 with
+for stewardship. The public catalogue has 186 collections, including 55 with
 stored geometry.
 
 ## Recovered-data accounting and owner clarification — 2026-11-03

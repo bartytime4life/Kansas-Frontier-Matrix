@@ -4,7 +4,7 @@ import {RECOVERED_COLLECTIONS,recoveredObservations,recoveredBulk} from '../scri
 import {nearObservations} from '../scripts/local-data/near.mjs';
 import {c,fixture} from './recovered-fixtures.mjs';
 test('public recovered domain tables exclude operational and held schemas',()=>{
- assert.equal(RECOVERED_COLLECTIONS.length,183);assert.equal(new Set(RECOVERED_COLLECTIONS.map(c=>c.id)).size,183);
+ assert.equal(RECOVERED_COLLECTIONS.length,186);assert.equal(new Set(RECOVERED_COLLECTIONS.map(c=>c.id)).size,186);
  assert.equal(RECOVERED_COLLECTIONS.filter(c=>c.geometry).length,55);
  for(const c of RECOVERED_COLLECTIONS){assert.ok(c.keys.length);assert.ok(c.keys.every(k=>c.columns.includes(k)));assert.ok(!/kfm_sql_|kfm_feed_state|_fts/.test(c.table));assert.ok(!c.columns.includes('source_path'));}
  assert.ok(RECOVERED_COLLECTIONS.some(c=>c.table==='kfm_storm_event_fatalities'));

@@ -7,7 +7,7 @@
 // It reads only, through the datasets' own parse() and run(), and never prints an answer: one
 // JSON line per pass with the time each question took. No dependencies.
 //
-//   KFM_LOCAL_DATA_DB=... [KFM_LOCAL_DATA_TIGER_DB=...] [KFM_LOCAL_DATA_NWM_DB=...] [KFM_LOCAL_DATA_BULK_DB=...] node warm.mjs [--repeat N]
+//   KFM_LOCAL_DATA_DB=... [KFM_LOCAL_DATA_TIGER_DB=...] [KFM_LOCAL_DATA_NWM_DB=...] [KFM_LOCAL_DATA_BULK_DB=...] [KFM_LOCAL_DATA_PRODUCTS_DB=...] node warm.mjs [--repeat N]
 import {pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
 import {DATASETS} from './datasets.mjs';
@@ -58,6 +58,7 @@ export const WARM_QUESTIONS=Object.freeze({
   {collection:'bulk-nbi-bridges',bbox:'-97.5,37.5,-97,38',limit:2},
  ],
  'nass-wheat':{county:'20009',year:'2023'},
+ 'kansas-latest':{},
 });
 
 /** The questions for one dataset, always as a list. */

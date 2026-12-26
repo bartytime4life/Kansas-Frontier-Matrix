@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
+import explore from "../explore/explore.module.css";
+import { LatestBoard } from "./latest-board";
+
+const title = "Latest Kansas numbers", description = "Road work, fires, drought, reported crime, prisons, water wells, wetlands and wildlife in Kansas, updated from each agency's own records.";
+export const metadata: Metadata = {
+  title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/latest` },
+  openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/latest`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+};
+
+export default function Page() {
+  return <main className={explore.page}>
+    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/all-pages">All pages</Link></header>
+    <article className={explore.article}>
+      <h1>{title}</h1>
+      <p>What the newest public records say about Kansas. Each set of numbers shows its own dates and source.</p>
+    </article>
+    <LatestBoard />
+    <article className={explore.article}>
+      <h2>Before you use a number</h2>
+      <p>The totals and comparisons are worked out here from each agency&rsquo;s records. The agency has not checked them. For anything that matters, open the source.</p>
+      <p className={explore.caution}>This page is not a warning service. For road closures use <a href="https://www.kandrive.gov/">KanDrive</a>. For weather and fire danger use <a href="https://www.weather.gov/">weather.gov</a> or local officials.</p>
+    </article>
+  </main>;
+}

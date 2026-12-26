@@ -28,6 +28,7 @@ const SAMPLE_QUERIES = {
   'near-observations': {collection:'observations-ahcb-county-versions',bbox:'-97.5,37.5,-97,38'},
   'near-bulk': {collection:'bulk-nbi-bridges',bbox:'-97.5,37.5,-97,38'},
   'nass-wheat': {county:'20009',year:'2023'},
+  'kansas-latest': {},
   'nwm-streamflow': rows => rows.get('nwm-reaches')?.[0]?.featureId != null
     ? {feature:rows.get('nwm-reaches')[0].featureId} : null,
   'usgs-streamflow': rows => rows.get('usgs-streamflow-sites')?.[0]?.site
