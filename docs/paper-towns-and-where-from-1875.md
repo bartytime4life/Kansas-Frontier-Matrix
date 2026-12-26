@@ -24,5 +24,8 @@ the README files in `data/lab-sources/paper-towns-1912/`, `where-from-1875/` and
 
 - "No later count" means no count in the tables held here: cities and towns, 1900–2020. It does not mean nobody lived there.
 - `prepare-paper-towns.mjs` stops if a listed town has a count under the same name in the same county.
-- To do: compare with the Blevins and Helbock post office list, so that towns with a post office can be told from ones that never
-  had one. Harvard Dataverse, its publisher, was offline on December 23, 2026.
+- Post offices come from the Blevins and Helbock list, matched by name inside the same county. `post_offices.csv` holds the 118
+  matched offices. `unsure` always carries a reason and is never counted as a post office.
+- Do not match across a county line. The 1912 list often has a second town of the same name there, such as Conductor in both Grant and
+  Haskell counties. Ashland is the one exception, because the list prints both counties.
+- "None found" is not proof that there was no office.

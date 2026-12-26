@@ -16,3 +16,15 @@ Every entry was checked against the page scan, because the machine-read text mis
 `gnis_matches.csv` lists same-name, same-county populated places in the USGS Geographic Names Information System
 (Kansas file, December 23, 2026, zip SHA-256 `93b5de6c0a49541bc910b2446136d4f101ace40966be70ab30d897a0668ad43e`). A match is
 by name only. It may be a later place.
+
+`post_offices.csv` lists the post offices matched to these towns. Source: Cameron Blevins and Richard W. Helbock, *US Post Offices*,
+V1 (2021), https://doi.org/10.7910/DVN/NUKCNA, CC0 1.0, national file SHA-256
+`b860791be2542d9da6224c4fc91801e1fbe2236fbf98cd0f22751e9c7ae83499`. The matching used its 4,260 Kansas rows on December 26, 2026.
+
+- `found`: an office with the town's name, or a close spelling of it (Fillmore and Filmore, St. Bernard and Saint Bernard), in the same
+  county and at a time that fits. `unsure`: the reason is in `match_note`.
+- Counties in that source are today's, so towns the list puts in Garfield County were looked for in Finney.
+- The opening year of Petersburgh is incomplete in the source (`185`) and is kept as `1850s`.
+- Two towns, America City and Charleston, have two offices each, under slightly different names.
+- Not matched: Westola. The list prints Norton County, but the only office of that name was in Morton County. It may be a misprint.
+- The source treats a major change of name as a closing, and joins up gaps of less than ten years.
