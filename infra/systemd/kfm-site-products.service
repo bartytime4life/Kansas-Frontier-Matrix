@@ -1,0 +1,15 @@
+# Build the public website's summary file from data already on this PC. Adjust the paths before installing.
+[Unit]
+Description=Build KFM website summaries from local data
+After=kfm-domain-pipelines-hourly.service kfm-crime-justice.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/kfm/site-products.env
+WorkingDirectory=%h/kfm-runtime
+ExecStart=/usr/bin/python3 -B -m tools.local_data.site_products --domain-root ${KFM_DOMAIN_STORE} --crime-db ${KFM_CRIME_JUSTICE_STORE}/crime-justice.sqlite --output ${KFM_SITE_PRODUCTS_DB}
+TimeoutStartSec=10min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes

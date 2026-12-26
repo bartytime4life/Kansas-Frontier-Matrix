@@ -41,3 +41,7 @@ The refresh service uses `KFM_CRIME_JUSTICE_VOLUME` for the data mount point, `K
 The optional backup hook assumes `kfm-files-backup.service` already copies the store after coordinating writers with an on-volume lock. Configure the mount point, copied store, and shared lock with `KFM_CRIME_JUSTICE_BACKUP_VOLUME`, `KFM_CRIME_JUSTICE_BACKUP_STORE`, and `KFM_CRIME_JUSTICE_BACKUP_LOCK`. The verifier shares that lock, checks the database and archived source files, and reports whether the verified copy matches the current live snapshot.
 
 The access template uses `KFM_CRIME_JUSTICE_STORE` to locate the sealed database and serves it read-only on `127.0.0.1:8786`. Run the refresh and verify the store before enabling browser access.
+
+## Website summaries
+
+`kfm-site-products.timer` rebuilds the [public website's summary file](../../docs/runbooks/site-products.md) each hour from local data. The service reads `KFM_DOMAIN_STORE`, `KFM_CRIME_JUSTICE_STORE` and `KFM_SITE_PRODUCTS_DB` from `%h/.config/kfm/site-products.env`. Set absolute paths on the adopted host, check that the data volume is mounted before the job runs, and use `systemd-analyze --user verify` on the rendered units.

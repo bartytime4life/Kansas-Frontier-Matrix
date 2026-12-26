@@ -95,7 +95,7 @@ notes:
 | Which weather or hazard procedure applies? | [Daily stations](atmosphere/ghcnd-daily-pilot.md) · [storms](hazards/storm-events-pilot.md) · [earthquakes](hazards/earthquakes-pilot.md) · [NWS](nws-context-fixture-ingest.md) · [OpenFEMA](openfema-fixture-ingest.md) | Preserve the distinction between a pilot, a fixture and an official advisory. |
 | Why does a layer look different? | [Explorer context](explorer-context-feed-repair.md) · [water](water-browser-boundary.md) · [aviation](aviation-airspace-layers-20261022.md) · [Earth Engine](earth-engine-downloads.md) | Record acquisition time, display extent and application revision. |
 | Do two roads refer to the same feature? | [TIGER](tiger-roads-fixture-ingest.md) · [KANPLAN](kdot-kanplan-fixture-integration.md) · [historical maps](historical-road-map-enrichment.md) | Compare the geometry edition and road identity before joining. |
-| What can a record support? | [Newspapers](newspaper-archive-readonly-diagnostic.md) · [land records](land-records-ingest.md) · [justice](crime-justice.md) | Keep allegations, ownership and identity unresolved without appropriate evidence and review. |
+| What can a record support? | [Newspapers](newspaper-archive-readonly-diagnostic.md) · [land records](land-records-ingest.md) · [justice](crime-justice.md) · [website summaries](site-products.md) | Keep allegations, ownership and identity unresolved without appropriate evidence and review. |
 
 ## Private Dev operations
 
