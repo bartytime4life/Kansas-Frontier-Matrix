@@ -21,6 +21,8 @@ export function createDatabaseReader({databases,open=path=>new DatabaseSync(path
   const path=databases[name];if(!path)throw fail('DATABASE_NOT_CONFIGURED');
   if(!opened.has(name)){
    let db;try{db=open(path);}catch{throw fail('DATABASE_UNAVAILABLE');}
+   // The copy of the text indexes is optional: without it, searches read the bulk database.
+   if(name==='bulk'&&databases.search)try{db.prepare('ATTACH ? AS search').run(databases.search);}catch{}
    opened.set(name,db);
   }
   return {db:opened.get(name),path};

@@ -229,6 +229,25 @@ their usual index list.
 | Storm Events fatalities | `kfm_storm_event_fatalities_file` |
 | Storm Events locations | `kfm_storm_event_locations_file` |
 
+`kfm_storm_filter_cover` is also built by name. It is optional: `storm-events`
+answers without it, but counting or filtering then opens every matching event.
+With the table out of memory on the PC's spinning disk that took 20 to 45
+seconds, past the gateway's 7-second limit. With the index, only the events on
+the requested page are opened.
+
+### Search copy
+
+Newspaper and book searches read about 4.6 GB of index pages, which on a spinning
+disk means thousands of separate reads for a common word. `search-copy.mjs refresh`
+copies those indexes (no page text) to the file named by `KFM_LOCAL_DATA_SEARCH_DB`,
+which should be on a solid-state drive. It never writes the bulk database.
+
+The copy records the state of the text tables it came from. A search uses it only
+while that state still matches; otherwise, or when the file is missing or damaged,
+the search reads the bulk database as before. Run the refresh on a timer, clear of
+the nightly backups: an unchanged source is left alone. Unset the variable and
+restart the gateway to stop using the copy.
+
 Use the pipeline lock for each approved index build. A gateway that caches
 index checks until restart needs a reload after a schema change. Gateways
 that monitor SQLite's schema version pick up the new indexes automatically.

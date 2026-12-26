@@ -3,7 +3,7 @@
 // question ever scans a large table), a shared parse() for the website and the gateway, and a
 // gateway-only run(). The owner authorized all recovered public data on 2026-11-03,
 // including supporting records that do not have a defensible map representation.
-import {parseStormQuery,stormEventsSql,stormEvent,STORM_EVENTS_SOURCE} from './storm-events.mjs';
+import {parseStormQuery,stormEventsSql,stormEvent,hasStormFilterIndex,STORM_FILTER_INDEX,STORM_EVENTS_SOURCE} from './storm-events.mjs';
 import {ghcnStations,ghcnDaily,ghcndexIndices,ghcndex,asosFiveMinute,windStations,windObservations,windDaily} from './weather.mjs';
 import {prismCounty} from './prism.mjs';
 import {tigerFeatures} from './tiger.mjs';
@@ -16,12 +16,12 @@ import {nassWheat} from './nass.mjs';
 import {kansasLatest} from './site-products.mjs';
 
 const stormEvents={
- id:'storm-events',db:'observations',title:'NOAA Storm Events (Kansas)',indexes:[],freshness:{sources:['noaa-storm-events']},source:STORM_EVENTS_SOURCE,
+ id:'storm-events',db:'observations',title:'NOAA Storm Events (Kansas)',indexes:[],optionalIndexes:[STORM_FILTER_INDEX],freshness:{sources:['noaa-storm-events']},source:STORM_EVENTS_SOURCE,
  // Phase 1 reply shape, kept for existing callers.
  format:'kfm-local-data-storm-events-v1',rowsKey:'events',
  params:{county:'county FIPS (counties only) or county/zone name',from:'YYYY-MM-DD',to:'YYYY-MM-DD',type:'NCEI event type, e.g. Tornado',limit:'1-200 (50)',offset:'0-50000'},
  parse:parseStormQuery,
- run(db,q){const sql=stormEventsSql(q);return {total:db.prepare(sql.count.sql).get(...sql.count.params).n,rows:db.prepare(sql.rows.sql).all(...sql.rows.params).map(stormEvent)};},
+ run(db,q){const sql=stormEventsSql(q,{filterIndex:hasStormFilterIndex(db)});return {total:db.prepare(sql.count.sql).get(...sql.count.params).n,rows:db.prepare(sql.rows.sql).all(...sql.rows.params).map(stormEvent)};},
 };
 
 const PUBLISHED=[

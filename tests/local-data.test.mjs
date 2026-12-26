@@ -8,7 +8,7 @@ import {newSecret,decodeSecret,signRequest,verifyResponse,RESPONSE_SIGNATURE_HEA
 import {validLease} from '../scripts/home-inference/worker.mjs';
 import {createHomeRelay} from '../server/home-relay.mjs';
 import {LOCAL_DATA_ROUTES,LOCAL_DATA_LIMITS} from '../scripts/local-data/protocol.mjs';
-import {parseStormQuery,stormEvent} from '../scripts/local-data/storm-events.mjs';
+import {parseStormQuery,stormEvent,hasStormFilterIndex,STORM_FILTER_INDEX,stormEventsSql} from '../scripts/local-data/storm-events.mjs';
 import {createGateway,startGateway} from '../scripts/local-data/gateway.mjs';
 import {createDatabaseReader} from '../scripts/local-data/database-reader.mjs';
 import {createLocalDataWorker,runLocalDataWorkers} from '../scripts/local-data/worker.mjs';
@@ -262,4 +262,18 @@ test('two outbound data lanes return an unrelated signed answer while a slow que
   assert.equal(fast.status,200);assert.deepEqual((await fast.json()).events.map(event=>event.eventId),[1003]);assert.equal(slowDone,false,'first read is still waiting while another signed result completes');
  }finally{clearTimeout(timer);release();}
  assert.equal((await slow).status,200);
+});
+
+test('the storm filter index is optional, changes no answer, and leaves only the page to read from the table',async t=>{
+ const path=await fixtureDb(t,{bulk:40}),db=new DatabaseSync(path);t.after(()=>db.close());
+ assert.equal(hasStormFilterIndex(db),false);
+ const questions=[{},{type:'Tornado'},{county:'Sedgwick'},{county:'173'},{county:'Sedgwick',type:'Winter Storm'},{type:'Blizzard',limit:7,offset:5},{from:'2019-01-01',to:'2023-12-31'},{county:'Nowhere'}].map(parseStormQuery);
+ const ask=(q,filterIndex)=>{const s=stormEventsSql(q,{filterIndex});return {total:db.prepare(s.count.sql).get(...s.count.params).n,ids:db.prepare(s.rows.sql).all(...s.rows.params).map(r=>r.event_id)};};
+ const before=questions.map(q=>ask(q,false));
+ db.exec(STORM_FILTER_INDEX.sql);
+ assert.equal(hasStormFilterIndex(db),true);
+ assert.deepEqual(questions.map(q=>ask(q,true)),before);
+ assert.equal(before[5].total,40);assert.equal(before[5].ids.length,7);
+ const plan=db.prepare('EXPLAIN QUERY PLAN '+stormEventsSql(questions[4],{filterIndex:true}).count.sql).all(19500101,21001231,'SEDGWICK','WINTER STORM').map(r=>r.detail).join();
+ assert.match(plan,/COVERING INDEX kfm_storm_filter_cover/);
 });

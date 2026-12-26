@@ -40,16 +40,28 @@ const COLUMNS=['event_id','episode_id','event_type','cz_type','cz_fips','cz_name
  'episode_narrative','event_narrative','data_source'];
 const BEGIN='(CAST(begin_yearmonth AS INTEGER)*100+CAST(begin_day AS INTEGER))';
 
+// Every column a question filters or orders by, a few MB for the whole table (the primary key, event_id,
+// comes with it). The older expression indexes do not spare the table: SQLite still opens the matching
+// events, narratives included, to count or filter them. Measured on the PC on 2026-12-26 with the table
+// out of memory: 20 to 45 seconds a question, against the gateway's 7. One pass over this index finds
+// the total and the page's event ids, so only the events on the page are opened.
+export const STORM_FILTER_INDEX=Object.freeze({name:'kfm_storm_filter_cover',
+ sql:'CREATE INDEX IF NOT EXISTS kfm_storm_filter_cover ON kfm_storm_event_details(event_type, cz_type, cz_fips, cz_name, begin_yearmonth, begin_day, begin_time)',namedOnly:true});
+/** True when this database has the filter index; questions work without it, only slower. */
+export const hasStormFilterIndex=db=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?").get(STORM_FILTER_INDEX.name);
+
 /** SQL and parameters for one normalized query (rows) and its total (count). */
-export function stormEventsSql(q){
+export function stormEventsSql(q,{filterIndex=false}={}){
  const where=[`${BEGIN} BETWEEN ? AND ?`],params=[+q.from.replaceAll('-',''),+q.to.replaceAll('-','')];
  if(q.county?.fips!==undefined){where.push("cz_type='C' AND CAST(cz_fips AS INTEGER)=?");params.push(q.county.fips);}
  else if(q.county?.name){where.push('upper(cz_name)=?');params.push(q.county.name);}
  if(q.type){where.push('upper(event_type)=?');params.push(q.type);}
- const clause=' FROM kfm_storm_event_details WHERE '+where.join(' AND ');
+ const columns='SELECT '+COLUMNS.map(c=>`"${c}"`).join(','),table=' FROM kfm_storm_event_details',filter=' WHERE '+where.join(' AND ');
+ const order=` ORDER BY ${BEGIN} DESC, CAST(begin_time AS INTEGER) DESC, CAST(event_id AS INTEGER) DESC`,limit=' LIMIT ? OFFSET ?';
+ const indexed=table+' INDEXED BY '+STORM_FILTER_INDEX.name+filter;
  return {
-  rows:{sql:'SELECT '+COLUMNS.map(c=>`"${c}"`).join(',')+clause+` ORDER BY ${BEGIN} DESC, CAST(begin_time AS INTEGER) DESC, CAST(event_id AS INTEGER) DESC LIMIT ? OFFSET ?`,params:[...params,q.limit,q.offset]},
-  count:{sql:'SELECT COUNT(*) AS n'+clause,params},
+  rows:{sql:filterIndex?columns+table+' WHERE event_id IN (SELECT event_id'+indexed+order+limit+')'+order:columns+table+filter+order+limit,params:[...params,q.limit,q.offset]},
+  count:{sql:'SELECT COUNT(*) AS n'+(filterIndex?indexed:table+filter),params},
  };
 }
 

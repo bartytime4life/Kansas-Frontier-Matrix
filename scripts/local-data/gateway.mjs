@@ -8,7 +8,7 @@
 //
 //   KFM_LOCAL_DATA_KEY_FILE=... KFM_LOCAL_DATA_DB=... [KFM_LOCAL_DATA_TIGER_DB=...] [KFM_LOCAL_DATA_NWM_DB=...] node gateway.mjs
 import {createServer} from 'node:http';
-import {readFileSync,statSync} from 'node:fs';
+import {existsSync,readFileSync,statSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {createDatabaseReader} from './database-reader.mjs';
 import {createQueryPool} from './query-pool.mjs';
@@ -159,8 +159,10 @@ export function startGateway({host='127.0.0.1',port=8788,log=line=>console.log(J
 /** Database paths from the environment; observations is required, GeoPackages and bulk optional. */
 export function databasesFromEnv(env=process.env){
  const file=path=>{if(!path)return undefined;if(!statSync(path).isFile())throw fail('DATABASE_NOT_CONFIGURED');return path;};
+ // Only a faster copy of indexes the bulk database has: a missing one must not stop the gateway.
+ const optional=path=>path&&existsSync(path)?file(path):undefined;
  if(!env.KFM_LOCAL_DATA_DB)throw fail('DATABASE_NOT_CONFIGURED');
- return {observations:file(env.KFM_LOCAL_DATA_DB),tiger:file(env.KFM_LOCAL_DATA_TIGER_DB),nwm:file(env.KFM_LOCAL_DATA_NWM_DB),bulk:file(env.KFM_LOCAL_DATA_BULK_DB),products:file(env.KFM_LOCAL_DATA_PRODUCTS_DB)};
+ return {observations:file(env.KFM_LOCAL_DATA_DB),tiger:file(env.KFM_LOCAL_DATA_TIGER_DB),nwm:file(env.KFM_LOCAL_DATA_NWM_DB),bulk:file(env.KFM_LOCAL_DATA_BULK_DB),search:optional(env.KFM_LOCAL_DATA_SEARCH_DB),products:file(env.KFM_LOCAL_DATA_PRODUCTS_DB)};
 }
 
 async function main(){
