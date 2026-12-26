@@ -68,7 +68,10 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
     void import("./scene").then(({ startJourney }) => gone ? null : startJourney({
       host, data, reduced: matchMedia(QUIET).matches, onPick: pick,
       onHover: (fips, x, y) => { const box = host.getBoundingClientRect(); setHover(fips ? { fips, x: x - box.left, y: y - box.top } : null); },
-      onLabel: (x, y, shown) => { const node = tag.current; if (!node) return; node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; node.style.visibility = shown ? "visible" : "hidden"; },
+      onLabel: (x, y, shown) => { const node = tag.current; if (!node) return;
+        // Eastern counties sit at the edge of a phone screen: keep the whole label on it.
+        const half = ((node.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0) / 2 + 8, left = Math.max(half, Math.min(host.clientWidth - half, x));
+        node.style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px)`; node.style.visibility = shown ? "visible" : "hidden"; },
     })).then(started => {
       if (!started) return;
       if (gone) { started.dispose(); return; }
