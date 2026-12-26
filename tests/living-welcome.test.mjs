@@ -567,13 +567,16 @@ test('production welcome handlers filter existing source UI and preserve URL/dis
  evaluate('runWelcomeTopic',{runExplorerGuideAction:x=>calls.push(['action',x]),setStarterPanelOpen:x=>calls.push(['starters',x]),setLayerCatalogView:x=>calls.push(['view',x]),setOfficialWorkspace:x=>calls.push(['topic',x])})('history');
  assert.deepEqual(calls,[['action','layers'],['starters',false],['view','official'],['topic','history']]);calls=[];
  const pendingViewRef={current:{center:[-97.9,37.8],zoom:9,bearing:0,pitch:0}};
+ const mapRef={current:null};
  const search=evaluate('runWelcomeSearch',{setWelcomePlaceQuery:x=>calls.push(['place',x]),setGlobalQuery:x=>calls.push(['query',x]),openAtlasComposer:(...x)=>calls.push(x),
-  runWelcomeMap:x=>calls.push(['map',x]),showDrought:x=>calls.push(['drought',x]),showCrops:x=>calls.push(['crops',x]),setCategoryDockHidden:x=>calls.push(['dock hidden',x]),isCompact:false,mapRef:{current:null},pendingViewRef});
+  runWelcomeMap:x=>calls.push(['map',x]),showDrought:x=>calls.push(['drought',x]),showCrops:x=>calls.push(['crops',x]),setCategoryDockHidden:x=>calls.push(['dock hidden',x]),isCompact:false,motionDuration:x=>x,mapRef,pendingViewRef});
  search('Riley County');
  assert.deepEqual(calls,[['place','Riley County'],['query','Riley County'],['find','Riley County']]);calls=[];
  search('Drought');
  assert.deepEqual(calls,[['map','agriculture'],['drought',true],['crops',false],['dock hidden',false]],'drought opens the Drought Monitor, not only the crop map that offers it');
  assert.equal(pendingViewRef.current.zoom,6.2);calls=[];
+ mapRef.current={easeTo:x=>calls.push(['ease',x.center,x.zoom])};search('drought map');
+ assert.deepEqual(calls.at(-1),['ease',[-98.38,38.5],6.2],'a running map replaces the crop flight with the whole state');calls=[];
  evaluate('runWelcomeFeature',{setGuideOpen:x=>calls.push(['open',x]),openSourceStatus:()=>calls.push(['status']),runWelcomeTopic:x=>calls.push(['topic',x])})('sources');
  assert.deepEqual(calls,[['open',false],['status']]);
 });
