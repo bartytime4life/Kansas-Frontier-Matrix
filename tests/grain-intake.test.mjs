@@ -18,9 +18,11 @@ const corrected = [
     commodity + ' (Bulk)',
     'Country Elevators - Conventional',
     'Region/Location Sale Type Price($/Bu) Price Change Average Freight Delivery',
-    commodity.includes('Winter Wheat')
-      ? 'Central Bid Ordinary 5.6500 UP 0.2500 5.6500 4.8000 DLVD-T Current'
-      : 'Central Bid 4.0000 UNCH 4.0000 3.9000 DLVD-T Current',
+    ...['Northwest','Southwest','South','West','Central']
+      .filter(region => region !== 'Central' || !commodity.includes('Soybeans'))
+      .map(region => region + (commodity.includes('Winter Wheat')
+        ? ' Bid Ordinary 5.6500 UP 0.2500 5.6500 4.8000 DLVD-T Current'
+        : ' Bid 4.0000 UNCH 4.0000 3.9000 DLVD-T Current')),
   ]),
   '         Grain Report for 12/1/2026 - Final',
   'https://mymarketnews.ams.usda.gov/viewReport/2886',
@@ -83,8 +85,8 @@ test('corrected PDF gets one local review and a replayable private candidate', a
   const called = JSON.parse(mock.calls[1].options.body);
   const facts = JSON.parse(called.messages[1].content);
   assert.deepEqual(facts.correctionDates, ['2026-12-01']);
-  assert.equal(facts.coverage.Corn, 1);
-  assert.equal(facts.rows.length, 4);
+  assert.equal(facts.coverage.Corn, 5);
+  assert.equal(facts.rows.length, 19);
   assert.equal(called.tools, undefined);
 
   await rm(path(first.payloadSha256));
@@ -162,4 +164,37 @@ test('preflight holds a covered report with a supported crop missing', async t =
   assert.equal(result.reason, 'GRAIN_COVERAGE_REVIEW');
   assert.equal(result.coverage.Sorghum, undefined);
   assert.deepEqual(await readdir(root), []);
+});
+
+test('only a paired blank cents row can precede the matching cash bid', () => {
+  const paired = corrected.replace(/(US #2 Sorghum|US #1 Hard Red Winter Wheat) \(Bulk\)\nCountry Elevators - Conventional\nRegion[^\n]+/g,
+    (_, crop) => {
+      const wheat = crop.includes('Wheat');
+      const header = 'Region/Location Sale Type' + (wheat ? ' Protein' : '') +
+        ' Basis (¢/Bu) Basis Change Price(¢/Bu) Price Change Average Year Ago Freight Delivery';
+      return [crop+' (Bulk)','Country Elevators - Conventional',header,
+        wheat ? 'Northwest Bid Ordinary DLVD-T Current' : 'Northwest Bid DLVD-T Current',
+        header.replace('Price(¢','Price($')].join('\n\n');
+    });
+  const parse = text => parseGrainReport(text, sha(raw), at);
+  assert.deepEqual(parse(paired.replaceAll('\n','\r\n')), parse(corrected));
+  for (const changed of [
+    paired.replace('Price(¢','Price($'), paired.replace('Ordinary DLVD','Extra DLVD'),
+    paired.replace('Northwest Bid DLVD','Northwest Bid 1.2 DLVD'),
+    paired.replace('Northwest Bid DLVD-T Current','Northwest Bid DLVD-T Current\nNorthwest Bid DLVD-T Current'),
+    paired.replace('Northwest Bid Ordinary 5','West Bid Ordinary 5'),
+    paired + '\nGrain Report for 12/2/2026 - Final',
+  ]) assert.throws(() => parse(changed), /GRAIN_LAYOUT_CHANGED|GRAIN_REPORT_IDENTITY/);
+});
+
+test('region loss or substitution holds private intake before inference or candidate creation', async t => {
+  for (const text of [corrected.replace(/^Northwest Bid .+$/gm,''),corrected.replace('West Bid','East Bid')]) {
+    const mock = mockOllama({decision:'reviewed', finding:'USDA_CORRECTION'});
+    const {root,env} = await setup(t,mock);
+    const result = await intakeGrain({root},model,{...env,readText:async()=>text});
+    assert.equal(result.state,'held');
+    assert.equal(result.reason,'GRAIN_COVERAGE_REVIEW');
+    assert.equal(mock.calls.length,0);
+    assert.ok(!(await readdir(resolve(root,'data'))).includes('processed'));
+  }
 });

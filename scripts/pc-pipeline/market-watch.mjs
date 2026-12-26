@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import { canonical, sha, fail } from '../../server/pipeline-contract.mjs';
 import { immutable, readRegular, storageGuard } from '../../server/pipeline-files.mjs';
-import { GRAIN_SOURCE, GRAIN_URL, parseGrainReport } from '../../server/grain-market.mjs';
+import { GRAIN_SOURCE, GRAIN_URL, grainCoverageMatches, parseGrainReport } from '../../server/grain-market.mjs';
 
 const extractText = promisify(execFile);
 
@@ -61,7 +61,9 @@ export async function grainCaptureText(root, digest) {
 }
 
 export async function grainFromCapture(root, digest, retrievedAt) {
-  return parseGrainReport(await grainCaptureText(root, digest), digest, retrievedAt);
+  const candidate = parseGrainReport(await grainCaptureText(root, digest), digest, retrievedAt);
+  if (!grainCoverageMatches(candidate.rows)) fail('GRAIN_COVERAGE_REVIEW');
+  return candidate;
 }
 
 export async function watchMarket(config, { fetcher = fetch, guard = storageGuard, clock = () => new Date() } = {}) {

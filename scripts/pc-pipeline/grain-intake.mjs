@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { GRAIN_SOURCE, GRAIN_URL, parseGrainReport } from '../../server/grain-market.mjs';
+import { GRAIN_SOURCE, GRAIN_URL, grainCoverageMatches, parseGrainReport } from '../../server/grain-market.mjs';
 import { boundedBody, canonical, fail, parse, sha } from '../../server/pipeline-contract.mjs';
 import { immutable, readRegular, storageGuard } from '../../server/pipeline-files.mjs';
 import { captureReport, extractGrainText, grainCaptureText, reports } from './market-watch.mjs';
@@ -158,7 +158,7 @@ export async function checkGrainIntake(config, model, {
   const candidate = parseGrainReport(text, captureSha256, retrievedAt);
   const facts = reportFacts(text, candidate);
   await verifyModel(ollamaFetcher, model);
-  const completeCoverage = Object.keys(facts.coverage).length === 4;
+  const completeCoverage = grainCoverageMatches(candidate.rows);
   return {
     ...facts, captureSha256, byteLength: body.length, model: { name: model.name, digest: model.digest },
     state: completeCoverage ? 'preflight-ready' : 'held',
@@ -180,6 +180,10 @@ export async function intakeGrain(config, model, {
   const capture = await captureReceipt(config, directory, captureSha256, body.length, clock);
   const text = await readText(config.root, captureSha256);
   const candidate = parseGrainReport(text, captureSha256, capture.retrievedAt);
+  if (!grainCoverageMatches(candidate.rows)) {
+    return { ...reportFacts(text, candidate), captureSha256, captureReceiptSha256: capture.sha256,
+      state: 'held', reason: 'GRAIN_COVERAGE_REVIEW', releaseState: 'unreleased' };
+  }
   const payload = Buffer.from(canonical(candidate));
   const payloadSha256 = sha(payload);
   const facts = reportFacts(text, candidate);

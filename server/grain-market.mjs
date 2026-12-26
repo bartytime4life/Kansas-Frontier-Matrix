@@ -30,14 +30,46 @@ export function validateGrain(p) {
   return p;
 }
 
+// A coverage change requires a new review, even when the total count is unchanged.
+// Keep this intake baseline out of validation of previously signed historical releases.
+export function grainCoverageMatches(rows) {
+  const expected = new Set();
+  for (const crop of crops.values()) {
+    for (const region of ['Northwest','Southwest','South','West','Central']) {
+      if (crop !== 'Soybeans' || region !== 'Central') expected.add(crop + '/' + region);
+    }
+  }
+  return rows.every(row => expected.delete(row.crop + '/' + row.region)) && expected.size === 0;
+}
+
+// AMS sometimes prints an empty cents row before a separate priced USD section.
+// Require the complete adjacent sequence, including the matching priced Northwest row.
+function cashLines(text) {
+  const lines = text.split(/\r?\n/).map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  const seen = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const wheat = lines[i] === 'US #1 Hard Red Winter Wheat (Bulk)';
+    if ((!wheat && lines[i] !== 'US #2 Sorghum (Bulk)') || lines[i+1] !== 'Country Elevators - Conventional') continue;
+    const header = unit => 'Region/Location Sale Type' + (wheat ? ' Protein' : '') +
+      ' Basis (¢/Bu) Basis Change Price(' + unit + '/Bu) Price Change Average Year Ago Freight Delivery';
+    if (lines[i+2] !== header('¢')) continue;
+    const prefix = wheat ? 'Northwest Bid Ordinary ' : 'Northwest Bid ';
+    if (seen.has(lines[i]) || lines[i+3] !== prefix + 'DLVD-T Current' ||
+        lines[i+4] !== header('$') || !lines[i+5]?.startsWith(prefix) ||
+        !lines[i+5].endsWith(' DLVD-T Current')) fail('GRAIN_LAYOUT_CHANGED');
+    seen.add(lines[i]);
+    lines[i+3] = '';
+  }
+  return lines;
+}
+
 export function parseGrainReport(text, captureSha256, retrievedAt) {
   const date = /^\s*Grain Report for (\d{1,2})\/(\d{1,2})\/(\d{4}) - Final\s*$/mi.exec(text);
-  if (!date || !/^\s*Kansas Daily Grain Bids\s*$/m.test(text) ||
+  if (!date || text.split(/\r?\n/).filter(line => /grain report for/i.test(line)).length !== 1 || !/^\s*Kansas Daily Grain Bids\s*$/m.test(text) ||
       !text.includes('mymarketnews.ams.usda.gov/viewReport/2886')) fail('GRAIN_REPORT_IDENTITY');
   const rows = [];
   let crop = null, country = false, cashHeader = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
+  for (const line of cashLines(text)) {
     if (/\(Bulk\)$/.test(line) || /^US #/.test(line)) {
       crop = crops.get(line) ?? null; country = false; cashHeader = false;
     } else if (/ - (Conventional|Organic)$/.test(line)) {

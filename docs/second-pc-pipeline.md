@@ -234,6 +234,50 @@ worker and server recipes before attempting any new signed transfer. Roll back
 private review by stopping its timer and reverting the kit. Retain all capture
 and review receipts.
 
+#### Grain display and freshness checks
+
+The USDA source, private intake and reviewed public release have independent clocks.
+The daily 18:00 Central archive watch is separate from the 18:15 Central PC timer.
+A successful watch does not run the timer. An installed timer needs a running user
+manager, the verified DATA14TB mount and local Ollama. Persistent catch-up runs once
+after downtime. Compare the dated USDA archive for intermediate editions and
+corrections. A rolling PDF alone cannot recover missed editions. Count announced
+closures separately from calendar age.
+
+Inspect the service as the intake user before enabling or changing it.
+
+```sh
+systemctl --user is-enabled kfm-grain-intake.timer
+systemctl --user list-timers --all kfm-grain-intake.timer
+systemctl --user show kfm-grain-intake.service -p Result -p ExecMainStatus -p WorkingDirectory
+journalctl --user -u kfm-grain-intake.service -n 10 --no-pager
+```
+
+Check the resolved working directory, kit revision and mount identity locally.
+Keep the private journal local. Match the latest successful review receipt to the
+expected market date and exact capture hash. A held run exits unsuccessfully.
+The December 23, 2026 AMS 2886 Final (document 1373976) is the reference for the
+initial crop-region check. Expect Northwest, Southwest, South and West for all
+four crops plus Central for corn, sorghum and ordinary HRW. An unexpected set
+requires review against the dated report, including legitimate seasonal changes.
+Do not fill absent bids with zero or automatically adopt the observed set.
+Only a strictly paired empty cents row and matching Northwest dollar section may
+be reconciled for sorghum and ordinary wheat. Preserve the original PDF.
+
+The Agriculture cash budget and grain market view check the same-origin reviewed
+release on opening and about every minute after a completed check while visible.
+Close or hide the tool to stop reads. A missing, expired or withdrawn release must
+remove the reviewed table, download and dependent budget calculations. The USDA
+link and manual bid remain available. Verify the current and history endpoints
+under `/api/curated/usda-kansas-grain-bids` and its `/history` suffix separately.
+A setup-pending history or PIPELINE_NOT_CONFIGURED means no reviewed feed is
+available there. A private model review cannot change that state.
+
+The PC-only deployment policy remains in force. This parser change alters the
+recipe digest. Use matching reviewed kit and server revisions and obtain new
+signed approval where required. Do not enable hosted pipeline storage, upload
+candidates or change public relay scope as part of this check.
+
 ### Troubleshoot a held run
 
 Failures surface at two levels:
