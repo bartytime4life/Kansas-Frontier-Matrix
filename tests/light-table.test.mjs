@@ -130,3 +130,16 @@ test('the first picture is light, and the 3D code, wells and earthquakes come af
   for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/light-table/closed-${shape}.webp`); assert.ok(size > 4000 && size < 80_000, `${shape} ${size}`); }
   assert.doesNotMatch(await readFile('app/light-table/light-table.tsx', 'utf8'), /^import (?!type)[^;]*from "(?:three|\.\/scene)"/m);
 });
+
+test('towns are one light for every hundred people, lying inside Kansas', async () => {
+  const city = await load('app/city-lights.ts'), homes = surface.towns.map(([lon, lat, count]) => { const [x, y] = model.drawn(map, lon, lat); return { x, y, people: count }; });
+  const width = 1001, height = 523, ids = land.countyIds({ x: 0, y: 0, step: 1, width, height }, map), inside = (x, y) => x >= 0 && y >= 0 && x < width - 1 && y < height - 1 && ids[Math.round(y) * width + Math.round(x)] > 0;
+  const lights = city.spreadLights(homes, inside), counted = homes.map(() => 0); for (const light of lights) counted[light.town]++;
+  homes.forEach(({ people: count }, i) => assert.equal(counted[i], Math.max(1, Math.round(count / 100)), surface.towns[i][3]));
+  assert.ok(lights.every(({ order, x, y }) => !order || inside(x, y)), 'no light falls outside the state');
+  assert.ok(lights.every(({ town, x, y }) => Math.hypot(x - homes[town].x, y - homes[town].y) <= city.cityReach(homes[town].people + 100) * 1.15), 'no light falls far from its town');
+  assert.deepEqual(city.spreadLights(homes.slice(0, 9), inside), lights.filter(light => light.town < 9), 'the same town always gives the same lights');
+  // Four times the people cover four times the ground.
+  assert.ok(Math.abs(city.cityReach(40_000) / city.cityReach(10_000) - 2) < 1e-9); assert.equal(city.lightsFor(0), 0);
+  for (const path of ['app/arrive/scene.ts', 'app/light-table/scene.ts', 'app/light-table/years-3d.ts', 'app/county-rise-3d.ts']) assert.doesNotMatch(await readFile(path, 'utf8'), /beam/i, `${path} draws nothing shooting up from a town`);
+});
