@@ -48,7 +48,7 @@ export function countyIds(grid: Omit<Grid, "feet">, map: Pick<ArriveMap, "counti
   return ids;
 }
 
-/** How much a point faces a low light in the northwest, 0 (turned away) to about 1. Flat ground reads 0.22. */
+/** How much a point faces a low light in the southeast, 0 (turned away) to about 1. Flat ground reads 0.22. */
 export function lightAt(grid: Grid, column: number, row: number, perFoot: number): number {
   const { width, height, feet, step } = grid, left = Math.max(0, column - 1), right = Math.min(width - 1, column + 1), up = Math.max(0, row - 1), down = Math.min(height - 1, row + 1);
   const gx = ((feet[row * width + right] - feet[row * width + left]) * perFoot) / ((right - left) * step), gy = ((feet[down * width + column] - feet[up * width + column]) * perFoot) / ((down - up) * step);

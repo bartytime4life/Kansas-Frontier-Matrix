@@ -82,6 +82,9 @@ test('the ground files hold real heights for the state and all 105 counties', as
     // The finer county file and the state file describe the same ground.
     near(land.feetAt(own, ...county.label), land.feetAt(small, ...county.label), 90);
   }
+  // The page says the light comes from the southeast: a slope facing that way is bright and its far side is dark.
+  const slope = fall => ({ x: 0, y: 0, step: 1, width: 3, height: 3, feet: Uint16Array.from({ length: 9 }, (_, i) => 1000 - fall * (i % 3 + Math.floor(i / 3)) * 100) });
+  assert.ok(land.lightAt(slope(1), 1, 1, 0.01) > 0.8); assert.equal(land.lightAt(slope(-1), 1, 1, 0.01), 0);
   assert.throws(() => land.unpackHeights(new Uint8Array(3), 4, 4), /cut short/);
 });
 
