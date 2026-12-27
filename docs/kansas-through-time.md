@@ -22,7 +22,7 @@ The rules are in `app/kansas-through-time/time-stand.ts`, apart from the drawing
 
 ## Drawing
 
-- `time-scene.ts` draws every shape in the boundary atlas as one mesh. A small table of heights and colors moves them, so one year costs one table write and four draw calls. Hills on the tops are shading from the USGS ground file; they add no height.
+- `time-scene.ts` draws every shape in the boundary atlas as one mesh. A small table of heights and colors moves them, so one year costs one table write and three draw calls. Light stays on the land: nothing shines up from the ground, and a chosen county is marked by a pale top and a bright outline. Hills on the tops are shading from the USGS ground file; they add no height.
 - The HTML carries a finished picture, `public/through-time/first-*.webp`. The 3D code loads after the page has. Redraw the pictures with `node scripts/prepare-through-time-stills.mjs <address>` after changing the land, the light or the camera.
 - The HTML holds only the tables the opening picture and the stories need. The rest come from `/kansas-through-time/figures` after the page has loaded (`later.ts` lists them). A measure chosen before they arrive waits, and says so if they cannot be fetched; it never shows gray counties for figures that exist.
 - When frames come slowly the scene draws fewer pixels, never fewer counties. With reduced motion every change is one step.
