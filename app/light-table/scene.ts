@@ -122,7 +122,9 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
   const linkMaterial = new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.6, depthTest: false }), links = new THREE.LineSegments(linkShape, linkMaterial); links.frustumCulled = false; links.renderOrder = 6; scene.add(links);
   const cloudOf = (layer: LayerId) => layer === "people" ? people : layer === "water" ? wells : layer === "deep" ? quakes : null;
   /** Where a record stands now, with the land as high as it is. */
-  const lightAt = ({ layer, index }: Touch): Vec | null => { const from = cloudOf(layer); if (!from) return null; const at = from.array("position"); return [at[index * 3], at[index * 3 + 1], at[index * 3 + 2] + (layer === "deep" ? 0 : uniforms.lift.value)]; };
+  /** A town has many lights but is one record: its first light stands at the town itself. */
+  const heartAt = homes.map(() => 0); people.spots.forEach(({ town, order }, i) => { if (!order) heartAt[town] = i; });
+  const lightAt = ({ layer, index: record }: Touch): Vec | null => { const from = cloudOf(layer); if (!from) return null; const at = from.array("position"), index = layer === "people" ? heartAt[record] : record; return [at[index * 3], at[index * 3 + 1], at[index * 3 + 2] + (layer === "deep" ? 0 : uniforms.lift.value)]; };
 
   // ---- A county's rise ----
   type Rising = { fips: string; model: CountyRise | null; failed: boolean; t: number; keep: number; turn: number };
@@ -250,7 +252,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     for (const [layer, cloud] of clouds()) {
       if (!cloud || !shownNow(layer) || (state?.focus && state.focus !== layer)) continue;
       const at = cloud.array("position"), height = layer === "deep" ? 0 : uniforms.lift.value;
-      for (let i = 0; i * 3 < at.length; i++) { const [x, y] = seen(at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + height), far = (x - px) ** 2 + (y - py) ** 2; if (far < least) { least = far; best = { layer, index: i }; } }
+      for (let i = 0; i * 3 < at.length; i++) { const [x, y] = seen(at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + height), far = (x - px) ** 2 + (y - py) ** 2; if (far < least && (layer !== "people" || people.array("size")[i])) { least = far; best = { layer, index: layer === "people" ? people.spots[i].town : i }; } }
     }
     return best;
   };
