@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { RETURNING, sceneAt } from "../arrive-model";
 import { COUNTY_PAGES } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
-import ground from "../journey/ground.generated.json";
+import averages from "../journey/ground.generated.json";
+import ground from "../light-table/ground.generated.json";
+import records from "../light-table/records.generated.json";
 import { Arrive } from "./arrive";
 
 // Direct visits to "/" are answered with this page (server/opening-view.mjs); the full map stays at "/" for every other
@@ -19,6 +21,6 @@ export default function Page() {
   const now = moment();
   return <main>
     <script dangerouslySetInnerHTML={{ __html: RETURNING }} />
-    <Arrive startedAt={now} scene={sceneAt(now)} groundHref={ground.href} feet={ground.counties} counties={COUNTY_PAGES.map(({ fips, name, slug }) => ({ fips, name, slug }))} />
+    <Arrive startedAt={now} scene={sceneAt(now)} ground={ground.small} riversHref={records.hrefs.rivers} feet={averages.counties} counties={COUNTY_PAGES.map(({ fips, name, slug }) => ({ fips, name, slug }))} />
   </main>;
 }

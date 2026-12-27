@@ -30,6 +30,8 @@ test('the light follows the real sun over Kansas', () => {
   const noon = model.sunFrom(at('2026-06-21T18:33:00Z'));
   assert.ok(noon.altitude > 74 && noon.altitude < 76, String(noon.altitude));
   assert.deepEqual(['2026-12-27T06:00Z', '2026-12-27T13:50Z', '2026-12-27T15:00Z', '2026-12-27T18:30Z', '2026-12-27T22:40Z', '2026-12-27T23:30Z'].map(iso => model.sceneAt(at(iso))), [...model.SCENES]);
+  // The sky is kept below the land's own light at every hour, so white words can be read on it.
+  for (let altitude = -90; altitude <= 90; altitude++) for (const part of ['top', 'middle', 'horizon', 'below']) assert.ok(model.skyAt(altitude)[part].every(value => value >= 0 && value < 0.34), `${part} ${altitude}`);
   for (let altitude = -90; altitude <= 90; altitude++) for (const part of ['top', 'middle', 'horizon', 'below', 'sun']) assert.ok(model.paletteAt(altitude)[part].every(value => value >= 0 && value <= 1));
 });
 
@@ -66,6 +68,13 @@ test('only measured readings are shown', () => {
 test('what a visitor chose is read back safely', () => {
   assert.deepEqual(model.parseRemembered('{"map":true,"county":"20055"}'), { map: true, county: '20055' });
   for (const raw of [null, '', 'no', '[]', '{"map":"yes","county":"<b>"}', 'null']) assert.deepEqual(model.parseRemembered(raw), {});
+});
+
+test('names on the land belong to real towns, and the county page is told who comes from here', async () => {
+  const page = await readFile('app/arrive/arrive.tsx', 'utf8'), known = JSON.parse(page.match(/const KNOWN = (\[[^\]]+\])/)[1]);
+  for (const name of known) assert.ok(towns.some(town => town[0] === name && town[5] > 4000), name);
+  assert.equal(model.FROM_OPENING, 'kfm-from-opening'); assert.match(page, /sessionStorage\.setItem\(FROM_OPENING, picked\)/);
+  const scene = await readFile('app/arrive/scene.ts', 'utf8'); assert.doesNotMatch(scene, /treat|tribe|reservation/i);
 });
 
 test('only a direct browser visit to the bare address meets the opening', () => {

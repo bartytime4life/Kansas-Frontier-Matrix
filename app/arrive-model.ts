@@ -55,6 +55,12 @@ export function paletteAt(altitude: number): Palette {
   const color = (key: "top" | "middle" | "horizon" | "below" | "sun") => a[key].map((value, channel) => blend(value, b[key][channel])) as unknown as Color;
   return { top: color("top"), middle: color("middle"), horizon: color("horizon"), below: color("below"), sun: color("sun"), sunlight: blend(a.sunlight, b.sunlight), skylight: blend(a.skylight, b.skylight) };
 }
+/** The same colors kept low, so the land and its lights are the brightest things on the screen and white words stay readable. */
+export function skyAt(altitude: number) {
+  const colors = paletteAt(altitude), day = Math.max(0, Math.min(1, (altitude - 2) / 14)), low = 0.36 - 0.23 * Math.max(0, Math.min(1, (altitude + 8) / 20)), deep = [0.5, 0.85, 1.5];
+  const kept = (color: readonly number[]) => color.map((part, i) => part * low * (1 + (deep[i] - 1) * day));
+  return { top: kept(colors.top), middle: kept(colors.middle), horizon: kept(colors.horizon), below: kept(colors.below), sun: colors.sun.map(part => part * low) };
+}
 
 const between = (value: number, from: number, to: number) => { const t = Math.max(0, Math.min(1, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 /** 0 in daylight, 1 once the sun is well down at the town itself, so lights come on in the east first. */
@@ -73,8 +79,6 @@ export function gaugesNow(features: readonly { geometry?: { coordinates?: unknow
 }
 /** Ten times the water is one step larger, from a trickle to a flood. */
 export const gaugeLight = (flow: number) => 4 + 2.6 * Math.max(0, Math.min(5, Math.log10(Math.max(0.1, flow)) + 1));
-/** How large a town's light is drawn: by the square root of its people, so Wichita does not hide the rest. */
-export const townLight = (people: number) => 3.2 + Math.sqrt(Math.max(0, people) / 400000) * 46;
 
 const whole = (value: number) => Math.round(value);
 /** "Hays Rgnl, KS, US" is said as "Hays". */
@@ -125,6 +129,8 @@ export function readingNear(records: readonly MetarObservation[], lon: number, l
 
 /** What the visitor did last time, kept on this device only: the county they chose, or that they use the full map. */
 export const ARRIVE_KEY = "kfm-arrive-v1";
+/** The county a visitor is on the way to, for this tab only, so its page can start from the picture the opening ended on. */
+export const FROM_OPENING = "kfm-from-opening";
 export type Remembered = Readonly<{ map?: true; county?: string }>;
 export function parseRemembered(raw: string | null): Remembered {
   try {

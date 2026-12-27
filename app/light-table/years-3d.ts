@@ -23,9 +23,9 @@ export function yearsOfLight({ THREE, map, years, ground, pixel }: { THREE: Thre
   let drawnYear = -1;
   return {
     group,
-    /** Shows the moment `seconds` into the play, with the ground lifted this high. */
-    show(seconds: number, lift: number) {
-      const year = yearAt(seconds), at = censusOf(towns, year), since = seconds - secondsAt(towns.years[at]), grown = ease(since / 0.7), flash = since < 0 ? 0 : Math.exp(-since * 4);
+    /** Shows the moment `seconds` into the play, with the ground lifted this high. A year chosen or paused on shows its census whole; while the years play, each census grows into the next. */
+    show(seconds: number, lift: number, settled: boolean) {
+      const year = yearAt(seconds), at = censusOf(towns, year), since = seconds - secondsAt(towns.years[at]), grown = settled ? 1 : ease(since / 0.7), flash = since < 0 || settled ? 0 : Math.exp(-since * 4);
       const position = beams.lines.geometry.attributes.position, tint = beams.lines.geometry.attributes.tint, size = people.array("size"), color = people.array("tint"), now = towns.places.map(([, , , counts], i) => { const to = counts[at] ?? 0, from = at > towns.years.indexOf(1910) ? counts[at - 1] ?? 0 : 0; return [Math.sqrt(from) + (Math.sqrt(to) - Math.sqrt(from)) * grown, to > from * 1.02 ? flash : 0, i] as const; });
       for (const [root, spark, i] of now) { size[i] = root ? (2.2 + root / 42) * (1 + spark * 1.3) : 0; const force_ = root ? 1 + spark * 2.2 : 0; color[i * 3] = 1.5 * force_; color[i * 3 + 1] = 0.98 * force_; color[i * 3 + 2] = 0.42 * force_; }
       beamOf.forEach((i, n) => { const [root, spark] = now[i], on = root ? 1 + spark * 1.6 : 0; position.setZ(n * 2 + 1, townSpots[i][2] + (root ? root * 0.26 + 1.5 : 0)); tint.setXYZ(n * 2, 1.3 * on, 0.78 * on, 0.3 * on); });

@@ -115,9 +115,9 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     });
     hanging = threads(THREE, at, tint); scene.add(hanging.lines, wells.points, quakes.points); wake();
   };
-  /** The finer ground, for larger screens, takes the place of the first one. */
+  /** The finer ground, for larger screens, takes the place of the first one, unless the device already struggles with that. */
   const sharpen = async () => {
-    const grid = await readGrid(ground.state); if (disposed) return;
+    if (detail) return; const grid = await readGrid(ground.state); if (disposed || detail) return;
     const next = await groundOfLight({ THREE, map, grid, perFoot, uniforms }); if (disposed) { next.dispose(); return; }
     scene.remove(land.solid, land.points); land.dispose(); land = next; land.share([1, 0.5, 0.25][detail]); scene.add(land.solid, land.points); wake();
   };
@@ -182,9 +182,9 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
   const draw = (now: number) => {
     frameId = 0;
     if (disposed || !state) return;
-    const elapsed = last ? now - last : 0, seconds = Math.min(0.1, elapsed / 1000); last = now;
-    if (elapsed > 0 && elapsed < 1000) { paced += elapsed; frames++; }
-    if (frames === 8) { if (paced / frames > 34 && detail < 2) { detail++; land.share([1, 0.5, 0.25][detail]); resize(); } paced = frames = 0; }
+    const elapsed = last ? now - last : 0, /* few frames still keep time */ seconds = Math.min(detail > 1 ? 0.4 : 0.1, elapsed / 1000); last = now;
+    if (elapsed > 0 && elapsed < 4000) { paced += elapsed; frames++; }
+    if (frames === 8 || paced > 1200) { if (paced / frames > 34 && detail < 2) { detail++; land.share([1, 0.5, 0.25][detail]); resize(); } paced = frames = 0; }
     let moving = false; const jump = reduced || !started;
     const ease = (from: number, to: number, speed: number, close: number) => { if (jump && (reduced || speed !== 1.4) || Math.abs(to - from) < close) return to; moving = true; return from + (to - from) * (1 - Math.exp(-seconds * speed)); };
     const { focus, spot, open } = state;
@@ -197,13 +197,13 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     }
     mix.tour = ease(mix.tour, tour ? 1 : 0, 2.6, 0.002);
     const lift = uniforms.lift.value = tour ? yearsLift(seat(tour.seconds)) : liftOf(mix.open), down = tour ? Math.max(0, Math.min(1, lift / 30)) : Math.max(0, Math.min(1, (mix.open - 0.12) / 0.2));
-    if (past) { past.group.visible = Boolean(tour); if (tour) past.show(moment(tour.seconds), lift); }
+    if (past) { past.group.visible = Boolean(tour); if (tour) past.show(moment(tour.seconds), lift, !tour.running); }
     if (quakes) quakes.material.uniforms.clock.value = tour ? yearAt(moment(tour.seconds)) : 1e9;
 
     // The county: up while it is chosen, and back into place when it is not.
     let dark = 1; const wanted = Boolean(rising && state.rise === rising.fips && !rising.failed);
     if (rising) {
-      if (wanted) { if (rising.model) { if (reduced) rising.t = RISE_STILL; else if (rising.t < RISE_SECONDS) { rising.t += Math.min(0.25, elapsed / 1000); moving = true; } } }
+      if (wanted) { rising.keep = ease(rising.keep, 1, 7, 0.01); if (rising.model) { if (reduced) rising.t = RISE_STILL; else if (rising.t < RISE_SECONDS) { rising.t += Math.min(detail > 1 ? 1 : 0.25, elapsed / 1000); moving = true; } } }
       else rising.keep = ease(rising.keep, 0, 7, 0.01);
     }
     mix.close = ease(mix.close, wanted && rising?.model ? 1 : 0, 2.1, 0.002);

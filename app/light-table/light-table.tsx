@@ -29,6 +29,8 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
   // The years: one clock, run by the 3D scene, or by a plain timer when there is none.
   const [tour, setTour] = useState<{ year: number; seconds: number; running: boolean } | null>(null), [years, setYears] = useState<Years | null>(null), [waiting, setWaiting] = useState(false), [lost, setLost] = useState(false);
   const [rivers, setRivers] = useState<Rivers | null>(null);
+  // What the 3D scene has to take over when it is ready after the years have started.
+  const kept = useRef({ years, tour }); useEffect(() => { kept.current = { years, tour }; }, [years, tour]);
   const leave = useCallback(() => { setTour(null); scene.current?.stop(); }, []);
   const to = (seconds: number, running: boolean) => { scene.current?.play(seconds, running); setTour({ year: Math.floor(yearAt(seconds)), seconds, running }); };
   const begin = async () => {
@@ -43,6 +45,8 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
   useEffect(() => { if (!tour?.running || view === "3d") return; const timer = setTimeout(() => setTour(now => { if (!now) return now; const seconds = Math.min(PLAY_SECONDS, now.seconds + 0.5); return { year: Math.floor(yearAt(seconds)), seconds, running: seconds < PLAY_SECONDS }; }), 500); return () => clearTimeout(timer); }, [tour, view]);
 
   const drop = useCallback((x: number, y: number, chosen: Touch | null) => { setSpot({ x, y, chosen }); setPassed(0); leave(); }, [leave]);
+  // The words follow the light down, but a slow device never holds them back for more than a few seconds.
+  useEffect(() => { if (!spot) return; const timer = setTimeout(() => setPassed(LAYER_IDS.length), 4000); return () => clearTimeout(timer); }, [spot]);
   const pull = useCallback((by: number) => { leave(); setOpen(now => Math.max(0, Math.min(1, now + by))); }, [leave]);
 
   // The picture is up first; then the towns and the 3D model, then the wells and earthquakes.
@@ -63,7 +67,7 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
         const { startLightTable } = await import("./scene");
         const made = await startLightTable({
           host, map, surface: top, ground: files, reduced: matchMedia(QUIET).matches,
-          onTouch: drop, onHover: (light, x, y) => setHover(light ? { light, x, y } : null), onPull: pull, onPassed: setPassed, onUnder: setUnder, onYear: (year, seconds, running) => setTour({ year, seconds, running }),
+          onTouch: drop, onHover: (light, x, y) => setHover(light ? { light, x, y } : null), onPull: pull, onPassed: count => setPassed(now => Math.max(now, count)), onUnder: setUnder, onYear: (year, seconds, running) => setTour({ year, seconds, running }),
           onLabels: labels => write(scale.current, labels, room.current), onRisen: setSpan,
           onLayers: heights => { // A name stands level with its layer, and never on top of the heading or the name above it.
             const row = host.clientHeight < 520 || host.clientWidth < 760 ? 34 : 46, head = document.querySelector("h1")?.parentElement?.getBoundingClientRect(); let floor = (head && host.clientWidth < 760 ? head.bottom - host.getBoundingClientRect().top + 40 : 60) - row;
@@ -72,6 +76,7 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
         });
         if (gone) { made.dispose(); return; }
         scene.current = made; setView("3d");
+        if (kept.current.years) { made.years(kept.current.years); if (kept.current.tour) made.play(kept.current.tour.seconds, kept.current.tour.running); }
         void deeper.then(value => scene.current?.below(value), () => undefined);
         // Rivers and the finer ground only add to a view that is already whole, so either may fail quietly.
         void (read(hrefs.rivers) as Promise<Rivers>).then(value => { if (!gone) { setRivers(value); scene.current?.rivers(value); } }, () => undefined).then(() => host.clientWidth >= 900 ? scene.current?.sharpen() : undefined).catch(() => undefined);
