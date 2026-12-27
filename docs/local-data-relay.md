@@ -242,9 +242,10 @@ disk means thousands of separate reads for a common word. `search-copy.mjs refre
 copies those indexes (no page text) to the file named by `KFM_LOCAL_DATA_SEARCH_DB`,
 which should be on a solid-state drive. It never writes the bulk database.
 
-The copy records the state of the text tables it came from. A search uses it only
-while that state still matches; otherwise, or when the file is missing or damaged,
-the search reads the bulk database as before. Run the refresh on a timer, clear of
+The copy records the state of each text table it came from. A search uses its part
+only while that table is unchanged, so a books update leaves newspaper searches on
+the copy; otherwise, or when the file is missing or damaged, the search reads the
+bulk database as before. A refresh takes unchanged parts from the previous copy. Run the refresh on a timer, clear of
 the nightly backups: an unchanged source is left alone. Unset the variable and
 restart the gateway to stop using the copy.
 
