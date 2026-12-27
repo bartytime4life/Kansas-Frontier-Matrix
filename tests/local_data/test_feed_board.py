@@ -86,3 +86,13 @@ class FeedBoardTest(unittest.TestCase):
                 self.assertNotEqual(run.returncode, 0)
                 self.assertEqual(target.read_text(), "previous")
                 self.assertEqual(list(work.iterdir()), [target])
+
+    def test_directory_weekly_window_requires_matching_installed_calendar(self):
+        name = "newspaper-directory"
+        self.timer.update(Id=f"kfm-sql-feed-{name}.timer", Triggers=f"kfm-sql-feed@{name}.service")
+        self.service.update(Id=self.timer["Triggers"])
+        self.assertEqual(self.result(feed=name, at="2026-12-24T23:20:00Z")["feeds"][0]["status"],
+                         "cadence unverified")
+        self.timer.update(TimersCalendar="{ OnCalendar=Thu *-*-* 17:15:00 America/Chicago ; next_elapse=... }")
+        self.assertEqual(self.result(feed=name, at="2026-12-24T23:20:00Z")["feeds"][0]["status"], "completed")
+        self.assertEqual(self.result(feed=name, at="2026-12-19T17:59:59Z")["feeds"][0]["status"], "overdue")

@@ -637,7 +637,12 @@ destination for machine review. The monitor reads no credentials or databases an
 services. It reports the latest journal completion within the supplied window, including
 successful checks with no changes. A queue entry can retain a previous failure. Timer activity
 is the current runtime state, independent of enablement at boot. A feed outside the cadence
-table gets an unverified cadence flag if it exceeds the fallback window. Check source dates,
+table gets an unverified cadence flag if it exceeds the fallback window.
+The monitor alone uses the weekly grace window for newspaper-directory when the
+installed Thursday 17:15 America/Chicago calendar matches this runbook. A weekly
+completion does not imply a new 28-day edition. The [iDigBio portal](https://portal.idigbio.org/)
+reports its data stopped updating on May 8, 2026. Keep historical holdings distinct
+from GBIF and independently check coverage and license terms. Check source dates,
 SQL checkpoints, held counts, provider permissions and release evidence separately. Keep
 these operational reports private. To roll back, stop generating the report and revert the
 monitor change. Existing recovery commands and timers are independent.

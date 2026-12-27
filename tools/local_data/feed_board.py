@@ -1,15 +1,17 @@
 """Private Dev feed monitor. Read systemd state and a bounded journal on stdin."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 import json
 import re
 import subprocess
 import sys
 
-from tools.local_data.sql_feed_recovery import report
+from tools.local_data.sql_feed_recovery import CADENCE_MAX_AGE_HOURS, report, timestamp
 
 FEED = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 HINTS = {
+    "idigbio-fossils": "Legacy iDigBio data stopped updating in May 2026. Review GBIF coverage and rights separately.",
+    "newspaper-directory": "The Thursday job checks for work. A full directory refresh has a separate 28-day cycle.",
     "eia-seds": "Check the EIA bulk manifest and ZIP separately. This importer uses public files.",
     "nrhp": "Review NPS access policy and layer availability. Preserve location restrictions.",
     "bridges": "Verify the FHWA Kansas release and schema before importing any replacement.",
@@ -58,7 +60,14 @@ def inventory(timers, services, stream, now):
             code = "Other failure" if code else ""
         status = item["status"]
         if status == "overdue" and item["max_age_source"] == "legacy-fallback":
-            status = "cadence unverified"
+            # The runbook lists the directory outside the default cadence table.
+            # Only use its weekly window when the installed calendar agrees.
+            weekly = timer.get("TimersCalendar", "").partition(";")[0].strip()
+            if name == "newspaper-directory" and weekly == "{ OnCalendar=Thu *-*-* 17:15:00 America/Chicago":
+                age = now - timestamp(item["last_completed_at"])
+                status = "overdue" if age > timedelta(hours=CADENCE_MAX_AGE_HOURS[168]) else "completed"
+            else:
+                status = "cadence unverified"
         if state == "failed" or service.get("Result") not in (None, "success"):
             status = "failed"
         if state in ("activating", "active"):
@@ -153,7 +162,7 @@ if __name__ == "__main__":
     # Wildcard service queries omit unloaded, inactive oneshot units.
     service_names = ["kfm-sql-feed@" + name.removeprefix("kfm-sql-feed-").removesuffix(".timer")
                      + ".service" for name in names]
-    timers = units(names, "Id,Triggers,ActiveState,NextElapseUSecRealtime")
+    timers = units(names, "Id,Triggers,ActiveState,NextElapseUSecRealtime,TimersCalendar")
     if {timer.get("Id") for timer in timers} != set(names):
         raise SystemExit("Incomplete timer inventory")
     data = inventory(timers,
