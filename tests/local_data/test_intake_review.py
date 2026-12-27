@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tests.local_data import intake_samples as samples, test_intake as fixtures
 from tools.local_data import intake, intake_review, intake_service
@@ -88,6 +89,38 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "REVIEW_CONTENT_CHANGED_REANALYZE"):
             self.save()
         self.assertEqual(len(self.item()["review_history"]), 1)
+
+    def test_reviewed_raw_is_freshly_hashed_once_per_scan(self):
+        self.save()
+        with patch.object(intake, "hash_regular", wraps=intake.hash_regular) as digest:
+            for scan in (1, 2):
+                result = intake.analyze(self.root, budget=self.budget)
+                self.assertEqual(result["failed"], 0)
+                self.assertEqual(digest.call_count, scan)
+                self.assertEqual(self.item()["sha256"], hashlib.sha256(samples.GEOJSON).hexdigest())
+                self.assertEqual(self.item()["status"], "reviewed")
+
+    def test_reviewed_raw_over_hash_budget_cannot_keep_review(self):
+        self.save()
+        result = intake.analyze(self.root, budget=self.budget, hash_limit=len(samples.GEOJSON) - 1)
+        self.assertEqual(result["failed"], 1)
+        self.assertIsNone(self.item()["sha256"])
+        self.assertNotIn("operator_review", self.item()["decision"])
+
+    def test_change_after_reviewed_digest_is_detected(self):
+        self.save()
+        original = intake.hash_regular
+
+        def changed(path, *args, **kwargs):
+            result = original(path, *args, **kwargs)
+            path.write_bytes(samples.GEOJSON + b" ")
+            return result
+
+        with patch.object(intake, "hash_regular", side_effect=changed):
+            result = intake.analyze(self.root, budget=self.budget)
+        self.assertEqual(result["failed"], 1)
+        self.assertIsNone(self.item()["sha256"])
+        self.assertNotIn("operator_review", self.item()["decision"])
 
     def test_byte_changes_revoke_prior_public_review_even_if_size_and_mtime_match(self):
         self.save(decision="public", rights="allowed", sensitivity="public", reference="Test provider redistribution policy")

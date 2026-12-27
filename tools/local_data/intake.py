@@ -311,15 +311,16 @@ def _analyze_found(conn, found, *, budget, hash_limit, current_bindings, summary
         try:
             profile = profile_file(found["path"], display_path=(found["declared"] or {}).get("relative_path") or found["relative_path"],
                                    declared=found["declared"])
-            if sha256 is None and info.st_size <= hash_limit:
-                sha256, _size = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
-            elif sha256 is None:
-                profile["issues"] = sorted(set(profile["issues"]) | {"not_hashed_size_limit"})
+            # Reviewed bytes always need a fresh bounded read, even with a declared digest.
             if reviewed_before:
                 actual_digest, _ = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
                 if sha256 is not None and found["lane"] == "quarantine" and actual_digest != sha256:
                     profile["issues"] = sorted(set(profile["issues"]) | {"capture_digest_mismatch"})
                 sha256 = actual_digest
+            elif sha256 is None and info.st_size <= hash_limit:
+                sha256, _size = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
+            elif sha256 is None:
+                profile["issues"] = sorted(set(profile["issues"]) | {"not_hashed_size_limit"})
             after = found["path"].stat(follow_symlinks=False)
             if (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns) != (
                     after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
