@@ -24,7 +24,7 @@ The panel reports the nearest record in each layer with its distance. Past 25 mi
 
 Choosing a county lifts it out of the state in **one solid piece**, so its real outline and shape stay readable. (An earlier version split it into floating slices, which people found hard to understand. Do not bring that back.) Light traces the border, the county lifts, and a line of light climbs from the lowest ground to the highest while the feet count beside it. Brighter ground is higher. Lines at an even number of feet cross the top and run down the cut sides. Its largest towns, its main rivers and its highest and lowest ground are named.
 
-Each county gets a gentler vertical stretch than the state, because the state's would turn every draw into a spike. The page states the stretch and the feet between lines.
+Every county is drawn about 30 times taller than life, gentler than the state's 56, which would turn every draw into a spike up close. The scale is the same for all 105, so a flat county looks flat. The page states it, and the feet between lines.
 
 ## 1910 to 2025
 

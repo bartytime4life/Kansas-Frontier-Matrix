@@ -7,6 +7,8 @@ export type Ring = readonly (readonly [number, number])[];
 
 /** The land is drawn this many times taller than life. */
 export const LAND_STRETCH = 56;
+/** Up close, that would turn every draw into a spike. Every raised county settles to this instead, one scale for all 105, so a flat county looks flat. */
+export const COUNTY_STRETCH = 30;
 const FEET_PER_METER = 3.280839895, MIDDLE_FEET = 1640;
 /** Drawing units per foot of height, for a drawing whose unit is this many kilometers. */
 export const unitsPerFoot = (kmPerUnit: number) => LAND_STRETCH / (kmPerUnit * 1000 * FEET_PER_METER);

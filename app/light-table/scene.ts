@@ -5,7 +5,7 @@
 import type { ArriveMap } from "../arrive-model";
 import { countyRise, RISE_SECONDS, RISE_STILL, riseView, type CountyLabel, type CountyRise } from "../county-rise-3d";
 import { groundOfLight, landUniforms, lights, threads, type GroundOfLight, type Lights } from "../ground-of-light";
-import { LAND_STRETCH, unitsPerFoot, unpackHeights, type Grid } from "../light-table-ground";
+import { unitsPerFoot, unpackHeights, type Grid } from "../light-table-ground";
 import { FAIR_MAGNITUDE, momentOf, LAST_YEAR, PLAY_SECONDS, secondsAt, yearAt, type Years } from "../light-table-years";
 import { drawn, kmPerUnit, LAYER_IDS, LIFT, liftOf, quakeDepth, threadLength, type Below, type LayerId, type Rivers, type Surface } from "../light-table-model";
 import { yearsOfLight, type YearsOfLight } from "./years-3d";
@@ -16,7 +16,7 @@ export type Touch = Readonly<{ layer: LayerId; index: number }>;
 export type TableState = Readonly<{ open: number; focus: LayerId | null; spot: Readonly<{ x: number; y: number }> | null; rise: string | null; turn: number; found: readonly Touch[]; inset: Readonly<{ top: number; right: number; bottom: number; left: number }> }>;
 /** Words that stand on the model, at a place on the screen, most important first. */
 export type Label = Readonly<{ id: string; kind: CountyLabel["kind"] | "city"; words: string; note?: string; x: number; y: number; shown: number }>;
-export type Risen = Readonly<{ low: number; high: number; lines: number; stretch: number }>;
+export type Risen = Readonly<{ low: number; high: number; lines: number }>;
 export type LightTable = Readonly<{ show: (state: TableState) => void; below: (records: Below) => void; rivers: (records: Rivers) => void; sharpen: () => Promise<void>; years: (records: Years) => void; play: (seconds: number, running: boolean) => void; stop: () => void; turn: (yaw: number, tilt: number) => void; closer: (times: number) => void; home: () => void; dispose: () => void }>;
 type Options = Readonly<{
   host: HTMLElement; map: ArriveMap; surface: Surface; ground: GroundFiles; reduced: boolean;
@@ -140,7 +140,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     settle(); const own: Rising = { fips, model: null, failed: false, t: 0, keep: 1, turn }; rising = own; const [hash, x, y, width, height] = ground.counties[fips];
     readGrid({ href: `/data/light-table/ground/${fips}-${hash}.bin`, step: ground.countyStep, width, height }, x, y).then(grid => {
       if (disposed || rising !== own) return;
-      own.model = countyRise({ THREE, map, fips, grid, perFoot, pixel, towns: surface.towns.map(([lon, lat, people, name]) => [...drawn(map, lon, lat), people, name] as const), rivers: streams }); own.model.pose(0); onRisen({ low: own.model.low, high: own.model.high, lines: own.model.lines, stretch: LAND_STRETCH * own.model.stretch }); scene.add(own.model.group); wake();
+      own.model = countyRise({ THREE, map, fips, grid, perFoot, pixel, towns: surface.towns.map(([lon, lat, people, name]) => [...drawn(map, lon, lat), people, name] as const), rivers: streams }); own.model.pose(0); onRisen({ low: own.model.low, high: own.model.high, lines: own.model.lines }); scene.add(own.model.group); wake();
     }).catch(() => { own.failed = true; wake(); });
   };
   const settle = () => { if (rising?.model) { scene.remove(rising.model.group); rising.model.dispose(); } rising = null; uniforms.gone.value = 0; if (hushed) { hushed = null; quiet(null); } onRisen(null); };

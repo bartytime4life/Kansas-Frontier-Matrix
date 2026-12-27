@@ -2,7 +2,7 @@
 // light climbs it from its lowest ground to its highest, leaving a line at every even height. Lower ground is darker and
 // higher ground brighter, on the top and down the cut sides alike, so one look shows where the county is high.
 import type { ArriveMap } from "./arrive-model";
-import { countyHeights, feetAt, lightAt, ringsOf, zOf, type Grid } from "./light-table-ground";
+import { COUNTY_STRETCH, countyHeights, feetAt, LAND_STRETCH, lightAt, ringsOf, zOf, type Grid } from "./light-table-ground";
 
 type Three = typeof import("three");
 type Vec = readonly [number, number, number];
@@ -33,8 +33,7 @@ export function countyRise({ THREE, map, fips, grid, perFoot, pixel, towns, rive
   const county = map.counties.find(item => item.fips === fips)!, rings = ringsOf(county.path), found = countyHeights(grid, rings), { inside, low, high, lines } = found;
   const { width, height, feet, step: cell } = grid, cx = map.width / 2, cy = map.height / 2, group = new THREE.Group();
   const xs = rings.flatMap(ring => ring.map(point => point[0])), ys = rings.flatMap(ring => ring.map(point => point[1])), left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys), size = Math.max(right - left, bottom - top) / 88;
-  // Up close, the state's vertical stretch would turn every draw into a spike. The county settles to a gentler one, stated beside it.
-  const calm = Math.min(1, (7.5 * size) / Math.max(1, (high - low) * perFoot)), tall = perFoot * calm, thick = 7 * size, raise = 15 * size, base = zOf(low, perFoot);
+  const tall = (perFoot * COUNTY_STRETCH) / LAND_STRETCH, thick = 7 * size, raise = 15 * size, base = zOf(low, perFoot);
   const uniforms = Object.fromEntries(Object.entries({ base, form: 0, up: 0, raise, thick, low, high, steep: tall, settle: 1, lines, reach: low, front: 0, trace: 0 }).map(([name, value]) => [name, { value }])); uniforms.pixel = pixel;
   const made: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(item: T) => { made.push(item); return item; };
   const shape = (parts: Record<string, [number[], number]>) => { const own = keep(new THREE.BufferGeometry()); for (const [name, [values, count]] of Object.entries(parts)) own.setAttribute(name, new THREE.Float32BufferAttribute(values, count)); return own; };
@@ -92,7 +91,7 @@ void main() { float t = (level - low) / max(1.0, high - low), wide = max(fwidth(
   const spot = (x: number, y: number, value: number, over = 0): Vec => { const from = zOf(value, perFoot); return [x - cx, cy - y, from + (base + thick + (value - low) * tall + pose.up * raise - from) * pose.form * settle + over]; };
   const plain = (value: number) => `${(Math.round(value / 10) * 10).toLocaleString("en-US")} feet`;
   return {
-    group, low, high, lines, middle, floor: base, size, stretch: calm,
+    group, low, high, lines, middle, floor: base, size,
     /** Sets the moment, and how much of the rise is left while it settles back. */
     pose(t: number, kept = 1) {
       pose = risePose(t); settle = kept; const reach = low + (high - low) * pose.climb; for (const [name, value] of Object.entries({ form: pose.form, up: pose.up, settle, reach, front: pose.front * settle, trace: pose.trace })) uniforms[name].value = value;
@@ -105,7 +104,7 @@ void main() { float t = (level - low) / max(1.0, high - low), wide = max(fwidth(
         { id: "height", kind: "height", words: plain(reach), at: spot(edgeAt[0], edgeAt[1], reach), shown: pose.front * settle },
         { id: "high", kind: "end", words: "Highest ground", note: `about ${plain(high)}`, at: spot(found.highAt[0], found.highAt[1], high), shown: pose.ends * settle },
         { id: "low", kind: "end", words: "Lowest ground", note: `about ${plain(low)}`, at: spot(found.lowAt[0], found.lowAt[1], low), shown: pose.ends * settle },
-        ...own.slice(0, 4).map((town): CountyLabel => ({ id: `town-${town.name}`, kind: "town", words: town.name, at: spot(town.x, town.y, town.feet, town.tall), shown: reached(town.feet) })),
+        ...own.slice(0, 4).map((town): CountyLabel => ({ id: `town-${town.name}`, kind: "town", words: town.name, at: spot(town.x, town.y, town.feet, 1.6 * size), shown: reached(town.feet) })),
         ...reaches.sort((a, b) => b.path.length - a.path.length).slice(0, 2).filter(item => item.path.length > 24).map((item): CountyLabel => { const [x, y] = item.path[Math.floor(item.path.length * 0.35)], value = feetAt(grid, x, y); return { id: `river-${item.name}`, kind: "river", words: item.name, at: spot(x, y, value, 0.5), shown: reached(value) }; }),
       ];
     },

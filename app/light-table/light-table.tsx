@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ArriveMap } from "../arrive-model";
 import { readGround } from "../journey/scene";
 import { findings, FLAT_STRETCH, LAYER_IDS, LAYER_NAMES, layerWords, STRETCH, undrawn, type Below, type Counts, type LayerId, type Rivers, type Surface } from "../light-table-model";
+import { COUNTY_STRETCH } from "../light-table-ground";
 import { FAIR_MAGNITUDE, censusOf, depthIn, FIRST_YEAR, LAST_YEAR, PLAY_SECONDS, secondsAt, yearAt, yearWords, type Years } from "../light-table-years";
 import { FlatTable } from "./flat";
 import type { GroundFiles, Label, LightTable as Scene, Risen, Touch } from "./scene";
@@ -124,7 +125,7 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
   }, [tour?.year, years, surface, below, view]); // eslint-disable-line react-hooks/exhaustive-deps -- only the year matters
   const caption = lost ? "The earlier years did not load. Try Play again." : tour ? (tour.running ? "" : said ? `${tour.year}: ${said.words}. ${said.note}` : "") : failed && !below ? (surface ? "The wells and earthquakes did not load. Reload the page to try again." : "The records did not load. Reload the page to try again.")
     : focus ? layerWords(focus, counts, view === "flat") : under ? "You are under Kansas. Blue threads are wells, red lights are earthquakes, and the gold ones above are towns." 
-    : open > 0.05 ? "Every light is a record. The gap under the ground is only for viewing." : rise && view === "3d" ? (span ? `Brighter ground is higher. The lines are ${span.lines} feet of height apart, and the ground is drawn about ${Math.round(span.stretch)} times taller than life.` : "") : spot ? "" : "Gold lights are towns, taller where more people live. Blue lines are rivers. Touch a county, or lift the handle to see what is underneath.";
+    : open > 0.05 ? "Every light is a record. The gap under the ground is only for viewing." : rise && view === "3d" ? (span ? `Brighter ground is higher. The lines are ${span.lines} feet of height apart, and the ground is drawn about ${COUNTY_STRETCH} times taller than life.` : "") : spot ? "" : "Gold lights are towns, taller where more people live. Blue lines are rivers. Touch a county, or lift the handle to see what is underneath.";
 
   return <div ref={root} className={styles.table} data-view={view} data-open={open > 0.05} data-spot={Boolean(spot)} data-tour={Boolean(tour)}>
     <div ref={stage} className={styles.stage} role="application" tabIndex={0} aria-label="Model of Kansas. Arrow keys turn it, plus and minus move closer or away, Home returns it." onKeyDown={keys}>
@@ -192,7 +193,7 @@ function write(host: HTMLElement | null, labels: readonly Label[], right: number
   const kept = new Set<string>(), taken: [number, number, number, number][] = [], width = host.clientWidth - right;
   for (const label of labels) {
     if (label.shown < 0.02) continue;
-    const wide = Math.max(label.words.length, label.note?.length ?? 0) * 8.6 + 14, tall = label.note ? 42 : 22, end = label.kind === "end", x = Math.max(wide / 2 + 4, Math.min(width - wide / 2 - 4, label.kind === "height" ? label.x + wide / 2 + 34 : label.x)), y = label.kind === "height" ? label.y : label.y - (end ? 46 : 12);
+    const wide = Math.max(label.words.length, label.note?.length ?? 0) * (label.kind === "height" ? 16 : 8.6) + 14, tall = label.note ? 42 : 22, end = label.kind === "end", x = Math.max(wide / 2 + 4, Math.min(width - wide / 2 - 4, label.kind === "height" ? label.x + wide / 2 + 34 : label.x)), y = label.kind === "height" ? label.y : label.y - (end ? 46 : 12);
     const box: [number, number, number, number] = [x - wide / 2, y - tall, x + wide / 2, y + 4]; if (label.kind !== "height" && (label.x < -20 || label.x > width + 20 || taken.some(other => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1]))) continue;
     taken.push(box); kept.add(label.id);
     let node = host.querySelector<HTMLElement>(`[data-id="${CSS.escape(label.id)}"]`);
