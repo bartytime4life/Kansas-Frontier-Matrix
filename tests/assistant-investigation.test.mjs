@@ -12,6 +12,15 @@ test('source-summary export carries checked scope, exact source fingerprint, uni
  const output=JSON.stringify(draft);assert.doesNotMatch(output,/DO_NOT_EXPORT|-98.123456|private-session-job/);assert.match(output,/10–40 ft.*2025.*2026/);
  const markdown=api.investigationMarkdown(draft);assert.match(markdown,/DRAFT · NOT PUBLISHED/);assert.match(markdown,/not admitted evidence/);assert.match(markdown,/https:\/\/www.kgs.ku.edu\//);
 });
+test('a reply from the county seat list is saved under its own heading, with its map',()=>{
+ const url='https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pdf',listed={...job,context:{label:'Kansas county seats',boundary:'Checked reference list; not admitted evidence',references:[{label:'Synthetic map title',url,role:'SOURCE_CONTEXT'}]},
+  result:{...job.result,reasonCode:'CHECKED_LIST_ONLY',sourceSummary:'Garden City is the county seat of Finney County, Kansas.'}};
+ const draft=api.buildInvestigationDraft('What is the county seat of Finney County?',null,listed),markdown=api.investigationMarkdown(draft);
+ assert.equal(draft.result.answer,null);assert.equal(draft.result.generatedDiscussion,null);assert.deepEqual(draft.references,[{label:'Synthetic map title',url,role:'SOURCE_CONTEXT',releaseId:null}]);
+ assert.match(markdown,/### From a checked list · not written by AI\n\nGarden City is the county seat of Finney County, Kansas\./);assert.doesNotMatch(markdown,/### Source summary|### Generated discussion/);assert.ok(markdown.includes(url));
+ assert.throws(()=>api.buildInvestigationDraft('Question',null,{...listed,sourceRevision:null}),/INVESTIGATION_NOT_CHECKED/);
+ assert.deepEqual(api.buildInvestigationDraft('Question',null,{...listed,context:{...listed.context,references:[{label:'Another file',url:'https://ksdata.ku.edu/other.pdf',role:'SOURCE_CONTEXT'}]}}).references,[]);
+});
 test('withdrawn, denied and failed checks export only the withholding outcome, with no earlier content or sensitive question',()=>{
  for(const result of [{...job.result,reasonCode:'RELEASE_CHANGED'},{...job.result,outcome:'DENY',reasonCode:'POLICY_WITHHELD'},{...job.result,outcome:'ERROR',reasonCode:'AI_READ_BUSY'}]){
   const draft=api.buildInvestigationDraft('DO_NOT_EXPORT',context,{...job,result});

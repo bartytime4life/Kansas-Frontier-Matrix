@@ -5,6 +5,7 @@ import * as surfaces from '../app/assistant-surfaces.mjs';
 import ts from 'typescript';
 import {readFile} from 'node:fs/promises';
 import {componentHarness,findNode,settle} from './component-harness.mjs';
+import {COUNTY_SEATS_SOURCE,countySeatAnswer} from '../server/kansas-county-seats.mjs';
 const investigation=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant-investigation.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 const responseContract=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant/response-contract.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 const boundedJson=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/bounded-json.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
@@ -550,6 +551,26 @@ async function submitExportQuestion(render){
  await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
  render();await settle();return render();
 }
+test('a reply from the county seat list is shown in full, says that no AI wrote it and links its map',async()=>{
+ const all=countySeatAnswer('List all county seats in Kansas.');
+ for(const reply of [countySeatAnswer('What is the county seat of Finney County?'),all]){
+  const {h,render}=await workspace(async(url,options)=>{
+   if(url.endsWith('/status'))return ready();
+   if(options.method==='POST')return Response.json({id:'synthetic-list'});
+   return Response.json({id:'synthetic-list',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'CHECKED_LIST_ONLY',answer:null,interpretation:null,sourceSummary:reply},
+    context:{label:'Kansas county seats',boundary:'Checked reference list; not admitted evidence',references:[{label:'Synthetic map title',url:COUNTY_SEATS_SOURCE.url,role:'SOURCE_CONTEXT'}]}});
+  },{focus:exportFocus,onInspectSources:()=>true});
+  try{
+   const tree=await submitExportQuestion(render),words=text(tree);
+   assert.match(words,/CHECKED LIST · NOT WRITTEN BY AI/);assert.match(words,/About: +Kansas county seats +· +Checked reference list/);
+   assert.doesNotMatch(words,/AI DISCUSSION|Source summary · not admitted evidence|Read full source summary/);
+   if(reply===all){let rows=0;findNode(tree,node=>{if(node.type==='li'&&/ County: /.test(text(node)))rows++;return false;});assert.equal(rows,105,'nothing is cut off');}
+   else assert.ok(words.includes(reply));
+   assert.equal(findNode(tree,node=>node.type==='a'&&node.props.href===COUNTY_SEATS_SOURCE.url)?.props.children,'Synthetic map title');
+   assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children==='Inspect source in Evidence'),undefined,'the list has no record on the map to open');
+  }finally{h.dispose();}
+ }
+});
 test('copy rechecks the existing job, uses its submitted selection after focus changes, and omits unrelated history',async()=>{
  let reads=0,posts=0,copied='';
  const {h,render}=await workspace(async(url,options)=>{

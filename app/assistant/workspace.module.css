@@ -66,7 +66,7 @@
 .evidencePanel[open]>.evidenceButton { border-bottom: 1px solid var(--chat-line); }
 .chat .evidenceButton { min-height: 44px; font-size: 12px; font-weight: 600; }
 .evidenceHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; }
-.evidenceHeader p { margin: 0; font-size: 12px; }
+.evidenceHeader+p { margin: 0; padding: 0 12px; font-size: 12px; }
 .messages .evidenceList { list-style: none; margin: 0; padding: 0 12px; }
 .messages .evidenceItem { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--chat-line); }
 .messages .evidenceItem:last-child { border-bottom: 0; }

@@ -39,13 +39,21 @@ function scope(value: unknown) {
     comparison, selection: record };
 }
 
+// The map behind the server's county seat list, the only source outside the KGS that a reply links.
+const COUNTY_SEATS_MAP = "https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pdf";
+const SUMMARY_HEADINGS: Record<string, string> = {
+  SOURCE_CONTEXT_ONLY: "Source summary · not admitted evidence",
+  CHECKED_LIST_ONLY: "From a checked list · not written by AI",
+};
+const isSummary = (reasonCode: string) => Object.hasOwn(SUMMARY_HEADINGS, reasonCode);
+
 function sourceUrl(value: string) {
   try {
     const url = new URL(value, "https://kansasfrontiermatrix.com");
     if (url.protocol !== "https:" || url.username || url.password) return null;
     if (url.pathname === "/knowledge/record" && (value.startsWith("/knowledge/record?") ||
         ["https://kansasfrontiermatrix.com", "https://www.kansasfrontiermatrix.com"].includes(url.origin))) return url.pathname + url.search;
-    if (url.hostname === "kgs.ku.edu" || url.hostname.endsWith(".kgs.ku.edu")) return url.href;
+    if (url.hostname === "kgs.ku.edu" || url.hostname.endsWith(".kgs.ku.edu") || value === COUNTY_SEATS_MAP) return url.href;
   } catch { /* No unverified or invented source links in the draft. */ }
   return null;
 }
@@ -58,7 +66,7 @@ export function buildInvestigationDraft(question: string, submittedContext: unkn
     throw new Error("INVESTIGATION_NOT_CHECKED");
   }
   const withheld = result.outcome !== "ABSTAIN" || ["RELEASE_CHANGED", "CONTEXT_UNAVAILABLE", "CONTEXT_TIME_MISMATCH", "EVIDENCE_WITHHELD"].includes(result.reasonCode);
-  if (!withheld && result.reasonCode === "SOURCE_CONTEXT_ONLY" &&
+  if (!withheld && isSummary(result.reasonCode) &&
       (!digest(job.sourceRevision) || !job.context || !bounded(result.sourceSummary, 4096))) throw new Error("INVESTIGATION_NOT_CHECKED");
   const released = digest(job.releaseId);
   const contextRelease = digest(job.contextReleaseId === undefined ? job.releaseId : job.contextReleaseId);
@@ -81,7 +89,7 @@ export function buildInvestigationDraft(question: string, submittedContext: unkn
       contextReleaseId: withheld ? null : contextRelease, evidenceReleaseId: withheld ? null : evidenceRelease,
       meaning: "Response rechecked at export time; fingerprint is not source admission, factual proof or release approval." },
     result: { outcome: result.outcome, reasonCode: result.reasonCode, answer: null,
-      sourceSummary: !withheld && result.reasonCode === "SOURCE_CONTEXT_ONLY" ? bounded(result.sourceSummary, 4096) : null,
+      sourceSummary: !withheld && isSummary(result.reasonCode) ? bounded(result.sourceSummary, 4096) : null,
       generatedDiscussion: !withheld && result.reasonCode === "UNVERIFIED_AI_DISCUSSION" ? bounded(result.interpretation, 16384) : null },
     references, citations,
     limitations: [
@@ -107,7 +115,7 @@ export function investigationMarkdown(draft: ReturnType<typeof buildInvestigatio
       "Selection: " + md(JSON.stringify(draft.scope.selection)), "Filters: " + md(JSON.stringify(draft.scope.filters)),
       "Comparison: " + md(JSON.stringify(draft.scope.comparison))] : []), "",
     "## Outcome", "", draft.result.outcome + " · " + draft.result.reasonCode,
-    ...(draft.result.sourceSummary ? ["", "### Source summary · not admitted evidence", "", md(draft.result.sourceSummary)] : []),
+    ...(draft.result.sourceSummary ? ["", "### " + SUMMARY_HEADINGS[draft.result.reasonCode], "", md(draft.result.sourceSummary)] : []),
     ...(draft.result.generatedDiscussion ? ["", "### Generated discussion · unverified", "", md(draft.result.generatedDiscussion)] : []),
     "", "## Sources to inspect", "", ...draft.references.map(ref => "- " + md(ref.label) + " — " + ref.url + " · " + ref.role),
     ...draft.citations.map(ref => "- " + md(ref.title) + " — " + ref.url + " · " + md(ref.evidenceRef)),

@@ -136,8 +136,10 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',resume);controller.abort();};
  },[refresh,active,mode]);
  // The scroll region, not the log, scrolls; bring the end of the latest turn into view above the pinned question bar.
+ // Decide before paint: a reply can arrive at once, and the scroll event of its own question, handled after the thread
+ // has grown, would otherwise read as the visitor having scrolled away.
  const conversationEnd=()=>{const body=bodyRef.current,log=logRef.current;return body&&log?log.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom:0;};
- useEffect(()=>{
+ useLayoutEffect(()=>{
   if(mode==='find')return;
   const latest=turns[turns.length-1],next:TurnSnapshot=latest?{id:latest.job.id,state:latest.job.state,hasResult:Boolean(latest.job.result)}:null,previous=lastTurnRef.current;lastTurnRef.current=next;
   const body=bodyRef.current;if(!body||!shouldAutoscroll(previous,next,nearBottomRef.current))return;
@@ -246,9 +248,9 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
    {turns.map(turn=><div key={turn.job.id} className={styles.turn}>
     <article className={styles.user}><small className={styles.turnLabel}>YOU</small><p>{turn.question}</p>{turn.job.context&&<small>About: {turn.job.context.label} · {turn.job.context.boundary}</small>}</article>
     <article className={styles.assistant} data-state={turn.job.state}>
-     <small className={styles.turnLabel}>KFM · {turn.job.result?.reasonCode==='SOURCE_CONTEXT_ONLY'?'SOURCE CONTEXT':turn.job.result?.reasonCode==='UNVERIFIED_AI_DISCUSSION'?'AI DISCUSSION · UNVERIFIED':turn.job.result?.outcome??turn.job.state.toUpperCase()}</small>
+     <small className={styles.turnLabel}>KFM · {turn.job.result?.reasonCode==='CHECKED_LIST_ONLY'?'CHECKED LIST · NOT WRITTEN BY AI':turn.job.result?.reasonCode==='SOURCE_CONTEXT_ONLY'?'SOURCE CONTEXT':turn.job.result?.reasonCode==='UNVERIFIED_AI_DISCUSSION'?'AI DISCUSSION · UNVERIFIED':turn.job.result?.outcome??turn.job.state.toUpperCase()}</small>
      {turn.job.result?.answer&&<p>{turn.job.result.answer}</p>}
-     {turn.job.result?.sourceSummary&&<><strong>Source summary · not admitted evidence</strong><p>{turn.job.result.sourceSummary.length>240?turn.job.result.sourceSummary.slice(0,240)+'…':turn.job.result.sourceSummary}</p>{turn.job.result.sourceSummary.length>240&&<details><summary>Read full source summary</summary><p>{turn.job.result.sourceSummary}</p></details>}</>}
+     {turn.job.result?.sourceSummary&&(turn.job.result.reasonCode==='CHECKED_LIST_ONLY'?DiscussionText({value:turn.job.result.sourceSummary}):<><strong>Source summary · not admitted evidence</strong><p>{turn.job.result.sourceSummary.length>240?turn.job.result.sourceSummary.slice(0,240)+'…':turn.job.result.sourceSummary}</p>{turn.job.result.sourceSummary.length>240&&<details><summary>Read full source summary</summary><p>{turn.job.result.sourceSummary}</p></details>}</>)}
      {turn.job.result?.interpretation&&<>{DiscussionText({value:turn.job.result.interpretation})}</>}
      {turn.job.result&&!turn.job.result.answer&&!turn.job.result.interpretation&&!turn.job.result.sourceSummary&&<p>{guidance[turn.job.result.reasonCode]??'KFM withheld an unsupported result.'}</p>}
      {!turn.job.result&&<p className={styles.progress} data-state={turn.job.state}>{running(turn.job)&&<span className={styles.progressDot} aria-hidden='true'/>}{running(turn.job)?(turn.job.state==='queued'?'Waiting in the AI queue. Your accepted question will run without resubmitting.':turn.job.state==='preparing'?'Checking the question context…':'Generating your reply…'):turn.job.state==='cancelled'?'Question cancelled.':turn.job.state==='cancel-requested'?'Cancellation requested; server confirmation is pending.':turn.job.state==='cancel-unconfirmed'?'Cancellation could not be confirmed; the earlier reply remains hidden.':turn.job.state==='superseded'?'The earlier request ended; its reply remains hidden.':'The question ended without an answer.'}</p>}
@@ -257,7 +259,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
       <summary className={styles.evidenceButton}>Sources & citations · {(turn.job.context?.references?.length??0)+(turn.job.result?.citations?.length??0)}</summary>
       <section aria-label='Supporting source references'><div className={styles.evidenceHeader}><strong>Sources to inspect</strong><button type='button' disabled={busy} onClick={()=>void recheck(turn)}>Recheck sources</button></div><p>Bound to this reply. Sources were checked for this response; recheck before reuse.</p>
        <ul className={styles.evidenceList}>{turn.job.result?.citations?.map((citation,index)=><li key={citation.evidenceRef+index} className={styles.evidenceItem}><a href={citation.url}>{citation.title}</a><small className={styles.evidenceMeta}>{citation.evidenceRef} · released-record reference; interpretation unverified</small></li>)}{turn.job.context?.references?.map((ref,index)=><li key={ref.url+index} className={styles.evidenceItem}><a href={ref.url} target='_blank' rel='noreferrer'>{ref.label}</a><small className={styles.evidenceMeta}>{ref.role==='RELEASED_RECORD'?'Released record; interpretation unverified':'External source context; not admitted evidence'}</small></li>)}</ul>
-       {onInspectSources&&turn.contextKey!=='null'&&<button type='button' className={styles.evidenceButton} disabled={busy} onClick={event=>void recheck(turn,true,event.currentTarget)}>Inspect source in Evidence</button>}
+       {onInspectSources&&turn.contextKey!=='null'&&turn.job.result?.reasonCode!=='CHECKED_LIST_ONLY'&&<button type='button' className={styles.evidenceButton} disabled={busy} onClick={event=>void recheck(turn,true,event.currentTarget)}>Inspect source in Evidence</button>}
       </section>
      </details>}
      {turn.job.result&&<div className={styles.replyActions}>
