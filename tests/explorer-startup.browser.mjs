@@ -6349,6 +6349,7 @@ for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [3
   assert.match(await p.evaluate(`document.querySelector('main ol').textContent`), /Garden City.*28,151 people.*feet to water.*winter 2015.*No earthquake recorded within 25 miles/);
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('main button,main a,main [role=slider]')].filter(n=>{const r=n.getBoundingClientRect();return r.width&&!n.closest('ol,[inert],details')&&!n.matches('section>a')&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)}).map(n=>n.textContent||n.ariaLabel)`), [], 'every control is on screen');
   assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight'), false);
+  if (graphics) assert.equal(await p.evaluate(`document.querySelector('path[data-rings]').getAttribute('d').split('M').length-1`), 614, 'an often-assigned depth stays a ring without 3D');
   // The keyboard closes it again.
   await p.evaluate(`document.querySelector('[role=slider]').focus()`); await p.key('Home', 'Home', 36);
   await p.wait(`document.querySelector('[role=slider]').getAttribute('aria-valuetext')==='Closed'`, 'Home closes the stack');

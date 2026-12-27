@@ -20,9 +20,12 @@ export function FlatTable({ map, surface, below, feet, open, focus, spot, found,
     const towns: string[] = ["", "", "", ""], dot = ([x, y]: [number, number]) => `M${x.toFixed(1)} ${y.toFixed(1)}h.01`;
     for (const [lon, lat, people] of surface.towns) towns[people < 1000 ? 0 : people < 10000 ? 1 : people < 60000 ? 2 : 3] += dot(at(...drawn(map, lon, lat)));
     let threads = "", water = ""; const quakes = ["", "", ""];
+    // As in the 3D view, a depth of exactly 5 km is drawn as a ring, because it is often assigned.
+    let assigned = "";
     for (const [lon, lat, feetDown] of below?.wells ?? []) { const [x, y] = drawn(map, lon, lat), top = at(x, y), end = at(x, y, threadLength(map, feetDown)); threads += `M${top[0].toFixed(1)} ${top[1].toFixed(1)}V${end[1].toFixed(1)}`; water += dot(end); }
-    for (const [lon, lat, km, magnitude] of below?.quakes ?? []) { const [x, y] = drawn(map, lon, lat); quakes[magnitude < 2.5 ? 0 : magnitude < 3.5 ? 1 : 2] += dot(at(x, y, quakeDepth(map, km))); }
-    return { towns, threads, water, quakes };
+    for (const [lon, lat, km, magnitude] of below?.quakes ?? []) { const [x, y] = drawn(map, lon, lat), [px, py] = at(x, y, quakeDepth(map, km)), size = magnitude < 2.5 ? 0 : magnitude < 3.5 ? 1 : 2, r = [2, 3.2, 5][size];
+      if (km === 5) assigned += `M${(px - r).toFixed(1)} ${py.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`; else quakes[size] += dot([px, py]); }
+    return { towns, threads, water, quakes, assigned };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- at only depends on map
   }, [map, surface, below]);
   const outline = useMemo(() => map.counties.map(item => item.path).join(""), [map]);
@@ -46,7 +49,7 @@ export function FlatTable({ map, surface, below, feet, open, focus, spot, found,
       <g className={styles.flatMarks}>
         {id === "people" && marks.towns.map((d, i) => <path key={i} d={d} stroke="#ffd27a" strokeWidth={[2.6, 5, 9, 17][i]} />)}
         {id === "water" && <><path d={marks.threads} stroke="#3f7fae" strokeWidth={0.9} opacity={0.75} /><path d={marks.water} stroke="#8fd0f5" strokeWidth={3} /></>}
-        {id === "deep" && marks.quakes.map((d, i) => <path key={i} d={d} stroke="#ee6a49" strokeWidth={[2, 4.4, 9][i]} opacity={0.75} />)}
+        {id === "deep" && <>{marks.quakes.map((d, i) => <path key={i} d={d} stroke="#ee6a49" strokeWidth={[2, 4.4, 9][i]} opacity={0.75} />)}<path data-rings d={marks.assigned} stroke="#ff9474" strokeWidth={1.2} /></>}
         {spotAt(id) && <circle cx={spotAt(id)![0]} cy={spotAt(id)![1]} r={11} className={styles.flatRing} />}
       </g>
     </g>)}

@@ -13,7 +13,7 @@ One rule decides what may be drawn: **if it glows, it is a record.** Every light
 | People | A town with a 2020 census count, larger with more people | `public/data/kansas-places/v1` | 738 towns. One counted place has no location and is left out |
 | Land | Not a light: the ground itself | USGS 3DEP heights, the same file as `/journey` | Stretched 40 times |
 | Water | A well measured in winter 2015. Its thread is the depth to water | `data/kansas-groundwater-levels-v1` | 1,436 wells, stretched 15 times more than the land |
-| Deep | An earthquake. The ring is larger with a higher magnitude | `data/kansas-county-earthquakes-v1` | 4,602 earthquakes, 6 times deeper than true scale |
+| Deep | An earthquake, larger with a higher magnitude. A ring marks a depth of exactly 5 km | `data/kansas-county-earthquakes-v1` | 4,602 earthquakes, 6 times deeper than true scale |
 
 The page states each scale when its layer comes forward, and says once that the gaps between layers are only for viewing. Wells are points, never a smooth surface: a place with no well stays dark. A depth of exactly 5 km (614 earthquakes) is often assigned instead of measured, and the finding for one of those says so.
 
