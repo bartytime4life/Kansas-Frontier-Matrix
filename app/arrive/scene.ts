@@ -201,12 +201,12 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
   const draw = (now: number) => {
     frameId = 0;
     if (disposed || !current) return;
-    const elapsed = last ? now - last : 0, seconds = Math.min(0.1, elapsed / 1000); last = now;
+    const elapsed = last ? now - last : 0, /* few frames still keep time */ seconds = Math.min(detail > 1 ? 0.4 : 0.1, elapsed / 1000); last = now;
     // A device that cannot keep up draws fewer pixels and fewer points of ground, never fewer records.
-    if (elapsed > 0 && elapsed < 1000) { paced += elapsed; frames++; }
-    if (frames === 8) { if (paced / frames > 34 && detail < 2) { detail++; land.share([1, 0.5, 0.25][detail]); resize(); } paced = frames = 0; }
+    if (elapsed > 0 && elapsed < 4000) { paced += elapsed; frames++; }
+    if (frames === 8 || paced > 1200) { if (paced / frames > 34 && detail < 2) { detail++; land.share([1, 0.5, 0.25][detail]); resize(); } paced = frames = 0; }
     let moving = false; const run = (value: number, by: number) => { if (reduced) return 1; const next = Math.min(1, value + seconds / by); if (next < 1) moving = true; return next; };
-    if (started) { if (opened < CROSS + 1.2) { opened += Math.min(0.1, elapsed / 1000); moving = true; } mix.glide = run(mix.glide, 6); }
+    if (started) { if (opened < CROSS + 1.2) { opened += seconds; moving = true; } mix.glide = run(mix.glide, 6); }
     if (current.picked !== chosen) { from = started && !reduced ? view : null; if (chosen) outlined(chosen).line.visible = false; chosen = current.picked; mix.close = reduced ? 1 : 0; traced = 0; }
     if (chosen || from) mix.close = run(mix.close, chosen ? 2 : 1.4);
     const crossed = Math.min(1, opened / CROSS); uniforms.front.value = crossed >= 1 ? -1e4 : EAST + (WEST - EAST) * crossed; uniforms.asleep.value = 0.3; uniforms.crest.value = crossed >= 1 ? 0 : 1.5; people.material.uniforms.clock.value = opened >= CROSS + 1.2 ? 1e9 : opened || -1; beams.material.uniforms.front.value = uniforms.front.value; if (flowing) flowing.material.uniforms.front.value = uniforms.front.value;
