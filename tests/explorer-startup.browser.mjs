@@ -6330,7 +6330,7 @@ test('opening view sends people who use the full map straight to it', { timeout:
   await p.call('Page.navigate', { url: origin.href });
   await p.wait(`document.querySelector('.atlas-studio')`, 'the next visit skips the opening');
 });
-for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [390, 844, 'none']]) test(`light table pulls apart and drops a line at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
+for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [390, 844, 'none'], [360, 740, 'none']]) test(`light table pulls apart and drops a line at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);
   if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
   await p.call('Page.navigate', { url: new URL('/light-table', origin).href });
