@@ -45,6 +45,17 @@ export function fill(into: Uint8Array, grid: Omit<Grid, "feet">, rings: readonly
 export function countyIds(grid: Omit<Grid, "feet">, map: Pick<ArriveMap, "counties">): Uint8Array {
   const ids = new Uint8Array(grid.width * grid.height);
   map.counties.forEach((county, i) => fill(ids, grid, ringsOf(county.path), i + 1));
+  // Drawn borders don't always meet. A point left between counties, with Kansas on every side, goes to the county west of it.
+  const { width, height } = grid, west = new Uint8Array(ids.length), inside = new Uint8Array(ids.length);
+  for (let row = 0; row < height; row++) {
+    for (let column = 0, last = 0; column < width; column++) { last = ids[row * width + column] || last; if (last) { west[row * width + column] = last; inside[row * width + column]++; } }
+    for (let column = width - 1, last = 0; column >= 0; column--) { last ||= ids[row * width + column]; if (last) inside[row * width + column]++; }
+  }
+  for (let column = 0; column < width; column++) {
+    for (let row = 0, last = 0; row < height; row++) { last ||= ids[row * width + column]; if (last) inside[row * width + column]++; }
+    for (let row = height - 1, last = 0; row >= 0; row--) { last ||= ids[row * width + column]; if (last) inside[row * width + column]++; }
+  }
+  for (let i = 0; i < ids.length; i++) if (!ids[i] && inside[i] === 4) ids[i] = west[i];
   return ids;
 }
 

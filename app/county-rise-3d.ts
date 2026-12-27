@@ -23,6 +23,9 @@ export function riseView(t: number) {
   return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), z: 70 + 40 * near, look: 24 * near };
 }
 
+/** Where the camera stands when a county is only chosen: high enough to read its shape. The opening ends here. */
+export const CHOSEN_VIEW = { x: 104, y: -133, z: 158, look: -6 } as const;
+
 const RAMP = "vec3 ramp(float t) { t = clamp(t, 0.0, 1.0); return t < 0.5 ? mix(vec3(0.17, 0.055, 0.018), vec3(0.62, 0.27, 0.06), t * 2.0) : mix(vec3(0.62, 0.27, 0.06), vec3(1.0, 0.76, 0.40), t * 2.0 - 1.0); }";
 const MOVE = "uniform float base, form, up, raise, thick, low, steep, settle; attribute float feet; vec3 moved(vec3 p, float over) { p.z = mix(p.z, base + thick + (feet - low) * steep + up * raise, form * settle) + over; return p; }";
 
