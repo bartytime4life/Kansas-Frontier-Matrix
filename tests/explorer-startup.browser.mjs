@@ -6309,6 +6309,17 @@ for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [
     if(document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight)out.push('page scrolls');return out;
   })()`).then(cut => assert.deepEqual(cut, [], label));
   await reach('opening');
+  if (!graphics) {
+    // Touching the land picks a county, however far back the camera stands to fit a narrow screen.
+    for (let row = 0.45; row < 0.9 && !await p.evaluate(`/ County$/.test(document.querySelector('h1').textContent)`); row += 0.06) {
+      const x = width * (width > 700 && height < 560 ? 0.72 : 0.5), y = height * row; if (!await p.evaluate(`document.elementFromPoint(${x},${y})?.tagName==='CANVAS'`)) continue;
+      for (const type of ['mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await pause(400);
+    }
+    await p.wait(`/ County$/.test(document.querySelector('h1').textContent)`, 'a touched county is chosen');
+    await p.evaluate(`[...document.querySelectorAll('main button')].find(node=>node.textContent==='Choose another').click()`);
+    await p.wait(`Boolean(document.querySelector('main input'))`, 'the choice can be undone');
+  }
   // Two actions: type the place and press Enter, then go.
   await p.evaluate(`document.querySelector('main input').focus()`);
   await p.call('Input.insertText', { text: 'Garden City' });
@@ -6367,6 +6378,17 @@ for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [3
   await p.wait(`document.querySelector('[data-view]')?.dataset.view===${JSON.stringify(graphics ? 'flat' : '3d')}`, 'model takes the place of the picture');
   const box = selector => p.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,top:r.top,bottom:r.bottom}})()`);
   const mouse = (type, x, y) => p.call('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  if (width === 1440) {
+    // A town is many lights and one record: each of its lights gives that town's own name.
+    await p.wait(`[...document.querySelectorAll('main b,main span')].some(node=>node.textContent==='Wichita'&&node.getBoundingClientRect().width)`, 'Wichita is named', 30000);
+    await pause(3000); let said = '';
+    for (let i = 0; i < 40 && !/^Wichita,/.test(said); i++) {
+      const at = await p.evaluate(`(()=>{const r=[...document.querySelectorAll('main b,main span')].find(node=>node.textContent==='Wichita').getBoundingClientRect();return[r.x+r.width/2,r.bottom]})()`);
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at[0] + (i % 5 - 2) * 6, y: at[1] + 4 + Math.floor(i / 5) * 5 });
+      await pause(60); said = await p.evaluate(`document.querySelector('main p[aria-hidden=true][style] span')?.textContent??''`);
+    }
+    assert.match(said, /^Wichita, 397,532$/);
+  }
   // One hand: press the handle and lift it.
   const knob = await box('[role=slider]');
   await mouse('mousePressed', knob.x, knob.y); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', knob.x, knob.y - (height / 8) * i); await mouse('mouseReleased', knob.x, knob.y - height);

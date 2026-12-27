@@ -90,7 +90,7 @@ export type Counts = Readonly<{ census: number; winter: number; years: readonly 
 export function layerWords(layer: LayerId, counts: Counts, flat = false): string {
   const { water, deep } = flat ? FLAT_STRETCH : STRETCH;
   switch (layer) {
-    case "people": return `${number(counts.towns)} towns and places, ${flat ? "taller" : "brighter and taller"} where the ${counts.census} census counted more people.`;
+    case "people": return `${number(counts.towns)} towns and places, with one light for every 100 people the ${counts.census} census counted.`;
     case "land": return flat ? "Every county, colored by its average height." : `The measured shape of the ground, drawn about ${STRETCH.land} times taller than life.`;
     case "water": return `${number(counts.wells)} wells measured in winter ${counts.winter}. Each thread is the depth to water, drawn about ${number(water)} times deeper than life.`;
     case "deep": return `${number(counts.quakes)} recorded earthquakes, ${counts.years[0]} to ${counts.years[1]}, larger where stronger. Depth is drawn about ${deep} times deeper than life. Rings mark depths of exactly 5 km, which are often assigned.`;

@@ -20,7 +20,7 @@ Someone who has opened the full map, dismissed the old welcome screen or saved a
 | Ground | USGS 3DEP heights, the Light Table's smaller file, stretched 56 times. The page says so |
 | Blue lines | Named rivers from the Light Table's rivers file |
 | City names | Ten cities people can place, each standing on its own land. A name that would cover another is left out |
-| Gold lights | Towns with a census count, with a taller beam where more people live. Each is low by day and comes up when the sun has set at that town |
+| Gold lights | Towns with a census count, one light for every 100 people (`app/city-lights.ts`). They lie on the land around the town; where one light falls is not a record. Each town is low by day and comes up when the sun has set at that town |
 | Temperatures | The latest airport readings, no more than two hours old, with their time |
 | Blue dots | River gauges that measured a flow in the past day |
 

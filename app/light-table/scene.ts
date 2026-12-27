@@ -4,6 +4,7 @@
 // draws only while something moves, and draws fewer pixels and ground points, never fewer records, on a slow device.
 import type { ArriveMap } from "../arrive-model";
 import { countyRise, RISE_SECONDS, RISE_STILL, riseView, type CountyLabel, type CountyRise } from "../county-rise-3d";
+import { cityLights, townGlow } from "../city-lights";
 import { groundOfLight, landUniforms, lights, threads, type GroundOfLight, type Lights } from "../ground-of-light";
 import { unitsPerFoot, unpackHeights, type Grid } from "../light-table-ground";
 import { FAIR_MAGNITUDE, momentOf, LAST_YEAR, PLAY_SECONDS, secondsAt, yearAt, type Years } from "../light-table-years";
@@ -69,23 +70,14 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(finish);
 
   // ---- Land ----
-  let land: GroundOfLight = await groundOfLight({ THREE, map, grid: first, perFoot, uniforms }); scene.add(land.solid, land.points);
+  const homes = surface.towns.map(([lon, lat, count]) => { const [x, y] = drawn(map, lon, lat); return { x, y, people: count }; });
+  let land: GroundOfLight = await groundOfLight({ THREE, map, grid: first, perFoot, uniforms, glow: townGlow(first, homes) }); scene.add(land.solid, land.points);
 
-  // ---- People: a light at every town, with a beam that stands taller where more people were counted ----
-  const people = lights(THREE, surface.towns.length, pixel), beamAt: number[] = [], beamTint: number[] = [];
-  surface.towns.forEach(([lon, lat, count], i) => {
-    const [x, y] = drawn(map, lon, lat), z = land.z(x, y), tall = Math.sqrt(count) * 0.26 + 1.5;
-    people.array("position").set([x - cx, cy - y, z + 1.6], i * 3); people.array("tint").set([1.5, 0.98, 0.42], i * 3); people.array("size")[i] = 2.2 + Math.sqrt(count) / 42;
-    for (const side of count > 20000 ? [-0.5, -0.25, 0, 0.25, 0.5] : count > 2500 ? [-0.15, 0.15] : [0]) { beamAt.push(x - cx + side, cy - y, z, x - cx + side, cy - y, z + tall); beamTint.push(1.3, 0.78, 0.3, 0, 0, 0); }
-  });
+  // ---- People: one light for every hundred people, lying on the land around their town ----
+  const within = (x: number, y: number) => land.countyAt(x, y) !== null, people = cityLights({ THREE, map, homes, ground: land.z, inside: within, pixel, strength: 0.5 });
   const cities = CITIES.flatMap(title => { const town = surface.towns.find(item => item[3] === title); if (!town) return []; const [x, y] = drawn(map, town[0], town[1]); return [[title, x - cx, cy - y, land.z(x, y) + 3] as const]; });
-  const beams = threads(THREE, beamAt, beamTint), sizes = Float32Array.from(people.array("size")), tints = Float32Array.from(beamTint);
   /** A raised county carries its own towns, so the state's copies under it go dark until it is back. */
-  const quiet = (fips: string | null) => {
-    const shownSize = people.array("size"), tint = beams.lines.geometry.attributes.tint; let from = 0;
-    surface.towns.forEach(([lon, lat, count], i) => { const mine = fips !== null && land.countyAt(...drawn(map, lon, lat)) === fips, many = (count > 20000 ? 5 : count > 2500 ? 2 : 1) * 6; shownSize[i] = mine ? 0 : sizes[i]; for (let j = from; j < from + many; j++) tint.array[j] = mine ? 0 : tints[j]; from += many; });
-    people.points.geometry.attributes.size.needsUpdate = tint.needsUpdate = true;
-  }; scene.add(people.points, beams.lines);
+  const homeOf = homes.map(({ x, y }) => land.countyAt(x, y)), quiet = (fips: string | null) => people.show(town => fips !== null && homeOf[town] === fips ? 0 : homes[town].people); scene.add(people.points);
 
   // ---- Rivers, wells and earthquakes arrive after the land is on screen ----
   let wells: Lights | null = null, quakes: Lights | null = null, hanging: ReturnType<typeof threads> | null = null, flowing: ReturnType<typeof threads> | null = null;
@@ -95,7 +87,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     const at: number[] = [], tint: number[] = [];
     for (const river of value.rivers) { const strength = (river.order - 4) / 4; for (const line of river.lines) for (let i = 1; i < line.length; i++) {
       const [ax, ay] = drawn(map, ...line[i - 1]), [bx, by] = drawn(map, ...line[i]), parts = Math.max(1, Math.ceil(Math.hypot(ax - bx, ay - by) / 1.5));
-      for (let j = 0; j < parts; j++) for (const share of [j / parts, (j + 1) / parts]) { const x = ax + (bx - ax) * share, y = ay + (by - ay) * share; at.push(x - cx, cy - y, land.z(x, y) + 0.7); tint.push(0.2 * strength, strength, 1.15 * strength); }
+      for (let j = 0; j < parts; j++) for (const share of [j / parts, (j + 1) / parts]) { const x = ax + (bx - ax) * share, y = ay + (by - ay) * share; at.push(x - cx, cy - y, land.z(x, y) + 0.7); tint.push(0.09 * strength, 0.45 * strength, 0.55 * strength); }
     } }
     flowing = threads(THREE, at, tint); scene.add(flowing.lines); wake();
   };
@@ -118,7 +110,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
   /** The finer ground, for larger screens, takes the place of the first one, unless the device already struggles with that. */
   const sharpen = async () => {
     if (detail) return; const grid = await readGrid(ground.state); if (disposed || detail) return;
-    const next = await groundOfLight({ THREE, map, grid, perFoot, uniforms }); if (disposed) { next.dispose(); return; }
+    const next = await groundOfLight({ THREE, map, grid, perFoot, uniforms, glow: townGlow(grid, homes) }); if (disposed) { next.dispose(); return; }
     scene.remove(land.solid, land.points); land.dispose(); land = next; land.share([1, 0.5, 0.25][detail]); scene.add(land.solid, land.points); wake();
   };
 
@@ -130,7 +122,9 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
   const linkMaterial = new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.6, depthTest: false }), links = new THREE.LineSegments(linkShape, linkMaterial); links.frustumCulled = false; links.renderOrder = 6; scene.add(links);
   const cloudOf = (layer: LayerId) => layer === "people" ? people : layer === "water" ? wells : layer === "deep" ? quakes : null;
   /** Where a record stands now, with the land as high as it is. */
-  const lightAt = ({ layer, index }: Touch): Vec | null => { const from = cloudOf(layer); if (!from) return null; const at = from.array("position"); return [at[index * 3], at[index * 3 + 1], at[index * 3 + 2] + (layer === "deep" ? 0 : uniforms.lift.value)]; };
+  /** A town has many lights but is one record: its first light stands at the town itself. */
+  const heartAt = homes.map(() => 0); people.spots.forEach(({ town, order }, i) => { if (!order) heartAt[town] = i; });
+  const lightAt = ({ layer, index: record }: Touch): Vec | null => { const from = cloudOf(layer); if (!from) return null; const at = from.array("position"), index = layer === "people" ? heartAt[record] : record; return [at[index * 3], at[index * 3 + 1], at[index * 3 + 2] + (layer === "deep" ? 0 : uniforms.lift.value)]; };
 
   // ---- A county's rise ----
   type Rising = { fips: string; model: CountyRise | null; failed: boolean; t: number; keep: number; turn: number };
@@ -147,7 +141,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
 
   // ---- The years ----
   let past: YearsOfLight | null = null, tour: { seconds: number; running: boolean; said: number } | null = null;
-  const years = (value: Years) => { if (disposed || past) return; past = yearsOfLight({ THREE, map, years: value, ground: land.z, pixel }); past.group.visible = false; scene.add(past.group); };
+  const years = (value: Years) => { if (disposed || past) return; past = yearsOfLight({ THREE, map, years: value, ground: land.z, inside: within, pixel }); past.group.visible = false; scene.add(past.group); };
   // With reduced motion the view holds still through each part of the story and cuts to the next, and the year changes in whole steps.
   const PARTS = [[secondsAt(1961), secondsAt(1945)], [secondsAt(2014), secondsAt(1985)], [Infinity, secondsAt(2016)]] as const;
   const seat = (seconds: number) => reduced ? PARTS.find(part => seconds < part[0])![1] : seconds, moment = (seconds: number) => reduced ? secondsAt(Math.min(LAST_YEAR, Math.floor(yearAt(seconds)) + 0.98)) : seconds;
@@ -216,10 +210,10 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
 
     for (const id of LAYER_IDS) mix.dims[id] = ease(mix.dims[id], focus && focus !== id ? 0.16 : 1, 7, 0.004);
     uniforms.dim.value = mix.dims.land * dark; const towns = mix.dims.people * (0.4 + 0.6 * dark);
-    for (const item of [people, beams]) { item.material.uniforms.lift.value = lift; item.material.uniforms.dim.value = towns; }
+    people.material.uniforms.lift.value = lift; people.material.uniforms.dim.value = towns; uniforms.town.value = tour ? 0 : mix.dims.people;
     if (flowing) { flowing.material.uniforms.lift.value = lift; flowing.material.uniforms.dim.value = mix.dims.land * (0.3 + 0.7 * dark); }
     for (const item of [wells, hanging]) if (item) { item.material.uniforms.lift.value = lift; item.material.uniforms.dim.value = down * mix.dims.water; }
-    people.points.visible = beams.lines.visible = !tour; if (wells) { wells.points.visible = hanging!.lines.visible = !tour && down > 0.001; quakes!.points.visible = down > 0.001; } if (quakes) quakes.material.uniforms.dim.value = down * mix.dims.deep;
+    people.points.visible = !tour; if (wells) { wells.points.visible = hanging!.lines.visible = !tour && down > 0.001; quakes!.points.visible = down > 0.001; } if (quakes) quakes.material.uniforms.dim.value = down * mix.dims.deep;
 
     const dropping = spot && !rising;
     if (dropping) {
@@ -258,7 +252,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     for (const [layer, cloud] of clouds()) {
       if (!cloud || !shownNow(layer) || (state?.focus && state.focus !== layer)) continue;
       const at = cloud.array("position"), height = layer === "deep" ? 0 : uniforms.lift.value;
-      for (let i = 0; i * 3 < at.length; i++) { const [x, y] = seen(at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + height), far = (x - px) ** 2 + (y - py) ** 2; if (far < least) { least = far; best = { layer, index: i }; } }
+      for (let i = 0; i * 3 < at.length; i++) { const [x, y] = seen(at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + height), far = (x - px) ** 2 + (y - py) ** 2; if (far < least && (layer !== "people" || people.array("size")[i])) { least = far; best = { layer, index: layer === "people" ? people.spots[i].town : i }; } }
     }
     return best;
   };
@@ -307,7 +301,7 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     dispose: () => {
       disposed = true; cancelAnimationFrame(frameId); watcher.disconnect(); settle(); past?.dispose();
       for (const [name, run] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["pointerleave", leave], ["wheel", wheel], ["webglcontextlost", lost]] as const) canvas.removeEventListener(name, run as EventListener);
-      for (const item of [land, people, beams, wells, quakes, hanging, flowing, lineShape, lineMaterial, chosen, linkShape, linkMaterial, bloom, finish, composer, target]) item?.dispose();
+      for (const item of [land, people, wells, quakes, hanging, flowing, lineShape, lineMaterial, chosen, linkShape, linkMaterial, bloom, finish, composer, target]) item?.dispose();
       renderer.dispose(); canvas.remove();
     } };
 }

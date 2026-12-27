@@ -10,7 +10,7 @@ One rule decides what may be drawn: **if it glows, it is a record.** Every light
 
 | Layer | One light is | Source | Drawn |
 | --- | --- | --- | --- |
-| People | A town with a 2020 census count, taller and brighter with more people | `public/data/kansas-places/v1` | 738 towns. One counted place has no location and is left out |
+| People | One hundred people in a town's 2020 census count. A town's lights lie on the ground around it and cover more land where there are more people. Where one light falls is not a record | `public/data/kansas-places/v1` | 738 towns, each with at least one light. One counted place has no location and is left out |
 | Land | A measured height | USGS 3DEP, through the site's own elevation tiles | About 56 times taller than life |
 | Rivers | A named river of stream order 6 or more | `data/lab-sources/light-table-paths` (USGS 3DHP) | 37 rivers, laid on the ground |
 | Water | A well measured in winter 2015. Its thread is the depth to water | `data/kansas-groundwater-levels-v1` | 1,436 wells, about 1,330 times deeper than life |

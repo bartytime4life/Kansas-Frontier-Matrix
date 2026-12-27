@@ -4,6 +4,7 @@
 // on the picture its own page starts from. It draws only while something is moving.
 import { altitudeOf, drawn, KANSAS_CENTRE, lightsOn, skyAt, starsOut, gaugeLight, sunFrom, towards, type ArriveMap, type Gauge, type Town } from "../arrive-model";
 import { CHOSEN_VIEW } from "../county-rise-3d";
+import { cityLights, townGlow } from "../city-lights";
 import { groundOfLight, landUniforms, lights, threads } from "../ground-of-light";
 import { countyHeights, feetAt, ringsOf, unitsPerFoot, unpackHeights, zOf, type Grid } from "../light-table-ground";
 import { kmPerUnit, type Rivers } from "../light-table-model";
@@ -72,13 +73,12 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
   } });
   const sky = new THREE.Mesh(skyShape, skyMaterial); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
 
-  // ---- The ground, and a light with a beam at every town that has a census count ----
-  const land = await groundOfLight({ THREE, map, grid, perFoot, uniforms, turns: true }); scene.add(land.solid, land.points);
-  const lit = towns.filter(town => (town[5] ?? 0) > 0).sort((a, b) => b[5]! - a[5]!).map(([, , , lon, lat, people]) => { const [x, y] = drawn(map, lon, lat); return { lon, lat, people: people!, x: x - cx, y: cy - y, z: land.z(x, y), sides: people! > 20000 ? [-0.5, -0.25, 0, 0.25, 0.5] : people! > 2500 ? [-0.15, 0.15] : [0] }; });
-  const people = lights(THREE, lit.length, pixel), beamAt = lit.flatMap(({ x, y, z, people: count, sides }) => sides.flatMap(side => [x + side, y, z, x + side, y, z + Math.sqrt(count) * 0.26 + 1.5]));
-  const beams = threads(THREE, beamAt, beamAt.map(() => 0)); scene.add(people.points, beams.lines);
-  // Each town flares as the light reaches it.
-  lit.forEach((town, i) => { people.array("position").set([town.x, town.y, town.z + 1.6], i * 3); people.array("born")[i] = ((EAST - town.x) / (EAST - WEST)) * CROSS; people.array("size")[i] = 2.2 + Math.sqrt(town.people) / 42; });
+  // ---- The ground, and the lights of every town that has a census count ----
+  const homes = towns.filter(town => (town[5] ?? 0) > 0).map(([, , , lon, lat, count]) => { const [x, y] = drawn(map, lon, lat); return { lon, lat, x, y, people: count! }; });
+  const land = await groundOfLight({ THREE, map, grid, perFoot, uniforms, turns: true, glow: townGlow(grid, homes) }); scene.add(land.solid, land.points);
+  const people = cityLights({ THREE, map, homes, ground: land.z, inside: (x, y) => land.countyAt(x, y) !== null, pixel }); scene.add(people.points);
+  // Each light comes on as the wave of light reaches it.
+  people.spots.forEach((spot, i) => { people.array("born")[i] = ((EAST - spot.x + cx) / (EAST - WEST)) * CROSS; });
 
   // ---- Rivers, and the gauges on them as they last reported ----
   let flowing: ReturnType<typeof threads> | null = null, reported: readonly Gauge[] = [];
@@ -87,7 +87,7 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
     if (disposed || flowing) return; const at: number[] = [], tint: number[] = [];
     for (const river of value.rivers) { const strength = (river.order - 4) / 4; for (const line of river.lines) for (let i = 1; i < line.length; i++) {
       const [ax, ay] = drawn(map, ...line[i - 1]), [bx, by] = drawn(map, ...line[i]), parts = Math.max(1, Math.ceil(Math.hypot(ax - bx, ay - by) / 1.5));
-      for (let j = 0; j < parts; j++) for (const share of [j / parts, (j + 1) / parts]) { const x = ax + (bx - ax) * share, y = ay + (by - ay) * share; at.push(x - cx, cy - y, land.z(x, y) + 0.7); tint.push(0.2 * strength, strength, 1.15 * strength); }
+      for (let j = 0; j < parts; j++) for (const share of [j / parts, (j + 1) / parts]) { const x = ax + (bx - ax) * share, y = ay + (by - ay) * share; at.push(x - cx, cy - y, land.z(x, y) + 0.7); tint.push(0.09 * strength, 0.42 * strength, 0.52 * strength); }
     } }
     flowing = threads(THREE, at, tint); scene.add(flowing.lines); wake();
   };
@@ -165,7 +165,7 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
     camera.setViewOffset(size.width, size.height, -size.width * side, -size.height * shift, size.width, size.height);
     let z = at[2]; if (Math.abs(at[0]) < cx && Math.abs(at[1]) < cy) z = Math.max(z, land.z(at[0] + cx, cy - at[1]) + 5);
     camera.position.set(at[0], at[1], z); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    const reach = Math.max(620, Math.hypot(at[0] - to[0], at[1] - to[1], z - to[2]) * 1.5); uniforms.reach.value = reach; for (const item of [people, beams, water, flowing]) if (item) item.material.uniforms.reach.value = Math.max(900, reach * 1.2);
+    const reach = Math.max(620, Math.hypot(at[0] - to[0], at[1] - to[1], z - to[2]) * 1.5); uniforms.reach.value = reach; for (const item of [people, water, flowing]) if (item) item.material.uniforms.reach.value = Math.max(900, reach * 1.2);
     const { unproject, eye } = skyMaterial.uniforms;
     (eye.value as InstanceType<typeof THREE.Vector3>).copy(camera.position); (unproject.value as InstanceType<typeof THREE.Matrix4>).multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
   };
@@ -177,7 +177,7 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
     // The land is lit from the side the sun is on, and from the moon's side once the moon is the brighter one. The strength is for seeing.
     const moonlit = sun.altitude < -8 && moonUp > 2, way = moonlit ? toMoon : sun.direction, across = Math.hypot(way[0], way[1]) || 1;
     daylight = day; uniforms.toLight.value = { x: way[0] / across, y: way[1] / across };
-    const warm = 1 - Math.min(1, Math.abs(sun.altitude - 2) / 14); uniforms.tone.value = { x: 1.05 + 1.35 * day + 0.2 * warm, y: 1.1 + 1.35 * day - 0.12 * warm, z: 1.6 + 0.7 * day - 0.5 * warm };
+    const warm = 1 - Math.min(1, Math.abs(sun.altitude - 2) / 14); uniforms.tone.value = { x: 0.75 + 1.65 * day + 0.5 * warm, y: 0.82 + 1.63 * day + 0.12 * warm, z: 1.3 + 1.0 * day - 0.3 * warm };
     moon.visible = moonUp > 0; moon.position.set(toMoon[0], toMoon[1], toMoon[2]).multiplyScalar(FAR); moonMaterial.opacity = 0.35 + 0.65 * dark; paintMoon(phase.fraction, phase.waxing);
     if (sun.altitude < -3) askStars();
     if (stars) {
@@ -192,9 +192,7 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
       }
     }
     // Each town's light comes up when the sun has set at that town. By day it is low.
-    const tint = people.array("tint"), rope = beams.lines.geometry.attributes.tint; let n = 0;
-    lit.forEach((town, i) => { const power = 0.42 + 0.58 * lightsOn(sunFrom(ms, town.lon, town.lat).altitude); tint.set([1.5 * power, 0.98 * power, 0.42 * power], i * 3); for (let j = 0; j < town.sides.length; j++) { (rope.array as Float32Array).set([1.3 * power, 0.78 * power, 0.3 * power, 0, 0, 0], n); n += 6; } });
-    people.points.geometry.attributes.tint.needsUpdate = rope.needsUpdate = true;
+    uniforms.town.value = 0.4 + 0.6 * lightsOn(sun.altitude); const power = homes.map(home => 0.4 + 0.6 * lightsOn(sunFrom(ms, home.lon, home.lat).altitude)); people.show(town => homes[town].people, town => power[town]);
   };
   const point = new THREE.Vector3();
   const seen = (x: number, y: number, z: number): Spot => { point.set(x, y, z).project(camera); return { x: ((point.x + 1) / 2) * size.width, y: ((1 - point.y) / 2) * size.height, shown: point.z < 1 && Math.abs(point.x) < 0.98 && Math.abs(point.y) < 0.98 }; };
@@ -209,10 +207,10 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
     if (started) { if (opened < CROSS + 1.2) { opened += seconds; moving = true; } mix.glide = run(mix.glide, 6); }
     if (current.picked !== chosen) { from = started && !reduced ? view : null; if (chosen) outlined(chosen).line.visible = false; chosen = current.picked; mix.close = reduced ? 1 : 0; traced = 0; }
     if (chosen || from) mix.close = run(mix.close, chosen ? 2 : 1.4);
-    const crossed = Math.min(1, opened / CROSS); uniforms.front.value = crossed >= 1 ? -1e4 : EAST + (WEST - EAST) * crossed; uniforms.asleep.value = 0.3; uniforms.crest.value = crossed >= 1 ? 0 : 1.5; people.material.uniforms.clock.value = opened >= CROSS + 1.2 ? 1e9 : opened || -1; beams.material.uniforms.front.value = uniforms.front.value; if (flowing) flowing.material.uniforms.front.value = uniforms.front.value;
+    const crossed = Math.min(1, opened / CROSS); uniforms.front.value = crossed >= 1 ? -1e4 : EAST + (WEST - EAST) * crossed; uniforms.asleep.value = 0.3; uniforms.crest.value = crossed >= 1 ? 0 : 1.5; people.material.uniforms.clock.value = opened >= CROSS + 1.2 ? 1e9 : opened || -1; if (flowing) flowing.material.uniforms.front.value = uniforms.front.value;
     const wanted = chosen ? 1 : 0; if (reduced) mix.dark = wanted; else if (Math.abs(wanted - mix.dark) > 0.004) { mix.dark += (wanted - mix.dark) * (1 - Math.exp(-seconds * 2.4)); moving = true; } else mix.dark = wanted;
     uniforms.dim.value = 1 - 0.84 * mix.dark; uniforms.bright.value = 1 + (0.95 - 0.75 * daylight) * mix.dark; uniforms.own.value = chosen ? map.counties.findIndex(item => item.fips === chosen) + 1 : 0;
-    people.material.uniforms.dim.value = beams.material.uniforms.dim.value = 1 - 0.6 * mix.dark; if (flowing) flowing.material.uniforms.dim.value = 1 - 0.62 * mix.dark; water.material.uniforms.dim.value = (1 - 0.6 * mix.dark) * Math.min(1, Math.max(0, opened - 2.6));
+    people.material.uniforms.dim.value = 1 - 0.6 * mix.dark; if (flowing) flowing.material.uniforms.dim.value = 1 - 0.62 * mix.dark; water.material.uniforms.dim.value = (1 - 0.6 * mix.dark) * Math.min(1, Math.max(0, opened - 2.6));
     if (chosen) { const { line, material } = outlined(chosen); if (traced < 1) traced = mix.close > 0.35 || reduced ? run(traced, 1.3) : (moving = true, 0); line.visible = true; material.uniforms.trace.value = traced * 1.05; material.uniforms.force.value = 1; }
     for (const [fips, { line, material }] of outlines) if (fips !== chosen) { line.visible = fips === current.hover; material.uniforms.trace.value = 1.05; material.uniforms.force.value = 0.7; }
     if (current.hover && current.hover !== chosen) { const { line, material } = outlined(current.hover); line.visible = true; material.uniforms.trace.value = 1.05; material.uniforms.force.value = 0.7; }
@@ -227,7 +225,9 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
   const ray = new THREE.Vector3();
   const countyAt = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect(); ray.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position).normalize(); const { x, y, z } = camera.position;
-    for (let far = 20; far < 1600; far += 1.5) { const px = x + ray.x * far + cx, py = cy - y - ray.y * far; if (z + ray.z * far > 90) continue; const fips = land.countyAt(px, py); if (fips && z + ray.z * far <= zOf(feetAt(grid, px, py), perFoot)) return fips; }
+    // Walk only the stretch where the look can meet the land, however far back the camera stands.
+    if (ray.z > -0.02) return null; const from = Math.max(20, (90 - z) / ray.z), until = (zOf(600, perFoot) - z) / ray.z;
+    for (let far = from; far < until; far += 1.5) { const px = x + ray.x * far + cx, py = cy - y - ray.y * far; const fips = land.countyAt(px, py); if (fips && z + ray.z * far <= zOf(feetAt(grid, px, py), perFoot)) return fips; }
     return null;
   };
   const move = (event: PointerEvent) => { if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : ""; onHover(fips, event.clientX, event.clientY); } };
@@ -246,7 +246,7 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
   return { show, rivers, dispose: () => {
     disposed = true; cancelAnimationFrame(frameId); watcher.disconnect();
     canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerleave", leave); canvas.removeEventListener("click", click); canvas.removeEventListener("webglcontextlost", lost);
-    for (const item of [skyShape, skyMaterial, land, people, beams, water, flowing, stars, moonTexture, moonMaterial, bloom, finish, target, composer, ...outlines.values()]) item?.dispose();
+    for (const item of [skyShape, skyMaterial, land, people, water, flowing, stars, moonTexture, moonMaterial, bloom, finish, target, composer, ...outlines.values()]) item?.dispose();
     renderer.dispose(); canvas.remove();
   } };
 }
