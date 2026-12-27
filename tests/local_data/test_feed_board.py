@@ -96,3 +96,32 @@ class FeedBoardTest(unittest.TestCase):
         self.timer.update(TimersCalendar="{ OnCalendar=Thu *-*-* 17:15:00 America/Chicago ; next_elapse=... }")
         self.assertEqual(self.result(feed=name, at="2026-12-24T23:20:00Z")["feeds"][0]["status"], "completed")
         self.assertEqual(self.result(feed=name, at="2026-12-19T17:59:59Z")["feeds"][0]["status"], "overdue")
+
+    def test_fcc_gate_is_separate_from_import(self):
+        from tools.local_data.feed_board import FCC_TIMER, FCC_GATE
+        self.timer.update(Id=FCC_TIMER, Triggers=FCC_GATE)
+        self.service.update(Id="kfm-sql-feed@towers.service")
+        event = json.dumps(dict(feed="towers", event="feed_done", at="2026-12-27T17:02:00Z")).encode()
+        for state, label in (("failed", "failed"), ("activating", "running"), ("inactive", "idle")):
+            gate = dict(Id=FCC_GATE, ActiveState=state, LoadState="loaded")
+            row = inventory([self.timer], [self.service, gate], BytesIO(event), self.now)["feeds"][0]
+            self.assertEqual(row["status"], "completed")
+            self.assertIn("check · " + label, row["note"])
+            self.assertEqual(row["attention"], label != "idle")
+        self.assertIn("check · unknown", self.result(feed="towers")["feeds"][0]["note"])
+
+    def test_fcc_rejects_ambiguous_or_incorrect_timer(self):
+        from tools.local_data.feed_board import FCC_TIMER, FCC_GATE
+        gate = dict(Id=FCC_TIMER, Triggers=FCC_GATE)
+        direct = dict(Id="kfm-sql-feed-towers.timer", Triggers="kfm-sql-feed@towers.service")
+        for timers in ([gate, direct], [direct, gate], [dict(gate, Triggers="unknown.service")]):
+            with self.assertRaises(ValueError):
+                inventory(timers, [], BytesIO(), self.now)
+
+    def test_export_data_cannot_break_out_of_json(self):
+        data = self.result()
+        data["feeds"][0]["note"] = "</script><script>alert(1)</script>"
+        html = render(data)
+        self.assertNotIn("</script><script>alert", html)
+        payload = html.split('id="snapshot">')[1].split("</script>")[0]
+        self.assertEqual(json.loads(payload), data)

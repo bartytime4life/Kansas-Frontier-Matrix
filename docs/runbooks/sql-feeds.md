@@ -632,7 +632,14 @@ snapshot intact.
 )
 ```
 
-Open the HTML locally and filter by feed or failure. Use `--json` with a separate JSON
+If installed, the FCC ASR readiness timer supplies the towers schedule. Its readiness
+state appears in the note. The main status and last completion describe the SQL import.
+A failed, running, queued or unknown gate flags the row even after a completed import.
+An idle gate does not confirm upstream availability. Duplicate schedules fail closed.
+
+Open the HTML locally and filter by feed or failure. Sort by name or restore priority order.
+Export shown JSON saves only visible rows in display order, with the snapshot time, HOLD
+and the full inventory count. Keep exported selections private. Use `--json` with a separate JSON
 destination for machine review. The monitor reads no credentials or databases and starts no
 services. It reports the latest journal completion within the supplied window, including
 successful checks with no changes. A queue entry can retain a previous failure. Timer activity

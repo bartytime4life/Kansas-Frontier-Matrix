@@ -9,7 +9,10 @@ import sys
 from tools.local_data.sql_feed_recovery import CADENCE_MAX_AGE_HOURS, report, timestamp
 
 FEED = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+FCC_TIMER = "kfm-fcc-asr-readiness.timer"
+FCC_GATE = "kfm-fcc-asr-readiness.service"
 HINTS = {
+    "towers": "Check FCC archive readiness separately from the SQL import. The next time is a readiness check.",
     "idigbio-fossils": "Legacy iDigBio data stopped updating in May 2026. Review GBIF coverage and rights separately.",
     "newspaper-directory": "The Thursday job checks for work. A full directory refresh has a separate 28-day cycle.",
     "eia-seds": "Check the EIA bulk manifest and ZIP separately. This importer uses public files.",
@@ -21,10 +24,10 @@ HINTS = {
 
 def installed_timers():
     output = subprocess.run(["systemctl", "--user", "list-unit-files", "--no-legend",
-                             "--no-pager", "kfm-sql-feed-*.timer"],
+                             "--no-pager", "kfm-sql-feed-*.timer", FCC_TIMER],
                             check=True, capture_output=True, text=True, timeout=20).stdout
     names = [line.split()[0] for line in output.splitlines() if line.strip()]
-    if not names or not all(re.fullmatch(r"kfm-sql-feed-[a-z0-9-]+\.timer", name) for name in names):
+    if not names or not all(name == FCC_TIMER or re.fullmatch(r"kfm-sql-feed-[a-z0-9-]+\.timer", name) for name in names):
         raise ValueError("Unexpected feed timer inventory")
     return names
 
@@ -40,6 +43,11 @@ def units(patterns, fields):
 def inventory(timers, services, stream, now):
     schedule = {}
     for unit in timers:
+        if unit.get("Id") == FCC_TIMER:
+            if unit.get("Triggers") != FCC_GATE or "towers" in schedule:
+                raise ValueError("Unexpected or duplicated FCC timer target")
+            schedule["towers"] = unit
+            continue
         match = re.fullmatch(r"kfm-sql-feed@([a-z0-9-]+)\.service", unit.get("Triggers", ""))
         if (not match or not FEED.fullmatch(match[1]) or match[1] in schedule
                 or unit.get("Id") != f"kfm-sql-feed-{match[1]}.timer"):
@@ -82,9 +90,25 @@ def inventory(timers, services, stream, now):
         held = item.get("hold", {}).get("count", 0)
         enabled = timer.get("ActiveState") == "active"
         attention = status != "completed" or not enabled or bool(held)
+        note = HINTS.get(name, "")
+        if timer["Id"] == FCC_TIMER:
+            gate = states.get(FCC_GATE, {})
+            gate_state = gate.get("ActiveState")
+            if gate.get("LoadState") != "loaded":
+                label = "unknown"
+            elif gate_state in ("active", "activating"):
+                label = "running"
+            elif gate.get("Job"):
+                label = "queued"
+            elif gate_state == "failed" or gate.get("Result") not in (None, "success"):
+                label = "failed"
+            else:
+                label = "idle"
+            note = f"FCC readiness check · {label}. " + note
+            attention = attention or label != "idle"
         rows.append(dict(feed=name, status=status, active_timer=enabled, next_run=next_run,
                          last_completed_utc=item["last_completed_at"], last_failure=code,
-                         held=held, attention=attention, note=HINTS.get(name, "")))
+                         held=held, attention=attention, note=note))
     priority = {"failed": 0, "review-required": 1, "retryable-failure": 1, "queued": 2, "running": 3}
     return {"checked_utc": result["checked_at"], "release": "HOLD",
             "feeds": sorted(rows, key=lambda row: (not row["attention"], priority.get(row["status"], 4), row["feed"]))}
@@ -122,11 +146,12 @@ article>*{min-width:0}article[hidden]{display:none}small{display:block}aside{gri
                  for state, count in counts.items()) + '</div>',
              '''<nav aria-label="Feed controls"><input type="search" aria-label="Search feeds" placeholder="Find a feed or failure">
 <select aria-label="Show feeds"><option value="all">All feeds</option><option value="yes">For review</option><option value="no">Completed without flags</option></select>
+<button id="sort">Sort by name</button><button id="save">Export shown JSON</button>
 <button onclick="print()">Print or save PDF</button></nav><p role="status"></p><main>''']
-    for row in rows:
+    for index, row in enumerate(rows):
         safe = {k: escape(str(v)) if v is not None else "Unknown" for k, v in row.items()}
         flag = "yes" if row["attention"] else "no"
-        parts.append(f'''<article data-state="{safe['status']}" data-review="{flag}"><div><b>{safe["feed"]}</b>
+        parts.append(f'''<article data-index="{index}" data-state="{safe['status']}" data-review="{flag}"><div><b>{safe["feed"]}</b>
 <small>Timer {'active' if row['active_timer'] else 'inactive or unknown'}</small></div>
 <div><strong>{safe["status"]}</strong><small>{safe["last_failure"]}</small></div>
 <div><small>Last completion · UTC</small>{safe["last_completed_utc"]}</div>
@@ -136,7 +161,26 @@ article>*{min-width:0}article[hidden]{display:none}small{display:block}aside{gri
         if row["note"]:
             parts.append(f'<aside>{safe["note"]}</aside>')
         parts.append("</article>")
-    parts.append('''</main><script>
+    # Escape angle brackets to keep inert JSON inside the script element.
+    payload = json.dumps(data).replace("<", r"\u003c").replace(">", r"\u003e")
+    parts.append(f'</main><script type="application/json" id="snapshot">{payload}</script>')
+    parts.append('''<script>
+const snapshot=JSON.parse(document.getElementById('snapshot').textContent);
+const main=document.querySelector('main'),sort=document.getElementById('sort');
+const record=el=>snapshot.feeds[Number(el.dataset.index)];
+let alphabetical=false;
+sort.onclick=()=>{
+ alphabetical=!alphabetical;
+ const rows=Array.from(main.querySelectorAll('article'));
+ rows.sort((a,b)=>alphabetical?record(a).feed.localeCompare(record(b).feed):a.dataset.index-b.dataset.index);
+ main.append(...rows);sort.textContent=alphabetical?'Restore priority order':'Sort by name';
+};
+document.getElementById('save').onclick=()=>{
+ const feeds=Array.from(main.querySelectorAll('article:not([hidden])'),record);
+ const blob=new Blob([JSON.stringify({...snapshot,feeds,inventory_count:snapshot.feeds.length},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='KFM-feed-selection.json';
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
 const q=document.querySelector('input'), filter=document.querySelector('select');
 const buttons=document.querySelectorAll('button[data-state]');
 let selected='';
@@ -161,7 +205,9 @@ if __name__ == "__main__":
     names = installed_timers()
     # Wildcard service queries omit unloaded, inactive oneshot units.
     service_names = ["kfm-sql-feed@" + name.removeprefix("kfm-sql-feed-").removesuffix(".timer")
-                     + ".service" for name in names]
+                     + ".service" for name in names if name != FCC_TIMER]
+    if FCC_TIMER in names:
+        service_names.extend([FCC_GATE, "kfm-sql-feed@towers.service"])
     timers = units(names, "Id,Triggers,ActiveState,NextElapseUSecRealtime,TimersCalendar")
     if {timer.get("Id") for timer in timers} != set(names):
         raise SystemExit("Incomplete timer inventory")
