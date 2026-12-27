@@ -10,7 +10,8 @@ import {validAssistantContext} from './assistant-context.mjs';
 import {createAiReadBuffer,isAiReadPressure} from './ai-read-buffer.mjs';
 import {HOME_PROVIDER,homeInferenceConfig,getHomeInferenceModel} from './home-inference.mjs';
 import {CLIENT_ADDRESS_HEADER,clientAddressKey} from './client-address.mjs';
-import {COUNTY_SEATS,COUNTY_SEATS_SOURCE,countySeatAnswer,countySeatFacts,selectedCounty} from './kansas-county-seats.mjs';
+import {COUNTY_SEATS,COUNTY_SEATS_SOURCE,countySeatAnswer,selectedCounty} from './kansas-county-seats.mjs';
+import {countyFacts} from './kansas-county-facts.mjs';
 // Hourly accepted jobs: per visitor address (from the edge), per guest cookie, and site-wide.
 export const PUBLIC_AI_ADDRESS_LIMIT=10,PUBLIC_AI_GUEST_LIMIT=10,PUBLIC_AI_GLOBAL_LIMIT=30;
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Cross-Origin-Resource-Policy':'same-origin'};
@@ -134,12 +135,13 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      const turns=(session?.history??[]).filter(item=>item.contextKey===job.contextKey),previous=turns.at(-1),continuing=job.question===CONTINUE_REPLY;
      if(continuing&&!previous?.outputLimited){job.result=envelope('ABSTAIN','MODEL_CONTINUATION_UNAVAILABLE');continue;}
      const history=turns.map(({question,reply})=>({question,reply}));
-     // The model's memory of county seats is poor, so the checked ones travel with a question that names a county.
-     const facts=countySeatFacts(continuing?previous.question:job.question,{selected:selectedCounty(job.contextSelector),previous:turns.at(continuing?-2:-1)?.question});
-     const discussion=await model.discuss(job.question,{style:job.style,depth:job.depth,context:job.context?.prompt??'',facts,history},job.abort.signal);
+     // The model's memory of Kansas counties is poor, so checked facts travel with a question that names one.
+     const facts=continuing?previous.facts:countyFacts(job.question,{selected:selectedCounty(job.contextSelector),earlier:previous?.facts});
+     const repeats=value=>hasRepeatedPhrase(value,continuing?previous.question:job.question,facts.counties.length+facts.towns.length);
+     const discussion=await model.discuss(job.question,{style:job.style,depth:job.depth,context:job.context?.prompt??'',facts:facts.text,history},job.abort.signal);
      if(job.state!=='running'||job.abort.signal.aborted)continue;
      const output=discussion?.text;
-     if(!text(output,16384)||hasRepeatedPhrase(output,continuing?previous?.question:job.question)||/https?:\/\/|www\.|\bkfm:/i.test(output)||localQwenAnswerHasOverPreciseLocation(output))job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');
+     if(!text(output,16384)||repeats(output)||/https?:\/\/|www\.|\bkfm:/i.test(output)||localQwenAnswerHasOverPreciseLocation(output))job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');
      else if(repeatsPriorReply(output,history.at(-1)?.reply)){
       const continuation=job.question===CONTINUE_REPLY;
       job.result={...envelope('ABSTAIN',continuation?'MODEL_CONTINUATION_REPEATED':'MODEL_FOLLOWUP_REPEATED'),followUpQuestion:continuation?'Would you like to ask a narrower question or inspect the original source records?':'The model repeated the earlier reply. Would you like to ask a narrower question or inspect the original source records?'};
@@ -148,9 +150,9 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
       // A URL, precise location or repetition may cross fragment boundaries.
       const joined=continuing?previous.reply+output:output;
       if(!text(joined,16384)){job.result=envelope('ABSTAIN','MODEL_CONTEXT_LIMIT');continue;}
-      if(hasRepeatedPhrase(joined,continuing?previous?.question:job.question)||/https?:\/\/|www\.|\bkfm:/i.test(joined)||localQwenAnswerHasOverPreciseLocation(joined)){job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');continue;}
+      if(repeats(joined)||/https?:\/\/|www\.|\bkfm:/i.test(joined)||localQwenAnswerHasOverPreciseLocation(joined)){job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');continue;}
       job.result={...envelope('ABSTAIN','UNVERIFIED_AI_DISCUSSION'),interpretation:output,followUpQuestion:'Would you like a deeper explanation, a practical example, or help exploring the relevant map layers?',contextLimited:Boolean(discussion.contextTrimmed),outputLimited:Boolean(discussion.outputLimited)};
-      if(session)session.history=[...(continuing?turns.slice(0,-1):turns),{question:continuing?previous.question:job.question,reply:joined,outputLimited:Boolean(discussion.outputLimited),contextKey:job.contextKey,at:clock()}].slice(-2);
+      if(session)session.history=[...(continuing?turns.slice(0,-1):turns),{question:continuing?previous.question:job.question,reply:joined,facts,outputLimited:Boolean(discussion.outputLimited),contextKey:job.contextKey,at:clock()}].slice(-2);
      }
     }
    }catch(error){if(job.state==='running')job.result=envelope(error.code==='MODEL_CONTEXT_LIMIT'?'ABSTAIN':'ERROR',isAiReadPressure(error)?'AI_READ_BUSY':error.code==='MODEL_CONTEXT_LIMIT'?'MODEL_CONTEXT_LIMIT':'MODEL_UNAVAILABLE');}
@@ -225,8 +227,9 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      const listed=!sensitive&&mode==='explore'?countySeatAnswer(value.question,selectedCounty(contextSelector)):null;
      if(listed){
       // Looked up, never generated. The conversation keeps it, so the model can follow up on it.
-      const owner=sessions.get(job.owner);
-      if(owner)owner.history=[...(owner.history??[]).filter(item=>item.contextKey===job.contextKey),{question:value.question,reply:listed,outputLimited:false,contextKey:job.contextKey,at:clock()}].slice(-2);
+      const owner=sessions.get(job.owner),turns=(owner?.history??[]).filter(item=>item.contextKey===job.contextKey);
+      const facts=countyFacts(value.question,{selected:selectedCounty(contextSelector),earlier:turns.at(-1)?.facts});
+      if(owner)owner.history=[...turns,{question:value.question,reply:listed,facts,outputLimited:false,contextKey:job.contextKey,at:clock()}].slice(-2);
       job.context=SEAT_LIST;job.contextFingerprint=SEAT_LIST_FINGERPRINT;
       job.state='completed';job.finished=clock();job.result={...envelope('ABSTAIN','CHECKED_LIST_ONLY'),sourceSummary:listed,followUpQuestion:'Would you like to ask about the history of this county, or about another county seat?'};job.question='';job.query=null;
       return;
