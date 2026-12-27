@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {archiveSearch,searchExpression,SNIPPET_OPEN,SNIPPET_CLOSE,TOTAL_CAP} from '../scripts/local-data/texts.mjs';
-import {copiedState,leafPages,refreshSearchCopy,textState} from '../scripts/local-data/search-copy.mjs';
+import {copiedState,leafPages,refreshSearchCopy,tableState,textState} from '../scripts/local-data/search-copy.mjs';
 import {createDatabaseReader} from '../scripts/local-data/database-reader.mjs';
 import {closeSync,existsSync,mkdtempSync,openSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -190,6 +190,22 @@ test('the search copy answers exactly as the bulk database does, and is ignored 
  assert.deepEqual(ask({bulk,search:target}),expected);
  assert.equal(refreshSearchCopy({bulk,target}).event,'search_copy_built');
  assert.deepEqual(ask({bulk,search:target}),expected);
+ // A change to the books leaves the newspapers' part in use, and the refresh takes that part from the previous copy.
+ const books=new DatabaseSync(bulk);books.exec("UPDATE kfm_feed_state SET updated_at='2026-12-03' WHERE feed='archive-texts'");
+ assert.equal(tableState(textState(books),'kfm_newspaper_pages'),tableState(copiedState(target),'kfm_newspaper_pages'));
+ assert.notEqual(tableState(textState(books),'kfm_ia_texts'),tableState(copiedState(target),'kfm_ia_texts'));books.close();
+ assert.equal(tableState('[]','kfm_ia_texts'),null);assert.equal(tableState('not json','kfm_ia_texts'),null);
+ const marked=new DatabaseSync(target);marked.exec("INSERT INTO kfm_newspaper_pages_fts(kfm_newspaper_pages_fts) VALUES('delete-all'); INSERT INTO kfm_ia_texts_fts(kfm_ia_texts_fts) VALUES('delete-all')");marked.close();
+ const split=ask({bulk,search:target});assert.equal(split[0].total,0);assert.deepEqual(split[3],expected[3]);
+ rmSync(target);refreshSearchCopy({bulk,target});
+ const again=new DatabaseSync(bulk);again.exec("UPDATE kfm_feed_state SET updated_at='2026-12-04' WHERE feed='archive-texts'");again.close();
+ assert.deepEqual(refreshSearchCopy({bulk,target}),{event:'search_copy_built',reused:['kfm_newspaper_pages']});
+ assert.equal(copiedState(target),(d=>{try{return textState(d);}finally{d.close();}})(new DatabaseSync(bulk,{readOnly:true})));
+ assert.deepEqual(ask({bulk,search:target}),expected);
+ // A previous copy missing a piece is rebuilt in full rather than blocking the refresh.
+ const broken=new DatabaseSync(target);broken.exec('DELETE FROM kfm_newspaper_pages_catalog');broken.close();
+ const third=new DatabaseSync(bulk);third.exec("UPDATE kfm_feed_state SET updated_at='2026-12-05' WHERE feed='archive-texts'");third.close();
+ assert.deepEqual(refreshSearchCopy({bulk,target}),{event:'search_copy_built',reused:[]});assert.deepEqual(ask({bulk,search:target}),expected);
  writeFileSync(target,'not a database');assert.equal(copiedState(target),null);assert.deepEqual(ask({bulk,search:target}),expected);
  assert.deepEqual(ask({bulk,search:join(dir,'absent.sqlite')}),expected);assert.ok(!existsSync(join(dir,'absent.sqlite')));
  // The page walk names every leaf once, in key order.

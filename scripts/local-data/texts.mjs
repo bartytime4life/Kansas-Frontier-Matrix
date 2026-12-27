@@ -15,7 +15,7 @@
 // by the reader as `search`), matching and ranking read that copy, but only while its recorded state
 // equals the bulk tables' own. Otherwise every step reads the bulk database, as before.
 import {only,text,oneOf,day,ordered,flag,page,num,str,fail} from './query.mjs';
-import {textState} from './search-copy.mjs';
+import {tableState,textState} from './search-copy.mjs';
 
 export const SEARCH_SOURCES=Object.freeze(['newspapers','texts']);
 // Marks around each matched term in a snippet, so a reader can highlight without re-matching.
@@ -86,14 +86,14 @@ function catalog(db,cache,key,table,rowid,build){
  return value;
 }
 
-/** True when the attached copy was made from the text tables exactly as they are now. */
-function currentCopy(db){
+/** True when the attached copy's part for this table was made from it exactly as it is now. */
+function currentCopy(db,table){
  if(!db.prepare("SELECT 1 FROM pragma_database_list WHERE name='search'").get())return false;
- try{return db.prepare('SELECT state FROM search.kfm_search_copy').get()?.state===textState(db);}catch{return false;}
+ try{const part=tableState(db.prepare('SELECT state FROM search.kfm_search_copy').get()?.state,table);return part!==null&&part===tableState(textState(db),table);}catch{return false;}
 }
 /** A page catalog from the copy, whose recorded state stands in for the row count. */
-function copiedCatalog(db,cache,key,build){
- const version=db.prepare('SELECT state FROM search.kfm_search_copy').get().state,held=cache.get('copy:'+key);
+function copiedCatalog(db,cache,key,table,build){
+ const version=tableState(db.prepare('SELECT state FROM search.kfm_search_copy').get().state,table),held=cache.get('copy:'+key);
  if(held?.version===version)return held.value;
  const value=build();cache.set('copy:'+key,{version,value});return value;
 }
@@ -110,12 +110,12 @@ function newspaperTitles(db,cache){
  });
 }
 // page_rowid -> {lccn, issueDate}; read through the (lccn, issue_date, …) index, never the OCR rows.
-const newspaperPages=(db,cache,copy)=>(copy?build=>copiedCatalog(db,cache,'newspaper-pages',build):build=>catalog(db,cache,'newspaper-pages','kfm_newspaper_pages','page_rowid',build))(()=>{
+const newspaperPages=(db,cache,copy)=>(copy?build=>copiedCatalog(db,cache,'newspaper-pages','kfm_newspaper_pages',build):build=>catalog(db,cache,'newspaper-pages','kfm_newspaper_pages','page_rowid',build))(()=>{
  const pages=new Map();
  for(const r of db.prepare('SELECT page_rowid AS id,lccn,issue_date AS issueDate FROM '+(copy?'search.kfm_newspaper_pages_catalog':'kfm_newspaper_pages')).iterate())pages.set(r.id,{lccn:r.lccn,issueDate:r.issueDate});
  return pages;
 });
-const archiveTexts=(db,cache,copy)=>(copy?build=>copiedCatalog(db,cache,'ia-texts',build):build=>catalog(db,cache,'ia-texts','kfm_ia_texts','text_rowid',build))(()=>{
+const archiveTexts=(db,cache,copy)=>(copy?build=>copiedCatalog(db,cache,'ia-texts','kfm_ia_texts',build):build=>catalog(db,cache,'ia-texts','kfm_ia_texts','text_rowid',build))(()=>{
  const texts=new Map();
  for(const r of db.prepare('SELECT text_rowid AS id,identifier,part FROM '+(copy?'search.kfm_ia_texts_catalog':'kfm_ia_texts')).iterate())texts.set(r.id,{identifier:r.identifier,part:r.part});
  return texts;
@@ -188,7 +188,7 @@ export const archiveSearch={
    if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table))throw notReady();
    cache.set('ready:'+table,true);
   }
-  const copy=currentCopy(db),schema=copy?'search':'main',snip=copy?copiedSnippets:snippets;
+  const copy=currentCopy(db,table.replace(/_fts$/,'')),schema=copy?'search':'main',snip=copy?copiedSnippets:snippets;
   const dated=q.from!=='1700-01-01'||q.to!=='2100-12-31';
   if(q.source==='newspapers'){
    const pages=newspaperPages(db,cache,copy),titles=newspaperTitles(db,cache);

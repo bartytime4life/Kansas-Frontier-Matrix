@@ -3,8 +3,9 @@
 // The bulk database is far larger than memory and sits on a spinning disk, where a common word's
 // postings are thousands of separate reads. The indexes alone are a few GB and hold no page text
 // (they are FTS5 external-content indexes), so they can be copied table by table.
-// The bulk database stays the authority: the copy records the state it was made from, and
-// texts.mjs uses it only while that state still matches. Reads the bulk database, never writes it.
+// The bulk database stays the authority: the copy records the state of each text table it was made
+// from, and texts.mjs uses each part only while that table is unchanged. A refresh reads only the
+// tables that changed from the bulk database and never writes it.
 //
 //   KFM_LOCAL_DATA_BULK_DB=... KFM_LOCAL_DATA_SEARCH_DB=... node search-copy.mjs refresh
 import {closeSync,existsSync,openSync,readSync,renameSync,rmSync} from 'node:fs';
@@ -29,6 +30,13 @@ export function textState(db,schema='main'){
 export function copiedState(path){
  if(!existsSync(path))return null;
  let db;try{db=new DatabaseSync(path,{readOnly:true});return db.prepare('SELECT state FROM kfm_search_copy').get()?.state??null;}catch{return null;}finally{db?.close();}
+}
+
+/** One table's part of a recorded state, or null: a change to the books leaves the newspapers' part as it was. */
+export function tableState(state,table){
+ let parsed;try{parsed=JSON.parse(state);}catch{return null;}
+ const part=Array.isArray(parsed)&&parsed[0]===SEARCH_COPY_FORMAT?parsed.slice(1).find(p=>Array.isArray(p)&&p[0]===table):null;
+ return part?JSON.stringify(part):null;
 }
 
 /**
@@ -87,36 +95,47 @@ function copyPostings(db,bulk,table){
  }finally{closeSync(fd);}
 }
 
-/** Build the copy beside its target, check it, then swap it in. An unchanged source is left alone. */
-export function refreshSearchCopy({bulk,target}){
+/** Build the copy beside its target, check it, then swap it in. An unchanged source is left alone, and
+ *  a table that has not changed is taken from the previous copy rather than the spinning disk. */
+export function refreshSearchCopy({bulk,target,reuse=true}){
  const source=new DatabaseSync(bulk,{readOnly:true});let state;
  try{state=textState(source);}finally{source.close();}
- if(copiedState(target)===state)return {event:'search_copy_current'};
+ const previous=copiedState(target);
+ if(previous===state)return {event:'search_copy_current'};
+ const held=reuse?previous:null;
  const partial=target+'.partial';rmSync(partial,{force:true});
  const db=new DatabaseSync(partial);
  try{
   db.exec('PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-65536');
   db.prepare('ATTACH ? AS src').run(pathToFileURL(bulk).href+'?mode=ro');
+  if(held)db.prepare('ATTACH ? AS prev').run(pathToFileURL(target).href+'?mode=ro');
   // One read transaction: every table and the recorded state come from the same moment.
   db.exec('BEGIN');
   state=textState(db,'src');
+  const reused=[];
   for(const {table,columns} of COPIES){
    const fts=table+'_fts';if(!has(db,'src',fts))continue;
+   const same=held&&tableState(held,table)===tableState(state,table)&&has(db,'prev',fts)&&has(db,'prev',table+'_catalog'),from=same?'prev':'src';
+   if(same)reused.push(table);
    db.exec(db.prepare("SELECT sql FROM src.sqlite_master WHERE type='table' AND name=?").get(fts).sql);
-   for(const part of ['idx','docsize','config'])db.exec(`DELETE FROM main.${fts}_${part}; INSERT INTO main.${fts}_${part} SELECT * FROM src.${fts}_${part}`);
-   db.exec(`DELETE FROM main.${fts}_data`);copyPostings(db,bulk,`${fts}_data`);
-   db.exec(`CREATE TABLE main.${table}_catalog AS SELECT ${columns} FROM src.${table}`);
+   for(const part of ['idx','docsize','config'])db.exec(`DELETE FROM main.${fts}_${part}; INSERT INTO main.${fts}_${part} SELECT * FROM ${from}.${fts}_${part}`);
+   db.exec(`DELETE FROM main.${fts}_data`);
+   if(same)db.exec(`INSERT INTO main.${fts}_data SELECT * FROM prev.${fts}_data ORDER BY id`);else copyPostings(db,bulk,`${fts}_data`);
+   db.exec(`CREATE TABLE main.${table}_catalog AS SELECT ${columns} FROM ${same?`prev.${table}_catalog`:`src.${table}`}`);
    const [pages,sizes]=[`${table}_catalog`,`${fts}_docsize`].map(t=>db.prepare(`SELECT COUNT(*) AS n FROM main.${t}`).get().n);
    if(pages!==sizes)throw new Error('SEARCH_COPY_INCOMPLETE');
   }
   db.exec('CREATE TABLE kfm_search_copy(state TEXT NOT NULL)');
   db.prepare('INSERT INTO kfm_search_copy VALUES(?)').run(state);
-  db.exec('COMMIT; DETACH src; PRAGMA synchronous=FULL; PRAGMA user_version=1');
+  db.exec('COMMIT; DETACH src;'+(held?' DETACH prev;':'')+' PRAGMA synchronous=FULL; PRAGMA user_version=1');
   if(db.prepare('PRAGMA quick_check').get().quick_check!=='ok')throw new Error('SEARCH_COPY_DAMAGED');
   db.close();
- }catch(error){try{db.close();}catch{}rmSync(partial,{force:true});throw error;}
- renameSync(partial,target);
- return {event:'search_copy_built'};
+  renameSync(partial,target);
+  return {event:'search_copy_built',reused};
+ }catch(error){try{db.close();}catch{}rmSync(partial,{force:true});
+  // A previous copy that cannot be read through must not block every later refresh.
+  if(held)return refreshSearchCopy({bulk,target,reuse:false});
+  throw error;}
 }
 
 function main(mode){
