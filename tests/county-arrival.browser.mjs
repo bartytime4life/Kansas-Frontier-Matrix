@@ -25,7 +25,7 @@ async function open(t, { width = 1200, height = 800, flat = false, reduced = fal
   const read = async expression => { const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text); return result.value; };
   const until = async (expression, words, ms = 40_000) => { for (const end = Date.now() + ms; Date.now() < end; await pause(60)) if (await read(expression).catch(() => false)) return; assert.fail(`${words}: ${await read('JSON.stringify(document.querySelector("#county-arrival")?.dataset)+__errors')}`); };
   const key = async (name, code = name) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: name, code, windowsVirtualKeyCode: { Escape: 27, ArrowLeft: 37, Tab: 9, Enter: 13 }[name], ...(name === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) }); };
-  return { read, until, key, go: async path => { await send('Page.navigate', { url: new URL(path, origin).href }); await until('document.readyState==="complete"&&document.querySelector("#county-arrival")', 'the page opens'); } };
+  return { read, until, key, go: async path => { await send('Page.navigate', { url: new URL(path, origin).href }); await until('document.readyState==="complete"&&Boolean(document.querySelector("#county-arrival"))', 'the page opens'); } };
 }
 const mode = 'document.querySelector("#county-arrival").dataset.mode', button = words => `[...document.querySelectorAll("#county-arrival button")].find(item=>item.textContent.startsWith(${JSON.stringify(words)}))`;
 

@@ -48,6 +48,8 @@ async function readGrid(file: GroundFile): Promise<Grid> {
   const response = await fetch(file.href); if (!response.ok) throw new Error("The ground file did not load.");
   return { x: file.x ?? 0, y: file.y ?? 0, step: file.step, width: file.width, height: file.height, feet: unpackHeights(new Uint8Array(await response.arrayBuffer()), file.width, file.height) };
 }
+/** Lets the page answer a tap between two long pieces of work. */
+const rest = () => new Promise<void>(done => setTimeout(done));
 const mixVec = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const mixView = (a: View, b: View, t: number): View => ({ at: mixVec(a.at, b.at, t), to: mixVec(a.to, b.to, t), wide: a.wide + (b.wide - a.wide) * t });
 
@@ -65,7 +67,8 @@ export async function startArrival({ host, map, fips, fact, values, ms, eras, st
   // ---- The ground of light, taught to ride up on the columns ----
   const rise = Array.from({ length: MOST }, () => new THREE.Vector4(1, 0, 0, 0)), extra = { rise: { value: rise }, ownLight: { value: new THREE.Vector3(...colors.own) }, others: { value: new THREE.Vector3(...colors.others) }, mineAt: { value: ownAt }, cool: { value: 0 } };
   const homes = towns.map(([x, y, people]) => ({ x, y, people })).filter(home => home.people > 0), light = keep(kansasLight(THREE, ground)), { day } = light.light(ms), first = { tone: ground.tone.value, toLight: ground.toLight.value }; scene.add(light.mesh);
-  const land = keep(await groundOfLight({ THREE, map, grid, perFoot, uniforms: Object.assign(ground, extra), turns: true, glow: townGlow(grid, homes) }));
+  const glow = townGlow(grid, homes); await rest();
+  const land = keep(await groundOfLight({ THREE, map, grid, perFoot, uniforms: Object.assign(ground, extra), turns: true, glow })); await rest();
   const teach = (material: InstanceType<typeof THREE.ShaderMaterial>, which: string, after: string) => {
     Object.assign(material.uniforms, extra);
     material.vertexShader = material.vertexShader.replace("void main() {", `${RISE} void main() { int place = ${which}; vec4 r = rise[place]; float ours = abs(float(place) - mineAt) < 0.5 ? 1.0 : 0.0;`).replace("p.z += lift", "p.z = p.z * r.x + r.y + lift").replace(/\}$/, ` ${after} }`);
@@ -83,15 +86,20 @@ export async function startArrival({ host, map, fips, fact, values, ms, eras, st
   const placeOf = (x: number, y: number) => { const found = land.countyAt(x, y); return found === null ? -1 : map.counties.findIndex(item => item.fips === found); };
   const people = keep(cityLights({ THREE, map, homes, ground: land.z, inside: (x, y) => land.countyAt(x, y) !== null, pixel })), spotCounty = Float32Array.from(people.spots, spot => Math.max(0, placeOf(spot.x, spot.y)));
   people.points.geometry.setAttribute("which", new THREE.BufferAttribute(spotCounty, 1)); teach(people.material, "int(which + 0.5)", "if (ours > 0.5 && gone > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);"); people.material.vertexShader = `attribute float which; uniform float gone; ${people.material.vertexShader}`; people.material.uniforms.gone = ground.gone; scene.add(people.points);
+  await rest();
   const wet: number[] = [], wetTint: number[] = [];
   for (const { order, line } of rivers) for (let i = 1; i < line.length; i++) { const [ax, ay] = line[i - 1], [bx, by] = line[i], strength = (order - 4) / 4, parts = Math.max(1, Math.ceil(Math.hypot(ax - bx, ay - by) / 1.5)); for (let j = 0; j < parts; j++) for (const share of [j / parts, (j + 1) / parts]) { const x = ax + (bx - ax) * share, y = ay + (by - ay) * share; wet.push(x - cx, cy - y, land.z(x, y) + 0.7); wetTint.push(0.09 * strength, 0.42 * strength, 0.52 * strength); } }
   const flowing = keep(threads(THREE, wet, wetTint)); scene.add(flowing.lines);
+
+  await rest();
 
   // Each county's middle height, so its column is measured from its own ground and not from sea level.
   const ids = countyIds(grid, map), sum = new Float64Array(MOST), count = new Uint32Array(MOST);
   for (let i = 0; i < ids.length; i++) if (ids[i]) { sum[ids[i] - 1] += grid.feet[i]; count[ids[i] - 1]++; }
   const middles = map.counties.map((_, i) => zOf(sum[i] / count[i], perFoot));
   const groundAt = (x: number, y: number) => zOf(feetAt(grid, x, y), perFoot);
+
+  await rest();
 
   // ---- The columns: solid earth, lit from one side, with the land's own edge on top ----
   const wall: number[] = [], wallCounty: number[] = [], wallUp: number[] = [], wallFace: number[] = [], rim: number[] = [], rimCounty: number[] = [], rimAlong: number[] = [];
@@ -113,6 +121,7 @@ export async function startArrival({ host, map, fips, fact, values, ms, eras, st
     }
     for (let n = rimAlong.length - 1; n >= 0 && rimCounty[n] === i; n--) rimAlong[n] /= along;
   });
+  await rest();
   const shape = (parts: Record<string, [readonly number[], number]>) => { const own = keep(new THREE.BufferGeometry()); for (const [name, [list, size]] of Object.entries(parts)) own.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); return own; };
   const add = <T extends InstanceType<typeof THREE.Object3D>>(item: T, order: number) => { item.frustumCulled = false; item.renderOrder = order; scene.add(item); return item; };
   const shared = { ...extra, pixel, dim: { value: 1 }, toLight: ground.toLight, fade: { value: 1 } };
@@ -181,9 +190,14 @@ void main() {
     return { ribbon, course, own, gauge };
   })() : null;
 
+  await rest();
+
   // ---- The county itself, lifted out in one piece ----
   const ramp = `vec3 ramp(float t) { t = clamp(t, 0.0, 1.0); return t < 0.5 ? mix(${glsl(colors.ramp[0])}, ${glsl(colors.ramp[1])}, t * 2.0) : mix(${glsl(colors.ramp[1])}, ${glsl(colors.ramp[2])}, t * 2.0 - 1.0); }`;
-  const model = keep(countyRise({ THREE, map, fips, grid: near, perFoot, pixel, ramp, towns, rivers, townLight: Math.min(1, 26 / Math.sqrt(homes.reduce((sum, home) => sum + (placeOf(home.x, home.y) === ownAt ? home.people / 100 : 0), 1))) })); model.pose(0); scene.add(model.group);
+  const model = keep(countyRise({ THREE, map, fips, grid: near, perFoot, pixel, ramp, towns, rivers, townLight: Math.min(1, 26 / Math.sqrt(homes.reduce((sum, home) => sum + (placeOf(home.x, home.y) === ownAt ? home.people / 100 : 0), 1))) })); model.pose(0); scene.add(model.group); await rest();
+
+  // Beside a big city the lights around the lifted county are drawn softer, or they would drown it.
+  const crowd = Math.min(1, Math.sqrt(1500 / Math.max(1, homes.reduce((sum, home) => sum + (Math.hypot(home.x - cx - model.middle[0], cy - home.y - model.middle[1]) < 75 ? home.people / 100 : 0), 0))));
 
   // ---- Where the camera stands ----
   const spots = map.counties.map(item => [item.label[0] - cx, cy - item.label[1]] as const), [ox, oy] = spots[ownAt], ownTall = heights[ownAt] ?? 0;
@@ -248,7 +262,7 @@ void main() {
     // The rest of the state is as dim as the opening left it, wakes for the line-up, and dims again under the lifted county.
     const wake = ranked ? 1.2 : moving ? 0.34 : counted ? 0.05 : 0.16; ground.dim.value = lifted ? Math.max(0.4, pose.dim * 1.1) + 0.22 * eased((now - BEATS.lift - 1) / 1) : 0.16 + (wake - 0.16) * eased((now - 0.4) / 1.2) * (1 - sinking) + 0.24 * sinking;
     ground.bright.value = blend(1.95 - 0.75 * day, ranked ? 1.5 : moving ? 0.9 : counted ? 0.13 : 0.62) * (1 - 0.4 * sinking); ground.town.value = 1;
-    people.material.uniforms.dim.value = lifted ? 0.4 : fact.kind === "first" ? 0.4 * (1 - eased((now - 0.3) / 0.6)) : blend(0.4, ranked ? 0.42 : moving ? 0.3 : 0.2); flowing.material.uniforms.dim.value = 0.38 * (ranked || moving ? 1 - eased((now - 0.35) / 0.5) : 1 - 0.5 * steady) * (lifted ? 0 : 1);
+    people.material.uniforms.dim.value = lifted ? 0.4 * crowd : fact.kind === "first" ? 0.4 * (1 - eased((now - 0.3) / 0.6)) : blend(0.4, ranked ? 0.42 : moving ? 0.3 : 0.2); flowing.material.uniforms.dim.value = 0.38 * (ranked || moving ? 1 - eased((now - 0.35) / 0.5) : 1 - 0.5 * steady) * (lifted ? 0 : 1);
     if (borders) { clock.value = eraYear(now, fact); eraFade.value = eased((now - 0.7) / 0.4) * (1 - 0.8 * sinking); borders.visible = eraFade.value > 0 && !(redrawn && lifted); }
     if (counted) { counted.points.visible = now > BEATS.wave && !lifted; counted.material.uniforms.clock.value = counting(now) * fact.value + (counting(now) === 1 ? (now - BEATS.held) * 6 : 0); counted.material.uniforms.dim.value = 1 - sinking; }
     if (water) { const moment = riverMoment(now, fact); water.own.show.value = eased((now - 0.6) / 0.5) * (1 - sinking); water.own.wide.value = moment.share * 13 * model.size * water.own.show.value; water.own.known.value = moment.known && moment.share > 0 ? 1 : 0; water.course.material.uniforms.slim.value = 1 - 0.85 * eased(moment.share * 4); water.ribbon.visible = water.course.visible = water.own.show.value > 0 && !lifted; }
