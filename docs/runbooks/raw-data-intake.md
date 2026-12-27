@@ -87,6 +87,10 @@ declaration are unchanged. Changed declarations refresh source-derived domain,
 filename and review hints too. Identical bytes captured by different sources
 retain separate provenance, rights, sensitivity and binding counts. A payload
 without a matching source binding has unknown rights and stays held for sharing.
+Previously reviewed files require a fresh SHA-256 check on each scan. The analyzer
+computes that digest once, compares it with any declared quarantine digest,
+and checks file identity again after reading. A failed read or a change during
+analysis prevents the prior review from authorizing the new bytes.
 A file that disappears is marked missing; its history stays.
 
 Recognized formats: GeoTIFF/TIFF and BigTIFF, zipped or loose shapefiles
