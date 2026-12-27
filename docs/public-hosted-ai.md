@@ -39,9 +39,10 @@ Clay, Ford and other names that are also words count only as "Rice County", as "
 Kansas" or with a capital in a question about counties. A question about a town, such
 as "What county is Hays in?", gets one line that says which county it is in, without
 the county's figures, because those would read as the town's. "How many people live
-there?" goes on with the county of the question before it, and a county picked on the
-map comes along too. A question that names more than 12 counties gets their county
-seats only.
+there?" goes on with the county of the question before it. A question that names a
+county of its own leaves the earlier one behind, unless it compares the two, as in "Is
+it larger than Ford County?". A county picked on the map comes along too. A question
+that names more than 12 counties gets their county seats only.
 
 The model still writes the reply, so it keeps its "unverified" label, and it can still
 get something wrong. A reply that says the same of several counties may repeat a phrase

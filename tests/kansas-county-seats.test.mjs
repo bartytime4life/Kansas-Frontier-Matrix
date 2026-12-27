@@ -43,7 +43,7 @@ test('a name that is one county and the seat of another is never mixed up',()=>{
   ['What is the county seat of Ottawa?','Ottawa','Franklin'],['What is the city of Ottawa the county seat of?','Franklin'],['What is the county seat of the county of Ottawa?','Ottawa'],
   ['What is the county seat of Johnson?','Johnson','Stanton'],['Is Johnson City a county seat?','Stanton'],['Lyons county seat','Lyon','Rice'],['Where is Ottawa county seat?','Ottawa','Franklin'],['Which town is the county seat, Wichita or Leoti?','Wichita','Sedgwick'],
   ['What are the county seats of Ottawa, Johnson and Wichita counties?','Ottawa','Johnson','Wichita'],['What are the county seats of the counties of Ottawa and Wichita?','Ottawa','Wichita'],
-  ['What are the county seats of Franklin and Ottawa?','Franklin','Ottawa'],['What are the county seats in Washington, Finney and Barton counties?','Washington','Finney','Barton'],['What are the county seats in Washington and Finney County?','Finney','Washington'],['Is Dodge City the county seat of Finney County?','Finney','Ford'],['Is Harper the county seat of Harper County?','Harper'],
+  ['What are the county seats of Franklin and Ottawa?','Franklin','Ottawa'],['What are the county seats in Washington, Finney and Barton counties?','Washington','Finney','Barton'],['What are the county seats in Washington and Finney County?','Finney','Washington'],['Is Dodge City the county seat of Finney County?','Finney','Ford'],['Is Harper the county seat of Harper County?','Harper'],['What is the county seat of Ellis County OR Barton County?','Ellis','Barton'],
  ])assert.equal(countySeatAnswer(question),says(...counties),question);
 });
 

@@ -63,18 +63,38 @@ const NEIGHBOR_STATE=new RegExp(`\\b(?:border(?:s|ed|ing)?|touch(?:es|ing)?|next
 const FAR_END=new RegExp(`(\\b(?:from|to|than|versus|vs\\.?|with|unlike|after)\\s+(?:the\\s+)?(?:\\p{Lu}[\\p{L}.'’-]*,?\\s+){1,4})(?:${STATE_NAMES.replace(/\b[a-z]/g,letter=>letter.toUpperCase()).replace(' Of ',' of ')}|OTHERSTATE)\\b`,'gu');
 // A state's code. The second list has the codes that are also words or begin a Kansas name (La Crosse).
 const CODES='A[KLRZ]|C[AOT]|DC|FL|GA|I[AL]|KY|M[ADINOST]|N[CDEHJMVY]|OH|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]',WORDS_TOO='DE|HI|I[DN]|LA|ME|O[KR]';
-// Capitals among small letters are meant as a code. In "IS IT IN BARTON COUNTY, OR IN ELLIS COUNTY?" only one that ends a
-// phrase would be. In small letters a code counts after a name, "county" or "in", and of the second list only "county ok".
-const CODE_AMONG_SMALL=new RegExp(`(,|\\b[Cc]ounty,?)\\s*\\b(?:${CODES}|${WORDS_TOO})\\b(?!\\s+(?:Kansas|KS)\\b)|(?<=\\p{Lu}\\p{L}+\\s)CO\\b(?!\\.)`,'gu');
-const CODE_AT_END=new RegExp(`(,|\\bcounty|\\bCounty|\\bCOUNTY|\\b[Ii][Nn])\\s*\\b(?:${CODES}|${WORDS_TOO})(?=\\s*(?:$|[?.!,;)]))`,'g');
+// In capitals a code counts after a comma, "County" or "in". Among small letters it can stand anywhere in the question, in
+// a question all in capitals only at the end of a phrase. In small letters it counts after a name, "county" or "in", and of
+// the second list only "county ok" does.
+const CODE=new RegExp(`(,|\\b(?:[Cc]ounty|COUNTY),?|\\b[Ii][Nn])\\s*\\b(${CODES}|${WORDS_TOO})\\b`,'g'),CODE_OR_WORD=new RegExp(`^(?:${WORDS_TOO})$`);
 const COUNTY_OK=/(\bcounty)(?:\s+ok(?=\s*[?.!;)])|,?\s+ok(?=\s*$))/gi;
 const TYPED_CODE=new RegExp(`^(?:${CODES.toLowerCase().replace('c[aot]','c[at]|co(?! op)').replace('n[cdehjmvy]','n[cdhjmvy]|ne(?! (?:kansas|ks|of))')}|ala|ariz|calif|colo|conn|fla|mich|minn|mont|nebr?|nev|okla|tenn|tex|wis|wyo)\\b`);
+
+/** Whether a code in capitals is a word instead: "Ellis County OR Barton County", "WHAT PART OF KANSAS IS BARTON COUNTY IN?" */
+function isWord(code,comma,before,after){
+ if(code!=='CO'&&!CODE_OR_WORD.test(code))return false;
+ const [first='',second='']=plain(after.slice(0,80)).split(' ');
+ if(code==='CO')return first==='op';
+ if(/^\s*(?:$|[?.!,;)])/.test(after))return code==='IN'&&!comma&&/\b(?:what|which|where)\b.* (?:is|are|was|were) (?:\S+ ){1,3}county$/.test(plain(before.slice(-120)));
+ return [first,first+' '+second,code.toLowerCase()+' '+first].some(name=>NAMES.has(name))||/^(?:kansas|ks)$/.test(first);
+}
+/** Writes OTHERSTATE for each state's code in a question. */
+function markCodes(typed){
+ const small=/\p{Ll}/u.test(typed);
+ const marked=typed.replace(CODE,(match,lead,code,at)=>{
+  const after=typed.slice(at+match.length),ends=/^\s*(?:$|[?.!,;)])/.test(after);
+  if(!ends&&(!small||/^in$/i.test(lead))||isWord(code,lead.endsWith(','),typed.slice(0,at)+lead,after))return match;
+  return lead+' OTHERSTATE ';
+ }).replace(COUNTY_OK,'$1 OTHERSTATE ');
+ // "Kiowa CO" among small letters is in Colorado, "Kiowa Co." is the county.
+ return small?marked.replace(/(?<=\p{Lu}\p{L}+\s)CO\b(?![.-])/gu,' OTHERSTATE '):marked;
+}
 
 /** Splits a question into the Kansas names it holds and its other words, and settles what each name stands for. */
 export function readQuestion(question){
  // "N.D." is "ND", and "W. Va." is "WV".
  const typed=question.normalize('NFKC').replace(/\b([DNRSW])\.\s?(?:([CDHIJMY])\b|(V)a\b)\.?/g,'$1$2$3');
- const words=plain((/\p{Ll}/u.test(typed)?typed.replace(CODE_AMONG_SMALL,'$1 OTHERSTATE '):typed).replace(CODE_AT_END,'$1 OTHERSTATE ').replace(COUNTY_OK,'$1 OTHERSTATE ').replace(FAR_END,'$1 FARSTATE')).replace(/\b(tell|show|give|get|find) (?:me|us)\b/g,'$1').replace(/\b(?:i would|id) like\b/g,'i want')
+ const words=plain(markCodes(typed).replace(FAR_END,'$1 FARSTATE')).replace(/\b(tell|show|give|get|find) (?:me|us)\b/g,'$1').replace(/\b(?:i would|id) like\b/g,'i want')
   // "Which Kansas city is …" asks for any town. "Kansas City" is one.
   .replace(/\b(which|what|a|any|other) kansas (?=city\b)/g,'$1 ').split(' ').filter(Boolean);
  const items=[];

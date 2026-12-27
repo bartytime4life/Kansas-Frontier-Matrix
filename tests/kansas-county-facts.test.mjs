@@ -83,14 +83,14 @@ test('a Kansas county keeps its facts beside words that only look like another s
  for(const [question,county] of [
   ['Does Seward County border Oklahoma?','Seward'],['Is Hamilton County on the Colorado line?','Hamilton'],['Which towns in Cherokee County are near the Missouri border?','Cherokee'],['Cherokee County borders both Missouri and Oklahoma, right?','Cherokee'],
   ['Does the Missouri River pass Doniphan County?','Doniphan'],['How does the Arkansas River cross Finney County?','Finney'],['Where is Arkansas City in Cowley County?','Cowley'],['Does the Iowa Tribe live in Doniphan County?','Doniphan'],
-  ['Tell me about the Finney County Co-op.','Finney'],['Tell me about Kiowa County, ok?','Kiowa'],['Is Barton County IN Kansas?','Barton'],['IS BARTON COUNTY IN KANSAS?','Barton'],['Is Rush County La Crosse’s county?','Rush'],['What is in Barton County, or near it?','Barton'],
+  ['Tell me about the Finney County Co-op.','Finney'],['Tell me about Kiowa County, ok?','Kiowa'],['Is Barton County IN Kansas?','Barton'],['IS BARTON COUNTY IN KANSAS?','Barton'],['WHAT PART OF KANSAS IS BARTON COUNTY IN?','Barton'],['Tell me about the Finney County CO-OP.','Finney'],['Is Rush County La Crosse’s county?','Rush'],['What is in Barton County, or near it?','Barton'],
  ])assert.equal(countyFacts(question).text,says(county),question);
 });
 
 test('the facts are about the counties and towns that a question means',()=>{
  for(const [question,...subjects] of [
-  ['How do Finney and Barton counties differ?','Finney','Barton'],['Is Johnson County larger than Sedgwick?','Johnson','Sedgwick'],['Which is older, Barton or Ellis County?','Barton','Ellis'],['Compare Johnson and Sedgwick.','Johnson','Sedgwick'],['Is Barton larger than Ellis County?','Barton','Ellis'],['Which county has more cattle, Haskell or Scott?','Haskell','Scott'],
-  ['How far is Russell County from Hays?','Russell','Hays town'],['Tell me about Garden City, Kansas.','Garden City town'],['Where is Hays in Kansas?','Hays town'],['What county is Hays in?','Hays town'],['Tell me about Lyons County.','Lyon'],['Tell me about Pottowatomie County.','Pottawatomie'],
+  ['How do Finney and Barton counties differ?','Finney','Barton'],['Is Johnson County larger than Sedgwick?','Johnson','Sedgwick'],['Which is older, Barton or Ellis County?','Barton','Ellis'],['Compare Johnson and Sedgwick.','Johnson','Sedgwick'],['Is Barton larger than Ellis County?','Barton','Ellis'],['Which county has more people, Ellis County OR Barton County?','Ellis','Barton'],['Is Ellis County, OR Rush County, in the west?','Ellis','Rush'],['Which county has more cattle, Haskell or Scott?','Haskell','Scott'],
+  ['How far is Russell County from Hays?','Russell','Hays town'],['Is Dodge City in Barton County?','Barton','Dodge City town'],['Is Ottawa in Ottawa County?','Ottawa','Ottawa town'],['Is Shawnee located in Johnson County?','Johnson'],['Tell me about Garden City, Kansas.','Garden City town'],['Where is Hays in Kansas?','Hays town'],['What county is Hays in?','Hays town'],['Tell me about Lyons County.','Lyon'],['Tell me about Pottowatomie County.','Pottawatomie'],
   // One name, two places.
   ['Tell me about Wichita County.','Wichita'],['What county is Wichita in?','Wichita town'],['Does Johnson County have more people than Wichita?','Johnson','Wichita town'],['Which county is larger, Wichita or Greeley?','Wichita','Greeley'],['Is Finney County larger than Johnson?','Finney','Johnson'],['Johnson, Kansas','Johnson City town'],
   // Shawnee is a city in Johnson County, and the Osage and the Cheyenne are peoples.
@@ -125,6 +125,18 @@ test('the next question goes on with the counties of the one before it',()=>{
  assert.deepEqual(talk('What county is Hays in?','How many people live in the county?'),['Hays town','Ellis']);
  assert.deepEqual(talk('Tell me about Johnson County.','What is the county seat of Finney County?','And when was it founded?','How did the fight about the county seat end in the 1880s?'),['Johnson','Finney','Finney','Finney']);
  assert.deepEqual(talk('What is the county seat of Finney County?','How did it become the county seat?','And Barton?','And Wichita?'),['Finney','Finney','Barton','Wichita, Wichita town']);
+ // Beside a place of its own, a question goes on only to compare or to place a town. Without one, any word that points back will do.
+ for(const [next,subjects] of [
+  ['Is it larger than Ellis County?','Ellis, Barton'],['Was it founded before Ellis County?','Ellis, Barton'],['Is it west of Ellis County?','Ellis, Barton'],['Is it like Ellis County?','Ellis, Barton'],['How far is it to Ellis County?','Ellis, Barton'],['How does that compare with the population of Ellis County?','Ellis, Barton'],
+  ['How far is Ellis County from there?','Ellis, Barton'],['Is Ellis County older?','Ellis, Barton'],['Which is larger, Ellis County or that one?','Ellis, Barton'],['Which county is older, Ellis or this one?','Ellis, Barton'],['Which county is older, this one or Ellis?','Ellis, Barton'],
+  ['Is it larger than Ellis, Rush, Ness, Lane, Scott, Gray and Trego counties?','Ellis, Rush, Ness, Lane, Scott, Gray, Trego, Barton'],
+  ['Is Great Bend its largest town?','Barton'],['Is Dodge City in that county?','Barton, Dodge City town'],['Is Hays there?','Barton, Hays town'],['How far is it from Topeka?','Barton, Topeka town'],['Is its county seat Russell?','Russell, Barton'],
+  ['Do they grow rice there?','Barton'],['Did the Osage live there?','Barton'],['Which of the two has more people?','Barton'],['What is the name of the largest town?','Barton'],['What was the population back in 1980?','Barton'],['Where is it in Kansas?','Barton'],
+  ['Tell me about Ellis County and its history.','Ellis'],['Who lives in Ellis County, and what do they grow?','Ellis'],['What is it like to live in Ellis County?','Ellis'],['Is it true that Ellis County is flat?','Ellis'],['Thanks, that helps, and now tell me about Ellis County.','Ellis'],['Is Ellis or Rush County bigger?','Ellis, Rush'],['Tell me about Hays and its history.','Hays town'],
+  ['What is the population of Kansas?',''],['What is the largest city in Kansas?',''],['Is it larger than Barton County, Missouri?',''],
+ ])assert.deepEqual(talk('Tell me about Barton County.',next),['Barton',subjects],next);
+ // A long row of comparisons never costs the county that is asked about its facts.
+ let earlier=null;for(const {county} of COUNTY_SEATS.slice(0,20)){earlier=countyFacts(`Is it larger than ${county} County?`,{earlier});assert.ok(earlier.text.includes(lines.get(county)),county);assert.ok(earlier.counties.length<=12);}
  // A new subject leaves them behind.
  for(const question of ['What are the county seats in the west of Kansas?','Which county seat is oldest?'])assert.match(countyFacts(question,{earlier:countyFacts('Tell me about Barton County.')}).text,/County seats of 105 Kansas counties/,question);
  assert.deepEqual(talk('Tell me about Barton County.','Write a short poem about the wind.'),['Barton','']);
