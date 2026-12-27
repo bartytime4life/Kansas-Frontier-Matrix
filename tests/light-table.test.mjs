@@ -20,9 +20,11 @@ async function load(path) {
   new Function('exports', 'require', code)(exports, name => modules[name] ?? assert.fail(name));
   return exports;
 }
-const model = await load('app/light-table-model.ts'), json = async path => JSON.parse(await readFile(path, 'utf8'));
+const model = await load('app/light-table-model.ts'), land = await load('app/light-table-ground.ts'), time = await load('app/light-table-years.ts'), json = async path => JSON.parse(await readFile(path, 'utf8'));
 const records = await json('app/light-table/records.generated.json'), map = await json('app/arrive/kansas.generated.json');
-const surface = await json(`public${records.surface}`), below = await json(`public${records.below}`);
+const surface = await json(`public${records.hrefs.surface}`), below = await json(`public${records.hrefs.below}`);
+const people = await json(`public${records.hrefs.people}`), wells = await json(`public${records.hrefs.wells}`), rivers = await json(`public${records.hrefs.rivers}`), ground = await json('app/light-table/ground.generated.json');
+const grid = async ({ href, step, width, height }, x = 0, y = 0) => ({ x, y, step, width, height, feet: land.unpackHeights(await readFile(`public${href}`), width, height) });
 const csv = async path => parseCsv(await readFile(path, 'utf8')), near = (a, b, by) => assert.ok(Math.abs(a - Number(b)) <= by, `${a} ${b}`);
 
 test('every light is a released record, with its own place and value', async () => {
@@ -45,31 +47,66 @@ test('every light is a released record, with its own place and value', async () 
 test('the packed files are what the script makes, and are named by their contents', async () => {
   const built = await buildLightTable();
   assert.deepEqual(surface, JSON.parse(JSON.stringify(built.surface))); assert.deepEqual(below, JSON.parse(JSON.stringify(built.below)));
-  for (const href of [records.surface, records.below]) assert.equal(createHash('sha256').update(await readFile(`public${href}`)).digest('hex').slice(0, 16), /-([0-9a-f]{16})\.json$/.exec(href)[1]);
+  for (const href of Object.values(records.hrefs)) assert.equal(createHash('sha256').update(await readFile(`public${href}`)).digest('hex').slice(0, 16), /-([0-9a-f]{16})\.json$/.exec(href)[1]);
   assert.deepEqual([records.towns, records.wells, records.quakes], [surface.towns.length, below.wells.length, below.quakes.length]);
   assert.deepEqual(records.years, below.years);
 });
 
 test('each layer is drawn at the scale the page states', async () => {
   const km = model.kmPerUnit(map);
-  // The land: 62 units from the lowest to the highest ground.
-  const ground = await json((await json('app/journey/ground.generated.json')).href.replace(/^/, 'public')), bytes = Buffer.from(ground.feet, 'base64'), feet = Array.from({ length: bytes.length / 2 }, (_, i) => bytes.readUInt16LE(i * 2));
-  const span = feet.reduce((a, b) => Math.max(a, b)) - feet.reduce((a, b) => Math.min(a, b));
-  assert.match(await readFile('app/kansas-model-3d.ts', 'utf8'), /RELIEF = 62;/);
-  near((62 * km) / (span * 0.0003048), model.STRETCH.land, 1);
+  near((land.unitsPerFoot(km) * 1000 * km) / 0.3048, model.STRETCH.land, 1e-6);
   near((model.threadLength(map, 100) * km) / (100 * 0.0003048), model.STRETCH.water, 1e-6); near((model.quakeDepth(map, 5) * km) / 5, model.STRETCH.deep, 1e-6);
   assert.equal(model.threadLength(map, -0.35), 0, 'water above the ground has no thread');
-  assert.match(model.layerWords('water', records), /15 times more than the land/); assert.match(model.layerWords('deep', records), /6 times deeper/); assert.match(model.layerWords('land', records), /40 times/);
+  assert.match(model.layerWords('water', records), /1,330 times deeper than life/); assert.match(model.layerWords('deep', records), /8\.5 times deeper/); assert.match(model.layerWords('land', records), /56 times taller/);
+  assert.match(model.layerWords('water', records, true), /600 times deeper/); assert.match(model.layerWords('deep', records, true), /about 6 times deeper/);
 });
 
-test('the layers come apart from the top down, stay in order and close completely', () => {
-  for (const id of model.LAYER_IDS) { assert.equal(model.heightOf(id, 0), 0); assert.equal(model.lifted(id, 1), 1); }
-  for (let open = 0.05; open <= 1; open += 0.05) for (let i = 1; i < 4; i++) assert.ok(model.heightOf(model.LAYER_IDS[i - 1], open) >= model.heightOf(model.LAYER_IDS[i], open));
+test('the ground lifts over the visitor and closes completely', () => {
+  assert.equal(model.liftOf(0), 0); assert.equal(model.liftOf(1), model.LIFT);
+  for (let open = 0.05; open <= 1; open += 0.05) assert.ok(model.liftOf(open) >= model.liftOf(open - 0.05));
+  for (const id of model.LAYER_IDS) assert.equal(model.lifted(id, 1), 1);
   assert.ok(model.lifted('people', 0.1) > 0 && model.lifted('deep', 0.1) === 0);
-  // Fully open, no thread or common earthquake depth reaches the next layer or the table.
-  const longest = Math.max(...below.wells.map(row => model.threadLength(map, row[2])));
-  assert.ok(model.heightOf('water', 1) - longest > model.heightOf('deep', 1));
-  assert.ok(below.quakes.filter(row => model.quakeDepth(map, row[2]) > model.heightOf('deep', 1) + 34).length <= 2);
+});
+
+test('the ground files hold real heights for the state and all 105 counties', async () => {
+  assert.equal(Object.keys(ground.counties).length, 105);
+  const small = await grid(ground.small), ids = land.countyIds(small, map), cx = map.counties.findIndex(item => item.name === 'Wallace County') + 1;
+  // Mount Sunflower, the state's highest point, stands at 4,039 feet in Wallace County, and the lowest ground is about 679 feet.
+  let high = 0, low = Infinity, where = 0; for (let i = 0; i < ids.length; i++) if (ids[i]) { if (small.feet[i] > high) { high = small.feet[i]; where = ids[i]; } low = Math.min(low, small.feet[i]); }
+  near(high, 4039, 25); assert.equal(where, cx); near(low, 679, 40);
+  for (const county of map.counties) {
+    const [hash, x, y, width, height] = ground.counties[county.fips], href = `/data/light-table/ground/${county.fips}-${hash}.bin`;
+    assert.equal(createHash('sha256').update(await readFile(`public${href}`)).digest('hex').slice(0, 16), hash);
+    const own = await grid({ href, step: ground.countyStep, width, height }, x, y), found = land.countyHeights(own, land.ringsOf(county.path));
+    assert.ok(found.low < found.high && (found.high - found.low) / found.lines <= 8.01, county.name);
+    // The finer county file and the state file describe the same ground.
+    near(land.feetAt(own, ...county.label), land.feetAt(small, ...county.label), 90);
+  }
+  // The page says the light comes from the southeast: a slope facing that way is bright and its far side is dark.
+  const slope = fall => ({ x: 0, y: 0, step: 1, width: 3, height: 3, feet: Uint16Array.from({ length: 9 }, (_, i) => 1000 - fall * (i % 3 + Math.floor(i / 3)) * 100) });
+  assert.ok(land.lightAt(slope(1), 1, 1, 0.01) > 0.8); assert.equal(land.lightAt(slope(-1), 1, 1, 0.01), 0);
+  assert.throws(() => land.unpackHeights(new Uint8Array(3), 4, 4), /cut short/);
+});
+
+test('every year shows only what was counted, measured or recorded then', async () => {
+  const census = await csv('public/data/kansas-places/v1/place_population.csv'), at1950 = people.years.indexOf(1950), values = new Set(census.filter(row => row.year === '1950').map(row => Number(row.population)));
+  for (const [, , name, counts] of people.places) { assert.equal(counts.length, people.years.length); if (counts[at1950] !== null) assert.ok(values.has(counts[at1950]), name); }
+  assert.ok(people.places.some(row => row[3][at1950] === null), 'a town with no figure stays empty');
+  const levels = await csv('data/kansas-groundwater-levels-v1/winter_levels.csv'), depths = new Map(levels.map(row => [`${row.site_id} ${row.winter}`, Number(row.depth_ft)])); let seen = 0;
+  for (const well of wells.wells) for (let winter = wells.first; winter <= wells.last; winter++) { const depth = time.depthIn(well, wells.first, winter), source = depths.get(`${well[2]} ${winter}`); if (depth === null) assert.equal(source, undefined, `${well[2]} ${winter}`); else { near(depth, source, 0.051); seen++; } }
+  assert.equal(seen, levels.filter(row => row.winter >= wells.first && row.winter <= wells.last).length);
+  for (const year of [1910, 1937, 1961, 1999, 2014, 2025]) near(time.yearAt(time.secondsAt(year)), year, 1e-9);
+  for (let s = 1; s <= time.PLAY_SECONDS; s++) assert.ok(time.yearAt(s) >= time.yearAt(s - 1));
+  const years = { towns: people, wells }, say = year => time.yearWords(year, years, below.quakes);
+  assert.match(say(1935).words, /towns counted in the 1930 census$/); assert.match(say(2015).words, /^216 earthquakes of magnitude 2\.5 or more in 2015$/); assert.equal(say(2015).note, ''); assert.match(say(2020).note, /winter 2015, the last one/);
+  assert.equal(below.quakes.filter(row => row[4].startsWith('2015-') && row[3] >= 2.5).length, 216);
+  near(time.momentOf(['', '', '', '', '2016-07-01']), 2016.5, 0.01);
+});
+
+test('the rivers are the saved USGS lines', async () => {
+  for (const line of (await readFile('data/lab-sources/light-table-paths/sha256sums.txt', 'utf8')).trim().split('\n')) { const [hash, name] = line.split(/\s+/); assert.equal(createHash('sha256').update(await readFile(`data/lab-sources/light-table-paths/${name}`)).digest('hex'), hash, name); }
+  assert.ok(rivers.rivers.length >= 30); for (const name of ['Arkansas River', 'Kansas River', 'Missouri River']) assert.ok(rivers.rivers.some(item => item.name === name), name);
+  for (const { lines } of rivers.rivers) for (const line of lines) for (const [lon, lat] of line) assert.ok(lon > -102.2 && lon < -94.4 && lat > 36.9 && lat < 40.1);
 });
 
 test('the plumb line reports the nearest records with distances, and says when there are none', () => {
@@ -90,6 +127,6 @@ test('the plumb line reports the nearest records with distances, and says when t
 });
 
 test('the first picture is light, and the 3D code, wells and earthquakes come after it', async () => {
-  for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/light-table/closed-${shape}.webp`); assert.ok(size > 4000 && size < 60_000, `${shape} ${size}`); }
+  for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/light-table/closed-${shape}.webp`); assert.ok(size > 4000 && size < 80_000, `${shape} ${size}`); }
   assert.doesNotMatch(await readFile('app/light-table/light-table.tsx', 'utf8'), /^import (?!type)[^;]*from "(?:three|\.\/scene)"/m);
 });

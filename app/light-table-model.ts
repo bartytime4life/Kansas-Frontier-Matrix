@@ -1,12 +1,15 @@
 // The Light Table: which layers Kansas pulls apart into, how high each one floats, what the plumb line says at each, and
 // the scale each is drawn at. Pure functions, shared by the page, the 3D scene, the flat drawing and the tests.
 import { drawn, type ArriveMap } from "./arrive-model";
+import { LAND_STRETCH } from "./light-table-ground";
 
 export type Town = readonly [lon: number, lat: number, people: number, name: string, gnis: string];
 export type Well = readonly [lon: number, lat: number, feet: number, site: string];
 export type Quake = readonly [lon: number, lat: number, km: number, magnitude: number, date: string, id: string];
 export type Surface = Readonly<{ format: string; census: number; uncounted: number; towns: readonly Town[] }>;
 export type Below = Readonly<{ format: string; winter: number; years: readonly [number, number]; wells: readonly Well[]; quakes: readonly Quake[] }>;
+
+export type Rivers = Readonly<{ format: string; retrieved: string; rivers: readonly Readonly<{ name: string; order: number; lines: readonly (readonly (readonly [lon: number, lat: number])[])[] }>[] }>;
 
 /** From the top of the stack to the bottom, the order they come apart in. */
 export const LAYER_IDS = ["people", "land", "water", "deep"] as const;
@@ -15,21 +18,21 @@ export const LAYER_NAMES: Record<LayerId, string> = { people: "People", land: "L
 
 /** The drawing is 1,000 units wide and one unit is this many kilometers of Kansas, from its own latitude scale. */
 export const kmPerUnit = ({ at }: Pick<ArriveMap, "at">) => 110.95 / at.perLat;
-/** How many times taller than life each layer is drawn. The land's own figure is about 40 (see kansas-model-3d.ts). */
-export const STRETCH = { land: 40, water: 600, deep: 6 } as const;
+/** How many times taller than life each layer is drawn in 3D, and in the flat drawing, which shows no hills. */
+export const STRETCH = { land: LAND_STRETCH, water: 1330, deep: 8.5 } as const, FLAT_STRETCH = { water: 600, deep: 6 } as const;
 const KM_PER_FOOT = 0.0003048;
 /** Drawing units from the ground down to the water. A well whose water stands above the ground has no thread. */
-export const threadLength = (map: Pick<ArriveMap, "at">, feet: number) => (Math.max(0, feet) * KM_PER_FOOT * STRETCH.water) / kmPerUnit(map);
-export const quakeDepth = (map: Pick<ArriveMap, "at">, km: number) => (Math.max(0, km) * STRETCH.deep) / kmPerUnit(map);
+export const threadLength = (map: Pick<ArriveMap, "at">, feet: number, stretch: number = STRETCH.water) => (Math.max(0, feet) * KM_PER_FOOT * stretch) / kmPerUnit(map);
+export const quakeDepth = (map: Pick<ArriveMap, "at">, km: number, stretch: number = STRETCH.deep) => (Math.max(0, km) * stretch) / kmPerUnit(map);
 
-/** Height of each layer above its place in the closed block, fully open. The gaps are only for viewing. */
-const FLOAT: Record<LayerId, number> = { people: 592, land: 488, water: 330, deep: 180 };
-/** Each layer sets off a moment after the one above it. */
+/** In 3D the ground rises over the visitor, carrying its towns and the wells that hang from it. The earthquakes stay down. */
+export const LIFT = 105;
+export function liftOf(open: number) { const t = Math.max(0, Math.min(1, (open - 0.12) / 0.68)); return LIFT * t * t * (3 - 2 * t); }
+/** In the flat drawing the layers part one after another, from the top down. */
 export function lifted(layer: LayerId, open: number) {
   const t = Math.max(0, Math.min(1, open * 1.45 - LAYER_IDS.indexOf(layer) * 0.15));
   return t * t * (3 - 2 * t);
 }
-export const heightOf = (layer: LayerId, open: number, spread = 1) => FLOAT[layer] * spread * lifted(layer, open);
 
 export const MILES = 25;
 const KM_PER_MILE = 1.609344;
@@ -82,13 +85,14 @@ export function findings({ surface, below, feet, lon, lat, chosen }: { surface: 
   return out;
 }
 
-export type Counts = Readonly<{ census: number; winter: number; years: readonly number[]; towns: number; wells: number; quakes: number }>;
+export type Counts = Readonly<{ census: number; winter: number; years: readonly number[]; towns: number; wells: number; quakes: number; winters: readonly number[] }>;
 /** One sentence on what a layer's light is and one on its scale. */
-export function layerWords(layer: LayerId, counts: Counts): string {
+export function layerWords(layer: LayerId, counts: Counts, flat = false): string {
+  const { water, deep } = flat ? FLAT_STRETCH : STRETCH;
   switch (layer) {
-    case "people": return `${number(counts.towns)} towns and places, larger where the ${counts.census} census counted more people.`;
-    case "land": return `The measured shape of the ground, drawn about ${STRETCH.land} times taller than life.`;
-    case "water": return `${number(counts.wells)} wells measured in winter ${counts.winter}. Each thread is the depth to water, stretched ${STRETCH.water / STRETCH.land} times more than the land.`;
-    case "deep": return `${number(counts.quakes)} recorded earthquakes, ${counts.years[0]} to ${counts.years[1]}, larger where stronger. Depth is drawn ${STRETCH.deep} times deeper than life. Rings mark depths of exactly 5 km, which are often assigned.`;
+    case "people": return `${number(counts.towns)} towns and places, ${flat ? "taller" : "brighter and taller"} where the ${counts.census} census counted more people.`;
+    case "land": return flat ? "Every county, colored by its average height." : `The measured shape of the ground, drawn about ${STRETCH.land} times taller than life.`;
+    case "water": return `${number(counts.wells)} wells measured in winter ${counts.winter}. Each thread is the depth to water, drawn about ${number(water)} times deeper than life.`;
+    case "deep": return `${number(counts.quakes)} recorded earthquakes, ${counts.years[0]} to ${counts.years[1]}, larger where stronger. Depth is drawn about ${deep} times deeper than life. Rings mark depths of exactly 5 km, which are often assigned.`;
   }
 }

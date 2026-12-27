@@ -1,206 +1,273 @@
-// The 3D Light Table. Kansas rests closed on a dark table; opening it lifts the layers apart from the top down. Every
-// light is one record. The table, the dark and the soft edge of a light are the only mood. It draws only while something
-// is moving, and draws fewer pixels, never fewer records, when a device cannot keep up.
+// The 3D Light Table: Kansas made of light. Every point of the ground is a measured height, and every other light is one
+// record. Pulling lifts the ground over the visitor, who is left among the wells that hang from it and the earthquakes
+// below. A chosen county rises by itself. The dark, the glow around a light and the haze far away are the only mood. It
+// draws only while something moves, and draws fewer pixels and ground points, never fewer records, on a slow device.
 import type { ArriveMap } from "../arrive-model";
-import { townLight } from "../arrive-model";
-import { readGround } from "../journey/scene";
-import { BASE, kansasModel, LIGHT_FRAGMENT, pointCloud } from "../kansas-model-3d";
-import { drawn, heightOf, LAYER_IDS, lifted, quakeDepth, threadLength, type Below, type LayerId, type Surface } from "../light-table-model";
+import { countyRise, RISE_SECONDS, RISE_STILL, riseView, type CountyLabel, type CountyRise } from "../county-rise-3d";
+import { groundOfLight, landUniforms, lights, threads, type GroundOfLight, type Lights } from "../ground-of-light";
+import { unitsPerFoot, unpackHeights, type Grid } from "../light-table-ground";
+import { FAIR_MAGNITUDE, momentOf, LAST_YEAR, PLAY_SECONDS, secondsAt, yearAt, type Years } from "../light-table-years";
+import { drawn, kmPerUnit, LAYER_IDS, LIFT, liftOf, quakeDepth, threadLength, type Below, type LayerId, type Rivers, type Surface } from "../light-table-model";
+import { yearsOfLight, type YearsOfLight } from "./years-3d";
 
-type Three = typeof import("three");
+export type GroundFiles = Readonly<{ state: GroundFile; small: GroundFile; counties: Readonly<Record<string, readonly [hash: string, x: number, y: number, width: number, height: number]>>; countyStep: number }>;
+type GroundFile = Readonly<{ href: string; step: number; width: number; height: number }>;
 export type Touch = Readonly<{ layer: LayerId; index: number }>;
-export type TableState = Readonly<{ open: number; focus: LayerId | null; spot: Readonly<{ x: number; y: number }> | null; county: string | null; found: readonly Touch[]; inset: Readonly<{ top: number; right: number; bottom: number; left: number }> }>;
-export type LightTable = Readonly<{ show: (state: TableState) => void; below: (records: Below) => void; turn: (yaw: number, tilt: number) => void; closer: (times: number) => void; home: () => void; feetAt: (x: number, y: number) => number; countyAt: (x: number, y: number) => string | null; dispose: () => void }>;
+export type TableState = Readonly<{ open: number; focus: LayerId | null; spot: Readonly<{ x: number; y: number }> | null; rise: string | null; turn: number; found: readonly Touch[]; inset: Readonly<{ top: number; right: number; bottom: number; left: number }> }>;
+/** Words that stand on the model, at a place on the screen, most important first. */
+export type Label = Readonly<{ id: string; kind: CountyLabel["kind"] | "city"; words: string; note?: string; x: number; y: number; shown: number }>;
+export type Risen = Readonly<{ low: number; high: number; lines: number }>;
+export type LightTable = Readonly<{ show: (state: TableState) => void; below: (records: Below) => void; rivers: (records: Rivers) => void; sharpen: () => Promise<void>; years: (records: Years) => void; play: (seconds: number, running: boolean) => void; stop: () => void; turn: (yaw: number, tilt: number) => void; closer: (times: number) => void; home: () => void; dispose: () => void }>;
 type Options = Readonly<{
-  host: HTMLElement; map: ArriveMap; surface: Surface; groundHref: string; reduced: boolean;
+  host: HTMLElement; map: ArriveMap; surface: Surface; ground: GroundFiles; reduced: boolean;
   onTouch: (x: number, y: number, light: Touch | null) => void; onHover: (light: Touch | null, x: number, y: number) => void;
   onLayers: (heights: Record<LayerId, number>) => void; onPull: (by: number) => void; onPassed: (layers: number) => void; onUnder: (under: boolean) => void; onLost: () => void;
+  onYear: (year: number, seconds: number, running: boolean) => void;
+  onLabels: (labels: readonly Label[]) => void; onRisen: (county: Risen | null) => void;
 }>;
+type Vec = readonly [number, number, number];
+type View = readonly [at: Vec, to: Vec, wide: number];
 
-const LINE = "#7d7463";
-const TABLE = `varying vec2 at; uniform float alpha; void main() { float far = length(at * vec2(1.0, 1.5)) / 1000.0; vec3 glow = vec3(0.150, 0.132, 0.104) * exp(-far * far * 2.6) + vec3(0.012); gl_FragColor = vec4(glow, alpha * (1.0 - smoothstep(1.2, 2.1, far))); }`;
-const dimmed = (fragment: string) => fragment.replace("void main() {", "uniform float dim;\nvoid main() {").replace(/gl_FragColor = vec4\(shade/, "gl_FragColor = vec4(shade * dim");
-/** A well or an earthquake is a round light that keeps its color where many overlap. An earthquake listed at exactly 5 km is a ring, because that depth is often assigned. */
-const RECORD = `varying vec3 shade; varying float force; uniform float dim;
-void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; bool ring = force < 0.0; float a = ring ? smoothstep(0.38, 0.6, r) * smoothstep(1.0, 0.8, r) : pow(1.0 - r, 2.0) * 0.6 + smoothstep(0.5, 0.1, r) * 0.6; gl_FragColor = vec4(shade * (0.75 + 0.5 * smoothstep(0.5, 0.0, r)), min(1.0, a * 1.3) * abs(force) * dim); }`;
-const CHOSEN = `varying vec3 shade; varying float force; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float ring = smoothstep(0.62, 0.72, r) * smoothstep(0.98, 0.86, r), core = smoothstep(0.34, 0.12, r); gl_FragColor = vec4(shade * (ring + core) * force, 1.0); }`;
+/** Known towns spread over the state, the ones to name first at the front. */
+const CITIES = ["Wichita", "Topeka", "Kansas City", "Garden City", "Hays", "Salina", "Dodge City", "Goodland", "Pittsburg", "Liberal", "Manhattan", "Emporia"];
+const CHOSEN = "varying vec3 shade; varying float hollow; uniform float dim; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float ring = smoothstep(0.62, 0.72, r) * smoothstep(0.98, 0.86, r), core = smoothstep(0.34, 0.12, r); gl_FragColor = vec4(shade * (ring + core) * dim, 1.0); }";
+/** The flight of the pull: over the land, down to it, through it as it lifts, and out below with every layer in sight. */
+const FLIGHT: Path = [
+  [0, [[330, -300, 150], [20, 0, -6], 54]], [0.3, [[150, -230, 74], [-30, -90, 6], 62]], [0.52, [[60, -205, 30], [-100, -100, 24], 72]], [0.76, [[90, -300, 2], [-90, -120, 40], 78]], [1, [[165, -430, -22], [-28, -110, 24], 72]],
+];
+const mix3 = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mixView = (a: View, b: View, t: number): View => [mix3(a[0], b[0], t), mix3(a[1], b[1], t), a[2] + (b[2] - a[2]) * t];
+type Path = readonly (readonly [number, View])[];
+/** The flight through the years: west over the towns, down through the ground as it lifts, among the wells, past the earthquakes, and out. */
+const YEARS_FLIGHT: Path = [
+  [0, [[478, 70, 32], [380, 40, 12], 58]], [4, [[250, -60, 46], [110, -10, 14], 60]], [8.4, [[40, -150, 64], [-90, -70, 22], 64]], [9.6, [[12, -175, 40], [-130, -100, 22], 70]], [11, [[-20, -190, 8], [-150, -100, 48], 80]], [15, [[-175, -195, 2], [-325, -50, 56], 82]],
+  [18.6, [[-40, -330, -20], [-170, -130, 22], 82]], [22, [[120, -350, -14], [-50, -150, 18], 80]], [27, [[190, -345, -30], [0, -150, 0], 74]], [30, [[250, -440, 50], [0, -110, 10], 64]], [PLAY_SECONDS, [[300, -520, 190], [0, -60, 24], 58]],
+];
+/** The ground lifts in about two seconds as 1960 ends. */
+const yearsLift = (seconds: number) => { const x = Math.max(0, Math.min(1, (seconds - 9) / 1.9)) - 1; return LIFT * (1 + 1.9 * x ** 3 + 0.9 * x * x); };
+/** A smooth path through the stops, without corners. */
+function flightAt(open: number, path: Path = FLIGHT): View {
+  let i = 0; while (i < path.length - 2 && open > path[i + 1][0]) i++;
+  const stop = (n: number) => path[Math.max(0, Math.min(path.length - 1, n))], [ta] = stop(i), [tb] = stop(i + 1), span = tb - ta, t = Math.max(0, Math.min(1, (open - ta) / span));
+  const at = (read: (view: View) => number) => { const a = read(stop(i)[1]), b = read(stop(i + 1)[1]), lead = i ? ((b - read(stop(i - 1)[1])) / (tb - stop(i - 1)[0])) * span : 0, tail = i + 2 < path.length ? ((read(stop(i + 2)[1]) - a) / (stop(i + 2)[0] - ta)) * span : 0;
+    return (2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * lead + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * tail; };
+  const vec = (part: 0 | 1): Vec => [at(view => view[part][0]), at(view => view[part][1]), at(view => view[part][2])];
+  return [vec(0), vec(1), at(view => view[2])];
+}
+async function readGrid(file: GroundFile, x = 0, y = 0): Promise<Grid> {
+  const response = await fetch(file.href); if (!response.ok) throw new Error("The ground file did not load.");
+  return { x, y, step: file.step, width: file.width, height: file.height, feet: unpackHeights(new Uint8Array(await response.arrayBuffer()), file.width, file.height) };
+}
 
-export async function startLightTable({ host, map, surface, groundHref, reduced, onTouch, onHover, onLayers, onPull, onPassed, onUnder, onLost }: Options): Promise<LightTable> {
-  const [THREE, ground] = await Promise.all([import("three") as Promise<Three>, fetch(groundHref).then(response => { if (!response.ok) throw new Error("The ground file did not load."); return response.json(); }).then(readGround)]);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }), canvas = renderer.domElement;
-  canvas.setAttribute("aria-hidden", "true"); renderer.setClearColor(0x0b0a09);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 20, 9000); camera.up.set(0, 0, 1);
-  const cx = map.width / 2, cy = map.height / 2, small = host.clientWidth < 700;
-  const layers = Object.fromEntries(LAYER_IDS.map(id => [id, new THREE.Group()])) as Record<LayerId, InstanceType<Three["Group"]>>;
-  for (const id of LAYER_IDS) scene.add(layers[id]);
+export async function startLightTable({ host, map, surface, ground, reduced, onTouch, onHover, onLayers, onPull, onPassed, onUnder, onLost, onYear, onLabels, onRisen }: Options): Promise<LightTable> {
+  const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, first] = await Promise.all([import("three"), import("three/addons/postprocessing/EffectComposer.js"), import("three/addons/postprocessing/RenderPass.js"), import("three/addons/postprocessing/UnrealBloomPass.js"), import("three/addons/postprocessing/OutputPass.js"), readGrid(ground.small)]);
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }), canvas = renderer.domElement;
+  canvas.setAttribute("aria-hidden", "true"); renderer.setClearColor(0x000000); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 1, 1, 4000); camera.up.set(0, 0, 1);
+  const cx = map.width / 2, cy = map.height / 2, perFoot = unitsPerFoot(kmPerUnit(map)), uniforms = landUniforms(), { pixel } = uniforms;
+  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: (devicePixelRatio >= 1.5 ? 0 : 4) as number }), composer = new EffectComposer(renderer, target), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.5, 0.6), finish = new OutputPass();
+  composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(finish);
 
-  // ---- The table ----
-  const tableShape = new THREE.PlaneGeometry(4400, 4400);
-  const tableMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { alpha: { value: 1 } }, vertexShader: "varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: TABLE });
-  const table = new THREE.Mesh(tableShape, tableMaterial); table.position.z = BASE - 1; table.renderOrder = -5; scene.add(table);
+  // ---- Land ----
+  let land: GroundOfLight = await groundOfLight({ THREE, map, grid: first, perFoot, uniforms }); scene.add(land.solid, land.points);
 
-  // ---- Land: the solid state, lit low from the northwest ----
-  const model = kansasModel({ THREE, map, ground, sharp: !small, anisotropy: renderer.capabilities.getMaxAnisotropy() }), { land, walls, groundAt } = model;
-  const lift = new Float32Array(land.geometry.attributes.position.count), landHeights = Float32Array.from(lift, (_, i) => land.geometry.attributes.position.getZ(i));
-  layers.land.add(land, walls);
-  const key = new THREE.DirectionalLight(0xffe9c6, 3.1); key.position.set(-900, 520, 330); key.castShadow = true; key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048); key.shadow.bias = -0.0012; key.shadow.normalBias = 1.6;
-  Object.assign(key.shadow.camera, { left: -620, right: 620, top: 480, bottom: -480, near: 100, far: 2600 });
-  layers.land.add(key, key.target, new THREE.HemisphereLight(0xcfd8e6, 0x4a3b2c, 0.55));
-
-  // ---- Matte lines: each layer's own copy of the state line, and the corners that show the layers still line up ----
-  const lineMaterials = Object.fromEntries(LAYER_IDS.map(id => [id, new THREE.LineBasicMaterial({ color: LINE, transparent: true, opacity: 0, depthWrite: false })])) as Record<LayerId, InstanceType<Three["LineBasicMaterial"]>>;
-  const edgeShape = new THREE.BufferGeometry(); edgeShape.setAttribute("position", new THREE.Float32BufferAttribute(model.edge.flatMap(([x, y, z]) => [x, y, z + 1]), 3));
-  for (const id of ["people", "water", "deep"] as const) { const line = new THREE.LineSegments(edgeShape, lineMaterials[id]); if (id === "deep") line.scale.z = 0.001; layers[id].add(line); }
-  const far = (score: (x: number, y: number) => number) => model.edge.reduce((best, point) => score(point[0], point[1]) > score(best[0], best[1]) ? point : best);
-  const corners = [far((x, y) => -x + y), far((x, y) => -x - y), far((x, y) => x - y), far((x, y) => x * 0.6 + y)];
-  const cornerShape = new THREE.BufferGeometry(); cornerShape.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(corners.length * 6), 3));
-  const cornerMaterial = new THREE.LineBasicMaterial({ color: LINE, transparent: true, opacity: 0, depthWrite: false }), cornerLines = new THREE.LineSegments(cornerShape, cornerMaterial); cornerLines.frustumCulled = false; scene.add(cornerLines);
-
-  // ---- People: wheat gold, sized by the census ----
-  type Lights = ReturnType<typeof pointCloud>;
-  const lights = (count: number, fragment: string): Lights => { const made = pointCloud(THREE, count, fragment); made.material.uniforms.dim = { value: 1 }; return made; };
-  const people = lights(surface.towns.length, dimmed(LIGHT_FRAGMENT)), townAt = surface.towns.map(([lon, lat]) => drawn(map, lon, lat));
-  surface.towns.forEach(([, , count], i) => {
-    const [x, y] = townAt[i]; people.array("position").set([x - cx, cy - y, groundAt(x, y) + 2.4], i * 3); people.array("tint").set([1.25, 0.93, 0.48], i * 3); people.array("size")[i] = townLight(count); people.array("power")[i] = 1;
+  // ---- People: a light at every town, with a beam that stands taller where more people were counted ----
+  const people = lights(THREE, surface.towns.length, pixel), beamAt: number[] = [], beamTint: number[] = [];
+  surface.towns.forEach(([lon, lat, count], i) => {
+    const [x, y] = drawn(map, lon, lat), z = land.z(x, y), tall = Math.sqrt(count) * 0.26 + 1.5;
+    people.array("position").set([x - cx, cy - y, z + 1.6], i * 3); people.array("tint").set([1.5, 0.98, 0.42], i * 3); people.array("size")[i] = 2.2 + Math.sqrt(count) / 42;
+    for (const side of count > 20000 ? [-0.5, -0.25, 0, 0.25, 0.5] : count > 2500 ? [-0.15, 0.15] : [0]) { beamAt.push(x - cx + side, cy - y, z, x - cx + side, cy - y, z + tall); beamTint.push(1.3, 0.78, 0.3, 0, 0, 0); }
   });
-  layers.people.add(people.points);
+  const cities = CITIES.flatMap(title => { const town = surface.towns.find(item => item[3] === title); if (!town) return []; const [x, y] = drawn(map, town[0], town[1]); return [[title, x - cx, cy - y, land.z(x, y) + 3] as const]; });
+  const beams = threads(THREE, beamAt, beamTint), sizes = Float32Array.from(people.array("size")), tints = Float32Array.from(beamTint);
+  /** A raised county carries its own towns, so the state's copies under it go dark until it is back. */
+  const quiet = (fips: string | null) => {
+    const shownSize = people.array("size"), tint = beams.lines.geometry.attributes.tint; let from = 0;
+    surface.towns.forEach(([lon, lat, count], i) => { const mine = fips !== null && land.countyAt(...drawn(map, lon, lat)) === fips, many = (count > 20000 ? 5 : count > 2500 ? 2 : 1) * 6; shownSize[i] = mine ? 0 : sizes[i]; for (let j = from; j < from + many; j++) tint.array[j] = mine ? 0 : tints[j]; from += many; });
+    people.points.geometry.attributes.size.needsUpdate = tint.needsUpdate = true;
+  }; scene.add(people.points, beams.lines);
 
-  // ---- Water and Deep arrive after the model is on screen ----
-  let records: Below | null = null, wells: Lights | null = null, quakes: Lights | null = null, threads: InstanceType<Three["LineSegments"]> | null = null;
-  const threadMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { dim: { value: 1 } },
-    vertexShader: "attribute float along; varying float down; void main() { down = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "varying float down; uniform float dim; void main() { gl_FragColor = vec4(mix(vec3(0.05, 0.13, 0.20), vec3(0.16, 0.50, 0.78), down * down) * dim, 1.0); }" });
+  // ---- Rivers, wells and earthquakes arrive after the land is on screen ----
+  let wells: Lights | null = null, quakes: Lights | null = null, hanging: ReturnType<typeof threads> | null = null, flowing: ReturnType<typeof threads> | null = null;
+  let streams: { name: string; line: [number, number][] }[] = [];
+  const rivers = (value: Rivers) => {
+    if (disposed || flowing) return; streams = value.rivers.flatMap(river => river.lines.map(line => ({ name: river.name, line: line.map(point => drawn(map, ...point)) })));
+    const at: number[] = [], tint: number[] = [];
+    for (const river of value.rivers) { const strength = (river.order - 4) / 4; for (const line of river.lines) for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = drawn(map, ...line[i - 1]), [bx, by] = drawn(map, ...line[i]), parts = Math.max(1, Math.ceil(Math.hypot(ax - bx, ay - by) / 1.5));
+      for (let j = 0; j < parts; j++) for (const share of [j / parts, (j + 1) / parts]) { const x = ax + (bx - ax) * share, y = ay + (by - ay) * share; at.push(x - cx, cy - y, land.z(x, y) + 0.7); tint.push(0.2 * strength, strength, 1.15 * strength); }
+    } }
+    flowing = threads(THREE, at, tint); scene.add(flowing.lines); wake();
+  };
   const below = (value: Below) => {
-    if (disposed || records) return;
-    records = value;
-    wells = lights(value.wells.length, RECORD); wells.material.blending = THREE.NormalBlending; quakes = lights(value.quakes.length, RECORD); quakes.material.blending = THREE.NormalBlending;
-    const line = new Float32Array(value.wells.length * 6), along = new Float32Array(value.wells.length * 2);
-    value.wells.forEach(([lon, lat, feet], i) => {
-      const [x, y] = drawn(map, lon, lat), top = groundAt(x, y), bottom = top - threadLength(map, feet);
-      line.set([x - cx, cy - y, top, x - cx, cy - y, bottom], i * 6); along.set([0, 1], i * 2);
-      wells!.array("position").set([x - cx, cy - y, bottom], i * 3); wells!.array("tint").set([0.36, 0.72, 0.98], i * 3); wells!.array("size")[i] = 5.5; wells!.array("power")[i] = 0.8;
+    if (disposed || wells) return;
+    wells = lights(THREE, value.wells.length, pixel); quakes = lights(THREE, value.quakes.length, pixel); const at: number[] = [], tint: number[] = [];
+    const spots = value.wells.map(([lon, lat]) => drawn(map, lon, lat));
+    value.wells.forEach(([, , feet], i) => {
+      const [x, y] = spots[i], top = land.z(x, y), bottom = top - threadLength(map, feet);
+      // Where many wells stand close together each is dimmer, so they stay separate threads and not one white patch.
+      const crowd = spots.reduce((sum, other) => sum + (Math.hypot(other[0] - x, other[1] - y) < 9 ? 1 : 0), 0), force = Math.min(1, 2.2 / Math.sqrt(crowd));
+      at.push(x - cx, cy - y, top, x - cx, cy - y, bottom); tint.push(0.02 * force, 0.06 * force, 0.09 * force, 0.12 * force, 0.5 * force, 0.8 * force);
+      wells!.array("position").set([x - cx, cy - y, bottom], i * 3); wells!.array("tint").set([0.4 * force, 1.1 * force, 1.6 * force], i * 3); wells!.array("size")[i] = 1.9;
     });
     value.quakes.forEach(([lon, lat, km, magnitude], i) => {
-      const [x, y] = drawn(map, lon, lat);
-      quakes!.array("position").set([x - cx, cy - y, -quakeDepth(map, km)], i * 3); quakes!.array("tint").set([0.93, 0.31, 0.18], i * 3); quakes!.array("size")[i] = 3.2 + Math.max(0, magnitude) ** 1.7 * 1.05; quakes!.array("power")[i] = (km === 5 ? -1 : 1) * Math.min(0.9, 0.22 + magnitude * 0.13);
+      const [x, y] = drawn(map, lon, lat); quakes!.array("position").set([x - cx, cy - y, -quakeDepth(map, km)], i * 3); quakes!.array("tint").set([1, 0.17, 0.045], i * 3); quakes!.array("size")[i] = 0.7 + Math.max(0, magnitude) ** 1.8 * 0.3; quakes!.array("ring")[i] = km === 5 ? 1 : 0; quakes!.array("born")[i] = magnitude >= FAIR_MAGNITUDE ? momentOf(value.quakes[i]) : 1e6;
     });
-    const shape = new THREE.BufferGeometry(); shape.setAttribute("position", new THREE.BufferAttribute(line, 3)); shape.setAttribute("along", new THREE.BufferAttribute(along, 1));
-    threads = new THREE.LineSegments(shape, threadMaterial); layers.water.add(threads, wells.points); layers.deep.add(quakes.points); sized = 0; resize();
+    hanging = threads(THREE, at, tint); scene.add(hanging.lines, wells.points, quakes.points); wake();
+  };
+  /** The finer ground, for larger screens, takes the place of the first one. */
+  const sharpen = async () => {
+    const grid = await readGrid(ground.state); if (disposed) return;
+    const next = await groundOfLight({ THREE, map, grid, perFoot, uniforms }); if (disposed) { next.dispose(); return; }
+    scene.remove(land.solid, land.points); land.dispose(); land = next; land.share([1, 0.5, 0.25][detail]); scene.add(land.solid, land.points); wake();
   };
 
   // ---- The plumb line, and a ring around each record it found ----
-  const lineShape = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); lineShape.rotateX(Math.PI / 2); lineShape.translate(0, 0, -0.5);
-  const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.92 });
-  const plumb = new THREE.Mesh(lineShape, lineMaterial);
-  const bobShape = new THREE.LatheGeometry([[0, -17], [5.5, -4], [5.5, 1.5], [2, 4], [1.2, 8], [0, 8]].map(([r, z]) => new THREE.Vector2(r, z)), 20); bobShape.rotateX(Math.PI / 2);
-  const bobMaterial = new THREE.MeshBasicMaterial({ color: 0xffd27a }), bob = new THREE.Mesh(bobShape, bobMaterial); plumb.visible = bob.visible = false; scene.add(plumb, bob);
-  const chosen = pointCloud(THREE, LAYER_IDS.length, CHOSEN); chosen.material.depthTest = false; chosen.points.renderOrder = 5; scene.add(chosen.points);
+  const lineShape = new THREE.CylinderGeometry(0.35, 0.35, 1, 6, 1, true); lineShape.rotateX(Math.PI / 2); lineShape.translate(0, 0, -0.5);
+  const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffe2a0 }), plumb = new THREE.Mesh(lineShape, lineMaterial); plumb.visible = false; scene.add(plumb);
+  const chosen = lights(THREE, LAYER_IDS.length, pixel); chosen.material.fragmentShader = CHOSEN; chosen.material.depthTest = false; chosen.points.renderOrder = 6; scene.add(chosen.points);
   const linkShape = new THREE.BufferGeometry(); linkShape.setAttribute("position", new THREE.BufferAttribute(new Float32Array(LAYER_IDS.length * 6), 3));
-  const linkMaterial = new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.6, depthTest: false }), links = new THREE.LineSegments(linkShape, linkMaterial); links.frustumCulled = false; links.renderOrder = 5; scene.add(links);
-  const lightAt = ({ layer, index }: Touch): readonly [number, number, number] | null => { const from = layer === "people" ? people : layer === "water" ? wells : layer === "deep" ? quakes : null; if (!from) return null; const at = from.array("position"); return [at[index * 3], at[index * 3 + 1], at[index * 3 + 2]]; };
+  const linkMaterial = new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.6, depthTest: false }), links = new THREE.LineSegments(linkShape, linkMaterial); links.frustumCulled = false; links.renderOrder = 6; scene.add(links);
+  const cloudOf = (layer: LayerId) => layer === "people" ? people : layer === "water" ? wells : layer === "deep" ? quakes : null;
+  /** Where a record stands now, with the land as high as it is. */
+  const lightAt = ({ layer, index }: Touch): Vec | null => { const from = cloudOf(layer); if (!from) return null; const at = from.array("position"); return [at[index * 3], at[index * 3 + 1], at[index * 3 + 2] + (layer === "deep" ? 0 : uniforms.lift.value)]; };
+
+  // ---- A county's rise ----
+  type Rising = { fips: string; model: CountyRise | null; failed: boolean; t: number; keep: number; turn: number };
+  let rising: Rising | null = null, hushed: string | null = null;
+  const raise = (fips: string, turn: number) => {
+    if (rising?.fips === fips) { if (rising.turn !== turn) { rising.turn = turn; rising.t = 0.6; } return; }
+    settle(); const own: Rising = { fips, model: null, failed: false, t: 0, keep: 1, turn }; rising = own; const [hash, x, y, width, height] = ground.counties[fips];
+    readGrid({ href: `/data/light-table/ground/${fips}-${hash}.bin`, step: ground.countyStep, width, height }, x, y).then(grid => {
+      if (disposed || rising !== own) return;
+      own.model = countyRise({ THREE, map, fips, grid, perFoot, pixel, towns: surface.towns.map(([lon, lat, people, name]) => [...drawn(map, lon, lat), people, name] as const), rivers: streams }); own.model.pose(0); onRisen({ low: own.model.low, high: own.model.high, lines: own.model.lines }); scene.add(own.model.group); wake();
+    }).catch(() => { own.failed = true; wake(); });
+  };
+  const settle = () => { if (rising?.model) { scene.remove(rising.model.group); rising.model.dispose(); } rising = null; uniforms.gone.value = 0; if (hushed) { hushed = null; quiet(null); } onRisen(null); };
+
+  // ---- The years ----
+  let past: YearsOfLight | null = null, tour: { seconds: number; running: boolean; said: number } | null = null;
+  const years = (value: Years) => { if (disposed || past) return; past = yearsOfLight({ THREE, map, years: value, ground: land.z, pixel }); past.group.visible = false; scene.add(past.group); };
+  // With reduced motion the view holds still through each part of the story and cuts to the next, and the year changes in whole steps.
+  const PARTS = [[secondsAt(1961), secondsAt(1945)], [secondsAt(2014), secondsAt(1985)], [Infinity, secondsAt(2016)]] as const;
+  const seat = (seconds: number) => reduced ? PARTS.find(part => seconds < part[0])![1] : seconds, moment = (seconds: number) => reduced ? secondsAt(Math.min(LAST_YEAR, Math.floor(yearAt(seconds)) + 0.98)) : seconds;
+  const play = (seconds: number, running: boolean) => { if (!past) return; if (!tour) Object.assign(aim, REST); tour = { seconds, running, said: -1 }; wake(); };
+  const stop = () => { tour = null; if (past) past.group.visible = false; if (quakes) quakes.material.uniforms.clock.value = 1e9; wake(); };
 
   // ---- Movement ----
   let state: TableState | null = null, frameId = 0, last = 0, disposed = false, sized = 0, size = { width: 1, height: 1 }, started = false, detail = 0, paced = 0, frames = 0, passed = -1, wasUnder = false;
   const REST = { yaw: 0, tilt: 0, near: 1 }, aim = { ...REST };
-  const mix = { open: 0, yaw: 0, tilt: 0, near: 1, focus: 0, focusZ: 0, drop: 0, rise: 0, dims: { people: 1, land: 1, water: 1, deep: 1 } as Record<LayerId, number>, inset: { top: 0, right: 0, bottom: 0, left: 0 } };
-  const phone = () => size.width < size.height * 0.8, spread = () => phone() ? 1.55 : 1;
-  const tiltNow = () => { const open = lifted("water", mix.open); return (phone() ? 40 : 30) - open * (phone() ? 24 : 16) + mix.tilt; };
+  const mix = { open: 0, yaw: 0, tilt: 0, near: reduced ? 1 : 1.2, close: 0, tour: 0, drop: 0, dims: { people: 1, land: 1, water: 1, deep: 1 } as Record<LayerId, number>, inset: { top: 0, right: 0, bottom: 0, left: 0 } };
+  let away: View = FLIGHT[0][1], flown: View = YEARS_FLIGHT[0][1];
   const place = () => {
-    const { inset } = mix, wide = Math.max(120, size.width - inset.left - inset.right), tall = Math.max(120, size.height - inset.top - inset.bottom);
-    const yaw = ((mix.yaw + (phone() ? -16 : -11)) * Math.PI) / 180, tilt = (Math.max(-60, Math.min(84, tiltNow())) * Math.PI) / 180, half = Math.tan((camera.fov * Math.PI) / 360);
-    const stack = heightOf("people", mix.open, spread()), across = Math.abs(Math.cos(yaw)) * 1000 + Math.abs(Math.sin(yaw)) * 522, up = (stack + 90) * Math.cos(tilt) + (Math.abs(Math.cos(yaw)) * 522 + Math.abs(Math.sin(yaw)) * 1000) * Math.abs(Math.sin(tilt));
-    // Far enough back that the whole stack stands inside the free part of the screen.
-    const distance = Math.max((across * 0.51 * size.height) / (half * wide), (up * 0.49 * size.height) / (half * tall)) * mix.near + 230;
-    const middle = (stack + BASE) / 2, z = middle + (mix.focusZ - middle) * mix.focus;
-    camera.aspect = size.width / size.height;
+    const { inset } = mix, tall = size.width < size.height, model = rising?.model;
+    let view = flightAt(mix.open);
+    if (model) { const r = riseView(rising!.t), k = model.size * (tall ? 1.6 : 1), [mx, my] = model.middle; away = [[mx + r.x * k, my + r.y * k, model.floor + r.z * k], [mx, my, model.floor + r.look * model.size], 46]; }
+    if (tour) flown = flightAt(seat(tour.seconds), YEARS_FLIGHT);
+    if (mix.tour > 0) view = mixView(view, flown, mix.tour * mix.tour * (3 - 2 * mix.tour));
+    if (mix.close > 0) view = mixView(view, away, mix.close * mix.close * (3 - 2 * mix.close));
+    const [at, to, wide] = view, dx = at[0] - to[0], dy = at[1] - to[1], dz = at[2] - to[2], flat = Math.hypot(dx, dy), yaw = Math.atan2(dy, dx) - (mix.yaw * Math.PI) / 180, pitch = Math.max(-1.3, Math.min(1.45, Math.atan2(dz, flat) + (mix.tilt * Math.PI) / 180)), distance = Math.hypot(flat, dz) * mix.near;
+    let z = to[2] + Math.sin(pitch) * distance; const x = to[0] + Math.cos(yaw) * Math.cos(pitch) * distance, y = to[1] + Math.sin(yaw) * Math.cos(pitch) * distance;
+    // Over the land the eye never goes into a hill.
+    if ((tour ? seat(tour.seconds) < 9 : mix.open < 0.25) && Math.abs(x) < cx && Math.abs(y) < cy) z = Math.max(z, land.z(x + cx, cy - y) + uniforms.lift.value + 5);
+    camera.fov = tall ? Math.min(94, wide * 1.24) : wide; camera.aspect = size.width / size.height;
     camera.setViewOffset(size.width, size.height, -(inset.left - inset.right) / 2, -(inset.top - inset.bottom) / 2, size.width, size.height);
-    camera.position.set(-Math.sin(yaw) * Math.cos(tilt) * distance, -Math.cos(yaw) * Math.cos(tilt) * distance, z + Math.sin(tilt) * distance);
-    camera.lookAt(0, 0, z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    // Under the table the wood would hide everything, so it clears as the eye goes below it.
-    tableMaterial.uniforms.alpha.value = Math.max(0, Math.min(1, (camera.position.z - BASE) / 140));
-    const under = camera.position.z < BASE - 60; if (under !== wasUnder) { wasUnder = under; onUnder(under); }
+    camera.position.set(x, y, z); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const under = uniforms.lift.value > LIFT / 2 && z < uniforms.lift.value; if (under !== wasUnder) { wasUnder = under; onUnder(under); }
   };
   const point = new THREE.Vector3();
   const seen = (x: number, y: number, z: number): [number, number, boolean] => { point.set(x, y, z).project(camera); return [((point.x + 1) / 2) * size.width, ((1 - point.y) / 2) * size.height, point.z < 1]; };
 
-  let raised: string | null | undefined;
-  const raise = (county: string | null) => {
-    if (county === raised) return;
-    raised = county; model.repaint(county);
-    // With no county chosen the last one settles back down, so its ground keeps its place in the list until it has.
-    if (!county) return;
-    lift.fill(0); mix.rise = 0;
-    for (let i = 0; i < lift.length; i++) { const x = land.geometry.attributes.position.getX(i) + cx, y = cy - land.geometry.attributes.position.getY(i); if (model.countyIs(county, x, y)) lift[i] = 7; }
-  };
   const DROP = 2.6;
   const draw = (now: number) => {
     frameId = 0;
     if (disposed || !state) return;
     const elapsed = last ? now - last : 0, seconds = Math.min(0.1, elapsed / 1000); last = now;
     if (elapsed > 0 && elapsed < 1000) { paced += elapsed; frames++; }
-    if (frames === 8) { if (paced / frames > 34 && detail < 2) { detail++; resize(); } paced = frames = 0; }
+    if (frames === 8) { if (paced / frames > 34 && detail < 2) { detail++; land.share([1, 0.5, 0.25][detail]); resize(); } paced = frames = 0; }
     let moving = false; const jump = reduced || !started;
-    const ease = (from: number, to: number, speed: number, close: number) => { if (jump || Math.abs(to - from) < close) return to; moving = true; return from + (to - from) * (1 - Math.exp(-seconds * speed)); };
-    const { focus, spot, open } = state, wasOpen = mix.open;
+    const ease = (from: number, to: number, speed: number, close: number) => { if (jump && (reduced || speed !== 1.4) || Math.abs(to - from) < close) return to; moving = true; return from + (to - from) * (1 - Math.exp(-seconds * speed)); };
+    const { focus, spot, open } = state;
     // The pull has weight: it follows the hand a little behind.
-    mix.open = ease(mix.open, open, 5.2, 0.0008); mix.yaw = ease(mix.yaw, aim.yaw, 10, 0.03); mix.tilt = ease(mix.tilt, aim.tilt, 10, 0.03); mix.near = ease(mix.near, aim.near * (focus ? 0.84 : 1), 6, 0.001);
-    mix.focus = ease(mix.focus, focus ? 0.4 : 0, 5, 0.002); if (focus) mix.focusZ = ease(mix.focus < 0.02 ? heightOf(focus, mix.open, spread()) : mix.focusZ, heightOf(focus, mix.open, spread()) - (focus === "water" ? 40 : focus === "deep" ? 60 : -30), 6, 0.3);
-    for (const side of ["top", "right", "bottom", "left"] as const) mix.inset[side] = ease(mix.inset[side], state.inset[side], 7, 0.5);
-    mix.rise = ease(mix.rise, raised ? 1 : 0, 6, 0.01);
-    if (raised || lift.some(Boolean)) { const at = land.geometry.attributes.position; for (let i = 0; i < lift.length; i++) at.setZ(i, landHeights[i] + lift[i] * mix.rise); if (!mix.rise && !raised) lift.fill(0); at.needsUpdate = true; renderer.shadowMap.needsUpdate = true; }
-    for (const id of LAYER_IDS) {
-      const height = heightOf(id, mix.open, spread()), away = lifted(id, mix.open);
-      layers[id].position.z = height; mix.dims[id] = ease(mix.dims[id], focus && focus !== id ? 0.22 : 1, 7, 0.004);
-      if (id === "water" || id === "deep") layers[id].visible = away > 0.01;
-      const dim = mix.dims[id] * (id === "water" || id === "deep" ? away : 1);
-      lineMaterials[id].opacity = 0.75 * away * Math.max(0.35, mix.dims[id]);
-      if (id === "people") people.material.uniforms.dim.value = dim; if (id === "deep" && quakes) quakes.material.uniforms.dim.value = dim;
-      if (id === "water") { threadMaterial.uniforms.dim.value = dim; if (wells) wells.material.uniforms.dim.value = dim; }
-      if (id === "land") { (land.material as InstanceType<Three["MeshStandardMaterial"]>).color.setScalar(0.25 + 0.75 * dim); (walls.material as InstanceType<Three["MeshStandardMaterial"]>).color.setScalar(0.25 + 0.75 * dim); }
+    mix.open = ease(mix.open, open, 3.4, 0.0008); mix.yaw = ease(mix.yaw, aim.yaw, 10, 0.03); mix.tilt = ease(mix.tilt, aim.tilt, 10, 0.03); mix.near = ease(mix.near, aim.near, mix.near > aim.near && aim.near === 1 ? 1.4 : 6, 0.001);
+    for (const side of ["top", "right", "bottom", "left"] as const) mix.inset[side] = ease(mix.inset[side], state.inset[side], 5, 0.5);
+    if (tour) {
+      if (tour.running) { tour.seconds = Math.min(PLAY_SECONDS, tour.seconds + Math.min(0.25, elapsed / 1000)); if (tour.seconds >= PLAY_SECONDS) tour.running = false; else moving = true; }
+      const year = Math.floor(yearAt(tour.seconds)); if (year !== tour.said || !tour.running) { tour.said = year; onYear(year, tour.seconds, tour.running); }
     }
-    const corner = cornerShape.attributes.position; corners.forEach(([x, y, z], i) => { corner.setXYZ(i * 2, x, y, z + heightOf("people", mix.open, spread())); corner.setXYZ(i * 2 + 1, x, y, heightOf("deep", mix.open, spread())); }); corner.needsUpdate = true;
-    cornerMaterial.opacity = 0.4 * lifted("deep", mix.open); cornerLines.visible = cornerMaterial.opacity > 0.01;
+    mix.tour = ease(mix.tour, tour ? 1 : 0, 2.6, 0.002);
+    const lift = uniforms.lift.value = tour ? yearsLift(seat(tour.seconds)) : liftOf(mix.open), down = tour ? Math.max(0, Math.min(1, lift / 30)) : Math.max(0, Math.min(1, (mix.open - 0.12) / 0.2));
+    if (past) { past.group.visible = Boolean(tour); if (tour) past.show(moment(tour.seconds), lift); }
+    if (quakes) quakes.material.uniforms.clock.value = tour ? yearAt(moment(tour.seconds)) : 1e9;
 
-    if (spot) {
+    // The county: up while it is chosen, and back into place when it is not.
+    let dark = 1; const wanted = Boolean(rising && state.rise === rising.fips && !rising.failed);
+    if (rising) {
+      if (wanted) { if (rising.model) { if (reduced) rising.t = RISE_STILL; else if (rising.t < RISE_SECONDS) { rising.t += Math.min(0.25, elapsed / 1000); moving = true; } } }
+      else rising.keep = ease(rising.keep, 0, 7, 0.01);
+    }
+    mix.close = ease(mix.close, wanted && rising?.model ? 1 : 0, 2.1, 0.002);
+    if (rising?.model) {
+      const pose = rising.model.pose(rising.t, rising.keep); dark = 1 - (1 - pose.dim) * rising.keep; uniforms.gone.value = pose.apart ? map.counties.findIndex(item => item.fips === rising!.fips) + 1 : 0;
+      const still = pose.apart ? rising.fips : null; if (still !== hushed) quiet(hushed = still);
+      if (wanted && spot) { const count = Math.min(LAYER_IDS.length, Math.floor(rising.t / 0.7)); if (count > passed) { passed = count; onPassed(count); } }
+    } else if (rising?.failed && spot && passed < LAYER_IDS.length) { passed = LAYER_IDS.length; onPassed(passed); }
+    if (rising && !wanted && rising.keep === 0) settle();
+
+    for (const id of LAYER_IDS) mix.dims[id] = ease(mix.dims[id], focus && focus !== id ? 0.16 : 1, 7, 0.004);
+    uniforms.dim.value = mix.dims.land * dark; const towns = mix.dims.people * (0.4 + 0.6 * dark);
+    for (const item of [people, beams]) { item.material.uniforms.lift.value = lift; item.material.uniforms.dim.value = towns; }
+    if (flowing) { flowing.material.uniforms.lift.value = lift; flowing.material.uniforms.dim.value = mix.dims.land * (0.3 + 0.7 * dark); }
+    for (const item of [wells, hanging]) if (item) { item.material.uniforms.lift.value = lift; item.material.uniforms.dim.value = down * mix.dims.water; }
+    people.points.visible = beams.lines.visible = !tour; if (wells) { wells.points.visible = hanging!.lines.visible = !tour && down > 0.001; quakes!.points.visible = down > 0.001; } if (quakes) quakes.material.uniforms.dim.value = down * mix.dims.deep;
+
+    const dropping = spot && !rising;
+    if (dropping) {
       if (jump) mix.drop = 1; else if (mix.drop < 1) { mix.drop = Math.min(1, mix.drop + seconds / DROP); moving = true; }
-      const x = spot.x - cx, y = cy - spot.y, earth = groundAt(spot.x, spot.y), top = heightOf("people", mix.open, spread()) + earth + 46;
-      const stops = LAYER_IDS.map(id => { const found = state!.found.find(item => item.layer === id), at = found && lightAt(found); return heightOf(id, mix.open, spread()) + (at ? at[2] : id === "deep" ? 0 : earth); });
-      // A short rest at each layer on the way down.
+      const x = spot.x - cx, y = cy - spot.y, earth = land.z(spot.x, spot.y) + lift, top = earth + 60;
+      const stops = LAYER_IDS.map(id => { const found = state!.found.find(item => item.layer === id), at = found && lightAt(found); return at ? at[2] : id === "deep" ? -60 : earth; });
       const share = mix.drop * stops.length, leg = Math.min(stops.length - 1, Math.floor(share)), part = Math.min(1, (share - leg) / 0.62), smooth = part * part * (3 - 2 * part), z = mix.drop >= 1 ? stops.at(-1)! : (leg ? stops[leg - 1] : top) + (stops[leg] - (leg ? stops[leg - 1] : top)) * smooth, count = mix.drop >= 1 ? stops.length : leg + (part >= 1 ? 1 : 0);
-      plumb.visible = bob.visible = true; const thin = Math.max(0.55, mix.near); plumb.position.set(x, y, top); plumb.scale.set(thin, thin, Math.max(1, top - z)); bob.position.set(x, y, z);
+      plumb.visible = true; plumb.position.set(x, y, top); plumb.scale.set(1, 1, Math.max(0.1, top - z));
       if (count !== passed) { passed = count; onPassed(count); }
       const at = chosen.array("position"), link = linkShape.attributes.position;
-      LAYER_IDS.forEach((id, i) => { const found = state!.found.find(item => item.layer === id), light = found && lightAt(found), on = Boolean(light) && i < count && (id === "people" || lifted(id, mix.open) > 0.3); chosen.array("power")[i] = on ? 1 : 0; chosen.array("size")[i] = 26; chosen.array("tint").set([1, 0.85, 0.5], i * 3);
-        const height = heightOf(id, mix.open, spread()), px = light ? light[0] : x, py = light ? light[1] : y, pz = height + (light ? light[2] : 0); at.set([px, py, pz], i * 3); link.setXYZ(i * 2, on ? x : px, on ? y : py, pz); link.setXYZ(i * 2 + 1, px, py, pz); });
-      chosen.points.visible = links.visible = true; for (const name of ["position", "power", "size", "tint"]) chosen.shape.attributes[name].needsUpdate = true; link.needsUpdate = true;
-    } else { plumb.visible = bob.visible = chosen.points.visible = links.visible = false; }
-    if (!started || Math.abs(wasOpen - mix.open) > 0) renderer.shadowMap.needsUpdate = true;
-    started = true; place(); renderer.render(scene, camera);
-    onLayers(Object.fromEntries(LAYER_IDS.map(id => { const [ax, ay, az] = corners[1]; const height = heightOf(id, mix.open, spread()); return [id, seen(ax, ay, height + (id === "deep" ? -40 : id === "water" ? az - 40 : az))[1]]; })) as Record<LayerId, number>);
+      LAYER_IDS.forEach((id, i) => { const found = state!.found.find(item => item.layer === id), light = found && lightAt(found), on = Boolean(light) && i < count && (id === "people" || down > 0.5);
+        const [px, py, pz] = light || [x, y, earth]; at.set([px, py, pz], i * 3); chosen.array("size")[i] = on ? 9 : 0; chosen.array("tint").set(on ? [1.3, 1.05, 0.6] : [0, 0, 0], i * 3); link.setXYZ(i * 2, on ? x : px, on ? y : py, pz); link.setXYZ(i * 2 + 1, px, py, pz); });
+      chosen.points.visible = links.visible = true; for (const name of ["position", "size", "tint"]) chosen.points.geometry.attributes[name].needsUpdate = true; link.needsUpdate = true;
+    } else plumb.visible = chosen.points.visible = links.visible = false;
+
+    started = true; place(); composer.render();
+    const labels: Label[] = [];
+    if (rising?.model) { const { model } = rising, turned = Math.atan2(camera.position.y - model.middle[1], camera.position.x - model.middle[0]) + Math.PI / 2; for (const { at, ...label } of model.labels([Math.cos(turned), Math.sin(turned)])) { const [x, y, ahead] = seen(...at); labels.push({ ...label, x, y, shown: ahead ? label.shown : 0 }); } }
+    // The best known towns stay named, so a visitor always knows which part of the state is on screen.
+    const named = (1 - mix.close) * (spot && !rising ? 0 : 1) * mix.dims.people;
+    if (named > 0.3) for (const [name, x, y, z] of cities) { const [px, py, ahead] = seen(x, y, z + lift), far = Math.hypot(camera.position.x - x, camera.position.y - y); labels.push({ id: `city-${name}`, kind: "city", words: name, x: px, y: py, shown: ahead ? named * Math.max(0, Math.min(1, (640 - far) / 160)) : 0 }); }
+    onLabels(labels);
+    const across = -Math.min(300, 120 + size.width * 0.15); onLayers({ people: seen(across, -40, lift + 64)[1], land: seen(across, -40, lift + 26)[1], water: seen(across, -40, lift - 44)[1], deep: seen(0, -90, -70)[1] });
     if (moving) wake(); else last = 0;
   };
   const wake = () => { if (!frameId && !disposed) frameId = requestAnimationFrame(draw); };
-  const show = (next: TableState) => { if (next.spot !== state?.spot) { mix.drop = 0; passed = -1; } state = next; raise(next.county); wake(); };
+  const show = (next: TableState) => { if (next.spot !== state?.spot) { mix.drop = 0; passed = -1; } if (next.rise && (next.rise !== state?.rise || next.turn !== state?.turn)) { Object.assign(aim, REST); raise(next.rise, next.turn); } state = next; wake(); };
 
   // ---- Hands ----
   const clouds = (): [LayerId, Lights | null][] => [["people", people], ["water", wells], ["deep", quakes]];
   const local = (event: { clientX: number; clientY: number }): [number, number] => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+  const shownNow = (layer: LayerId) => layer === "people" || uniforms.lift.value > 8;
   const lightNear = (px: number, py: number, reach: number): Touch | null => {
+    if (tour) return null;
     let best: Touch | null = null, least = reach * reach;
     for (const [layer, cloud] of clouds()) {
-      if (!cloud || !layers[layer].visible || (state?.focus && state.focus !== layer)) continue;
-      const at = cloud.array("position"), height = layers[layer].position.z;
+      if (!cloud || !shownNow(layer) || (state?.focus && state.focus !== layer)) continue;
+      const at = cloud.array("position"), height = layer === "deep" ? 0 : uniforms.lift.value;
       for (let i = 0; i * 3 < at.length; i++) { const [x, y] = seen(at[i * 3], at[i * 3 + 1], at[i * 3 + 2] + height), far = (x - px) ** 2 + (y - py) ** 2; if (far < least) { least = far; best = { layer, index: i }; } }
     }
     return best;
   };
-  const caster = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1)), hit = new THREE.Vector3();
+  const ray = new THREE.Vector3();
+  /** The first place where the line of sight meets the ground, from above or from beneath. */
   const spotAt = (px: number, py: number): [number, number] | null => {
-    ndc.set((px / size.width) * 2 - 1, 1 - (py / size.height) * 2); caster.setFromCamera(ndc, camera);
-    const on = caster.intersectObject(land, false)[0]?.point; if (on) return [on.x + cx, cy - on.y];
-    // Otherwise the first floating layer under the finger that is inside Kansas.
-    for (const id of LAYER_IDS) { plane.constant = -layers[id].position.z - 20; if (layers[id].visible && caster.ray.intersectPlane(plane, hit) && model.countyAt(hit.x + cx, cy - hit.y)) return [hit.x + cx, cy - hit.y]; }
+    ray.set((px / size.width) * 2 - 1, 1 - (py / size.height) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+    const from = camera.position, over = (far: number) => { const x = from.x + ray.x * far + cx, y = cy - from.y - ray.y * far; return land.countyAt(x, y) ? from.z + ray.z * far - land.z(x, y) - uniforms.lift.value : NaN; };
+    for (let far = 2, was = over(2); far < 1500; far += 1.5) { const now = over(far); if (was * now <= 0) return [from.x + ray.x * (far - 0.75) + cx, cy - from.y - ray.y * (far - 0.75)]; was = now; }
     return null;
   };
   const fingers = new Map<number, [number, number]>(); let moved = 0, apart = 0, pulling = false, tapped = 0;
@@ -220,29 +287,27 @@ export async function startLightTable({ host, map, surface, groundHref, reduced,
     if (now - tapped < 320) { tapped = 0; home(); return; }
     tapped = now; const light = lightNear(px, py, event.pointerType === "mouse" ? 12 : 20), at = light && lightAt(light);
     const spot = at ? [at[0] + cx, cy - at[1]] as [number, number] : spotAt(px, py);
-    if (spot && (light || model.countyAt(spot[0], spot[1]))) onTouch(spot[0], spot[1], light);
+    if (spot && (light || land.countyAt(spot[0], spot[1]))) onTouch(spot[0], spot[1], light);
   };
   const wheel = (event: WheelEvent) => { event.preventDefault(); closer(Math.exp(-event.deltaY * 0.0014)); };
   const leave = () => onHover(null, 0, 0), lost = (event: Event) => { event.preventDefault(); if (!disposed) onLost(); };
-  const turn = (yaw: number, tilt: number) => { aim.yaw += yaw; aim.tilt = Math.max(-75, Math.min(60, aim.tilt + tilt)); wake(); };
-  const closer = (times: number) => { aim.near = Math.max(0.35, Math.min(1.5, aim.near / times)); wake(); };
+  const turn = (yaw: number, tilt: number) => { aim.yaw += yaw; aim.tilt = Math.max(-70, Math.min(70, aim.tilt + tilt)); wake(); };
+  const closer = (times: number) => { aim.near = Math.max(0.25, Math.min(1.6, aim.near / times)); wake(); };
   const home = () => { mix.yaw = ((mix.yaw + 180) % 360 + 360) % 360 - 180; Object.assign(aim, REST); wake(); };
   canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("pointerleave", leave); canvas.addEventListener("wheel", wheel, { passive: false }); canvas.addEventListener("webglcontextlost", lost);
   const resize = () => {
     size = { width: Math.max(1, host.clientWidth), height: Math.max(1, host.clientHeight) };
-    const ratio = Math.max(0.75, Math.min(devicePixelRatio, size.width < 700 ? 1.75 : 2) * [1, 0.72, 0.5][detail]), key = size.width * 1e5 + size.height + ratio / 10;
-    if (key !== sized) { sized = key; renderer.setPixelRatio(ratio); renderer.setSize(size.width, size.height); }
-    const scale = ratio * Math.max(0.55, Math.min(1.4, size.width / 1200));
-    for (const cloud of [people, wells, quakes]) if (cloud) cloud.material.uniforms.scale.value = scale; chosen.material.uniforms.scale.value = ratio;
+    const ratio = Math.max(0.6, Math.min(devicePixelRatio, size.width < 700 ? 1.75 : 1.5) * [1, 0.72, 0.5][detail]), key = size.width * 1e5 + size.height + ratio / 10;
+    if (key !== sized) { sized = key; renderer.setPixelRatio(ratio); renderer.setSize(size.width, size.height); composer.setPixelRatio(ratio); composer.setSize(size.width, size.height); }
+    pixel.value = (size.height * ratio) / (size.width < size.height ? 1250 : 720);
     wake();
   };
   const watcher = new ResizeObserver(resize); watcher.observe(host); host.append(canvas); resize();
-  return { show, below, turn, closer, home, countyAt: model.countyAt,
-    feetAt: (x, y) => ground.feet[Math.max(0, Math.min(ground.height - 1, Math.round(y / ground.step))) * ground.width + Math.max(0, Math.min(ground.width - 1, Math.round(x / ground.step)))],
+  return { show, below, rivers, sharpen, years, play, stop, turn, closer, home,
     dispose: () => {
-      disposed = true; cancelAnimationFrame(frameId); watcher.disconnect();
+      disposed = true; cancelAnimationFrame(frameId); watcher.disconnect(); settle(); past?.dispose();
       for (const [name, run] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["pointerleave", leave], ["wheel", wheel], ["webglcontextlost", lost]] as const) canvas.removeEventListener(name, run as EventListener);
-      for (const item of [model, tableShape, tableMaterial, edgeShape, cornerShape, cornerMaterial, ...Object.values(lineMaterials), people, wells, quakes, threads?.geometry, threadMaterial, lineShape, lineMaterial, bobShape, bobMaterial, chosen, linkShape, linkMaterial]) item?.dispose();
-      key.shadow.map?.dispose(); renderer.dispose(); canvas.remove();
+      for (const item of [land, people, beams, wells, quakes, hanging, flowing, lineShape, lineMaterial, chosen, linkShape, linkMaterial, bloom, finish, composer, target]) item?.dispose();
+      renderer.dispose(); canvas.remove();
     } };
 }
