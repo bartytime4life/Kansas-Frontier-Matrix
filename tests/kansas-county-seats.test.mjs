@@ -40,6 +40,8 @@ test('every county and every county seat is understood in the ways people ask',(
   ['Which county seat is LaCrosse?','Rush'],['Is Saint John a county seat?','Stafford'],['Ft. Scott: the seat of which county?','Bourbon'],['Mc Pherson county seat?','McPherson'],['Is El Dorado the seat of Butler?','Butler'],
   ['I would like to know the county seat of Barton County, please.','Barton'],['Quick question: co. seat of Barton County?','Barton'],['What is the correct county seat of Finney County?','Finney'],['What is the name of the county where Hays is the county seat?','Ellis'],
   ['Is Garden City in Finney County, and is it the county seat?','Finney'],['What is the county seat of Lyons County?','Lyon'],['What is the county seat of Salina County?','Saline'],['Kearney County seat','Kearny'],['What is the county seat of Sedgewick County?','Sedgwick'],
+  ['What is the seat of government of Finney County?','Finney'],['Where is Finney County’s seat of county government?','Finney'],['Where is Finney County’s county seat?','Finney'],['what is finney county kansas county seat','Finney'],
+  ['What county seat does Finney County have?','Finney'],['Does Finney County have a county seat?','Finney'],['Do you know the county seat of Finney County?','Finney'],['What county is Garden City the county seat for?','Finney'],['What is the county seat in Washington?','Washington'],
  ])assert.equal(countySeatAnswer(question),says(county),question);
 });
 
@@ -49,7 +51,7 @@ test('a name that is one county and the seat of another is never mixed up',()=>{
   ['What is the county seat of Ottawa?','Ottawa','Franklin'],['What is the city of Ottawa the county seat of?','Franklin'],['What is the county seat of the county of Ottawa?','Ottawa'],
   ['What is the county seat of Johnson?','Johnson','Stanton'],['Is Johnson City a county seat?','Stanton'],['Lyons county seat','Lyon','Rice'],['Where is Ottawa county seat?','Ottawa','Franklin'],['Which town is the county seat, Wichita or Leoti?','Wichita','Sedgwick'],
   ['What are the county seats of Ottawa, Johnson and Wichita counties?','Ottawa','Johnson','Wichita'],['What are the county seats of the counties of Ottawa and Wichita?','Ottawa','Wichita'],
-  ['What are the county seats of Franklin and Ottawa?','Franklin','Ottawa'],['Is Dodge City the county seat of Finney County?','Finney','Ford'],['Is Harper the county seat of Harper County?','Harper'],
+  ['What are the county seats of Franklin and Ottawa?','Franklin','Ottawa'],['What are the county seats in Washington, Finney and Barton counties?','Washington','Finney','Barton'],['What are the county seats in Washington and Finney County?','Finney','Washington'],['Is Dodge City the county seat of Finney County?','Finney','Ford'],['Is Harper the county seat of Harper County?','Harper'],
  ])assert.equal(countySeatAnswer(question),says(...counties),question);
 });
 
@@ -62,6 +64,25 @@ test('a question that asks for more than the list holds is left to the AI',()=>{
   'Where is Wichita, the county seat of Sedgwick County?','What is the county seat of Finney County like?','List the towns and the county seat of Finney County.','What are the seats in Kansas?','What are county seats for in Kansas?','Does each county in Kansas have a county seat?',
   'What is the capital of Kansas?','Tell me about Finney County.','How is rice grown?','What county is Hays in?','constructor county seat','','   ',
  ])assert.equal(countySeatAnswer(question),null,question);
+});
+
+test('a county in another state is left to the AI, without the Kansas names',()=>{
+ for(const question of [
+  'What is the county seat of Lincoln County in the state of Washington?','What is the county seat of Lincoln County in Washington?','In Washington, what is the county seat of Lincoln County?','What is the county seat of Franklin in eastern Washington?','What is the county seat of Lincoln County in WA?',
+  'Is Washington, D.C. a county seat?','what is the county seat of clay county mo','Tell me about Johnson County, mo','jackson county missouri county seat','Is Syracuse, NY a county seat?','is independence mo a county seat','What is the county seat in Springfield, MO?','What is the county seat of Kiowa County, Colorado?',
+ ]){assert.equal(countySeatAnswer(question),null,question);assert.equal(countySeatFacts(question),'',question);}
+ // These only look like one.
+ for(const [question,county] of [['Tell me about the Finney County Co-op.','Finney'],['Is the seat of Rush County La Crosse?','Rush'],['Is the county seat in Washington, Kansas?','Washington']])assert.ok(countySeatFacts(question).endsWith(says(county)),question);
+ assert.match(countySeatFacts('Which county seats are in NE Kansas?'),/County seats of 105 Kansas counties/);
+});
+
+test('plain words that ask for more than a name are left to the AI, with the right name',()=>{
+ for(const question of [
+  'What does the county seat of Finney County do?','What is the county seat of Finney County and what does it do?','Tell me what the county seat of Finney County does.','What does Garden City do as the county seat of Finney County?','Does the county seat of Finney County have a city government?',
+  'What is the county seat of Finney County for?','What is the county seat of Finney County named for?','What is in the county seat of Finney County?','What is a county seat, and what is the county seat of Finney County?','Is the county seat of Finney County a town or a city?',
+  'What is the county seat of Finney County, and where is it?','What is the county seat of Finney County? Where is it located?','Where is Finney County? What is the county seat?','What is Finney County and what is its county seat?',
+ ]){assert.equal(countySeatAnswer(question),null,question);assert.ok(countySeatFacts(question).endsWith(says('Finney')),question);}
+ for(const question of ['What is the capital of Kansas, and the county seat of Shawnee County?','What is the state capital and the county seat of Shawnee County?'])assert.equal(countySeatAnswer(question),null,question);
 });
 
 test('the whole list fits one reply, as a list of all 105',()=>{
@@ -77,9 +98,9 @@ test('a county picked on the map answers for "the county seat", and only a count
  const finney=selectedCounty(picked('Finney'));assert.equal(finney,row('Finney'));
  assert.equal(selectedCounty({selection:{kind:'display',title:'Finney County',description:'Another source'}}),finney);
  for(const context of [undefined,null,{selection:null},{selection:{kind:'display',title:'Garden City',description:'A geographic feature'}},{selection:{kind:'display',title:'Finney',description:'A street'}},{selection:{kind:'registry',layerId:'x',featureId:'Finney County'}},picked('Orange')])assert.equal(selectedCounty(context),null);
- for(const question of ['What is the county seat?','What is its county seat?','county seat?','What is the county seat here?','What is this county’s seat?'])assert.equal(countySeatAnswer(question,finney),says('Finney'),question);
+ for(const question of ['What is the county seat?','What is its county seat?','county seat?','What is the county seat here?','What is this county’s seat?','Does this county have a county seat?'])assert.equal(countySeatAnswer(question,finney),says('Finney'),question);
  assert.equal(countySeatAnswer('What is the county seat of Barton County?',finney),says('Barton'));
- for(const question of ['What is a county seat?','What is my county seat?','What does the county seat do?','What is the county seat like?','How many people live here?'])assert.equal(countySeatAnswer(question,finney),null,question);
+ for(const question of ['What is a county seat?','What is my county seat?','What does the county seat do?','What is the county seat for?','What is the county seat, and where is it?','What is the county seat like?','How many people live here?'])assert.equal(countySeatAnswer(question,finney),null,question);
 });
 
 test('the facts sent with a question name only the counties it is about',()=>{

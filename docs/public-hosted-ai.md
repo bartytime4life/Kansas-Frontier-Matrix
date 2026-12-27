@@ -16,8 +16,11 @@ reply is labelled "Checked list · not written by AI" and links the map behind t
 list. It stays `ABSTAIN` with the reason `CHECKED_LIST_ONLY` and a null answer,
 because the list is a reference and not a KFM evidence release.
 
-The list replies only when it understands every word of the question. One word
-more, such as "first", "why" or another state, sends the question to the model.
+The list replies only when the question asks for a name and nothing else. One word
+more, such as "first" or "why", sends the question to the model, and so does
+"What does the county seat do?" or "Where is it?". For a county in another state
+the model gets no Kansas names either.
+
 Wichita, Ottawa and Johnson are each a county and the seat of a different county.
 Without "County" or "city of" in the question, the reply names both.
 

@@ -42,7 +42,7 @@ export const COUNTY_SEATS=Object.freeze(Object.entries(SEATS).map(([county,seat]
 // Only "county's" keeps its s, because it tells "Johnson County's seat" from "Johnson, county seat".
 const plain=value=>value.normalize('NFKC').toLowerCase()
  .replace(/\bcounty['’ʼ]s\b/g,'countys').replace(/['’ʼ]s\b/g,'').replace(/['’ʼ]/g,'').replace(/\bu\.\s?s\b/g,'us').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
- .replace(/\bcountyseat/g,'county seat').replace(/\bco (?=seats?\b)/g,'county ').replace(/\b(what|where)s\b/g,'$1').replace(/\bsaint\b/g,'st').replace(/\bft\b/g,'fort').replace(/\bcentre\b/g,'center')
+ .replace(/\bcountyseat/g,'county seat').replace(/\bco (?=seats?\b)/g,'county ').replace(/\b(seats?) of (?:(?:the|its|county) )*government\b/g,'county $1').replace(/\b(what|where)s\b/g,'$1').replace(/\bsaint\b/g,'st').replace(/\bft\b/g,'fort').replace(/\bcentre\b/g,'center')
  .replace(/\blacrosse\b/g,'la crosse').replace(/\beldorado\b/g,'el dorado').replace(/\bmc pherson\b/g,'mcpherson').replace(/\bwa keeney\b/g,'wakeeney');
 // Each name with the county it may stand for and the county whose seat it is. Ottawa is both, for two counties.
 const NAMES=new Map();
@@ -51,11 +51,12 @@ for(const row of COUNTY_SEATS){addName(row.county,'county',row);addName(row.seat
 // Common misspellings, read as the county only when "County" follows.
 const MISSPELLED=new Map(Object.entries({chatauqua:'Chautauqua',dickenson:'Dickinson',kearney:'Kearny',lyons:'Lyon',mead:'Meade',pottawatamie:'Pottawatomie',pottawattamie:'Pottawatomie',salina:'Saline',sedgewick:'Sedgwick',wyandot:'Wyandotte'}).map(([typed,county])=>[typed,NAMES.get(plain(county)).county]));
 
-// Another state is named, so Kansas towns would mislead. The two-letter codes count only after "County" or a comma
-// and at the end of a phrase, because IN, OR and ME are also words.
-const OTHER_STATE=/\b(?:alabama|alaska|arizona|arkansas(?! city)|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington state|county washington|wisconsin|wyoming)\b(?! river)/;
-const STATE_CODE=/(?:,|[Cc]ounty|COUNTY)\s*(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|KY|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])(?=\s*(?:$|[?.!,;)]))/;
-const elsewhere=question=>OTHER_STATE.test(plain(question))||STATE_CODE.test(question.normalize('NFKC'));
+// Another state is named, so Kansas towns would mislead. For "in Washington" see read().
+const OTHER_STATE=/\b(?:alabama|alaska|arizona|arkansas(?! city)|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|state of washington|washington state|washington d ?c|county washington|wisconsin|wyoming)\b(?! river)/;
+// Its two-letter code counts in capitals at the end of a phrase, or in any letters after a name (#), "county" or "in".
+// The second list leaves out codes that are also words or begin a Kansas name: IN, OR, ME, HI, OK, ID, LA and DE.
+const STATE_CODE=/(?:,|[Cc]ounty|COUNTY|\b[Ii][Nn]\b)\s*(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|KY|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])(?=\s*(?:$|[?.!,;)]))/;
+const TYPED_CODE=/(?:#|\bcounty|\bin) (?:a[klrz]|c[at]|co(?! op)|dc|fl|ga|i[al]|ky|m[adinost]|n[cdhjmvy]|ne(?! kansas)|oh|pa|ri|s[cd]|t[nx]|ut|v[at]|w[aivy])\b/;
 
 /** Splits a question into the Kansas names it holds and its other words, and settles what each name stands for. */
 function read(question){
@@ -88,9 +89,15 @@ function read(question){
   for(let k=n-1;inList(items[k]);k--)if(items[k].county)items[k].as='county';
   for(let k=word(n+1)==='of'?n+2:n+1;inList(items[k]);k++)if(items[k].county)items[k].as='county';
  });
+ // "Lincoln County in Washington" is in that state. "In Washington and Finney counties" and "in Washington, Kansas" are not.
+ const inWashingtonState=items.some((item,n)=>item.name==='washington'&&!item.as&&!item.inKansas&&/\bin (?:(?:north|south|east|west|central)\w* )?$/.test(word(n-2)+' '+word(n-1)+' ')
+  &&!items[n+1]?.name&&!(/^(?:and|or)$/.test(word(n+1))&&items[n+2]?.name)&&items.some(other=>other.name&&other.name!==item.name));
  const names=items.filter(item=>item.name),others=items.flatMap(item=>item.name?[]:[item.word]);
  const has=(...list)=>list.some(item=>others.includes(item));
- return {names,words:others,has,
+ // The question with # for each name shows what it asks.
+ const shape=items.map(item=>item.word??'#').join(' ');
+ return {names,words:others,has,shape,
+  elsewhere:inWashingtonState||OTHER_STATE.test(words.join(' '))||STATE_CODE.test(question.normalize('NFKC'))||TYPED_CODE.test(shape),
   asksCounty:/\b(?:what|which) county\b/.test(words.join(' ')),
   aboutSeats:items.some((item,n)=>/^seats?$/.test(item.word??'')&&/^count(?:y|ies)$/.test(word(n-1)))||has('seat')&&names.some(name=>name.as==='county')};
 }
@@ -113,17 +120,28 @@ const line=row=>`${row.county} County: ${called(row)}`;
 // Every word a plain county seat question may use besides the names. One word outside this set, such as "first",
 // "why", "largest" or another place, means the question asks for more than the list holds.
 const PLAIN_WORDS=new Set(('a an the this that these those here of in for to as and or is are be it its which what where do does has have serve serves '
- +'county counties seat seats capital capitals government kansas ks us usa state town towns city cities place places name names named called located one '
+ +'county counties seat seats capital capitals kansas ks us usa state town towns city cities place places name names named called located one '
  +'tell show give get find list know can could would will you i im am id want need looking please pls plz thanks thank thx hi hello hey kfm ai quick question '
  +'also just now current currently today official actual actually correct real right sure each every all both 105').split(' '));
+
+// Plain words can still ask for more than a name. In these patterns # stands for a county or town.
+const ASKS_MORE=[
+ /\bdo(?:es)? (?:(?:the|a|its|this|that|each|every|all) )*(?:county )?seats?\b/, // What does the county seat have?
+ /\bdo(?:es)?\b.*\bdo(?:es)?\b|\bdo(?:es)?$/, // What does Garden City do as the county seat?
+ /\bseats? .+ for$|\bwhat (?:is|are) (?:(?:the|its|these|those) )?county seats? for$/, // What is the county seat named for?
+ /\bwhat (?:is|are) in\b|\bwhat is a county seat\b/, // What is in the county seat?
+ /\ba (?:city|town|place)(?: or (?:a )?(?:city|town|place))?$/, // Is the county seat a town or a city?
+ /\band (?:what|where|which)\b|\bwhere is it\b|\b(?:what|where) is # county (?:kansas )?(?:and|what|which)\b/, // What is the county seat, and where is it?
+ /\bstate capitals?\b|\bcapitals? of (?:the state|kansas)\b/, // What is the capital of Kansas, and the seat of Shawnee County?
+];
 
 /**
  * The reply to a plain county seat question, or null when the list cannot settle it. `selected` is the county picked
  * on the map, for "What is the county seat here?".
  */
 export function countySeatAnswer(question,selected=null){
- const {names,words,has}=read(question);
- if(!words.every(word=>PLAIN_WORDS.has(word))||names.some(name=>name.as==='unclear'||name.whereIs&&name.town)||elsewhere(question))return null;
+ const {names,words,has,shape,elsewhere}=read(question);
+ if(elsewhere||!words.every(word=>PLAIN_WORDS.has(word))||names.some(name=>name.as==='unclear'||name.whereIs&&name.town)||ASKS_MORE.some(pattern=>pattern.test(shape)))return null;
  // "The capital of Finney County" is its seat. "The capital of Kansas" is another question.
  if(!has('seat','seats')&&!(has('capital','capitals')&&names.some(name=>name.as==='county')))return null;
  // "List the towns and the county seat of Finney County" asks for more.
@@ -135,7 +153,7 @@ export function countySeatAnswer(question,selected=null){
   if(!all||/^(?:is|are|does|has|have)\b|\bfor(?: in\b|$)/.test(words.join(' ')))return null;
   rows=COUNTY_SEATS;
  }
- if(!rows.length&&selected&&!has('a','an','do','does')&&(has('the','this','that','its','here')||words.length===2))rows=[selected];
+ if(!rows.length&&selected&&(has('the','this','that','its','here')||words.length===2))rows=[selected];
  if(!rows.length)return null;
  if(rows.length<4)return rows.map(sentence).join(' ');
  return (rows===COUNTY_SEATS?'Kansas has 105 counties. This is the county seat of each one.':`These are the ${rows.length} county seats.`)+'\n\n'+rows.map(row=>'- '+line(row)).join('\n');
@@ -147,7 +165,7 @@ export function countySeatAnswer(question,selected=null){
  */
 export function countySeatFacts(question,{selected=null,previous=''}={}){
  const asked=read(question),earlier=read(previous);
- if((elsewhere(question)||elsewhere(previous))&&!asked.has('kansas','ks'))return '';
+ if((asked.elsewhere||earlier.elsewhere)&&!asked.has('kansas','ks'))return '';
  // Rice, Brown and Independence are also ordinary words. Unless county seats are the subject, a name counts only as
  // "Rice County", as "Independence, Kansas" or in "Which county is Hays in?".
  const meant=(reading,aboutSeats)=>rowsFor(aboutSeats?reading.names:reading.names.filter(name=>name.as==='county'||name.town&&(name.inKansas||reading.asksCounty)),true);
