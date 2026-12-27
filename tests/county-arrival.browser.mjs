@@ -37,6 +37,8 @@ test('a first visit plays, any key finishes it, and a second visit is still', { 
   await page.read(`${button('See the line-up')}.click()`); await page.until(`${mode}==="lineup"`, 'the line-up comes back');
   await page.read(`${button('Back to Haskell')}.click()`); await page.until(`${mode}==="done"`, 'and leaves again');
   await page.go('/counties/haskell'); await pause(700); assert.equal(await page.read(mode), 'done'); assert.equal(await page.read('Boolean(document.querySelector("#county-arrival canvas"))'), false);
+  await page.read(`${button('Play again')}.click()`); await page.until(`${mode}==="waiting"`, 'a replay loads', 5000); await page.key('Escape'); assert.equal(await page.read(mode), 'done');
+  for (let i = 0; i < 40; i++) { await pause(150); assert.equal(await page.read(mode), 'done', 'a replay skipped while it loads stays skipped'); }
   assert.deepEqual(await page.read('__errors'), []);
 });
 

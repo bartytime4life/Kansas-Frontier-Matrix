@@ -5,7 +5,7 @@ import records from "../light-table/records.generated.json";
 import { COUNTY_PAGES } from "../county-pages";
 import { Arrival, type Beside } from "./arrival";
 import { StillFact } from "./still-fact";
-import { columnHeights, FIRST_VISIT, type CountyFact, type Figure } from "./arrival-model";
+import { columnHeights, FIRST_VISIT, shownLike, type CountyFact, type Figure } from "./arrival-model";
 
 const facts = data.facts as unknown as Record<string, CountyFact>, figures = data.figures as unknown as Record<string, Figure>;
 
@@ -17,8 +17,7 @@ export function CountyArrival({ fips }: { fips: string }) {
     // The county next to this one in the ranking, and the one after that, stand named in the line-up.
     const ranked = data.counties.map((id, i) => ({ id, value: figure.values[i] })).filter((item): item is { id: string; value: number } => item.value !== null).sort((a, b) => fact.end === "low" ? a.value - b.value : b.value - a.value);
     const at = ranked.findIndex(item => item.id === fips), near = [at - 1, at + 1, at + 2].filter(i => i >= 0 && i < ranked.length).slice(0, 2);
-    const digits = fact.show.includes(".") ? fact.show.split(".")[1].replace(/\D/g, "").length : 0, tail = fact.show.replace(/^[\d.,\s-]+/, "");
-    beside = near.map(i => { const other = COUNTY_PAGES.find(item => item.fips === ranked[i].id)!; return { fips: other.fips, name: other.name.replace(/ County$/, ""), slug: other.slug, show: ranked[i].value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + tail }; });
+    beside = near.map(i => { const other = COUNTY_PAGES.find(item => item.fips === ranked[i].id)!; return { fips: other.fips, name: other.name.replace(/ County$/, ""), slug: other.slug, show: shownLike(fact.show, ranked[i].value) }; });
     ahead = beside[0]?.fips ?? null;
     const { floor } = columnHeights(figure.values, own, fact.end ?? "high");
     scale = [floor ? `The columns start at ${floor.toLocaleString("en-US")}.` : "", `Gold lights are towns, one for every 100 people, spread around each town.`].filter(Boolean).join(" ");

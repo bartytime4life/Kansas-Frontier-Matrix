@@ -100,7 +100,7 @@ export function Arrival(props: ArrivalProps) {
   })(), [change]);
 
   const go = useCallback((from: number, to: number, rate: number) => { const own = clock.current; own.seconds = from; own.to = to; own.rate = rate; look.current = { yaw: look.current.yaw, tilt: look.current.tilt, toYaw: 0, toTilt: 0 }; wake(); }, [wake]);
-  const play = useCallback(async (from = 0) => { setFlat(false); if (now.current !== "waiting") change("waiting"); const scene = await load(); if (!scene) return; look.current = { yaw: 0, tilt: 0, toYaw: 0, toTilt: 0 }; scene.show(from); setReady(true); change("playing"); go(from, BEATS.end, 1); }, [change, go, load]);
+  const play = useCallback(async (from = 0) => { setFlat(false); if (now.current !== "waiting") change("waiting"); const scene = await load(); if (!scene || now.current !== "waiting") return; look.current = { yaw: 0, tilt: 0, toYaw: 0, toTilt: 0 }; scene.show(from); setReady(true); change("playing"); go(from, BEATS.end, 1); }, [change, go, load]);
   const finish = useCallback(() => { const own = clock.current; if (now.current === "waiting") { change("done"); own.seconds = own.to = BEATS.end; } else if (now.current === "playing") { change("done"); go(BEATS.end, BEATS.end, 1); } }, [change, go]);
   /** Goes back to the fact: the 3D line-up, or the still picture for less motion, for no 3D, and for facts that don't rank anyone. */
   const recall = async () => {

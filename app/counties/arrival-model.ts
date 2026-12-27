@@ -50,13 +50,21 @@ export const redrawnBy = (year: number, changes: readonly number[] = []) => { co
 
 /** How much of a first census has been counted: one by one at first, then faster. */
 export const counting = (seconds: number) => clamp((seconds - BEATS.wave) / (BEATS.held - BEATS.wave)) ** 1.6;
+/** Writes another county's figure the way this county's own is written: the same decimals, unit sign and scale. */
+export function shownLike(show: string, value: number) {
+  const digits = show.split(".")[1]?.match(/^\d+/)?.[0].length ?? 0, tail = show.replace(/^-?[\d.,]+/, "");
+  return (/million/.test(tail) ? value / 1e6 : value).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + tail;
+}
+
 /** One moment of a river's record: every measured year in turn, then the leanest year, then the fullest beside it. A
  * river that has run dry ends on a dry year instead. `share` is that year's water against the fullest year. */
 export function riverMoment(seconds: number, { flows = [], from = 0 }: Pick<CountyFact, "flows" | "from">): { year: number; share: number; known: boolean; note: string } {
   const real = flows.filter((flow): flow is number => flow !== null), high = Math.max(...real), low = Math.min(...real), fullest = flows.indexOf(high), leanest = flows.indexOf(low);
   const [then, last] = low === 0 ? [fullest, leanest] : [leanest, fullest], words = (i: number) => i === fullest ? "the fullest year" : low === 0 ? "no water all year" : "the leanest year", part = (i: number) => (flows[i] ?? 0) / high;
   const run = (seconds - 0.8) / 2.1;
-  if (run < 1) { const at = clamp(run) * (flows.length - 1), i = Math.floor(at), next = Math.min(flows.length - 1, i + 1), t = eased(at - i); return { year: from + Math.round(at), share: part(i) + (part(next) - part(i)) * t, known: flows[Math.round(at)] !== null, note: flows[Math.round(at)] === null ? "not measured" : "" }; }
+  if (run < 1) { const at = clamp(run) * (flows.length - 1), i = Math.floor(at), next = Math.min(flows.length - 1, i + 1), t = eased(at - i), missing = flows[i] === null || flows[next] === null;
+    // No water is drawn on the way into or out of a year nobody measured: the gauge says nothing about it.
+    return { year: from + Math.round(at), share: missing ? part(Math.round(at)) : part(i) + (part(next) - part(i)) * t, known: flows[Math.round(at)] !== null, note: flows[Math.round(at)] === null ? "not measured" : "" }; }
   const t = eased((seconds - 3.4) / 0.4), start = eased((run - 1) * 8), end = flows.length - 1, first = part(end) + (part(then) - part(end)) * start;
   return t > 0.5 ? { year: from + last, share: part(then) + (part(last) - part(then)) * t, known: true, note: words(last) } : { year: from + then, share: t ? part(then) + (part(last) - part(then)) * t : first, known: true, note: words(then) };
 }

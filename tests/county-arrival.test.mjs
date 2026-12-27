@@ -27,6 +27,14 @@ test('columns keep the order and the proportions of their figures, and a missing
   }
 });
 
+test('a neighbour is written in the same scale and unit as the county itself', () => {
+  for (const [fips, fact] of facts) if (fact.figure) {
+    const { values } = data.figures[fact.figure]; assert.equal(model.shownLike(fact.show, values[data.counties.indexOf(fips)]), fact.show, fact.name);
+    if (/million/.test(fact.show)) for (const value of values) if (value !== null) assert.ok(parseFloat(model.shownLike(fact.show, value)) < 1000, fact.name);
+  }
+  assert.equal(model.shownLike('9.4 million', 8_988_000), '9.0 million'); assert.equal(model.shownLike('12.3%', 8), '8.0%'); assert.equal(model.shownLike('395,000', 295_000), '295,000');
+});
+
 test('the counties rise in turn, this one last, and all are down before it lifts', () => {
   for (const share of [0, 0.5, 1]) { assert.equal(model.grown(BEATS.wave - 0.01, share, false), 0); assert.equal(model.grown(BEATS.own + 0.6, share, false), 1); assert.equal(model.grown(BEATS.lift, share, false), 0); }
   assert.equal(model.grown(BEATS.own, 0, true), 0); assert.equal(model.grown(BEATS.ownDone, 0, true), 1); assert.equal(model.grown(BEATS.lift, 0, true), 0);
@@ -41,7 +49,7 @@ test('a river shows every measured year once, and ends on the two years its fact
     assert.equal(end.note, dry ? 'no water all year' : 'the fullest year'); assert.equal(end.share, dry ? 0 : 1);
     assert.equal(held.note, dry ? 'the fullest year' : 'the leanest year'); assert.ok(Math.abs(held.share - (dry ? 1 : low / high)) < 1e-9);
     if (!dry) assert.equal(Math.round(end.share / held.share), fact.value, fact.name);
-    for (let at = 0.8; at < 2.9; at += 0.004) { const moment = model.riverMoment(at, fact); years.add(moment.year); assert.ok(moment.share >= 0 && moment.share <= 1); if (fact.flows[moment.year - fact.from] === null) { assert.equal(moment.known, false); assert.equal(moment.note, 'not measured'); } }
+    for (let at = 0.8; at < 2.9; at += 0.004) { const moment = model.riverMoment(at, fact); years.add(moment.year); assert.ok(moment.share >= 0 && moment.share <= 1); if (fact.flows[moment.year - fact.from] === null) { assert.equal(moment.known, false); assert.equal(moment.note, 'not measured'); assert.equal(moment.share, 0, `${fact.name} ${moment.year} draws no water`); } }
     assert.equal(years.size, fact.flows.length, fact.name);
   }
 });
