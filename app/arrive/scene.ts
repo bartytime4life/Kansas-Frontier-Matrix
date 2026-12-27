@@ -3,7 +3,7 @@
 // switches on when the sun has set at that town. It draws only while something is moving.
 import { altitudeOf, drawn, KANSAS_CENTRE, lightsOn, paletteAt, starsOut, gaugeLight, sunFrom, towards, townLight, type ArriveMap, type Gauge, type Reading, type Town } from "../arrive-model";
 import { readGround } from "../journey/scene";
-import { pathRings } from "../kansas-through-time/skyline-3d";
+import { kansasModel, LIGHT_FRAGMENT, pointCloud } from "../kansas-model-3d";
 import { moonIllumination, moonPosition } from "../moon";
 import { equatorialVector, equatorialToEarthFixed, earthFixedToLocal, greenwichSiderealDegrees, starAppearance, starColor, transform3, type NightSkyCatalog } from "../night-sky";
 
@@ -17,14 +17,7 @@ type Options = Readonly<{
   onPlace: (readings: readonly Spot[], picked: Spot | null) => void; onLost: () => void;
 }>;
 
-/** Scene units the ground rises across the state, about 40 times its true height, as on the journey. */
-const RELIEF = 62, BASE = -34, FAR = 5200, GOLD = 0xffd98a;
-/** Low ground in the east to high ground in the west: creek green, bluestem, wheat, limestone. */
-const LAND: readonly (readonly [number, number, number])[] = [[58, 92, 62], [98, 118, 66], [158, 134, 76], [196, 160, 94], [226, 204, 156]];
-const landColor = (share: number) => {
-  const at = Math.max(0, Math.min(LAND.length - 1.001, share * (LAND.length - 1))), i = Math.floor(at);
-  return LAND[i].map((value, channel) => value + (LAND[i + 1][channel] - value) * (at - i));
-};
+const FAR = 5200, GOLD = 0xffd98a;
 
 const SKY_VERTEX = `varying vec2 at; void main() { at = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
 const SKY_FRAGMENT = `
@@ -39,10 +32,6 @@ void main() {
   color += glow * smoothstep(0.99955, 0.9998, dot(ray, sun)) * step(0.0, ray.z) * 1.6;
   gl_FragColor = vec4(color, 1.0);
 }`;
-const POINT_VERTEX = `attribute float size, power; attribute vec3 tint; varying vec3 shade; varying float force; uniform float scale;
-void main() { shade = tint; force = power; vec4 seen = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * seen; gl_PointSize = size * scale; }`;
-const LIGHT_FRAGMENT = `varying vec3 shade; varying float force;
-void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0 || force <= 0.002) discard; float glow = pow(1.0 - r, 2.6) * 0.75 + smoothstep(0.34, 0.0, r); gl_FragColor = vec4(shade * glow * force, 1.0); }`;
 const RIVER_FRAGMENT = `varying vec3 shade; varying float force;
 void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(shade, force * (0.9 * smoothstep(0.62, 0.42, r) + 0.28 * (1.0 - r))); }`;
 const STAR_FRAGMENT = `varying vec3 shade; varying float force;
@@ -67,67 +56,8 @@ export async function startArrive({ host, map, towns, groundHref, reduced, settl
   skyMaterial.toneMapped = false;
 
   // ---- The ground ----
-  const PAINT = small ? 1.8 : 2.6, paint = document.createElement("canvas"), base = document.createElement("canvas");
-  paint.width = base.width = Math.round(map.width * PAINT); paint.height = base.height = Math.round(map.height * PAINT);
-  const pen = paint.getContext("2d")!, basePen = base.getContext("2d")!, tile = document.createElement("canvas"); tile.width = ground.width; tile.height = ground.height;
-  const tilePen = tile.getContext("2d")!, image = tilePen.createImageData(ground.width, ground.height), span = ground.high - ground.low;
-  ground.feet.forEach((feet, i) => { const [r, g, b] = landColor((feet - ground.low) / span); image.data.set([r, g, b, 255], i * 4); });
-  tilePen.putImageData(image, 0, 0);
-  const whole = new Path2D(map.counties.map(county => county.path).join("")), shapes = new Map(map.counties.map(county => [county.fips, new Path2D(county.path)]));
-  basePen.scale(PAINT, PAINT); basePen.imageSmoothingQuality = "high";
-  basePen.save(); basePen.clip(whole, "nonzero"); basePen.drawImage(tile, 0, 0, ground.width * ground.step, ground.height * ground.step); basePen.restore();
-  basePen.globalCompositeOperation = "destination-over"; basePen.strokeStyle = "#8d8157"; basePen.lineWidth = 1.8; basePen.stroke(whole);
-  basePen.globalCompositeOperation = "source-over"; basePen.strokeStyle = "rgba(255, 248, 226, 0.2)"; basePen.lineWidth = 0.7; basePen.stroke(whole);
-  const texture = new THREE.CanvasTexture(paint); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const glowPaint = document.createElement("canvas"); glowPaint.width = Math.round(map.width * 1.2); glowPaint.height = Math.round(map.height * 1.2);
-  const glowPen = glowPaint.getContext("2d")!, glowTexture = new THREE.CanvasTexture(glowPaint); glowTexture.colorSpace = THREE.SRGBColorSpace;
-  let painted: string | null | undefined;
-  const repaint = (picked: string | null) => {
-    if (picked === painted) return;
-    painted = picked;
-    pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, paint.width, paint.height); pen.drawImage(base, 0, 0);
-    glowPen.setTransform(1, 0, 0, 1, 0, 0); glowPen.fillStyle = "#000"; glowPen.fillRect(0, 0, glowPaint.width, glowPaint.height);
-    const own = picked && shapes.get(picked);
-    if (own) {
-      pen.setTransform(PAINT, 0, 0, PAINT, 0, 0); glowPen.setTransform(1.2, 0, 0, 1.2, 0, 0);
-      pen.fillStyle = "rgba(255, 217, 138, 0.42)"; pen.fill(own); pen.strokeStyle = "#ffe9b8"; pen.lineWidth = 3; pen.lineJoin = "round"; pen.stroke(own);
-      // The county also gives off its own light, so it still stands out at night.
-      glowPen.fillStyle = "#6f5524"; glowPen.fill(own); glowPen.strokeStyle = "#ffd98a"; glowPen.lineWidth = 3; glowPen.stroke(own);
-    }
-    texture.needsUpdate = glowTexture.needsUpdate = true;
-  };
-  const rise = (feet: number) => ((feet - ground.low) / span) * RELIEF;
-  const groundAt = (x: number, y: number) => rise(ground.feet[Math.max(0, Math.min(ground.height - 1, Math.round(y / ground.step))) * ground.width + Math.max(0, Math.min(ground.width - 1, Math.round(x / ground.step)))]);
-  const landShape = new THREE.PlaneGeometry((ground.width - 1) * ground.step, (ground.height - 1) * ground.step, ground.width - 1, ground.height - 1), spots = landShape.attributes.position, uv = landShape.attributes.uv;
-  for (let i = 0; i < spots.count; i++) {
-    const x = (i % ground.width) * ground.step, y = Math.floor(i / ground.width) * ground.step;
-    spots.setXYZ(i, x - cx, cy - y, rise(ground.feet[i])); uv.setXY(i, x / map.width, 1 - y / map.height);
-  }
-  landShape.computeVertexNormals();
-  const landMaterial = new THREE.MeshStandardMaterial({ map: texture, emissive: 0xffffff, emissiveMap: glowTexture, roughness: 1, alphaTest: 0.5 });
-  const land = new THREE.Mesh(landShape, landMaterial); land.castShadow = land.receiveShadow = true; scene.add(land);
-
-  // The cut edge of the slab, in limestone and shale bands. It is only a stand for the map.
-  const wall: number[] = [];
-  // An edge is on the outside of the state when one side of it is not Kansas.
-  const inside = (x: number, y: number) => [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].every(([dx, dy]) => tilePen.isPointInPath(whole, x + dx, y + dy));
-  for (const county of map.counties) for (const ring of pathRings(county.path)) for (let i = 0; i < ring.length; i++) {
-    const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6));
-    for (let k = 0; k < steps; k++) {
-      if (inside((ax + bx) / 2, (ay + by) / 2)) break;
-      const x0 = ax + ((bx - ax) * k) / steps, y0 = ay + ((by - ay) * k) / steps, x1 = ax + ((bx - ax) * (k + 1)) / steps, y1 = ay + ((by - ay) * (k + 1)) / steps;
-      const h0 = groundAt(x0, y0) - 0.8, h1 = groundAt(x1, y1) - 0.8;
-      wall.push(x0 - cx, cy - y0, BASE, x1 - cx, cy - y1, BASE, x1 - cx, cy - y1, h1, x0 - cx, cy - y0, BASE, x1 - cx, cy - y1, h1, x0 - cx, cy - y0, h0);
-    }
-  }
-  const wallShape = new THREE.BufferGeometry(); wallShape.setAttribute("position", new THREE.Float32BufferAttribute(wall, 3)); wallShape.computeVertexNormals();
-  const wallMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide });
-  wallMaterial.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float depthAt;").replace("#include <begin_vertex>", "#include <begin_vertex>\ndepthAt = position.z;");
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float depthAt;").replace("#include <color_fragment>",
-      "#include <color_fragment>\nfloat band = 0.5 + 0.5 * sin(depthAt * 0.34 + 1.4 * sin(depthAt * 0.13)); diffuseColor.rgb = mix(vec3(0.40, 0.29, 0.20), vec3(0.80, 0.71, 0.55), smoothstep(0.32, 0.5, band)) * mix(0.45, 1.0, smoothstep(-34.0, 10.0, depthAt));");
-  };
-  const walls = new THREE.Mesh(wallShape, wallMaterial); scene.add(walls);
+  const model = kansasModel({ THREE, map, ground, sharp: !small, anisotropy: renderer.capabilities.getMaxAnisotropy() }), { land, groundAt, repaint } = model;
+  scene.add(land, model.walls);
 
   // ---- Light ----
   const skylight = new THREE.HemisphereLight(0xdfeaff, 0x6a5a48, 1), sunlight = new THREE.DirectionalLight(0xffffff, 1);
@@ -137,13 +67,7 @@ export async function startArrive({ host, map, towns, groundHref, reduced, settl
 
   // ---- Town lights ----
   const lit = towns.filter(town => (town[5] ?? 0) > 0).sort((a, b) => b[5]! - a[5]!).map(([, , , lon, lat, people]) => ({ lon, lat, people: people! }));
-  const cloud = (count: number, fragment: string) => {
-    const shape = new THREE.BufferGeometry();
-    for (const [name, size] of [["position", 3], ["tint", 3], ["size", 1], ["power", 1]] as const) shape.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * size), size));
-    const material = new THREE.ShaderMaterial({ vertexShader: POINT_VERTEX, fragmentShader: fragment, uniforms: { scale: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const points = new THREE.Points(shape, material); points.frustumCulled = false; scene.add(points);
-    return { shape, material, points, array: (name: string) => shape.attributes[name].array as Float32Array };
-  };
+  const cloud = (count: number, fragment: string) => { const made = pointCloud(THREE, count, fragment); scene.add(made.points); return made; };
   const lights = cloud(lit.length, LIGHT_FRAGMENT);
   lit.forEach((town, i) => {
     const [x, y] = drawn(map, town.lon, town.lat);
@@ -290,7 +214,7 @@ export async function startArrive({ host, map, towns, groundHref, reduced, settl
     const box = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); caster.setFromCamera(pointer, camera);
     const hit = caster.intersectObject(land, false)[0]?.point;
-    return hit ? map.counties.find(county => tilePen.isPointInPath(shapes.get(county.fips)!, hit.x + cx, cy - hit.y))?.fips ?? null : null;
+    return hit ? model.countyAt(hit.x + cx, cy - hit.y) : null;
   };
   const move = (event: PointerEvent) => { if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : ""; onHover(fips, event.clientX, event.clientY); } };
   const leave = () => onHover(null, 0, 0), click = (event: MouseEvent) => { const fips = countyAt(event); if (fips) onPick(fips); };
@@ -309,7 +233,7 @@ export async function startArrive({ host, map, towns, groundHref, reduced, settl
   return { show, dispose: () => {
     disposed = true; cancelAnimationFrame(frameId); watcher.disconnect();
     canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerleave", leave); canvas.removeEventListener("click", click); canvas.removeEventListener("webglcontextlost", lost);
-    for (const item of [skyShape, skyMaterial, landShape, landMaterial, texture, glowTexture, wallShape, wallMaterial, lights.shape, lights.material, water.shape, water.material, stars?.shape, stars?.material, moonTexture, moonMaterial, beamShape, beamMaterial]) item?.dispose();
+    for (const item of [skyShape, skyMaterial, model, lights.shape, lights.material, water.shape, water.material, stars?.shape, stars?.material, moonTexture, moonMaterial, beamShape, beamMaterial]) item?.dispose();
     sunlight.shadow.map?.dispose(); renderer.dispose(); canvas.remove();
   } };
 }
