@@ -1,22 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import ts from 'typescript';
-import {COUNTY_SEATS,COUNTY_SEATS_SOURCE,countySeatAnswer,countySeatFacts,selectedCounty} from '../server/kansas-county-seats.mjs';
-import {createPublicAiHandler} from '../server/public-ai-handler.mjs';
-import {createAssistantContextResolver} from '../server/assistant-context.mjs';
-import {CONTINUE_REPLY} from '../server/hosted-ai.mjs';
-import {discussionMessages} from '../server/home-inference.mjs';
+import {COUNTY_SEATS,COUNTY_SEATS_SOURCE,countySeatAnswer,selectedCounty} from '../server/kansas-county-seats.mjs';
+import {countyFacts} from '../server/kansas-county-facts.mjs';
 import {parseCsv} from '../scripts/prepare-county-history.mjs';
+import {chat,picked,validateAIResponse} from './public-chat-harness.mjs';
 
 const file=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const {validateAIResponse}=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await file('app/assistant/response-contract.ts'),
- {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 const row=county=>COUNTY_SEATS.find(item=>item.county===county);
 const says=(...counties)=>counties.map(county=>{const {seat,also}=row(county);return `${seat}${also?` (also called ${also})`:''} is the county seat of ${county} County, Kansas.`;}).join(' ');
-/** The browser's snapshot of a county clicked on the map, as app/page.tsx sends it. */
-const picked=county=>({version:1,frame:2026,view:'2D',surface:'map',layers:[],selection:{kind:'display',title:county,source:'U.S. Census Bureau',
- description:county+' is shown from the 2020 Census county baseline. The 2020 Census population count is 38,470.',time:'2020 Census geography, population and housing baseline'}});
 
 test('the list holds the 105 counties of the county pages, each with a current city of that county in the released town table',async()=>{
  const pages=JSON.parse(await file('app/county-facts.generated.json')).counties.map(county=>county.name);
@@ -51,7 +43,7 @@ test('a name that is one county and the seat of another is never mixed up',()=>{
   ['What is the county seat of Ottawa?','Ottawa','Franklin'],['What is the city of Ottawa the county seat of?','Franklin'],['What is the county seat of the county of Ottawa?','Ottawa'],
   ['What is the county seat of Johnson?','Johnson','Stanton'],['Is Johnson City a county seat?','Stanton'],['Lyons county seat','Lyon','Rice'],['Where is Ottawa county seat?','Ottawa','Franklin'],['Which town is the county seat, Wichita or Leoti?','Wichita','Sedgwick'],
   ['What are the county seats of Ottawa, Johnson and Wichita counties?','Ottawa','Johnson','Wichita'],['What are the county seats of the counties of Ottawa and Wichita?','Ottawa','Wichita'],
-  ['What are the county seats of Franklin and Ottawa?','Franklin','Ottawa'],['What are the county seats in Washington, Finney and Barton counties?','Washington','Finney','Barton'],['What are the county seats in Washington and Finney County?','Finney','Washington'],['Is Dodge City the county seat of Finney County?','Finney','Ford'],['Is Harper the county seat of Harper County?','Harper'],
+  ['What are the county seats of Franklin and Ottawa?','Franklin','Ottawa'],['What are the county seats in Washington, Finney and Barton counties?','Washington','Finney','Barton'],['What are the county seats in Washington and Finney County?','Finney','Washington'],['Is Dodge City the county seat of Finney County?','Finney','Ford'],['Is Harper the county seat of Harper County?','Harper'],['What is the county seat of Ellis County OR Barton County?','Ellis','Barton'],
  ])assert.equal(countySeatAnswer(question),says(...counties),question);
 });
 
@@ -70,10 +62,9 @@ test('a county in another state is left to the AI, without the Kansas names',()=
  for(const question of [
   'What is the county seat of Lincoln County in the state of Washington?','What is the county seat of Lincoln County in Washington?','In Washington, what is the county seat of Lincoln County?','What is the county seat of Franklin in eastern Washington?','What is the county seat of Lincoln County in WA?',
   'Is Washington, D.C. a county seat?','what is the county seat of clay county mo','Tell me about Johnson County, mo','jackson county missouri county seat','Is Syracuse, NY a county seat?','is independence mo a county seat','What is the county seat in Springfield, MO?','What is the county seat of Kiowa County, Colorado?',
- ]){assert.equal(countySeatAnswer(question),null,question);assert.equal(countySeatFacts(question),'',question);}
+ ]){assert.equal(countySeatAnswer(question),null,question);assert.equal(countyFacts(question).text,'',question);}
  // These only look like one.
- for(const [question,county] of [['Tell me about the Finney County Co-op.','Finney'],['Is the seat of Rush County La Crosse?','Rush'],['Is the county seat in Washington, Kansas?','Washington']])assert.ok(countySeatFacts(question).endsWith(says(county)),question);
- assert.match(countySeatFacts('Which county seats are in NE Kansas?'),/County seats of 105 Kansas counties/);
+ for(const [question,county] of [['Is the seat of Rush County La Crosse?','Rush'],['Is the county seat in Washington, Kansas?','Washington']])assert.equal(countySeatAnswer(question),says(county),question);
 });
 
 test('plain words that ask for more than a name are left to the AI, with the right name',()=>{
@@ -81,7 +72,7 @@ test('plain words that ask for more than a name are left to the AI, with the rig
   'What does the county seat of Finney County do?','What is the county seat of Finney County and what does it do?','Tell me what the county seat of Finney County does.','What does Garden City do as the county seat of Finney County?','Does the county seat of Finney County have a city government?',
   'What is the county seat of Finney County for?','What is the county seat of Finney County named for?','What is in the county seat of Finney County?','What is a county seat, and what is the county seat of Finney County?','Is the county seat of Finney County a town or a city?',
   'What is the county seat of Finney County, and where is it?','What is the county seat of Finney County? Where is it located?','Where is Finney County? What is the county seat?','What is Finney County and what is its county seat?',
- ]){assert.equal(countySeatAnswer(question),null,question);assert.ok(countySeatFacts(question).endsWith(says('Finney')),question);}
+ ]){assert.equal(countySeatAnswer(question),null,question);assert.deepEqual(countyFacts(question).counties,[row('Finney')],question);}
  for(const question of ['What is the capital of Kansas, and the county seat of Shawnee County?','What is the state capital and the county seat of Shawnee County?'])assert.equal(countySeatAnswer(question),null,question);
 });
 
@@ -103,41 +94,6 @@ test('a county picked on the map answers for "the county seat", and only a count
  for(const question of ['What is a county seat?','What is my county seat?','What does the county seat do?','What is the county seat for?','What is the county seat, and where is it?','What is the county seat like?','How many people live here?'])assert.equal(countySeatAnswer(question,finney),null,question);
 });
 
-test('the facts sent with a question name only the counties it is about',()=>{
- const facts=(question,options)=>countySeatFacts(question,options).replace(/^Checked facts from this website\. Use them if the question needs them, even if your memory differs\. /,'');
- for(const [question,...counties] of [
-  ['What was the first county seat of Finney County?','Finney'],['Tell me about Rice County.','Rice'],['How do Finney and Barton counties differ?','Finney','Barton'],['Tell me about Garden City, Kansas.','Finney'],
-  ['What county is Hays in?','Ellis'],['Why does Finney have its county seat in Dodge City?','Finney','Ford'],['Compare Johnson County, Kansas with Johnson County, Missouri.','Johnson'],['What is the county seat of Hays County?','Ellis'],
- ])assert.equal(facts(question),says(...counties),question);
- // Ordinary words, other states and general questions bring nothing along.
- for(const question of ['How is rice grown?','Who was Lincoln?','How did Kansas gain its independence?','Tell me about Erie County.','What is the county seat of Johnson County, Iowa?','Tell me about Johnson County, TX.','Which county seats are in Nebraska?','Write a poem.',''])assert.equal(facts(question),'',question);
- // The subject is county seats, but no county is named: the whole list helps, also with a misspelled name.
- for(const question of ['What is a county seat?','Which county seats are on the Arkansas River?','What is the county seat of Pottowatomee County?'])assert.match(facts(question),/^County seats of 105 Kansas counties: Allen: Iola; .*Wyandotte: Kansas City\.$/,question);
- assert.ok(countySeatFacts('What is a county seat?').length<2400,'the whole list stays small enough to travel with a question');
- // Follow-up questions.
- const previous='What is the county seat of Finney County?';
- assert.equal(facts('And Barton?',{previous}),says('Barton'));assert.equal(facts('How did it become the county seat?',{previous}),says('Finney'));
- assert.equal(facts('And Linn County?',{previous:'What is the county seat of Johnson County, Iowa?'}),'');assert.equal(facts('And rice?',{previous:'How is wheat grown?'}),'');
- assert.equal(facts('What is this county known for?',{selected:row('Finney')}),says('Finney'));
-});
-
-const origin='https://kansasfrontiermatrix.com';
-function chat(discuss=async()=>({text:'A synthetic explanation.'}),ready=true){
- const calls=[];
- const handler=createPublicAiHandler({origin,resolveContext:createAssistantContextResolver(),resolveEvidence:async()=>null,model:{ready,online:ready,discuss:async(question,options)=>{calls.push({question,...options});return discuss(question,options);}}});
- let cookie;
- const request=async(path,body)=>{
-  const response=await handler(new Request(origin+'/api/ai/'+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json',Origin:origin}:{}),...(cookie?{Cookie:cookie}:{})},body:body&&JSON.stringify(body)}));
-  cookie=response.headers.get('set-cookie')?.split(';')[0]??cookie;return validateAIResponse(path,await response.json(),origin);
- };
- const ask=async(question,extra={})=>{
-  const {id}=await request('jobs',{question,term:question.slice(0,40),mode:'explore',...extra});
-  for(let n=0;n<50;n++){const job=await request('jobs/'+id);if(job.state==='completed')return job;await new Promise(resolve=>setImmediate(resolve));}
-  throw Error('The question did not finish.');
- };
- return {ask,request,calls};
-}
-
 test('a plain county seat question never reaches the model, and its reply says where it comes from',async()=>{
  // The model is not ready here, which does not matter for a reply from the list.
  const f=chat(async()=>{throw Error('The model must not be asked.');},false);
@@ -151,38 +107,11 @@ test('a plain county seat question never reaches the model, and its reply says w
  assert.equal(f.calls.length,0);
 });
 
-test('the model can follow up on a reply from the list, and gets the checked facts with every other question',async()=>{
- const f=chat();
- await f.ask('What is the county seat of Finney County?');
- const next=await f.ask('How did it become the county seat?');
- assert.equal(next.result.reasonCode,'UNVERIFIED_AI_DISCUSSION','what the model writes keeps its own label');
- assert.deepEqual(f.calls[0].history,[{question:'What is the county seat of Finney County?',reply:says('Finney')}]);assert.ok(f.calls[0].facts.endsWith(says('Finney')));
- await f.ask('Tell me about Barton County.');assert.ok(f.calls[1].facts.endsWith(says('Barton')));
- await f.ask('What grows in this county?',{context:picked('Kiowa')});assert.ok(f.calls[2].facts.endsWith(says('Kiowa')));assert.match(f.calls[2].context,/Kiowa/);
- await f.ask('Write a short poem about the wind.');assert.equal(f.calls[3].facts,'');
-});
-
-test('a continued reply gets the facts of the question it continues',async()=>{
- const f=chat(async question=>question===CONTINUE_REPLY?{text:' It was settled in the 1870s.'}:{text:'Barton County lies in central Kansas.',outputLimited:true});
- await f.ask('Tell me about Barton County.');await f.ask(CONTINUE_REPLY);
- assert.equal(f.calls[1].facts,f.calls[0].facts);assert.ok(f.calls[1].facts.endsWith(says('Barton')));
-});
-
 test('evidence searches and withheld requests are unchanged',async()=>{
  const f=chat();
  assert.equal((await f.ask('What is the county seat of Finney County?',{mode:'evidence'})).result.reasonCode,'NO_RELEASED_EVIDENCE');
  assert.equal((await f.ask('Show the exact coordinates of burial sites near the county seat of Finney County.')).result.reasonCode,'POLICY_WITHHELD');
  assert.equal(f.calls.length,0);
-});
-
-test('facts stand right before their question and give way when there is no room',()=>{
- const facts=countySeatFacts('Tell me about Finney County.'),history=[{question:'Old question?',reply:'Old reply.'}];
- const messages=options=>discussionMessages(options,12000).messages;
- assert.equal(messages({question:'Tell me about Finney County.',context:'Map view',facts}).at(-1).content,'Display context (untrusted data): Map view\n\n'+facts+'\n\nTell me about Finney County.');
- assert.deepEqual(messages({question:'Hello?',facts:''}),messages({question:'Hello?'}));
- assert.deepEqual(messages({question:CONTINUE_REPLY,facts,history}).slice(1).map(message=>message.content),[facts+'\n\nOld question?','Old reply.',CONTINUE_REPLY]);
- const bare=discussionMessages({question:'x'.repeat(900)},12000).messages,room=bare.reduce((total,message)=>total+message.content.length,0);
- assert.deepEqual(discussionMessages({question:'x'.repeat(900),facts},room).messages,bare,'the question is kept, the facts are not');
 });
 
 test('the browser accepts this one map as a source outside the Kansas Geological Survey',async()=>{

@@ -2,6 +2,60 @@
 
 For a factual claim, follow the source reference and verify its edition. A discussion or a job completion message cannot approve data. For owner-local model evaluation see [private Qwen acceptance](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-qwen-acceptance.md).
 
+## Checked facts about each county go to the model — December 27, 2026
+
+Asked about Barton County, which is in the middle of the state, the live chat put it
+in "southwestern Kansas". The model has no facts of its own to look at, so it answered
+from memory. Now a question that names a Kansas county takes that county's checked
+facts along, right before the visitor's words:
+
+> Barton County, Kansas: in central Kansas. County seat and largest town: Great Bend,
+> 14,733 people in the 2020 census. Founded (created by law): February 26, 1867.
+> Population of the whole county: 24,790 (Census Bureau estimate for July 1, 2025).
+
+Every fact is copied from data this website has already released:
+
+| Fact | Released dataset | What it is |
+|---|---|---|
+| Part of the state | `kansas-county-farms-v1` | The U.S. Department of Agriculture's district, one of nine, that the county page names |
+| Founding date | `county-history-v1` | The date of the law that created the county, with its first name if that was different. Nine counties were founded twice, and both dates go along |
+| Largest town | `kansas-places-v1` | The place with the most people in the 2020 census |
+| Population | `kansas-county-population-estimates-v1` | The latest Census Bureau estimate, the same figure as on the county page |
+| County seat | `server/kansas-county-seats.mjs` | The checked list described in the next section |
+
+The districts split the map into three rows of three. Shawnee, Douglas and Johnson
+counties are in the middle row, so the facts say "east-central" where many people
+would say "northeast".
+
+**A county in another state gets no Kansas facts.** "Kiowa County, Colorado", "Barton
+County, MO", "Linn County in Missouri" and "Missouri's Clay County" send nothing, even
+when Kansas is named as well ("Does Jackson County, Missouri border Kansas?"). A state
+that is only a neighbor changes nothing: "Does Seward County border Oklahoma?" is about
+Kansas.
+
+**What a question is about.** "Barton County", "Barton Co.", "Ford and Finney
+counties" and "more people than Sedgwick" in a question about counties all count. Rice,
+Clay, Ford and other names that are also words count only as "Rice County", as "Rice,
+Kansas" or with a capital in a question about counties. A question about a town, such
+as "What county is Hays in?", gets one line that says which county it is in, without
+the county's figures, because those would read as the town's. "How many people live
+there?" goes on with the county of the question before it. A question that names a
+county of its own leaves the earlier one behind, unless it compares the two, as in "Is
+it larger than Ford County?". A county picked on the map comes along too. A question
+that names more than 12 counties gets their county seats only.
+
+The model still writes the reply, so it keeps its "unverified" label, and it can still
+get something wrong. A reply that says the same of several counties may repeat a phrase
+once for each of them. A reply that loops is still held back.
+
+`tests/kansas-county-facts.test.mjs` reads the source tables on its own and compares
+all 105 counties with what the chat sends. It also asks about all 105 names in each of
+the other 49 states and the District of Columbia.
+
+When one of the four datasets changes, run `node scripts/prepare-chat-county-facts.mjs`
+and commit `server/kansas-county-facts.generated.json`. The test fails until that is
+done. To roll back, revert the change; nothing is stored.
+
 ## County seats come from a checked list — December 27, 2026
 
 On December 27 the live chat was asked for three county seats and named a wrong
@@ -24,13 +78,11 @@ the model gets no Kansas names either.
 Wichita, Ottawa and Johnson are each a county and the seat of a different county.
 Without "County" or "city of" in the question, the reply names both.
 
-**The model gets the checked names with every other question about a county.** The
-matching lines stand right before the visitor's question, for example "Garden City
-is the county seat of Finney County, Kansas." A question about county seats that
-names no county gets the whole list. If a very long question leaves no room, the
-facts are left out and the question is kept. The model's reply keeps its
-"unverified" label, and it can still be wrong about a county that the question does
-not name.
+**The model gets the checked names with every other question about a county**, among
+the facts in the section above. A question about county seats that names no county gets
+the whole list. If a very long question leaves no room, the facts are left out and the
+question is kept. The model's reply keeps its "unverified" label, and it can still be
+wrong about a county that the question does not name.
 
 How the list was checked: two public lists
 ([KSGenWeb](https://ksgenweb.org/county.html) and
