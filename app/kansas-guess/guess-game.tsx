@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import {
-  dailyPuzzle, finished, guessStats, hint, kansasDay, LAST_CLUE_AFTER, MAX_GUESSES, parseLog, puzzleNumber, puzzleOrder, SECOND_CLUE_AFTER, shareText, solved, STORAGE_KEY,
+  bearing, dailyPuzzle, finished, guessStats, hint, kansasDay, LAST_CLUE_AFTER, MAX_GUESSES, parseLog, puzzleNumber, puzzleOrder, SECOND_CLUE_AFTER, shareText, solved, STORAGE_KEY,
   type ClueKind, type GuessCounty, type Puzzle,
 } from "../kansas-guess";
+import { guessResultCard, shareSvg } from "../county-poster";
+import { SharePicture } from "../share-picture/share-picture";
 import explore from "../explore/explore.module.css";
 import styles from "./guess.module.css";
 
@@ -107,6 +109,7 @@ export function GuessGame({ counties, today, map, url }: { counties: readonly Gu
   const share = async () => {
     try { await navigator.clipboard.writeText(shareText(number, guesses, answer, url)); setCopied("yes"); } catch { setCopied("no"); }
   };
+  const resultCard = !extra && over ? guessResultCard(number, guesses.map(county => county === answer ? null : bearing(county, answer)), MAX_GUESSES) : null;
   const lastGuess = guesses.at(-1), lastHint = lastGuess && !over ? hint(lastGuess, answer) : null;
 
   return <article className={explore.article}>
@@ -127,7 +130,7 @@ export function GuessGame({ counties, today, map, url }: { counties: readonly Gu
       <p><Link href={`/counties/${answer.slug}`} className={explore.cta}>See {answer.name}</Link></p>
       {!extra && <>
         <p>Played {stats.played}. Solved {stats.won}. {stats.streak > 0 && `${stats.streak} ${stats.streak === 1 ? "day" : "days"} in a row. `}The next county comes at midnight Central Time.</p>
-        <p><button type="button" className={styles.plain} onClick={share}>Copy my result to share</button> <span role="status">{copied === "yes" ? "Copied. It does not give the county away." : copied === "no" ? "Your browser did not allow copying." : ""}</span></p>
+        <p><button type="button" className={styles.plain} onClick={share}>Copy my result to share</button> {resultCard && <SharePicture className={styles.plain} label="Share as a picture" title="My Kansas Guess result" alt={`${resultCard.under}. ${resultCard.sentence} ${resultCard.source}`} file={`kansas-guess-${number}`} words={`Kansas Guess no. ${number}. ${resultCard.sentence} Can you name the county?`} url={url} pictures={{ tall: { svg: shareSvg(resultCard, "tall") }, wide: { svg: shareSvg(resultCard, "wide") } }} />} <span role="status">{copied === "yes" ? "Copied. It does not give the county away." : copied === "no" ? "Your browser did not allow copying." : ""}</span></p>
       </>}
       <p><button type="button" className={styles.plain} onClick={another}>Play an extra round</button></p>
     </section> : <form className={styles.form} onSubmit={guess}>

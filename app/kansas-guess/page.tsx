@@ -6,6 +6,7 @@ import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { kansasDay, puzzleNumber, shapeFrame, type GuessCounty } from "../kansas-guess";
 import { KANSAS_MAP, mapCounty } from "../kansas-county-map";
 import { countyPlaces } from "../kansas-places";
+import { linkPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { GuessGame } from "./guess-game";
 
@@ -16,7 +17,7 @@ const title = "Kansas Guess", description = "A daily puzzle: name the Kansas cou
 const url = `${PUBLIC_SITE_ORIGIN}/kansas-guess`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...linkPreview({ title, description, url, picture: "kansas-guess", alt: "A plain map of all 105 Kansas counties with a question mark. Which county is it? You get six guesses." }),
 };
 
 /** The city or place with the largest count in the latest census. */

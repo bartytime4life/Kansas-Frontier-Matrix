@@ -4,16 +4,23 @@ import { FAMILY, ancestors, children, familyCounty, familyPath, largestFamilies,
 import { COUNTY_HISTORY_SOURCE, historyDate, readableChange } from "../county-history";
 import { COUNTY_PAGES, countyPath, number } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
+import { countyPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { BirthMap, FamilyMap, FamilyTreeChart, FamilyTreeList } from "./family-tree";
 import styles from "./family-tree.module.css";
 
 const title = "County family tree", description = "Pick a Kansas county to see which older counties it was created from, how much land each one gave, and which counties were later created from it. Includes the counties that no longer exist.";
 const url = `${PUBLIC_SITE_ORIGIN}/county-family-tree`;
-export const metadata: Metadata = {
-  title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-};
+type Search = Promise<Record<string, string | string[] | undefined>>;
+/** A link that names a county shows that county's own picture. */
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const { county } = await searchParams;
+  return {
+    title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...countyPreview(county, `${url}?county=${county}`, "its family tree"),
+  };
+}
 
 // Shown until a visitor picks: Harvey County has parents and grandparents, and its tree fits on one screen.
 const EXAMPLE = "harvey";

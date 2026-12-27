@@ -13,6 +13,24 @@ Disallow: /knowledge/record
 Disallow: /governed/
 Disallow: /*?*
 
+# These read one address when someone sends it, to show its picture. A county's address may end in ?county=.
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: Twitterbot
+User-agent: LinkedInBot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: Pinterestbot
+Allow: /*?county=
+Disallow: /api/
+Disallow: /acquisition
+Disallow: /earth-engine
+Disallow: /knowledge/record
+Disallow: /governed/
+Disallow: /*?*
+
 Sitemap: ${PUBLIC_SITE_ORIGIN}/sitemap.xml
 `;
 

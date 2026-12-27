@@ -11,3 +11,24 @@ county shape. `app/county-poster.ts` draws one SVG. The preview, the print and b
 - Fonts are whatever the device has, so `wrap` allows wide letters. Check long names such as Pottawatomie after changing sizes.
 - The PNG is drawn in the visitor's browser, below the 16.7 million pixel limit of Safari on phones. The SVG has no size limit.
 - The latest count's label is left out where it would touch the peak's (Haskell, Kearny, Lyon and Stanton, for example). The caption always gives it.
+
+## Pictures to send
+
+A sent link to a county shows that county's own picture: its name, its one checked fact, the figure, the source and its land.
+The same picture, tall (1080 × 1350) or wide (1200 × 630), can be shared or saved from the **Share** button on the county page.
+
+- `shareSvg` in `app/county-poster.ts` draws every card. `countyCard`, `journeyCard`, `guessCard` and `olderMapCard` say what is on it.
+- `scripts/prepare-share-pictures.mjs` turns those into `public/share/*.jpg` and the list `app/share-pictures.generated.json`. It needs
+  a running build. Run it for a county after its fact changes; `tests/share-pictures.test.mjs` fails until you do.
+- Each file is named by its own bytes, because the apps that show links keep a picture by its address.
+- `app/share-pictures.ts` writes the tags a link reader looks for. A page needs both kinds (Open Graph and X), or it inherits the
+  site's general picture. `/journey`, `/today`, `/county-family-tree` and `/county-poster` show the county's picture when the
+  address names one.
+- `robots.txt` keeps addresses with a question mark away from search engines. A second group lets link readers open `?county=`.
+- `app/share-picture/share-picture.tsx` is the button and its window. The picture stays in the visitor's browser until they send it.
+
+**The games never give an answer away.** The Kansas Guess picture draws every county alike. A result shows only arrows and the
+number of guesses, never a county, a map or a distance. The older map picture shows a pair without its years, as the game does, and
+a score names no place. The tests check this.
+
+The county outline is from the Newberry atlas (CC BY-NC-SA 2.5), so each picture carries that credit. Do not remove it.

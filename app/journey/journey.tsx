@@ -11,6 +11,7 @@ import { nowFrame, nowWords, type NowLive, type NowRivers, type NowWeather } fro
 import { STORAGE_KEY, parsePlaces } from "../my-places";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { useFeed } from "../today/use-feed";
+import { SharePicture } from "../share-picture/share-picture";
 import type { Journey3D } from "./scene";
 import styles from "./journey.module.css";
 
@@ -28,16 +29,17 @@ const isRivers = (value: unknown): value is NowRivers => {
   return typeof answer?.retrievedAt === "string" && Array.isArray(answer.data?.features);
 };
 
+type Pair = Readonly<{ tall: string; wide: string }>;
+export type JourneyShare = Readonly<{ kansas: Pair; counties: Readonly<Record<string, Pair & Readonly<{ fact: string }>>> }>;
 type Moment = { chapter: ChapterId; progress: number };
 
-export function Journey({ data, initial }: { data: JourneyData; initial: string | null }) {
+export function Journey({ data, initial, share, url }: { data: JourneyData; initial: string | null; share: JourneyShare; url: string }) {
   const stories = useMemo(() => chapters(data), [data]);
   const [picked, setPicked] = useState<string | null>(initial);
   const [moment, setMoment] = useState<Moment>({ chapter: "ground", progress: 0 });
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<"loading" | "3d" | "flat">("loading");
   const [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null);
-  const [copied, setCopied] = useState(false);
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), map = useRef<Journey3D | null>(null);
   const county = data.counties.find(item => item.fips === picked) ?? null;
 
@@ -50,7 +52,7 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
   const words = nowWords(data, county, live, now);
 
   const pick = useCallback((fips: string | null) => {
-    setPicked(fips); setCopied(false);
+    setPicked(fips);
     const url = new URL(location.href), slug = data.counties.find(item => item.fips === fips)?.slug;
     if (slug) url.searchParams.set("county", slug); else url.searchParams.delete("county");
     history.replaceState(history.state, "", url);
@@ -132,7 +134,10 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
     const section = root.current?.querySelector<HTMLElement>(`[data-chapter="${id}"]`);
     if (section) scrollTo({ top: section.getBoundingClientRect().top + scrollY - innerHeight * (id === "yours" ? 0 : 0.1), behavior: matchMedia(QUIET).matches ? "instant" : "smooth" });
   };
-  const copy = async () => { try { await navigator.clipboard.writeText(location.href); setCopied(true); } catch { setCopied(false); } };
+  const own = county && share.counties[county.fips], pair = own ?? share.kansas;
+  const send = <p className={styles.start}><SharePicture className={styles.quiet} label="Share this journey" title={county ? `${county.name}, Kansas` : "The Kansas journey"} file={county ? `${county.slug}-county-kansas` : "kansas-journey"}
+    alt={own ? `The land of ${county.name}, Kansas, with the words: ${own.fact}` : "Kansas in 3D, every county a column as tall as its 1930 population."} words={own ? `Follow ${county.name} through Kansas history. ${own.fact}` : "Pick your county and follow it through Kansas history."}
+    url={county ? `${url}?county=${county.slug}` : url} pictures={{ tall: { src: pair.tall }, wide: { src: pair.wide } }} /></p>;
 
   const picker = (id: string, label: string) => <label className={styles.picker} htmlFor={id}><span>{label}</span>
     <select id={id} value={picked ?? ""} onChange={event => pick(event.target.value || null)}>
@@ -205,7 +210,6 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
               <li><Link href={`/county-family-tree?county=${county.slug}`} prefetch={false}><b>Family tree</b>The older counties it was made from</Link></li>
               <li><Link href={`/county-poster?county=${county.slug}`} prefetch={false}><b>Poster</b>Print it or save it</Link></li>
             </ul>
-            <p className={styles.start}><button type="button" className={styles.quiet} onClick={copy}>Copy a link to this journey</button><span role="status">{copied ? "Copied." : ""}</span></p>
           </> : <>
             <p>Choose a county and the journey will follow it from the beginning.</p>
             {picker("journey-county-end", "Which county?")}
@@ -214,6 +218,7 @@ export function Journey({ data, initial }: { data: JourneyData; initial: string 
               <li><Link href="/kansas-guess" prefetch={false}><b>Kansas Guess</b>One mystery county a day</Link></li>
             </ul>
           </>}
+          {send}
           <p className={styles.start}><button type="button" className={styles.play} data-play onClick={play}>Play again{county ? ` with ${county.name}` : ""}</button></p>
         </div>
       </section>

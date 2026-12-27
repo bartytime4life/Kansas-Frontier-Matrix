@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { nextPair, olderSide, parseLog, picture, scanHref, score, sides, STORAGE_KEY, type MapPair, type Side } from "../older-map";
+import { olderMapScoreCard, shareSvg } from "../county-poster";
+import { SharePicture } from "../share-picture/share-picture";
 import styles from "./older-map.module.css";
 
 // The log lives in localStorage. Where the browser blocks storage or it is full, it lasts until the page is closed.
@@ -37,7 +39,7 @@ function Compare({ pair }: { pair: MapPair }) {
   </figure>;
 }
 
-export function OlderMapGame({ pairs, countyNames }: { pairs: readonly MapPair[]; countyNames: Readonly<Record<string, string>> }) {
+export function OlderMapGame({ pairs, countyNames, url }: { pairs: readonly MapPair[]; countyNames: Readonly<Record<string, string>>; url: string }) {
   const raw = useSyncExternalStore(subscribe, readLog, noLog);
   const log = useMemo(() => parseLog(raw, pairs), [raw, pairs]);
   // The pair just answered stays up until the visitor asks for the next one.
@@ -58,10 +60,13 @@ export function OlderMapGame({ pairs, countyNames }: { pairs: readonly MapPair[]
   const next = () => { moved.current = true; setAnswered(null); };
   const restart = () => { moved.current = true; setAnswered(null); writeLog("{}"); };
 
+  // Squares follow the order of the pairs, and say only whether each was right.
+  const card = olderMapScoreCard(pairs.filter(item => item.id in log).map(item => log[item.id]), pairs.length);
+  const send = <SharePicture className={styles.share} label="Share my score" title="My score" alt={`${card.title} ${card.sentence}`} file="which-map-is-older" words={`Which map is older? ${card.sentence} Can you beat that?`} url={url} pictures={{ tall: { svg: shareSvg(card, "tall") }, wide: { svg: shareSvg(card, "wide") } }} />;
   if (!pair) return <section className={styles.game}>
     <h2 ref={heading} tabIndex={-1}>You got {right} of {pairs.length}</h2>
     <p>That was every pair.</p>
-    <p><button type="button" className={styles.choose} onClick={restart}>Play again</button></p>
+    <p><button type="button" className={styles.choose} onClick={restart}>Play again</button> {send}</p>
   </section>;
 
   const maps = sides(pair), won = answered?.pick === olderSide(pair), last = !nextPair(log, pairs);
@@ -81,7 +86,7 @@ export function OlderMapGame({ pairs, countyNames }: { pairs: readonly MapPair[]
     {answered && <div className={styles.result}>
       <h3 ref={result} tabIndex={-1}>{won ? "Yes" : "No"}, map {olderSide(pair)} is older by {pair.newer.year - pair.older.year} years</h3>
       <p>{pair.note}</p>
-      <p className={styles.actions}><button type="button" className={styles.choose} onClick={next}>{last ? "See my score" : "Next pair"}</button> <Link href={`/counties/${pair.county}`}>See {countyNames[pair.county]}</Link></p>
+      <p className={styles.actions}><button type="button" className={styles.choose} onClick={next}>{last ? "See my score" : "Next pair"}</button> <Link href={`/counties/${pair.county}`}>See {countyNames[pair.county]}</Link> {send}</p>
       <Compare key={pair.id} pair={pair} />
     </div>}
   </section>;

@@ -8,16 +8,23 @@ import { KANSAS_CLIMATE_SOURCE, RECENT_PERIOD, climateAnomalies, climateSummary,
 import { KANSAS_MAP } from "../kansas-county-map";
 import { kansasDay } from "../kansas-guess";
 import { countyPlaces } from "../kansas-places";
+import { countyPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { PosterActions } from "./poster-actions";
 import styles from "./poster.module.css";
 
 const title = "County posters and postcards", description = "Make a free poster or postcard of any Kansas county: its climate stripes since 1895, its population since 1860, or its shape. Print it or save it, with the source and date on every one.";
 const url = `${PUBLIC_SITE_ORIGIN}/county-poster`;
-export const metadata: Metadata = {
-  title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-};
+type Search = Promise<Record<string, string | string[] | undefined>>;
+/** A link that names a county shows that county's own picture. */
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const { county } = await searchParams;
+  return {
+    title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...countyPreview(county, `${url}?county=${county}`, "posters and postcards"),
+  };
+}
 
 // Shown until a visitor picks a county.
 const EXAMPLE = "riley";

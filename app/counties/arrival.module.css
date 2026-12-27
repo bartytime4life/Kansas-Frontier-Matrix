@@ -81,7 +81,7 @@
   .figure em { font-size: 52px; }
   .caption { position: static; margin-top: 6px; } .caption strong { font-size: 18px; }
   .still { left: 16px; right: 16px; top: 46%; bottom: 168px; } .bars b, .bars i { font-size: 15px; } .shapes ul { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; } .shapes li svg { height: 8vh; } .shapes[data-many=false] li svg { height: 26vh; } .shapes li b { font-size: 14px; }
-  .foot { left: 16px; right: 16px; bottom: 14px; } .act { gap: 10px; } .foot .go, .foot .more { flex: 1 1 100%; min-height: 52px; } .small { margin: 0; width: 100%; justify-content: space-between; } .foot button { padding: 0 6px; }
+  .foot { left: 16px; right: 16px; bottom: 14px; } .act { gap: 10px; } .foot .go, .foot .more { flex: 1 1 100%; min-height: 52px; } .small { margin: 0; width: 100%; flex-wrap: wrap; gap: 2px 0; justify-content: space-between; } .foot button { padding: 0 3px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .arrival * { transition: none !important; } }
 @media print { .arrival { height: auto; min-height: 0; margin: 0; overflow: visible; background: none; color: #000; } .end, .start, .stage, .tags, .still, .foot, .caption, .figure em { display: none !important; } .words { position: static; width: auto; } .words * { color: #000 !important; } .figure i { display: none; } }

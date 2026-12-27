@@ -27,6 +27,7 @@ import { CountyPopulationSection } from "./county-population";
 import { CountyAgeSection } from "./county-age";
 import { CountyEarthquakesSection } from "./county-earthquakes";
 import { CountyClimateSection } from "./county-climate";
+import { countyPreview } from "../share-pictures";
 import { KeepButton } from "../my-places/keep-button";
 import { CountyLocator } from "./county-locator";
 import { CountyHighlights, countyJumpLinks } from "./county-highlights";
@@ -41,8 +42,7 @@ export function countyMetadata(slug: string): Metadata {
   const text = description(county.name, county.latest.period);
   return {
     title: `${title} · Kansas Frontier Matrix`, description: text, alternates: { canonical: url },
-    openGraph: { title, description: text, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-    twitter: { card: "summary_large_image", title, description: text, images: [`${PUBLIC_SITE_ORIGIN}/og-guided.png`] },
+    ...countyPreview(slug, url),
   };
 }
 

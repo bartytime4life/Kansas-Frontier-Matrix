@@ -159,3 +159,109 @@ export function posterSvg(county: PosterCounty, design: DesignId, size: SizeId, 
     + `<line x1="${margin}" x2="${width - margin}" y1="${r(sourceTop - fine * 1.5)}" y2="${r(sourceTop - fine * 1.5)}" stroke="${RULE}" stroke-width="2"/>`
     + paragraph(margin, sourceTop, sourceLines, { size: fine, fill: SOFT }) + "</svg>";
 }
+
+// ---- Pictures to send ----
+// The picture a texted or posted link shows, and the one the share button saves. scripts/prepare-share-pictures.mjs draws the
+// county, journey and game pictures from these once, and a game result is drawn in the player's own browser.
+
+export const SHARE_SIZES = [
+  { id: "tall", title: "Tall", about: "for phones and posts", width: 1080, height: 1350 },
+  { id: "wide", title: "Wide", about: "for messages and slides", width: 1200, height: 630 },
+] as const;
+export type ShareSize = (typeof SHARE_SIZES)[number]["id"];
+
+const NIGHT = "#0a1118", SNOW = "#ffffff", MIST = "#c3ced8", LAMP = "#e5c887", SITE = "kansasfrontiermatrix.com";
+/** The color of each kind of fact, as on the county page. */
+export const FACT_GLOW = { people: "#ffb45c", crops: "#ffcf4a", water: "#6fd0ff", sky: "#ff9fa8", land: "#f6e6c4" } as const;
+const ATLAS = "Newberry Library atlas, CC BY-NC-SA 2.5";
+
+export type ShareCard = Readonly<{
+  title: string; under: string; sentence: string; figure?: string; unit?: string; glow: string; source: string;
+  /** The address of a picture that fills the sheet. Without one the sheet is plain. */ photo?: string;
+  /** What is drawn on a plain sheet, inside the space it is given. */ art?: (box: Box) => string;
+}>;
+
+/** One card, wide or tall: the words on the left or on top, the picture beside or under them, the source at the bottom. */
+export function shareSvg(card: ShareCard, size: ShareSize): string {
+  const { width, height } = SHARE_SIZES.find(item => item.id === size)!, tall = size === "tall", margin = tall ? 64 : 52;
+  const room = tall ? width - margin * 2 : 500, titleSize = Math.min(tall ? 168 : 116, Math.floor(room / (card.title.length * 0.58)));
+  const underSize = tall ? 46 : 34, wordSize = tall ? 48 : 36, figureSize = tall ? 84 : 62, unitSize = tall ? 34 : 25, fine = tall ? 22 : 16.5;
+  const sentence = wrap(card.sentence, room, wordSize), source = wrap(card.source, tall ? room : width - margin * 2 - 300, fine);
+  const titleY = margin + titleSize * 0.78, underY = titleY + underSize * 1.35, sentenceY = underY + wordSize * (tall ? 1.6 : 1.7), wordsEnd = sentenceY + (sentence.length - 1) * wordSize * 1.2;
+  const unit = card.unit ? wrap(card.unit, room, unitSize) : [], figureY = wordsEnd + figureSize * 1.25, unitY = figureY + unitSize * 1.5;
+  const sourceY = height - margin * 0.75 - (source.length - 1) * fine * 1.35, siteY = tall ? sourceY - fine * 1.35 - 14 : height - margin * 0.75;
+  const words = card.figure ? unitY + (unit.length - 1) * unitSize * 1.2 : wordsEnd;
+  const box: Box = tall ? { x: margin, y: words + 60, width: room, height: siteY - 90 - words - 60 } : { x: margin + room + 40, y: margin, width: width - margin * 2 - room - 40, height: sourceY - fine * 2 - margin * 1.4 };
+  const shade = tall
+    ? `<linearGradient id="top" x2="0" y2="1"><stop offset="0" stop-opacity=".9"/><stop offset=".34" stop-opacity=".66"/><stop offset=".56" stop-opacity="0"/></linearGradient>`
+    : `<linearGradient id="top"><stop offset="0" stop-opacity=".9"/><stop offset=".34" stop-opacity=".72"/><stop offset=".58" stop-opacity="0"/></linearGradient>`;
+  const label = [`${card.title} ${card.under}.`, card.sentence, card.figure && `${card.figure} ${card.unit}.`].filter(Boolean).join(" ");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(label)}"><rect width="${width}" height="${height}" fill="${card.photo ? "#000" : NIGHT}"/>`
+    + (card.photo ? `<defs>${shade}<linearGradient id="low" x2="0" y2="1"><stop offset=".76" stop-opacity="0"/><stop offset=".93" stop-opacity=".88"/></linearGradient></defs><image href="${escape(card.photo)}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/><rect width="${width}" height="${height}" fill="url(#top)"/><rect width="${width}" height="${height}" fill="url(#low)"/>` : "")
+    + (card.art?.(box) ?? "")
+    + text(margin - titleSize * 0.05, titleY, card.title, { size: titleSize, fill: SNOW, weight: 700, spacing: r(-titleSize * 0.035) })
+    + text(margin, underY, card.under, { size: underSize, fill: MIST })
+    + paragraph(margin, sentenceY, sentence, { size: wordSize, fill: SNOW, weight: 700 }, 1.2)
+    + (card.figure ? text(margin, figureY, card.figure, { size: figureSize, fill: card.glow, weight: 700, spacing: r(-figureSize * 0.03) }) + paragraph(margin, unitY, unit, { size: unitSize, fill: SNOW }, 1.2) : "")
+    + text(tall ? margin : width - margin, siteY, SITE, { size: tall ? 30 : 23, fill: LAMP, weight: 700, anchor: tall ? "start" : "end" })
+    + paragraph(margin, sourceY, source, { size: fine, fill: MIST }) + "</svg>";
+}
+
+type ShareFact = Readonly<{ name: string; kind: string; light: keyof typeof FACT_GLOW; show: string; unit: string; year: number | string | null; sentence: string; source: Readonly<{ label: string }> }>;
+/** A county's own card: its name, its one checked fact and where that comes from, over its own land. */
+export const countyCard = (fact: ShareFact, photo?: string): ShareCard => ({
+  title: fact.name, under: "County, Kansas", sentence: fact.sentence, figure: fact.show, unit: fact.unit, glow: FACT_GLOW[fact.light], photo,
+  source: `Source: ${fact.source.label}${fact.kind === "rank" && fact.year ? `, ${fact.year}` : ""}. Picture: land heights from USGS, town lights from the 2020 census, outline from the ${ATLAS}.`,
+});
+
+type StateMap = Readonly<{ width: number; height: number; counties: readonly Readonly<{ path: string }>[] }>;
+/** The daily puzzle's own card. Every county is drawn alike, so it can't point at an answer. */
+export const guessCard = (map: StateMap): ShareCard => ({
+  title: "Kansas Guess", under: "The daily county puzzle", sentence: "Which county is it? You get six guesses.", glow: LAMP, source: `County lines: ${ATLAS}.`,
+  art: box => {
+    const zoom = Math.min(box.width / map.width, box.height / map.height), x = box.x + (box.width - map.width * zoom) / 2, y = box.y + (box.height - map.height * zoom) / 2, mark = map.height * zoom * 0.8;
+    return `<g transform="translate(${r(x)} ${r(y)}) scale(${zoom.toFixed(4)})" fill="#274058" stroke="#56708a" stroke-width="2" stroke-linejoin="round">${map.counties.map(county => `<path d="${county.path}"/>`).join("")}</g>${text(x + map.width * zoom / 2, y + map.height * zoom / 2 + mark * 0.36, "?", { size: r(mark), fill: LAMP, weight: 700, anchor: "middle" })}`;
+  },
+});
+
+/** One finished puzzle. `marks` holds a compass bearing in degrees for each miss and null for the right county. Neither the county
+ * nor any guess is named or placed, so the picture can be sent to someone who hasn't played. */
+export function guessResultCard(number: number, marks: readonly (number | null)[], most: number): ShareCard {
+  const right = marks.includes(null);
+  return {
+    title: "Kansas Guess", under: `Puzzle no. ${number}`, sentence: right ? `Solved in ${marks.length} of ${most} guesses.` : `Not solved in ${most} guesses.`, glow: LAMP,
+    source: "An arrow points from a wrong guess toward the county. The county is not named here.",
+    art: box => {
+      const across = 3, gap = 20, cell = Math.min((box.width - gap * (across - 1)) / across, (box.height - gap) / 2), left = box.x + (box.width - cell * across - gap * (across - 1)) / 2, top = box.y + (box.height - cell * 2 - gap) / 2;
+      return Array.from({ length: most }, (_, i) => {
+        const x = left + (i % across) * (cell + gap), y = top + Math.floor(i / across) * (cell + gap), mark = marks[i], middle = `translate(${r(x + cell / 2)} ${r(y + cell / 2)})`, unit = (cell / 100).toFixed(4);
+        const sign = mark === undefined ? "" : mark === null ? `<path transform="${middle} scale(${unit})" d="M-24 2L-7 20L26 -18" fill="none" stroke="${NIGHT}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
+          : `<path transform="${middle} rotate(${mark}) scale(${unit})" d="M0 28V-26M-20 -7L0 -28L20 -7" fill="none" stroke="${SNOW}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+        return `<rect x="${r(x)}" y="${r(y)}" width="${r(cell)}" height="${r(cell)}" rx="${r(cell * 0.12)}" fill="${mark === undefined ? "none" : mark === null ? LAMP : "#2f5a7d"}"${mark === undefined ? ` stroke="#3a4c5e" stroke-width="3"` : ""}/>${sign}`;
+      }).join("");
+    },
+  };
+}
+
+/** Two maps of one place, lettered as in the game. It carries no year, so it asks the question without answering it. */
+export const olderMapCard = (a: string, b: string): ShareCard => ({
+  title: "Which map is older?", under: "Two old maps, one place", sentence: "Pick the older one, then see what changed.", glow: LAMP, source: "Maps: U.S. Geological Survey, Historical Topographic Map Collection.",
+  art: box => {
+    const gap = 20, cell = Math.min((box.width - gap) / 2, box.height), top = box.y + (box.height - cell) / 2, left = box.x + (box.width - cell * 2 - gap) / 2;
+    return [a, b].map((href, i) => { const x = left + i * (cell + gap); return `<image href="${escape(href)}" x="${r(x)}" y="${r(top)}" width="${r(cell)}" height="${r(cell)}"/><rect x="${r(x)}" y="${r(top)}" width="${r(cell * 0.26)}" height="${r(cell * 0.26)}" fill="${NIGHT}"/>${text(x + cell * 0.13, top + cell * 0.195, "AB"[i], { size: r(cell * 0.18), fill: LAMP, weight: 700, anchor: "middle" })}`; }).join("");
+  },
+});
+
+/** A player's score so far: one square for each pair, filled when it was right. It names no place and no year. */
+export const olderMapScoreCard = (answers: readonly boolean[], pairs: number): ShareCard => ({
+  title: "Which map is older?", under: "Two old maps, one place", sentence: `I got ${answers.filter(Boolean).length} of ${answers.length} right.`, glow: LAMP, source: `Each square is one pair of maps, ${pairs} in all. Gold is right, blue is wrong, and an outline is not played yet.`,
+  art: box => {
+    const across = 8, rows = Math.ceil(pairs / across), step = Math.min(box.width / across, box.height / rows), cell = step * 0.82, left = box.x + (box.width - step * across + step - cell) / 2, top = box.y + (box.height - step * rows + step - cell) / 2;
+    return Array.from({ length: pairs }, (_, i) => `<rect x="${r(left + (i % across) * step)}" y="${r(top + Math.floor(i / across) * step)}" width="${r(cell)}" height="${r(cell)}" rx="${r(cell * 0.16)}" ${answers[i] === undefined ? `fill="none" stroke="#3a4c5e" stroke-width="3"` : `fill="${answers[i] ? LAMP : "#2f5a7d"}"`}/>`).join("");
+  },
+});
+
+export const journeyCard = (photo?: string): ShareCard => ({
+  title: "Kansas journey", under: "The whole story, in 3D", sentence: "Pick your county and follow it through history.", glow: LAMP, photo,
+  source: "Taller columns had more people in 1930. Source: U.S. Census, tabulated in the Kansas Statistical Abstract. County lines: " + ATLAS + ".",
+});

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeepButton } from "../my-places/keep-button";
+import { SharePicture } from "../share-picture/share-picture";
 import { FROM_OPENING, OPENING_PICTURE } from "../arrive-model";
 import { ARRIVED_KEY, BEATS, counted, counting, eraYear, isFirstVisit, openingPicture, redrawnBy, riverMoment, type CountyFact } from "./arrival-model";
 import type { Arrival as Live } from "./arrival-load";
@@ -16,6 +17,7 @@ import styles from "./arrival.module.css";
 export type Beside = Readonly<{ fips: string; name: string; slug: string; show: string }>;
 export type ArrivalProps = Readonly<{
   /** The fact as one flat, still picture, drawn on the server. */ still: React.ReactNode;
+  /** The county's own picture to send. */ share: Readonly<{ pictures: Readonly<{ tall: string; wide: string }>; url: string; source: string }>;
   fips: string; name: string; slug: string; fact: CountyFact; caption: string; scale: string; beside: readonly Beside[]; ahead: string | null;
   /** Every county's figure, in the order of `order`, or null for a fact that isn't a ranking. */ order: readonly string[]; values: readonly (number | null)[] | null;
   files: Readonly<{ surface: string; rivers: string; state: GroundFile; county: GroundFile }>;
@@ -47,7 +49,7 @@ function write(host: HTMLElement, tags: readonly Tag[], { width, height, blocked
 }
 
 export function Arrival(props: ArrivalProps) {
-  const { fips, name, slug, fact, caption, scale, beside, ahead } = props, next = beside.find(item => item.fips === ahead) ?? null;
+  const { fips, name, slug, fact, caption, scale, beside, ahead, share } = props, next = beside.find(item => item.fips === ahead) ?? null;
   const router = useRouter(), [flat, setFlat] = useState(false), [mode, setMode] = useState<Mode>("done"), [ready, setReady] = useState(false), [failed, setFailed] = useState(false);
   const section = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), foot = useRef<HTMLDivElement>(null), number = useRef<HTMLElement>(null), year = useRef<HTMLElement>(null), note = useRef<HTMLElement>(null);
   const live = useRef<Live | null>(null), loading = useRef<Promise<Live | null> | null>(null), clock = useRef({ seconds: BEATS.end as number, to: BEATS.end as number, rate: 1, frame: 0, last: 0, slow: 0, frames: 0 }), look = useRef({ yaw: 0, tilt: 0, toYaw: 0, toTilt: 0 }), now = useRef<Mode>("done"), room = useRef<Room>({ width: 1, height: 1, blocked: [], line: NONE, end: NONE });
@@ -165,6 +167,7 @@ export function Arrival(props: ArrivalProps) {
         <a className={styles.more} href="#county-everything">See everything about it</a>
         <span className={styles.small}>
           <KeepButton kind="counties" id={fips} name={`${name} County`} compact />
+          <SharePicture label="Share" title={`A picture of ${name} County`} alt={`The land of ${name} County, Kansas, with the words: ${fact.sentence} ${fact.show} ${fact.unit}. ${share.source}`} file={`${slug}-county-kansas`} words={`${name} County, Kansas. ${fact.sentence}`} url={share.url} pictures={{ tall: { src: share.pictures.tall }, wide: { src: share.pictures.wide } }} />
           <button type="button" onClick={() => void recall()}>{{ line: "See the line-up", river: "See every year", first: "See the count", borders: fact.changes ? "See every shape" : "See the shape" }[act]}</button>
           {!failed && <button type="button" onClick={() => void play()}>Play again</button>}
         </span>

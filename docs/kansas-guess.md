@@ -9,6 +9,7 @@
 - Extra rounds pick a random county, never the current day's, and do not count.
 - Guesses and streaks are kept in the visitor's browser under `kfm-kansas-guess-v1`. If storage is blocked, the game still plays.
 - The answer can be found in the page's code. It is a game, so nothing is hidden.
+- The link picture and the result picture are described in [county-poster.md](county-poster.md#pictures-to-send).
 
 Clues come from the released county history (census counts 1860–2020, Newberry atlas outlines) and Kansas places. The outline is framed
 again for the puzzle, because the county drawings share a scale with earlier, sometimes much larger, boundaries.

@@ -8,6 +8,9 @@ import { componentHarness } from "./component-harness.mjs";
 
 const compile = async (file, modules = {}) => { const exports = {}; new Function("exports", "require", ts.transpileModule(await readFile(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
 const game = await compile("app/kansas-guess.ts", { "./growing-degree-days": await compile("app/growing-degree-days.ts") });
+const poster = await compile("app/county-poster.ts", { "./climate-scales": await compile("app/climate-scales.ts") });
+/** Stands in for the button: the tests read what it was given. */
+const SharePicture = () => null;
 const counties = facts.counties.map(({ fips, name, slug, center }) => {
   const row = history.counties.find(county => county.fips === fips);
   return { fips, name, slug, center, path: "M0 0Z", label: [0, 0], shape: "M0 0Z", frame: "0 0 1 1", people: row.population, created: row.created, largest: "Largest City" };
@@ -70,7 +73,7 @@ const text = node => node == null || typeof node === "boolean" ? "" : typeof nod
 const all = (node, match, found = []) => { if (Array.isArray(node)) node.forEach(child => all(child, match, found)); else if (node?.props) { if (match(node)) found.push(node); all(node.props.children, match, found); } return found; };
 async function open(storage) {
   const window = { localStorage: storage, addEventListener() {}, removeEventListener() {} };
-  const h = await componentHarness("app/kansas-guess/guess-game.tsx", { "next/link": { default: "a" }, "../kansas-guess": game, "../explore/explore.module.css": { default: {} }, "./guess.module.css": { default: {} } }, { window, document: { addEventListener() {}, removeEventListener() {}, visibilityState: "visible" }, setInterval, clearInterval, navigator: {} });
+  const h = await componentHarness("app/kansas-guess/guess-game.tsx", { "next/link": { default: "a" }, "../kansas-guess": game, "../county-poster": poster, "../share-picture/share-picture": { SharePicture }, "../explore/explore.module.css": { default: {} }, "./guess.module.css": { default: {} } }, { window, document: { addEventListener() {}, removeEventListener() {}, visibilityState: "visible" }, setInterval, clearInterval, navigator: {} });
   const render = () => h.render(h.exports.GuessGame, { counties, today: 1, map: { width: 1000, height: 522 }, url: "u" });
   return { render, guess(fips) { all(render(), n => n.type === "select")[0].props.onChange({ target: { value: fips } }); all(render(), n => n.type === "form")[0].props.onSubmit({ preventDefault() {} }); return render(); } };
 }
@@ -92,6 +95,16 @@ test("a game saves each guess, adds clues as misses mount, and ends with the cou
   const end = page.guess(answer.fips);
   assert.match(text(end), new RegExp(`Yes, ${answer.name}`)); assert.match(text(end), /5 guesses/); assert.match(text(end), /1 day in a row/);
   assert.equal(all(end, n => n.type === "form").length, 0);
+});
+
+test("a finished puzzle can be sent as a picture that names neither the county nor a guess", async () => {
+  const kept = new Map(), page = await open({ getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) });
+  const answer = counties.find(county => county.fips === order[0]), wrong = counties.find(county => county !== answer), button = tree => all(tree, n => n.type === SharePicture);
+  assert.equal(button(page.guess(wrong.fips)).length, 0, "nothing to send while the puzzle is open");
+  const [{ props }] = button(page.guess(answer.fips)), sent = JSON.stringify([props.title, props.alt, props.file, props.words, props.url]);
+  for (const county of [answer, wrong]) for (const text of [sent, props.pictures.tall.svg, props.pictures.wide.svg]) assert.ok(!text.includes(county.name) && !text.includes(county.slug), "no county is named");
+  assert.match(props.words, /Solved in 2 of 6 guesses/);
+  assert.ok(props.pictures.wide.svg.includes(`rotate(${game.bearing(wrong, answer)})`));
 });
 
 test("the game still plays when the browser blocks storage", async () => {
