@@ -6309,6 +6309,17 @@ for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [
     if(document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight)out.push('page scrolls');return out;
   })()`).then(cut => assert.deepEqual(cut, [], label));
   await reach('opening');
+  if (!graphics) {
+    // Touching the land picks a county, however far back the camera stands to fit a narrow screen.
+    for (let row = 0.45; row < 0.9 && !await p.evaluate(`/ County$/.test(document.querySelector('h1').textContent)`); row += 0.06) {
+      const x = width * (width > 700 && height < 560 ? 0.72 : 0.5), y = height * row; if (!await p.evaluate(`document.elementFromPoint(${x},${y})?.tagName==='CANVAS'`)) continue;
+      for (const type of ['mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await pause(400);
+    }
+    await p.wait(`/ County$/.test(document.querySelector('h1').textContent)`, 'a touched county is chosen');
+    await p.evaluate(`[...document.querySelectorAll('main button')].find(node=>node.textContent==='Choose another').click()`);
+    await p.wait(`Boolean(document.querySelector('main input'))`, 'the choice can be undone');
+  }
   // Two actions: type the place and press Enter, then go.
   await p.evaluate(`document.querySelector('main input').focus()`);
   await p.call('Input.insertText', { text: 'Garden City' });

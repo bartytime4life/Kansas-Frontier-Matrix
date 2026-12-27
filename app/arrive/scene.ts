@@ -225,7 +225,9 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
   const ray = new THREE.Vector3();
   const countyAt = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect(); ray.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position).normalize(); const { x, y, z } = camera.position;
-    for (let far = 20; far < 1600; far += 1.5) { const px = x + ray.x * far + cx, py = cy - y - ray.y * far; if (z + ray.z * far > 90) continue; const fips = land.countyAt(px, py); if (fips && z + ray.z * far <= zOf(feetAt(grid, px, py), perFoot)) return fips; }
+    // Walk only the stretch where the look can meet the land, however far back the camera stands.
+    if (ray.z > -0.02) return null; const from = Math.max(20, (90 - z) / ray.z), until = (zOf(600, perFoot) - z) / ray.z;
+    for (let far = from; far < until; far += 1.5) { const px = x + ray.x * far + cx, py = cy - y - ray.y * far; const fips = land.countyAt(px, py); if (fips && z + ray.z * far <= zOf(feetAt(grid, px, py), perFoot)) return fips; }
     return null;
   };
   const move = (event: PointerEvent) => { if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : ""; onHover(fips, event.clientX, event.clientY); } };
