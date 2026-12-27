@@ -9,6 +9,7 @@ import {
 import { LANDING_GUIDES } from "../landing-guides";
 import explore from "../explore/explore.module.css";
 import styles from "./counties.module.css";
+import { CountyArrival } from "./county-arrival";
 import { CountyHistorySection } from "./county-history";
 import { CountyTownsSection } from "./county-towns";
 import { CountyWaterSection } from "./county-water";
@@ -52,11 +53,12 @@ export function CountyPage({ slug }: { slug: string }) {
   const [relation, share] = populationChange(population);
   const position = COUNTY_PAGES.indexOf(county);
   const before = COUNTY_PAGES[(position + COUNTY_PAGES.length - 1) % COUNTY_PAGES.length], after = COUNTY_PAGES[(position + 1) % COUNTY_PAGES.length];
-  return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
-    <article className={`${explore.article} ${styles.countyArticle}`}>
+  return <main className={`${explore.page} ${styles.countyPage}`}>
+    <header className={`${explore.header} ${styles.over}`}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
+    <CountyArrival fips={county.fips} />
+    <article id="county-everything" className={`${explore.article} ${styles.countyArticle}`}>
       <p className={explore.kicker}>Kansas county · FIPS {county.fips}</p>
-      <h1>{county.name}, Kansas</h1>
+      <h2 className={styles.everything}>Everything about {county.name}, Kansas</h2>
       <div className={styles.hero}>
         <div>
           <p>The Census Bureau estimates that <strong>{number(population.value)}</strong> people lived in {county.name} on July 1, {population.year}. That is {relation} its estimate of {number(population.baseValue)} for July 1, {population.baseYear}{share && ` (${share})`}.</p>
