@@ -4,6 +4,7 @@ import { COUNTY_PAGES } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import type { MapPair } from "../older-map";
 import pairs from "../older-map-pairs.json";
+import { linkPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { OlderMapGame } from "./older-map-game";
 
@@ -11,7 +12,7 @@ const title = "Which map is older?", description = "Two old maps of the same Kan
 const url = `${PUBLIC_SITE_ORIGIN}/older-map`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...linkPreview({ title, description, url, picture: "older-map", alt: "Two old maps of the same Kansas town, lettered A and B. Which one is older?" }),
 };
 
 const PAIRS = pairs as unknown as readonly MapPair[];
@@ -24,7 +25,7 @@ export default function Page() {
       <h1>{title}</h1>
       <p>Both maps show the same ground. Look at the roads, railroads, water and town edges, then pick the older map.</p>
     </article>
-    <OlderMapGame pairs={PAIRS} countyNames={COUNTY_NAMES} />
+    <OlderMapGame pairs={PAIRS} countyNames={COUNTY_NAMES} url={url} />
     <article className={explore.article}>
       <h2>About the maps</h2>
       <p>These are parts of topographic maps from the U.S. Geological Survey&rsquo;s <a href="https://ngmdb.usgs.gov/topoview/">Historical Topographic Map Collection</a>. They are free to use.</p>

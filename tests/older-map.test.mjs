@@ -8,6 +8,9 @@ import { componentHarness } from "./component-harness.mjs";
 
 const compile = async (file, modules = {}) => { const exports = {}; new Function("exports", "require", ts.transpileModule(await readFile(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
 const game = await compile("app/older-map.ts");
+const poster = await compile("app/county-poster.ts", { "./climate-scales": await compile("app/climate-scales.ts") });
+/** Stands in for the button: the tests read what it was given. */
+const SharePicture = () => null;
 
 test("every pair is in order, in Kansas, and has both pictures and no spare ones", async () => {
   assert.equal(new Set(pairs.map(pair => pair.id)).size, pairs.length);
@@ -49,8 +52,8 @@ const all = (node, match, found = []) => { if (Array.isArray(node)) node.forEach
 const text = node => Array.isArray(node) ? node.map(text).join("") : node?.props ? text(node.props.children) : typeof node === "string" || typeof node === "number" ? String(node) : "";
 async function open(localStorage) {
   const window = { localStorage, addEventListener() {}, removeEventListener() {} };
-  const h = await componentHarness("app/older-map/older-map-game.tsx", { "next/link": { default: "a" }, "../older-map": game, "./older-map.module.css": { default: {} } }, { window });
-  const render = () => h.render(h.exports.OlderMapGame, { pairs: pairs.slice(0, 2), countyNames: {} });
+  const h = await componentHarness("app/older-map/older-map-game.tsx", { "next/link": { default: "a" }, "../older-map": game, "../county-poster": poster, "../share-picture/share-picture": { SharePicture }, "./older-map.module.css": { default: {} } }, { window });
+  const render = () => h.render(h.exports.OlderMapGame, { pairs: pairs.slice(0, 2), countyNames: {}, url: "u" });
   return { render, press(label) { all(render(), n => n.type === "button" && text(n) === label)[0].props.onClick(); return render(); } };
 }
 
@@ -69,6 +72,13 @@ test("years stay hidden until a pick, and the game runs to a score and starts ov
   assert.match(text(page.press("See my score")), /You got 1 of 2/);
   assert.ok(text(page.press("Play again")).includes(first.place));
   assert.deepEqual(JSON.parse(kept.get(game.STORAGE_KEY)), {});
+});
+
+test("the score can be sent as a picture without a place, a year or a side", async () => {
+  const page = await open({ getItem: () => null, setItem() {} }), button = tree => all(tree, n => n.type === SharePicture);
+  assert.equal(button(page.render()).length, 0, "nothing to send before an answer");
+  const [{ props }] = button(page.press("Map A is older")), sent = JSON.stringify([props.title, props.alt, props.file, props.words, props.pictures.tall.svg]).replaceAll("http://www.w3.org/2000/svg", "");
+  for (const hidden of [pairs[0].place, String(pairs[0].older.year), String(pairs[0].newer.year), "Map A", "Map B"]) assert.ok(!sent.includes(hidden), hidden);
 });
 
 test("the game still plays when the browser blocks storage", async () => {

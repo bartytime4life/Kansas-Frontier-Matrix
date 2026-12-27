@@ -8,5 +8,6 @@
 - Where USGS has several copies of an older map, a copy without the purple overprint was used, because that overprint adds later changes to the earlier map.
 - Answers are kept in the visitor's browser under `kfm-older-map-v1`, as pair ids. Renaming a pair id loses its answer. If storage is blocked, the game still plays.
 - The answer can be found in the page's code. It is a game, so nothing is hidden.
+- The link picture and the result picture are described in [county-poster.md](county-poster.md#pictures-to-send).
 
 The game does not use the Explorer's old map search (`/api/historical-topo`), so it works when that USGS service is down.

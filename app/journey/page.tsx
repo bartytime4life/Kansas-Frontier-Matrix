@@ -1,21 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { COUNTY_PAGES } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { journeyData } from "../journey-data";
-import { Journey } from "./journey";
+import { countyFact, countyPreview, linkPreview, sharePictures } from "../share-pictures";
+import { Journey, type JourneyShare } from "./journey";
 import styles from "./journey.module.css";
 
 const title = "The Kansas journey", description = "Pick your county and travel through Kansas in 3D: the land, the treaties, the county lines, the settlement rush, the Dust Bowl, the 1951 flood, falling well water, storms and the live weather and rivers right now.";
 const url = `${PUBLIC_SITE_ORIGIN}/journey`;
-export const metadata: Metadata = {
-  title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-};
+type Props = { searchParams: Promise<{ county?: string | string[] }> };
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { county } = await searchParams;
+  return {
+    title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
+    ...countyPreview(county, `${url}?county=${county}`, "its journey through history") ?? linkPreview({ title, description, url, picture: "journey", alt: "Kansas in 3D, every county a column as tall as its 1930 population. Pick your county and follow it through history." }),
+  };
+}
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ county?: string | string[] }> }) {
+/** The journey's own picture, and each county's, for whichever one the visitor follows. */
+const SHARE: JourneyShare = { kansas: sharePictures("journey"), counties: Object.fromEntries(COUNTY_PAGES.map(({ fips, slug }) => [fips, { ...sharePictures(slug), fact: countyFact(fips).sentence }])) };
+
+export default async function Page({ searchParams }: Props) {
   const { county } = await searchParams, data = journeyData();
   return <main>
-    <Journey data={data} initial={data.counties.find(item => item.slug === county)?.fips ?? null} />
+    <Journey data={data} share={SHARE} url={url} initial={data.counties.find(item => item.slug === county)?.fips ?? null} />
     <section className={styles.notes} aria-labelledby="journey-sources">
       <h2 id="journey-sources">What is real here</h2>
       <p>Every height and color on the map is a published figure for that county and year. Nothing is filled in between: where a county has no figure it stays gray and low. The dust, the lightning glow and the sky are only there for mood.</p>

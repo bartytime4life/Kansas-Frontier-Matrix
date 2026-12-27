@@ -5,14 +5,21 @@ import { COUNTY_PAGES } from "../county-pages";
 import { seasonYear, type TodayCounty } from "../county-today";
 import { KANSAS_MAP, mapCounty } from "../kansas-county-map";
 import { countyWater, readableStation } from "../kansas-watersheds";
+import { countyPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { TodayBoard } from "./today-board";
 
 const title = "Today in my county", description = "Pick a Kansas county for its current weather alerts, the latest weather at the nearest airport, river flow, drought, smoke, and this season's frost dates and rain.";
-export const metadata: Metadata = {
-  title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/today` },
-  openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/today`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-};
+type Search = Promise<Record<string, string | string[] | undefined>>;
+/** A link that names a county shows that county's own picture. */
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const { county } = await searchParams;
+  return {
+    title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/today` },
+    openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/today`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...countyPreview(county, `${PUBLIC_SITE_ORIGIN}/today?county=${county}`, "today"),
+  };
+}
 
 const COUNTIES: readonly TodayCounty[] = COUNTY_PAGES.map(county => ({
   slug: county.slug, name: county.name, fips: county.fips, center: county.center, path: mapCounty(county.fips)?.path ?? "",

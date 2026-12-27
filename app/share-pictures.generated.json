@@ -1,0 +1,434 @@
+{
+ "allen": {
+  "tall": "allen-tall-9e7a679d7a250ce0.jpg",
+  "wide": "allen-wide-47cd0924254dc4d4.jpg"
+ },
+ "anderson": {
+  "tall": "anderson-tall-067c6ee2d91f0fe9.jpg",
+  "wide": "anderson-wide-5e31a0515d24719a.jpg"
+ },
+ "atchison": {
+  "tall": "atchison-tall-6fff448457887a0a.jpg",
+  "wide": "atchison-wide-d83ad8008e2e5d1f.jpg"
+ },
+ "barber": {
+  "tall": "barber-tall-0926b1d95317b134.jpg",
+  "wide": "barber-wide-ca66a1774d19e8e8.jpg"
+ },
+ "barton": {
+  "tall": "barton-tall-4c756879d3f1f72b.jpg",
+  "wide": "barton-wide-6aa4adee150e605d.jpg"
+ },
+ "bourbon": {
+  "tall": "bourbon-tall-434a015220a7be6f.jpg",
+  "wide": "bourbon-wide-b3bc28cb4b1d050d.jpg"
+ },
+ "brown": {
+  "tall": "brown-tall-8d9581964a767c35.jpg",
+  "wide": "brown-wide-10afe126cbda460d.jpg"
+ },
+ "butler": {
+  "tall": "butler-tall-e9e80d71ae393ef9.jpg",
+  "wide": "butler-wide-a2e0c2b116d88711.jpg"
+ },
+ "chase": {
+  "tall": "chase-tall-f53f0e43f23139d8.jpg",
+  "wide": "chase-wide-0f381dbcbb86ed27.jpg"
+ },
+ "chautauqua": {
+  "tall": "chautauqua-tall-7d88f3cba56f3dcc.jpg",
+  "wide": "chautauqua-wide-725684dcb14e9c3a.jpg"
+ },
+ "cherokee": {
+  "tall": "cherokee-tall-2e9ec5852bce91c3.jpg",
+  "wide": "cherokee-wide-0845251202ee9f56.jpg"
+ },
+ "cheyenne": {
+  "tall": "cheyenne-tall-d9d3c437f9ccc5e1.jpg",
+  "wide": "cheyenne-wide-fb8ccc0c8b503737.jpg"
+ },
+ "clark": {
+  "tall": "clark-tall-b1f8afc826380cc2.jpg",
+  "wide": "clark-wide-0dbc59d237985c96.jpg"
+ },
+ "clay": {
+  "tall": "clay-tall-b62ef535f2e52c3e.jpg",
+  "wide": "clay-wide-52521833f27d2b0d.jpg"
+ },
+ "cloud": {
+  "tall": "cloud-tall-b3ecda4c3400f322.jpg",
+  "wide": "cloud-wide-bf80d54e477e44d6.jpg"
+ },
+ "coffey": {
+  "tall": "coffey-tall-b0e61ceeda1aaf8a.jpg",
+  "wide": "coffey-wide-ccd54e5b686d6e7e.jpg"
+ },
+ "comanche": {
+  "tall": "comanche-tall-19844b96d68e9209.jpg",
+  "wide": "comanche-wide-258e7921fb06f0fd.jpg"
+ },
+ "cowley": {
+  "tall": "cowley-tall-b59ee5ad3231829d.jpg",
+  "wide": "cowley-wide-3b897d4e6b8482a1.jpg"
+ },
+ "crawford": {
+  "tall": "crawford-tall-a577702eeec045f6.jpg",
+  "wide": "crawford-wide-850c574d752fc1b7.jpg"
+ },
+ "decatur": {
+  "tall": "decatur-tall-a179b2f0ce1948cd.jpg",
+  "wide": "decatur-wide-383f06371b41c20b.jpg"
+ },
+ "dickinson": {
+  "tall": "dickinson-tall-31b7f4bb1e7d3b3c.jpg",
+  "wide": "dickinson-wide-54b2b007198bbaff.jpg"
+ },
+ "doniphan": {
+  "tall": "doniphan-tall-bfd4a901fefdc912.jpg",
+  "wide": "doniphan-wide-982a882418131d40.jpg"
+ },
+ "douglas": {
+  "tall": "douglas-tall-c8bbc40ecb8edaa1.jpg",
+  "wide": "douglas-wide-875aac5c452ee3fa.jpg"
+ },
+ "edwards": {
+  "tall": "edwards-tall-0cc0b0442b0977fb.jpg",
+  "wide": "edwards-wide-e43f85e955c28567.jpg"
+ },
+ "elk": {
+  "tall": "elk-tall-084d709576f0f6f0.jpg",
+  "wide": "elk-wide-4f2940e2db03fa0e.jpg"
+ },
+ "ellis": {
+  "tall": "ellis-tall-a264f855da39fe0b.jpg",
+  "wide": "ellis-wide-d7ab3896e0dfd882.jpg"
+ },
+ "ellsworth": {
+  "tall": "ellsworth-tall-4eabf2571f3c2b4a.jpg",
+  "wide": "ellsworth-wide-32ac8fe5d4ceb7ec.jpg"
+ },
+ "finney": {
+  "tall": "finney-tall-200b82fb00f6047b.jpg",
+  "wide": "finney-wide-7b3422419051f60f.jpg"
+ },
+ "ford": {
+  "tall": "ford-tall-8529d3d0eeeaf6e9.jpg",
+  "wide": "ford-wide-0b00b25e9949a0c4.jpg"
+ },
+ "franklin": {
+  "tall": "franklin-tall-4beb8cc333a6b1ad.jpg",
+  "wide": "franklin-wide-881df8acce3f0beb.jpg"
+ },
+ "geary": {
+  "tall": "geary-tall-0e75aba7c458a2aa.jpg",
+  "wide": "geary-wide-d7bd8f9b10655de0.jpg"
+ },
+ "gove": {
+  "tall": "gove-tall-94a430be7161f096.jpg",
+  "wide": "gove-wide-425b210593a9c04a.jpg"
+ },
+ "graham": {
+  "tall": "graham-tall-2c6f285d0fcdc517.jpg",
+  "wide": "graham-wide-0780db804a8f8922.jpg"
+ },
+ "grant": {
+  "tall": "grant-tall-b397a2824e27a57a.jpg",
+  "wide": "grant-wide-4f39b7ff82336883.jpg"
+ },
+ "gray": {
+  "tall": "gray-tall-6439d746b876dd7b.jpg",
+  "wide": "gray-wide-1f498d969be21335.jpg"
+ },
+ "greeley": {
+  "tall": "greeley-tall-93352dab168bb56d.jpg",
+  "wide": "greeley-wide-f04a765bc3845cb1.jpg"
+ },
+ "greenwood": {
+  "tall": "greenwood-tall-d8eaaf23a7552cf9.jpg",
+  "wide": "greenwood-wide-c8ef135a5e1d8ad9.jpg"
+ },
+ "hamilton": {
+  "tall": "hamilton-tall-103099ff03bbb645.jpg",
+  "wide": "hamilton-wide-fbabd342c0fd2cef.jpg"
+ },
+ "harper": {
+  "tall": "harper-tall-493632f2997d713e.jpg",
+  "wide": "harper-wide-95fcddfb8ccd13ec.jpg"
+ },
+ "harvey": {
+  "tall": "harvey-tall-117f7c57e0e41420.jpg",
+  "wide": "harvey-wide-6ad22def905ec30a.jpg"
+ },
+ "haskell": {
+  "tall": "haskell-tall-c022b782a5d2a19f.jpg",
+  "wide": "haskell-wide-c212fcd5fc6fa897.jpg"
+ },
+ "hodgeman": {
+  "tall": "hodgeman-tall-4d5680a6f2598d03.jpg",
+  "wide": "hodgeman-wide-1db1cedcdaf52a4e.jpg"
+ },
+ "jackson": {
+  "tall": "jackson-tall-165a839d3dc2fa5a.jpg",
+  "wide": "jackson-wide-1c59b317ccd5d191.jpg"
+ },
+ "jefferson": {
+  "tall": "jefferson-tall-8a659e1b18310f62.jpg",
+  "wide": "jefferson-wide-df0d2a69759a4b5a.jpg"
+ },
+ "jewell": {
+  "tall": "jewell-tall-57cb92dfb934bb63.jpg",
+  "wide": "jewell-wide-7795814335e78656.jpg"
+ },
+ "johnson": {
+  "tall": "johnson-tall-b38b94af5c5aa943.jpg",
+  "wide": "johnson-wide-7dd882c482854485.jpg"
+ },
+ "journey": {
+  "tall": "journey-tall-ce28d71cc9f1c616.jpg",
+  "wide": "journey-wide-71cbbbc47952901e.jpg"
+ },
+ "kansas-guess": {
+  "tall": "kansas-guess-tall-087aea03873d6937.jpg",
+  "wide": "kansas-guess-wide-5f57bd3f55cde0ec.jpg"
+ },
+ "kearny": {
+  "tall": "kearny-tall-7007437959d85025.jpg",
+  "wide": "kearny-wide-ffa02fb5ca1a3c5f.jpg"
+ },
+ "kingman": {
+  "tall": "kingman-tall-d3b88730cdb5a425.jpg",
+  "wide": "kingman-wide-76f7e7fb40e5f8d7.jpg"
+ },
+ "kiowa": {
+  "tall": "kiowa-tall-e1f2bf9591cff36f.jpg",
+  "wide": "kiowa-wide-84bb9395509c5e49.jpg"
+ },
+ "labette": {
+  "tall": "labette-tall-63d7f23215f0d3cb.jpg",
+  "wide": "labette-wide-e4eac93d1ce635c0.jpg"
+ },
+ "lane": {
+  "tall": "lane-tall-058a89d7e066e500.jpg",
+  "wide": "lane-wide-a14706095c9b46e6.jpg"
+ },
+ "leavenworth": {
+  "tall": "leavenworth-tall-8b6fb7c904cf61d5.jpg",
+  "wide": "leavenworth-wide-dda5f3396123f24b.jpg"
+ },
+ "lincoln": {
+  "tall": "lincoln-tall-dc09f07fa1929d0f.jpg",
+  "wide": "lincoln-wide-71ef0c18c764a659.jpg"
+ },
+ "linn": {
+  "tall": "linn-tall-830c90f5d210b3f4.jpg",
+  "wide": "linn-wide-28423385a9cc1fd7.jpg"
+ },
+ "logan": {
+  "tall": "logan-tall-84419139ecd73f99.jpg",
+  "wide": "logan-wide-7468d3443e089ff2.jpg"
+ },
+ "lyon": {
+  "tall": "lyon-tall-bad075b09953f4bc.jpg",
+  "wide": "lyon-wide-bbd0138072f641b2.jpg"
+ },
+ "marion": {
+  "tall": "marion-tall-5348619ea8a9f555.jpg",
+  "wide": "marion-wide-9c97b9aa6dd61096.jpg"
+ },
+ "marshall": {
+  "tall": "marshall-tall-dd8e723fdff4b26d.jpg",
+  "wide": "marshall-wide-febcf5d4559df220.jpg"
+ },
+ "mcpherson": {
+  "tall": "mcpherson-tall-351e4422bbdb7f84.jpg",
+  "wide": "mcpherson-wide-6f9e5be0797b04f7.jpg"
+ },
+ "meade": {
+  "tall": "meade-tall-87a460415dd7ea4d.jpg",
+  "wide": "meade-wide-d15c19906b2dcf99.jpg"
+ },
+ "miami": {
+  "tall": "miami-tall-a931fa86c12ad475.jpg",
+  "wide": "miami-wide-856820c996c2f31f.jpg"
+ },
+ "mitchell": {
+  "tall": "mitchell-tall-41faeaa0198c7d54.jpg",
+  "wide": "mitchell-wide-84ec015613765dea.jpg"
+ },
+ "montgomery": {
+  "tall": "montgomery-tall-e67b9c1faf11bfac.jpg",
+  "wide": "montgomery-wide-f1b3b4c4fd57e295.jpg"
+ },
+ "morris": {
+  "tall": "morris-tall-4c2d67defe08034d.jpg",
+  "wide": "morris-wide-e86b5a0bbd20c2f1.jpg"
+ },
+ "morton": {
+  "tall": "morton-tall-ea057394b9b67a9a.jpg",
+  "wide": "morton-wide-d85880153eaad003.jpg"
+ },
+ "nemaha": {
+  "tall": "nemaha-tall-cfe2653be2484dd3.jpg",
+  "wide": "nemaha-wide-2cb2469feec1763b.jpg"
+ },
+ "neosho": {
+  "tall": "neosho-tall-fa6a2afa5983ea8b.jpg",
+  "wide": "neosho-wide-d7b120848e0ac2e5.jpg"
+ },
+ "ness": {
+  "tall": "ness-tall-74633cbd992e5c9d.jpg",
+  "wide": "ness-wide-e35707d3108f2ad3.jpg"
+ },
+ "norton": {
+  "tall": "norton-tall-5fb950a27a50fbea.jpg",
+  "wide": "norton-wide-380722670966a7ca.jpg"
+ },
+ "older-map": {
+  "tall": "older-map-tall-7b3127deb7461118.jpg",
+  "wide": "older-map-wide-5b460d458929dfec.jpg"
+ },
+ "osage": {
+  "tall": "osage-tall-52e02c6785462b18.jpg",
+  "wide": "osage-wide-aa850c56d4fa3fd8.jpg"
+ },
+ "osborne": {
+  "tall": "osborne-tall-ce5f7eb9f86f45b4.jpg",
+  "wide": "osborne-wide-e3f09940dd54fbe4.jpg"
+ },
+ "ottawa": {
+  "tall": "ottawa-tall-73f362e1fbefa290.jpg",
+  "wide": "ottawa-wide-0fe8669885c696c4.jpg"
+ },
+ "pawnee": {
+  "tall": "pawnee-tall-208b3d87c9653fdb.jpg",
+  "wide": "pawnee-wide-10b16413ba8679c2.jpg"
+ },
+ "phillips": {
+  "tall": "phillips-tall-69e77571e1eb79d5.jpg",
+  "wide": "phillips-wide-79609e386ef3092c.jpg"
+ },
+ "pottawatomie": {
+  "tall": "pottawatomie-tall-1a738cc5e6dd4c86.jpg",
+  "wide": "pottawatomie-wide-d68662eb7b8b6a13.jpg"
+ },
+ "pratt": {
+  "tall": "pratt-tall-bc1bf59c43074a4a.jpg",
+  "wide": "pratt-wide-4ecb82f9a87613fe.jpg"
+ },
+ "rawlins": {
+  "tall": "rawlins-tall-cc08403468c567f2.jpg",
+  "wide": "rawlins-wide-a28840c4bfc3c5d7.jpg"
+ },
+ "reno": {
+  "tall": "reno-tall-b7a01413497367bc.jpg",
+  "wide": "reno-wide-9fe9c526098d58c6.jpg"
+ },
+ "republic": {
+  "tall": "republic-tall-e5c80619f94d9863.jpg",
+  "wide": "republic-wide-a828c89c98c31c2a.jpg"
+ },
+ "rice": {
+  "tall": "rice-tall-8009c4ba2327260d.jpg",
+  "wide": "rice-wide-798f2032a17e6f17.jpg"
+ },
+ "riley": {
+  "tall": "riley-tall-62cf506a24a5e0f2.jpg",
+  "wide": "riley-wide-2f64f09491748b2a.jpg"
+ },
+ "rooks": {
+  "tall": "rooks-tall-16d9be65dcd936c2.jpg",
+  "wide": "rooks-wide-8fecff861f307bf8.jpg"
+ },
+ "rush": {
+  "tall": "rush-tall-63f5186755c51244.jpg",
+  "wide": "rush-wide-bf70a3930b3dc1af.jpg"
+ },
+ "russell": {
+  "tall": "russell-tall-33f248506b7859d8.jpg",
+  "wide": "russell-wide-550c21f999df4fa0.jpg"
+ },
+ "saline": {
+  "tall": "saline-tall-0536950fe985689f.jpg",
+  "wide": "saline-wide-14836177abad78a9.jpg"
+ },
+ "scott": {
+  "tall": "scott-tall-389a8a4d41b8e030.jpg",
+  "wide": "scott-wide-ea1e71c3a8bb8517.jpg"
+ },
+ "sedgwick": {
+  "tall": "sedgwick-tall-1475f145bf614607.jpg",
+  "wide": "sedgwick-wide-d93e0d13c3958b39.jpg"
+ },
+ "seward": {
+  "tall": "seward-tall-ce92cdc649f244d8.jpg",
+  "wide": "seward-wide-0c8fb964ae9f9248.jpg"
+ },
+ "shawnee": {
+  "tall": "shawnee-tall-2e21861a6b8b347d.jpg",
+  "wide": "shawnee-wide-8866408ad793c5c2.jpg"
+ },
+ "sheridan": {
+  "tall": "sheridan-tall-26b48dfc698cd987.jpg",
+  "wide": "sheridan-wide-5120cb45bf21c8c2.jpg"
+ },
+ "sherman": {
+  "tall": "sherman-tall-e4d8708936c32d00.jpg",
+  "wide": "sherman-wide-196b69a918b02cbb.jpg"
+ },
+ "smith": {
+  "tall": "smith-tall-13f2f49b3e8ff28c.jpg",
+  "wide": "smith-wide-579d7550c6a3f8ff.jpg"
+ },
+ "stafford": {
+  "tall": "stafford-tall-fb5f5aa24f4f4b01.jpg",
+  "wide": "stafford-wide-7880f77806ffb13b.jpg"
+ },
+ "stanton": {
+  "tall": "stanton-tall-1f4bac58e361861d.jpg",
+  "wide": "stanton-wide-5ce52ba737d7c183.jpg"
+ },
+ "stevens": {
+  "tall": "stevens-tall-e0ade535f7fa65dd.jpg",
+  "wide": "stevens-wide-4ed210369045d8a3.jpg"
+ },
+ "sumner": {
+  "tall": "sumner-tall-6fea5d6520711b76.jpg",
+  "wide": "sumner-wide-01206977ea86ea07.jpg"
+ },
+ "thomas": {
+  "tall": "thomas-tall-626fb33dbcfbbe54.jpg",
+  "wide": "thomas-wide-82f9a021b271fcdb.jpg"
+ },
+ "trego": {
+  "tall": "trego-tall-8860ed6314150bbf.jpg",
+  "wide": "trego-wide-73e898f5f391fd48.jpg"
+ },
+ "wabaunsee": {
+  "tall": "wabaunsee-tall-c22cd93d412746aa.jpg",
+  "wide": "wabaunsee-wide-d19166cab4c10848.jpg"
+ },
+ "wallace": {
+  "tall": "wallace-tall-f1f1e995e49788b5.jpg",
+  "wide": "wallace-wide-4a126643517ce8d0.jpg"
+ },
+ "washington": {
+  "tall": "washington-tall-0b14ad3a62da2178.jpg",
+  "wide": "washington-wide-8c826ba9b761b945.jpg"
+ },
+ "wichita": {
+  "tall": "wichita-tall-1508528c35c00d3f.jpg",
+  "wide": "wichita-wide-2772d9c93f266b98.jpg"
+ },
+ "wilson": {
+  "tall": "wilson-tall-b677822c80466476.jpg",
+  "wide": "wilson-wide-80869657dd6e4c52.jpg"
+ },
+ "woodson": {
+  "tall": "woodson-tall-beac402bd89841a3.jpg",
+  "wide": "woodson-wide-4f21813dac374cb0.jpg"
+ },
+ "wyandotte": {
+  "tall": "wyandotte-tall-63ba91d8f8a12ebe.jpg",
+  "wide": "wyandotte-wide-b7f1c0f9a07c747c.jpg"
+ }
+}

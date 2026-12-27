@@ -26,3 +26,5 @@
 .compare input { flex: 1; min-width: 0; height: 44px; accent-color: #e5c887; }
 .compare input:focus-visible { outline-offset: -2px; }
 @media (max-width: 640px) { .maps { grid-template-columns: 1fr; gap: 24px; } .result { padding: 16px; } }
+.share { min-height: 48px; padding: 0 20px; border: 1px solid #67798c; border-radius: 999px; background: #131e2a; color: #e6edf5; font: inherit; cursor: pointer; }
+.share:hover { border-color: #e5c887; }

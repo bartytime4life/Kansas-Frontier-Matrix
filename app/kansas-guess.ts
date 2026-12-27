@@ -43,11 +43,16 @@ export function dailyPuzzle(order: readonly string[], number: number): Puzzle {
 }
 
 const COMPASS = [["north", "⬆️"], ["northeast", "↗️"], ["east", "➡️"], ["southeast", "↘️"], ["south", "⬇️"], ["southwest", "↙️"], ["west", "⬅️"], ["northwest", "↖️"]] as const;
+/** Which way to go, as one of eight compass bearings: 0 is north, 90 is east. */
+export function bearing(guess: GuessCounty, answer: GuessCounty) {
+  const [lon1, lat1] = guess.center, [lon2, lat2] = answer.center;
+  const east = (lon2 - lon1) * Math.cos((lat1 + lat2) / 2 * Math.PI / 180), north = lat2 - lat1;
+  return (Math.round(Math.atan2(east, north) / (Math.PI / 4)) + 8) % 8 * 45;
+}
 /** How far, and which way, from the middle of the guessed county to the middle of the answer. */
 export function hint(guess: GuessCounty, answer: GuessCounty) {
   const [lon1, lat1] = guess.center, [lon2, lat2] = answer.center;
-  const east = (lon2 - lon1) * Math.cos((lat1 + lat2) / 2 * Math.PI / 180), north = lat2 - lat1;
-  const [direction, arrow] = COMPASS[(Math.round(Math.atan2(east, north) / (Math.PI / 4)) + 8) % 8];
+  const [direction, arrow] = COMPASS[bearing(guess, answer) / 45];
   return { miles: Math.round(distanceKm(lon1, lat1, lon2, lat2) / 1.609344), direction, arrow };
 }
 
