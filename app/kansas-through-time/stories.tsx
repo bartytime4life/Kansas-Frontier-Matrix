@@ -1,15 +1,15 @@
 "use client";
 
-import { KANSAS_STORIES, type KansasStory } from "../kansas-stories";
+import type { KansasStory } from "../kansas-stories";
 import styles from "./stories.module.css";
 
 /** Sourced stories. "Show on the map" hands the story back to the explorer, which moves the slider and outlines the counties. */
-export function KansasStories({ activeId, figure, onShow }: { activeId: string | null; figure: (story: KansasStory) => string | null; onShow: (story: KansasStory) => void }) {
+export function KansasStories({ stories, activeId, figure, onShow }: { stories: readonly KansasStory[]; activeId: string | null; figure: (story: KansasStory) => string | null; onShow: (story: KansasStory) => void }) {
   return <section id="stories" className={styles.stories} aria-labelledby="stories-title">
     <h2 id="stories-title">Kansas stories</h2>
     <p className={styles.intro}>Each story moves the map above to its year and outlines its county in gold, where it has one.</p>
     <ol className={styles.list}>
-      {KANSAS_STORIES.map(story => {
+      {stories.map(story => {
         const reading = figure(story), active = story.id === activeId;
         return <li key={story.id} id={`story-${story.id}`} className={active ? styles.active : undefined}>
           {story.image && <figure>

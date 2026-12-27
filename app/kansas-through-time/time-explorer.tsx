@@ -3,16 +3,16 @@
 // One year slider for every released county table: the map redraws the county lines in force that year (Newberry
 // atlas, to 2000) and shades them by the chosen measure; the strip under it is the statewide total through time.
 // Nothing is interpolated: a year between censuses shows the latest census before it, and is labelled that way.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_EDGES, GROUNDWATER_LABELS, GROUNDWATER_RAMP, PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, groundwaterClass, pdsiClass, pdsiText } from "../climate-scales";
-import { KANSAS_STORIES, type KansasStory } from "../kansas-stories";
+import type { KansasStory } from "../kansas-stories";
+import { comesLater, LATER_HREF, type LaterFigures } from "./later";
 import { KansasStories } from "./stories";
+import { extremes, TimeStage } from "./time-stage";
 import styles from "./through-time.module.css";
-
-const Skyline = lazy(() => import("./skyline-3d").then(module => ({ default: module.Skyline3D })));
 
 export type TimeMap = { width: number; height: number; counties: MapCounty[]; eras: MapEra[]; through: string };
 
@@ -22,7 +22,7 @@ export const NO_COUNT = "#1c2733";
 
 type Layer = {
   id: TimeLayerId; label: string; unit: string; edges: readonly number[]; from: number; to: (data: TimeData) => number; note: string;
-  /** Diverging layers bring their own colors and class names, and have no 3D view (a column cannot stand below zero). */
+  /** Diverging layers bring their own colors and class names. */
   ramp?: readonly string[]; labels?: readonly string[];
   /** A class rule other than divergingClass, for scales whose classes close on the other side of an edge. */
   classify?: (value: number) => number;
@@ -30,7 +30,7 @@ type Layer = {
 
 const CLIMATE_LAYERS = new Set<TimeLayerId>(["temp", "rain", "drought"]);
 export const isClimate = (layer: TimeLayerId) => CLIMATE_LAYERS.has(layer);
-/** Layers measured against a normal: drawn on a diverging scale, on the map only, with a strip of yearly bars above and below it. */
+/** Layers measured against a normal: drawn on a diverging scale, with a strip of yearly bars above and below it. */
 export const isDiverging = (layer: TimeLayerId) => isClimate(layer) || layer === "rivers" || layer === "groundwater" || layer === "growth";
 const GROWTH_EDGES = [-30, -15, -5, 5, 25, 75] as const;
 const GROWTH_LABELS = ["Lost 30% or more", "Lost 15–30%", "Lost 5–15%", "Within 5%", "Grew 5–25%", "Grew 25–75%", "Grew 75% or more"] as const;
@@ -39,7 +39,7 @@ const RIVER_LABELS = ["Under 25% of its median", "25–50%", "50–80%", "80–1
 export const LAYERS: Layer[] = [
   { id: "people", label: "People", unit: "people counted", edges: [1000, 3000, 10000, 30000, 100000], from: 1860, to: data => data.censusYears.at(-1)!, note: "Census counts, 1860–2020, for each county as it existed that year." },
   { id: "density", label: "People per square mile", unit: "people per square mile", edges: [2, 6, 18, 50, 150], from: 1860, to: data => data.censusYears.at(-1)!, note: "Census count divided by the area of the boundary in force on census day." },
-  { id: "storms", label: "Storm records", unit: "NOAA records that decade", edges: [10, 30, 60, 120, 250], from: 1950, to: data => data.stormDecades.at(-1)! + 9, note: "NOAA Storm Events records by decade. Only tornadoes were recorded in 1950–54, then tornado, hail and wind until 1995." },
+  { id: "storms", label: "Storm records", unit: "NOAA records that decade", edges: [10, 30, 60, 120, 250], from: 1950, to: data => Math.min(data.stormDecades.at(-1)! + 9, data.last), note: "NOAA Storm Events records by decade. Only tornadoes were recorded in 1950–54, then tornado, hail and wind until 1995." },
   { id: "quakes", label: "Earthquakes", unit: "earthquakes that year", edges: [1, 3, 10, 30, 100], from: 1973, to: data => data.quakeYears[1], note: "USGS earthquakes centered in the county. Few small Kansas earthquakes were located before 2014." },
   { id: "temp", label: "Temperature", unit: "against each county’s 1901–2000 average", edges: TEMP_EDGES, ramp: TEMP_RAMP, labels: TEMP_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s average temperature against the county’s own 1901–2000 average. NOAA nClimDiv county estimates: station records gridded and averaged over each county, not single thermometer readings." },
   { id: "rain", label: "Rain and snow", unit: "of each county’s 1901–2000 average", edges: RAIN_EDGES, ramp: RAIN_RAMP, labels: RAIN_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s precipitation as a share of the county’s own 1901–2000 average. NOAA nClimDiv county estimates." },
@@ -154,12 +154,40 @@ export function linesFor(map: TimeMap, year: number) {
   return map.eras.filter(era => era.start <= day && era.end >= day);
 }
 
-export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
-  const [year, setYear] = useState(1890);
-  const [layerId, setLayerId] = useState<TimeLayerId>("people");
+/** A county's figure as the end of a sentence that starts with its name. */
+export function tellValue(layer: Layer, value: number) {
+  if (layer.id === "temp") return Math.abs(value) < 0.05 ? "right at its average" : `${tenth.format(Math.abs(value))} °F ${value > 0 ? "warmer" : "colder"} than its average`;
+  if (layer.id === "rain") return `${whole.format(value)}% of its average rain and snow`;
+  if (layer.id === "drought") return `${format("drought", value)} on the drought index`;
+  if (layer.id === "rivers") return `${whole.format(value)}% of its usual river flow`;
+  if (layer.id === "groundwater") return Math.abs(value) < 1 ? "well water within 1 foot of the 1960s" : `well water ${value < 0 ? "fell" : "rose"} ${whole.format(Math.abs(value))} feet from the 1960s`;
+  if (layer.id === "growth") return `${format("growth", value)} people since 1980`;
+  return `${format(layer.id, value)} ${layer.unit}`;
+}
+
+export function TimeExplorer({ data: opening, map, groundHref, stories }: { data: TimeData; map: TimeMap; groundHref: string; stories: readonly KansasStory[] }) {
+  // Most tables follow after the first picture. A measure that is not here yet waits for its figures rather than showing gray counties.
+  const [later, setLater] = useState<LaterFigures | null>(null), [waiting, setWaiting] = useState<TimeLayerId | null>(null), [missing, setMissing] = useState(false);
+  const data = useMemo(() => later ? { ...opening, ...later } : opening, [opening, later]), here = Object.keys(data.wheat).length > 0, asked = useRef<Promise<void> | null>(null);
+  const fetchLater = useCallback(() => {
+    asked.current ??= fetch(LATER_HREF).then(async response => {
+      if (!response.ok) throw new Error(`figures ${response.status}`);
+      setLater(await response.json() as LaterFigures); setMissing(false);
+    }).catch(() => { asked.current = null; setMissing(true); });
+    return asked.current;
+  }, []);
+  useEffect(() => {
+    const start = () => { void fetchLater(); };
+    if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
+    return () => removeEventListener("load", start);
+  }, [fetchLater]);
+  // The page opens on the warmest year, with the coldest one left for the visitor to find.
+  const [year, setYear] = useState(() => extremes(data).warmest);
+  const [layerId, setLayerId] = useState<TimeLayerId>("temp");
   const [playing, setPlaying] = useState(false);
-  const [view, setView] = useState<"map" | "3d">("map");
+  const [view, setView] = useState<"map" | "3d">("3d");
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [storyId, setStoryId] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const layer = LAYERS.find(item => item.id === layerId)!;
@@ -174,15 +202,32 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     }), 140);
     return () => clearInterval(timer);
   }, [playing, data.last]);
+  // A link can bring its own county: /kansas-through-time?county=riley
+  useEffect(() => {
+    const slug = new URLSearchParams(location.search).get("county"), own = slug && data.counties.find(county => county.href.endsWith(`/${slug}`));
+    if (own) setPicked(own.fips); // eslint-disable-line react-hooks/set-state-in-effect -- the address is only known in the browser
+  }, [data]);
 
-  // A story stays marked only while the map still shows its year and layer; moving either one drops it.
-  const story = KANSAS_STORIES.find(item => item.id === storyId && item.year === year && item.layer === layerId && view === "map" && !playing) ?? null;
+  // A story stays marked only while the picture still shows its year and layer; moving either one drops it.
+  const story = stories.find(item => item.id === storyId && item.year === year && item.layer === layerId && !playing) ?? null;
   const showStory = (next: KansasStory) => {
-    setPlaying(false); setYear(next.year); setLayerId(next.layer); setView("map"); setStoryId(next.id);
+    setPlaying(false); setWaiting(null); setYear(next.year); setLayerId(next.layer); setStoryId(next.id);
     top.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
+  const chooseLayer = (id: TimeLayerId) => {
+    if (comesLater(id) && !here) { setWaiting(id); setMissing(false); void fetchLater(); return; }
+    const next = LAYERS.find(item => item.id === id)!;
+    setWaiting(null); setLayerId(id);
+    if (year < next.from || year > next.to(data)) setYear(id === "quakes" ? 2015 : id === "rivers" ? 1951 : id === "groundwater" ? 2015 : isClimate(id) ? 1934 : year > next.to(data) ? next.to(data) : next.from);
+  };
+  useEffect(() => {
+    if (here && waiting) chooseLayer(waiting); // eslint-disable-line react-hooks/set-state-in-effect -- the measure the visitor asked for has just arrived
+  });
+  const moveTo = useCallback((next: number) => { setPlaying(false); setYear(next); }, []);
+  const read = useCallback((fips: string, at: number) => valueAt(data, layerId, fips, at), [data, layerId]);
+  const write = useCallback((value: number | null) => format(layerId, value), [layerId]);
 
-  const lines = linesFor(map, year);
+  const lines = useMemo(() => linesFor(map, year), [map, year]);
   const shades = new Map<string, string>(), values = new Map<string, ReturnType<typeof valueAt>>();
   for (const line of lines) {
     if (!line.fips) continue;
@@ -201,37 +246,22 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     setHover({ id, x: event.clientX - bounds.left, y: event.clientY - bounds.top });
   };
   const legend = layer.labels ?? legendLabels(layerId, layer.edges);
-  const climate = isClimate(layerId), diverging = isDiverging(layerId);
-  const shownView = diverging ? "map" : view;
+  const climate = isClimate(layerId);
   const mean = climate && year >= data.climateYears[0] && year <= data.climateYears[1] ? data.means[layerId as "temp" | "rain" | "drought"][year - data.climateYears[0]]
     : layerId === "rivers" && year >= data.flowYears[0] && year <= data.flowYears[1] ? data.riverMedians[year - data.flowYears[0]]
     : layerId === "groundwater" && year >= data.groundwaterYears[0] && year <= data.groundwaterYears[1] ? data.groundwaterMedians[year - data.groundwaterYears[0]] : null;
   const olderThanYoung = layerId === "older" && year >= data.olderYears[0] && year <= data.olderYears[1] ? Object.keys(data.olderMore).filter(fips => data.olderMore[fips][year - data.olderYears[0]]).length : 0;
   const shrinking = layerId === "growth" ? [...values.values()].filter(reading => reading && reading.value !== null && reading.value < 0).length : 0;
 
-  return <><div className={styles.explorer} ref={top}>
-    <div className={styles.controls}>
-      <button type="button" className={styles.play} onClick={() => { if (year >= data.last) setYear(data.first); setPlaying(!playing); }} aria-label={playing ? "Pause" : "Play the years"}>{playing ? "❚❚" : "▶"}</button>
-      <span className={styles.year} aria-live="polite">{year}</span>
-      <input className={styles.slider} type="range" min={data.first} max={data.last} value={year} aria-label="Year" onChange={event => { setPlaying(false); setYear(Number(event.target.value)); }} />
-    </div>
-    <div className={styles.toolbar}>
-      <div className={styles.chips} role="group" aria-label="Measure">
-        {LAYERS.map(item => <button key={item.id} type="button" aria-pressed={item.id === layerId} onClick={() => {
-          setLayerId(item.id);
-          if (year < item.from || year > item.to(data)) setYear(item.id === "quakes" ? 2015 : item.id === "rivers" ? 1951 : item.id === "groundwater" ? 2015 : isClimate(item.id) ? 1934 : item.from);
-        }}>{item.label}<small>{item.from}–{item.to(data)}</small></button>)}
-      </div>
-      <div className={styles.segmented} role="group" aria-label="View">
-        <button type="button" aria-pressed={shownView === "map"} onClick={() => setView("map")}>Map</button>
-        <button type="button" aria-pressed={shownView === "3d"} disabled={diverging} title={diverging ? "Layers measured against a normal are shown on the map: a share below normal cannot stand as a column" : undefined} onClick={() => setView("3d")}>3D skyline</button>
-      </div>
-    </div>
-    <p className={styles.status} role="status">{period
-      ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "homes" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a reporting permit place` : layerId === "jobs" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a published total. Jobs without a fixed county are excluded.` : layerId === "older" ? `Kansas as a whole: ${format(layerId, data.kansasOlder[year - data.olderYears[0]] ?? null)} ${layer.unit}; ${olderThanYoung} of ${counted} counties have more people 65 and older than under 20` : layerId === "uninsured" ? `Kansas as a whole: ${format(layerId, data.kansasUninsured[year - data.uninsuredYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
-      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} {story.counties.length ? "Outlined in gold" : "Story"}: {story.title}, {story.place}.</>}</p>
-
-    {shownView === "map" ? <div className={styles.mapWrap}>
+  return <><div ref={top} className={styles.top}>
+    <TimeStage data={data} map={map} groundHref={groundHref} year={year} layerId={layerId} playing={playing} view={view} title={layer.label} notice={waiting ? missing ? `Could not load the ${LAYERS.find(item => item.id === waiting)!.label.toLowerCase()} figures. Choose it again to retry.` : `Getting the ${LAYERS.find(item => item.id === waiting)!.label.toLowerCase()} figures…` : null} picked={picked} stories={stories} story={story}
+      read={read} write={write} tell={value => tellValue(layer, value)} lines={lines}
+      onYear={moveTo} onLayer={chooseLayer} onView={setView} onPick={setPicked} onStory={next => { if (next) showStory(next); else setStoryId(null); }}
+      onPlay={() => { if (!playing && year >= layer.to(data)) setYear(layer.from); setPlaying(!playing); }}
+      measures={<div className={styles.chips} role="group" aria-label="Measure">
+        {LAYERS.map(item => <button key={item.id} type="button" aria-pressed={item.id === layerId} onClick={() => chooseLayer(item.id)}>{item.label}<small>{item.from}–{item.to(data)}</small></button>)}
+      </div>}>
+    <div className={styles.mapWrap}>
       <a className="skip-link" href="#after-time-map">Skip the county map</a>
       <svg className={styles.map} viewBox={eraViewBox(map.width, map.height, lines)} role="group" aria-label={`Kansas counties at the end of ${year}, shaded by ${layer.label.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
         <defs>
@@ -253,15 +283,13 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
         {hovered.fips ? <b>{hoveredReading ? format(layerId, hoveredReading.value) : "–"}</b> : null}
         <span>{hovered.fips ? hoveredReading ? `${layer.unit} · ${hoveredReading.period}` : `no ${layer.label.toLowerCase()} figures for ${year}` : `${ERA_KIND_LABELS[hovered.kind]}. The census table has no counts for it.`}</span>
       </div>}
-    </div> : <Suspense fallback={<div className={styles.sceneFallback}>Loading the 3D scene…</div>}>
-      <Skyline counties={map.counties} heights={Object.fromEntries(map.counties.map(county => {
-        const reading = valueAt(data, layerId, county.fips, year);
-        return [county.fips, reading ? reading.value : null];
-      }))} colors={Object.fromEntries(map.counties.map(county => {
-        const reading = valueAt(data, layerId, county.fips, year);
-        return [county.fips, shadeOf(layer, reading?.value)];
-      }))} scaleMax={layer.edges.at(-1)! * 4} valueText={layerId === "poverty" || layerId === "older" || layerId === "uninsured" ? value => format(layerId, value) : undefined} names={Object.fromEntries(data.counties.map(county => [county.fips, county.name]))} unit={layer.unit} />
-    </Suspense>}
+    </div>
+    </TimeStage>
+  </div>
+  <div className={styles.explorer}>
+    <p className={styles.status} role="status">{period
+      ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "homes" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a reporting permit place` : layerId === "jobs" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a published total. Jobs without a fixed county are excluded.` : layerId === "older" ? `Kansas as a whole: ${format(layerId, data.kansasOlder[year - data.olderYears[0]] ?? null)} ${layer.unit}; ${olderThanYoung} of ${counted} counties have more people 65 and older than under 20` : layerId === "uninsured" ? `Kansas as a whole: ${format(layerId, data.kansasUninsured[year - data.uninsuredYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
+      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} {story.counties.length ? "Outlined in gold" : "Story"}: {story.title}, {story.place}.</>}</p>
 
     <div className={styles.legendRow}>
       <ul className={styles.legend} aria-label={`${layer.label} classes`}>
@@ -270,13 +298,12 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
         {lines.some(line => line.kind === "extinct" || line.kind === "territory") && <li><i className={styles.hatch} aria-hidden="true" />County later dissolved, or now in Colorado</li>}
         {lines.some(line => line.kind === "noncounty") && <li><i className={styles.noCountySwatch} aria-hidden="true" />Not part of any county</li>}
       </ul>
-      <p className={styles.note}>{layer.note} {shownView === "3d" && "The 3D view stands each county on today's outline; height grows with the value (square-root scale)."}</p>
+      <p className={styles.note}>{layer.note}</p>
     </div>
 
     <TotalsStrip data={data} layer={layerId} year={year} onPick={value => { setPlaying(false); setYear(value); }} />
   </div>
-  {/* Outside the explorer so its sticky year slider does not cover the cards. */}
-  <KansasStories activeId={story?.id ?? null} figure={item => storyFigure(data, item)} onShow={showStory} /></>;
+  <KansasStories stories={stories} activeId={story?.id ?? null} figure={item => storyFigure(data, item)} onShow={showStory} /></>;
 }
 
 /** The released figure for a story's first county in the story's map year, or null when the layer has none. */
