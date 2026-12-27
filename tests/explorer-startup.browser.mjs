@@ -460,7 +460,8 @@ async function pageSession(b, width, height, networkOptions = {}) {
     // Repeated Page.navigate('/') may reload the same history entry. A clean
     // startup must clear its saved view as well as the localStorage preference.
     const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `history.replaceState({},''); ${preference === null ? '' : `localStorage.setItem('kfm.explorer.guide.dismissed.v2', ${JSON.stringify(preference)});`} ${setup}` });
-    await call('Page.navigate', { url: new URL(path, origin).href });
+    // A plain visit to '/' is met by the opening view; '/?' is the map itself.
+    await call('Page.navigate', { url: new URL(path === '/' ? '/?' : path, origin).href });
     await wait(`document.querySelector('.map-chrome-dock') && history.state?.kfmExplorerView`, 'hydrated URL restoration');
     await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     await pause(150);
@@ -1701,7 +1702,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
         window.__releaseStartup=()=>{hold=false;for(const fn of window.__startupTasks.splice(0))fn();};
       })();
     `});
-    await p.call('Page.navigate',{url:origin.href});
+    await p.call('Page.navigate',{url:new URL('/?',origin).href});
     await p.wait(`document.querySelector('.atlas-studio')?.dataset.startup==='pending' && window.__startupTasks?.length>0`, 'restoration is deliberately held');
     assert.equal(await p.evaluate(`document.querySelector('.topbar').inert && document.querySelector('.explorer-shell').inert && document.querySelector('.skip-link').inert`),true,'pending startup disables every map entry point');
     await p.key('Tab','Tab',9);
@@ -6291,4 +6292,41 @@ test('Places synchronize across tabs without overwriting newer or unreadable rec
  assert.equal(backup.storageKey,key);
  assert.equal(backup.rawValue,malformed,'download retains every original record including unreadable entries');
  assert.equal(await p.evaluate(`localStorage.getItem('${key}')`),malformed,'download never changes stored Places');
+});
+// The opening view that meets a direct visit to '/'. The map itself is '/?'.
+for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [360, 640], [844, 390], [820, 1180], [390, 844, 'none']]) test(`opening view keeps every control in reach at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
+  const b = await browser(t), p = await pageSession(b, width, height);
+  if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
+  await p.call('Page.navigate', { url: origin.href });
+  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.'`, 'opening view answers the bare address');
+  await p.wait(`document.querySelector('[data-view]')?.dataset.view===${JSON.stringify(graphics ? 'flat' : '3d')}`, 'map takes the place of the picture');
+  const reach = label => p.evaluate(`(()=>{
+    const out=[...document.querySelectorAll('main h1,main label,main input,main button,main a')].flatMap(node=>{
+      const r=node.getBoundingClientRect();if(!r.width)return[];
+      const inside=r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return inside&&(node===hit||node.contains(hit)||hit?.contains(node))?[]:[(node.getAttribute('aria-label')||node.textContent||node.id).slice(0,40)];
+    });
+    if(document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight)out.push('page scrolls');return out;
+  })()`).then(cut => assert.deepEqual(cut, [], label));
+  await reach('opening');
+  // Two actions: type the place and press Enter, then go.
+  await p.evaluate(`document.querySelector('main input').focus()`);
+  await p.call('Input.insertText', { text: 'Garden City' });
+  await p.wait(`document.querySelector('main [role=option]')?.textContent.includes('Finney')`, 'the town is found');
+  await p.key('Enter', 'Enter', 13);
+  await p.wait(`document.querySelector('h1').textContent==='Finney County' && document.activeElement.textContent.startsWith('Go to Finney County')`, 'the county is chosen and its link has focus');
+  await pause(900); await reach('county chosen');
+  await p.key('Enter', 'Enter', 13);
+  await p.wait(`location.pathname==='/counties/finney'`, 'the county page opens');
+});
+test('opening view sends people who use the full map straight to it', { timeout: 90000 }, async t => {
+  const b = await browser(t), p = await pageSession(b, 1280, 800);
+  await p.call('Page.navigate', { url: origin.href });
+  await p.wait(`document.querySelector('[data-view]')?.dataset.view==='3d'`, 'opening view');
+  await p.evaluate(`[...document.querySelectorAll('main a')].find(node=>node.textContent==='Full map and topics').click()`);
+  await p.wait(`document.querySelector('.atlas-studio')`, 'the link opens the full map at the same address');
+  assert.equal(await p.evaluate('location.pathname+location.search'), '/');
+  await p.call('Page.navigate', { url: 'about:blank' });
+  await p.call('Page.navigate', { url: origin.href });
+  await p.wait(`document.querySelector('.atlas-studio')`, 'the next visit skips the opening');
 });

@@ -7,6 +7,7 @@ const page = (href: string, title: string, about: string): SitePage => ({ href, 
 export const SITE_SECTIONS: readonly SiteSection[] = [
   { id: "map", title: "The map", about: "Start on the map or with a ready-made view of it.", pages: [
     page("/", "Kansas map", "Layers, time and sources on one map."),
+    page("/arrive", "Kansas right now", "The opening view: the state in its real light, waiting for your county."),
     page("/topics", "Browse by topic", "Water, weather, history, land and every other subject."),
     page("/explore", "Map guides", "Short guides that open the map with the right layers on."),
     page("/explore/drought-and-water", "Drought, rivers and groundwater", "Guide to the drought outlook, stream gauges and aquifer."),
@@ -112,7 +113,7 @@ export const FOOTER_GROUPS = [
 ] as const;
 
 /** Full-screen workspaces with no page bottom. Their own headers link out. */
-export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/observatory"];
+export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/arrive", "/observatory"];
 /** These pages scroll inside their own frame, so they place the footer at the end of that frame. */
 export const FRAMED_PAGES: readonly string[] = ["/acquisition", "/data-library", "/earth-engine", "/history/people-events", "/history/prentis-1909",
   "/labs/observatory", "/labs/signals", "/observatory/sources", "/research", "/terrain"];

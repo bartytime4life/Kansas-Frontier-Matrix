@@ -1,4 +1,5 @@
 import { stampClientAddress } from './client-address.mjs';
+import { chooseOpening } from './opening-view.mjs';
 import { withRequestBodyTransport } from './request-body-transport.mjs';
 // Browser policy for this separate GoDaddy Node composition. Resource origins
 // remain HTTPS-capable for attributed map providers; hydration/MapLibre require
@@ -101,6 +102,7 @@ export function installPublicDelivery(server) {
       response.writeHead(308,{Location:'https://kansasfrontiermatrix.com'+target});
       response.end();request.resume();return;
     }
+    chooseOpening(request,response);
     welcomeVideoHeaders(request,response);
     keepHashedData(request,response);
     keepUpstreamFailureBody(request,response);

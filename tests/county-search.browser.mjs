@@ -201,7 +201,7 @@ async function pageSession(browser, width, height) {
   };
   const open = async (nextMode = 'held', nextFixture = payload('ready', features), status = 200) => {
     mode = nextMode; fixture = nextFixture; httpStatus = status; held.length = 0;
-    await call('Page.navigate', { url: origin.href });
+    await call('Page.navigate', { url: new URL('/?', origin).href });
     // The optional composer is deliberately absent until Find or Chat opens.
     await wait(`document.querySelector('.atlas-scope-control') && document.querySelector('.map-chrome-dock')`, 'application shell mounted');
     const deadline = Date.now() + 30000;
@@ -231,7 +231,7 @@ async function pageSession(browser, width, height) {
   // Ask the start page's one question with real keys, while the county feed is still held.
   const start = async question => {
     mode = 'held'; held.length = 0;
-    await call('Page.navigate', { url: origin.href });
+    await call('Page.navigate', { url: new URL('/?', origin).href });
     await wait(`document.querySelector('.welcome-question input')`, 'start page question');
     const deadline = Date.now() + 30000;
     while (!held.length && Date.now() < deadline) { await interceptions.assertHealthy(); await pause(50); }
