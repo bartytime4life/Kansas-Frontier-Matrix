@@ -41,7 +41,7 @@ test('only data files named by their own digest may be kept by the browser', asy
 });
 
 test('every shipped file with a digest in its name matches that digest', async () => {
-  const names = execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8' }).split('\n').filter(name => /-[0-9a-f]{16}\.(?:json|geojson|csv)$/.test(name));
+  const names = execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8' }).split('\n').filter(name => /-[0-9a-f]{16}\.(?:json|geojson|csv|bin)$/.test(name));
   assert.ok(names.length > 10);
   for (const name of names) assert.ok(createHash('sha256').update(await readFile(name)).digest('hex').startsWith(name.match(/-([0-9a-f]{16})\./)[1]), name);
 });

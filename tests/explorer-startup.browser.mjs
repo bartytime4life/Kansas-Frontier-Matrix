@@ -6350,7 +6350,18 @@ for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [3
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('main button,main a,main [role=slider]')].filter(n=>{const r=n.getBoundingClientRect();return r.width&&!n.closest('ol,[inert],details')&&!n.matches('section>a')&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)}).map(n=>n.textContent||n.ariaLabel)`), [], 'every control is on screen');
   assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight'), false);
   if (graphics) assert.equal(await p.evaluate(`document.querySelector('path[data-rings]').getAttribute('d').split('M').length-1`), 614, 'an often-assigned depth stays a ring without 3D');
-  // The keyboard closes it again.
-  await p.evaluate(`document.querySelector('[role=slider]').focus()`); await p.key('Home', 'Home', 36);
+  // Choosing a county puts the ground back down. In 3D the county then rises, with its towns and its highest ground named.
+  await p.wait(`document.querySelector('[role=slider]').getAttribute('aria-valuetext')==='Closed'`, 'a county closes the stack');
+  if (!graphics) await p.wait(`['Garden City','Highest ground'].every(name=>[...document.querySelectorAll('[data-kind] b')].some(node=>node.textContent===name))`, 'the raised county names its towns and heights', 40000);
+  // The keyboard opens and closes the stack too.
+  await p.evaluate(`document.querySelector('main section button').click()`); await p.evaluate(`document.querySelector('[role=slider]').focus()`); await p.key('End', 'End', 35);
+  await p.wait(`document.querySelector('[role=slider]').getAttribute('aria-valuetext')==='Fully apart'`, 'End opens the stack'); await p.key('Home', 'Home', 36);
   await p.wait(`document.querySelector('[role=slider]').getAttribute('aria-valuetext')==='Closed'`, 'Home closes the stack');
+  // The years play, stop on any year, and put everything back.
+  await p.evaluate(`[...document.querySelectorAll('main button')].find(node=>node.textContent==='Play 1910 to 2025').click()`);
+  await p.wait(`document.querySelector('main button[aria-label=Pause]') && document.querySelector('main input[type=range]')`, 'the years play');
+  await p.evaluate(`(()=>{const s=document.querySelector('main input[type=range]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(s,'2015');s.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  await p.wait(`document.querySelector('main input[type=range]').value==='2015' && document.querySelector('[role=status]').textContent.includes('216 earthquakes of magnitude 2.5 or more')`, 'a year states its records');
+  await p.evaluate(`[...document.querySelectorAll('main button')].find(node=>node.textContent==='Put it back').click()`);
+  await p.wait(`!document.querySelector('main input[type=range]')`, 'the years end');
 });

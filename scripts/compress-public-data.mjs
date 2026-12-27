@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { brotliCompress, constants } from 'node:zlib';
 
 const compress = promisify(brotliCompress);
-const DATA_FILE = /\.(?:json|geojson|csv|txt|svg)$/;
+const DATA_FILE = /\.(?:json|geojson|csv|txt|svg|bin)$/;
 const SKIP = new Set(['assets', '.vite']);
 const MIN_BYTES = 1024;
 
