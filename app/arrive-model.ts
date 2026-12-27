@@ -131,6 +131,8 @@ export function readingNear(records: readonly MetarObservation[], lon: number, l
 export const ARRIVE_KEY = "kfm-arrive-v1";
 /** The county a visitor is on the way to, for this tab only, so its page can start from the picture the opening ended on. */
 export const FROM_OPENING = "kfm-from-opening";
+/** The last picture the opening drew, so the county page has it on screen while its own 3D starts. */
+export const OPENING_PICTURE = "kfm-from-opening-picture";
 export type Remembered = Readonly<{ map?: true; county?: string }>;
 export function parseRemembered(raw: string | null): Remembered {
   try {

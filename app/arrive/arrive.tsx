@@ -3,7 +3,7 @@
 // The opening view. A finished picture of Kansas in the current light is on screen first; the 3D map takes its place when
 // it is ready. Without 3D, a flat map of the same counties does the same job.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, parseRemembered, readingNear, sceneAt, skyAt, spreadReadings, sunFrom, type ArriveMap, type Choice, type SceneName, type Town } from "../arrive-model";
+import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, OPENING_PICTURE, parseRemembered, readingNear, sceneAt, skyAt, spreadReadings, sunFrom, type ArriveMap, type Choice, type SceneName, type Town } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { useFeed } from "../today/use-feed";
@@ -109,7 +109,7 @@ export function Arrive({ startedAt, scene, ground, riversHref, feet, counties }:
 
   useEffect(() => { if (picked) go.current?.focus({ preventScroll: true }); }, [picked]);
   // The county is already framed as its own page will first show it, so the page is told to take over from there.
-  const leave = () => { if (picked && view === "3d") try { sessionStorage.setItem(FROM_OPENING, picked); } catch { /* storage is blocked: the page starts from its beginning */ } };
+  const leave = () => { if (picked && view === "3d") try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, live.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
 
   const place = map?.counties.find(item => item.fips === picked);
   const near = place && map ? readingNear(records, map.at.lon + (place.label[0] - map.at.x) / map.at.perLon, map.at.lat - (place.label[1] - map.at.y) / map.at.perLat) : null;

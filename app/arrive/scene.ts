@@ -2,19 +2,19 @@
 // moon and stars stand where they really are over Kansas at the moment shown, and the light falls from that side. Light
 // crosses the state from the east as the page opens. Choosing a county flies down to it and traces its border, and ends
 // on the picture its own page starts from. It draws only while something is moving.
-import { altitudeOf, drawn, KANSAS_CENTRE, lightsOn, skyAt, starsOut, gaugeLight, sunFrom, towards, type ArriveMap, type Gauge, type Town } from "../arrive-model";
+import { drawn, KANSAS_CENTRE, lightsOn, starsOut, gaugeLight, sunFrom, type ArriveMap, type Gauge, type Town } from "../arrive-model";
 import { CHOSEN_VIEW } from "../county-rise-3d";
 import { cityLights, townGlow } from "../city-lights";
 import { groundOfLight, landUniforms, lights, threads } from "../ground-of-light";
+import { kansasLight } from "../kansas-light";
 import { countyHeights, feetAt, ringsOf, unitsPerFoot, unpackHeights, zOf, type Grid } from "../light-table-ground";
 import { kmPerUnit, type Rivers } from "../light-table-model";
-import { moonIllumination, moonPosition } from "../moon";
 import { equatorialVector, equatorialToEarthFixed, earthFixedToLocal, greenwichSiderealDegrees, starAppearance, starColor, transform3, type NightSkyCatalog } from "../night-sky";
 
 /** A name that stands on the land, with its temperature when one was measured. */
 export type Named = Readonly<{ id: string; lon: number; lat: number }>;
 export type ArriveState = Readonly<{ ms: number; picked: string | null; hover: string | null; names: readonly Named[]; gauges: readonly Gauge[] }>;
-export type ArriveScene = Readonly<{ show: (state: ArriveState) => void; rivers: (records: Rivers) => void; dispose: () => void }>;
+export type ArriveScene = Readonly<{ show: (state: ArriveState) => void; rivers: (records: Rivers) => void; /** What is on screen now, as an image address. */ picture: () => string; dispose: () => void }>;
 export type Spot = Readonly<{ x: number; y: number; shown: boolean }>;
 type GroundFile = Readonly<{ href: string; step: number; width: number; height: number }>;
 type Options = Readonly<{
@@ -25,20 +25,6 @@ type Vec = readonly [number, number, number];
 
 const FAR = 3600, /** Seconds the light takes to cross the state, and where it starts and ends. */ CROSS = 3.6, EAST = 560, WEST = -620;
 
-const SKY_VERTEX = `varying vec2 at; void main() { at = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
-const SKY_FRAGMENT = `
-varying vec2 at; uniform mat4 unproject; uniform vec3 eye, top, middle, horizon, below, glow, sun; uniform float strength, sink;
-void main() {
-  vec4 far = unproject * vec4(at, 1.0, 1.0); vec3 ray = normalize(far.xyz / far.w - eye);
-  // The color bands sit lower than the true horizon, so they meet the far edge of the land. The sun, moon and stars do not move with them.
-  float up = ray.z + sink;
-  vec3 color = up > 0.0 ? mix(mix(horizon, middle, smoothstep(0.0, 0.17, up)), top, smoothstep(0.12, 0.5, up)) : mix(horizon, below, smoothstep(0.0, 0.3, -up));
-  float toward = max(dot(normalize(vec3(ray.xy, max(ray.z, 0.0) * 1.6)), normalize(vec3(sun.xy, max(sun.z, 0.0) * 1.6))), 0.0);
-  color += glow * strength * (0.34 * pow(toward, 6.0) + 0.5 * pow(toward, 60.0)) * (up > 0.0 ? exp(-abs(ray.z) * 2.2) : 0.6);
-  color += glow * smoothstep(0.99955, 0.9998, dot(ray, sun)) * step(0.0, ray.z) * 1.6;
-  // Kept low, so the land and its lights are the brightest things on the screen and white words stay readable.
-  gl_FragColor = vec4(color * mix(1.0, 0.3, smoothstep(0.02, 0.42, up)) * mix(0.16, 1.0, smoothstep(-0.55, 0.0, up)), 1.0);
-}`;
 const STAR_FRAGMENT = `varying vec3 shade; varying float force;
 void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0 || force <= 0.002) discard; gl_FragColor = vec4(shade * force * (smoothstep(0.55, 0.0, r) + 0.25 * (1.0 - r)), 1.0); }`;
 
@@ -66,12 +52,7 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
   const cx = map.width / 2, cy = map.height / 2, perFoot = unitsPerFoot(kmPerUnit(map)), uniforms = landUniforms(), { pixel } = uniforms;
 
   // ---- The sky, painted behind everything from the real height and direction of the sun ----
-  const skyShape = new THREE.PlaneGeometry(2, 2);
-  const skyMaterial = new THREE.ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, depthTest: false, depthWrite: false, uniforms: {
-    unproject: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3() }, strength: { value: 1 }, sink: { value: 0.1 },
-    top: { value: new THREE.Vector3() }, middle: { value: new THREE.Vector3() }, horizon: { value: new THREE.Vector3() }, below: { value: new THREE.Vector3() }, glow: { value: new THREE.Vector3() },
-  } });
-  const sky = new THREE.Mesh(skyShape, skyMaterial); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+  const sky = kansasLight(THREE, uniforms); scene.add(sky.mesh);
 
   // ---- The ground, and the lights of every town that has a census count ----
   const homes = towns.filter(town => (town[5] ?? 0) > 0).map(([, , , lon, lat, count]) => { const [x, y] = drawn(map, lon, lat); return { lon, lat, x, y, people: count! }; });
@@ -166,18 +147,10 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
     let z = at[2]; if (Math.abs(at[0]) < cx && Math.abs(at[1]) < cy) z = Math.max(z, land.z(at[0] + cx, cy - at[1]) + 5);
     camera.position.set(at[0], at[1], z); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     const reach = Math.max(620, Math.hypot(at[0] - to[0], at[1] - to[1], z - to[2]) * 1.5); uniforms.reach.value = reach; for (const item of [people, water, flowing]) if (item) item.material.uniforms.reach.value = Math.max(900, reach * 1.2);
-    const { unproject, eye } = skyMaterial.uniforms;
-    (eye.value as InstanceType<typeof THREE.Vector3>).copy(camera.position); (unproject.value as InstanceType<typeof THREE.Matrix4>).multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    sky.follow(camera);
   };
   const light = (ms: number) => {
-    const sun = sunFrom(ms), day = Math.max(0, Math.min(1, (sun.altitude - 2) / 14)), colors = skyAt(sun.altitude), use = skyMaterial.uniforms, set = (name: string, value: readonly number[]) => (use[name].value as InstanceType<typeof THREE.Vector3>).set(value[0], value[1], value[2]);
-    for (const name of ["top", "middle", "horizon", "below"] as const) set(name, colors[name]);
-    set("glow", colors.sun); set("sun", sun.direction); use.strength.value = Math.max(0, Math.min(1, (sun.altitude + 14) / 12)) * (1 - 0.6 * Math.max(0, Math.min(1, sun.altitude / 40)));
-    const moonAt = moonPosition(ms), toMoon = towards(moonAt.ra, moonAt.dec, ms, KANSAS_CENTRE.lon, KANSAS_CENTRE.lat), moonUp = altitudeOf(toMoon), dark = starsOut(sun.altitude), phase = moonIllumination(ms);
-    // The land is lit from the side the sun is on, and from the moon's side once the moon is the brighter one. The strength is for seeing.
-    const moonlit = sun.altitude < -8 && moonUp > 2, way = moonlit ? toMoon : sun.direction, across = Math.hypot(way[0], way[1]) || 1;
-    daylight = day; uniforms.toLight.value = { x: way[0] / across, y: way[1] / across };
-    const warm = 1 - Math.min(1, Math.abs(sun.altitude - 2) / 14); uniforms.tone.value = { x: 0.75 + 1.65 * day + 0.5 * warm, y: 0.82 + 1.63 * day + 0.12 * warm, z: 1.3 + 1.0 * day - 0.3 * warm };
+    const { sun, day, toMoon, moonUp, phase } = sky.light(ms), dark = starsOut(sun.altitude); daylight = day;
     moon.visible = moonUp > 0; moon.position.set(toMoon[0], toMoon[1], toMoon[2]).multiplyScalar(FAR); moonMaterial.opacity = 0.35 + 0.65 * dark; paintMoon(phase.fraction, phase.waxing);
     if (sun.altitude < -3) askStars();
     if (stars) {
@@ -243,10 +216,12 @@ export async function startArrive({ host, map, towns, ground, reduced, onPick, o
     wake();
   };
   const watcher = new ResizeObserver(resize); watcher.observe(host); host.append(canvas); resize();
-  return { show, rivers, dispose: () => {
+  // Drawn again first, because a browser may clear the canvas as soon as it has been shown.
+  const picture = () => { composer.render(); return canvas.toDataURL("image/jpeg", 0.86); };
+  return { show, rivers, picture, dispose: () => {
     disposed = true; cancelAnimationFrame(frameId); watcher.disconnect();
     canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerleave", leave); canvas.removeEventListener("click", click); canvas.removeEventListener("webglcontextlost", lost);
-    for (const item of [skyShape, skyMaterial, land, people, water, flowing, stars, moonTexture, moonMaterial, bloom, finish, target, composer, ...outlines.values()]) item?.dispose();
+    for (const item of [sky, land, people, water, flowing, stars, moonTexture, moonMaterial, bloom, finish, target, composer, ...outlines.values()]) item?.dispose();
     renderer.dispose(); canvas.remove();
   } };
 }
