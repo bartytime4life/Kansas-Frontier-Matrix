@@ -29,6 +29,8 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
   // The years: one clock, run by the 3D scene, or by a plain timer when there is none.
   const [tour, setTour] = useState<{ year: number; seconds: number; running: boolean } | null>(null), [years, setYears] = useState<Years | null>(null), [waiting, setWaiting] = useState(false), [lost, setLost] = useState(false);
   const [rivers, setRivers] = useState<Rivers | null>(null);
+  // What the 3D scene has to take over when it is ready after the years have started.
+  const kept = useRef({ years, tour }); useEffect(() => { kept.current = { years, tour }; }, [years, tour]);
   const leave = useCallback(() => { setTour(null); scene.current?.stop(); }, []);
   const to = (seconds: number, running: boolean) => { scene.current?.play(seconds, running); setTour({ year: Math.floor(yearAt(seconds)), seconds, running }); };
   const begin = async () => {
@@ -74,6 +76,7 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
         });
         if (gone) { made.dispose(); return; }
         scene.current = made; setView("3d");
+        if (kept.current.years) { made.years(kept.current.years); if (kept.current.tour) made.play(kept.current.tour.seconds, kept.current.tour.running); }
         void deeper.then(value => scene.current?.below(value), () => undefined);
         // Rivers and the finer ground only add to a view that is already whole, so either may fail quietly.
         void (read(hrefs.rivers) as Promise<Rivers>).then(value => { if (!gone) { setRivers(value); scene.current?.rivers(value); } }, () => undefined).then(() => host.clientWidth >= 900 ? scene.current?.sharpen() : undefined).catch(() => undefined);

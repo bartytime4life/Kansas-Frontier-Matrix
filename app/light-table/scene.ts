@@ -197,13 +197,13 @@ export async function startLightTable({ host, map, surface, ground, reduced, onT
     }
     mix.tour = ease(mix.tour, tour ? 1 : 0, 2.6, 0.002);
     const lift = uniforms.lift.value = tour ? yearsLift(seat(tour.seconds)) : liftOf(mix.open), down = tour ? Math.max(0, Math.min(1, lift / 30)) : Math.max(0, Math.min(1, (mix.open - 0.12) / 0.2));
-    if (past) { past.group.visible = Boolean(tour); if (tour) past.show(moment(tour.seconds), lift); }
+    if (past) { past.group.visible = Boolean(tour); if (tour) past.show(moment(tour.seconds), lift, !tour.running); }
     if (quakes) quakes.material.uniforms.clock.value = tour ? yearAt(moment(tour.seconds)) : 1e9;
 
     // The county: up while it is chosen, and back into place when it is not.
     let dark = 1; const wanted = Boolean(rising && state.rise === rising.fips && !rising.failed);
     if (rising) {
-      if (wanted) { if (rising.model) { if (reduced) rising.t = RISE_STILL; else if (rising.t < RISE_SECONDS) { rising.t += Math.min(0.25, elapsed / 1000); moving = true; } } }
+      if (wanted) { rising.keep = ease(rising.keep, 1, 7, 0.01); if (rising.model) { if (reduced) rising.t = RISE_STILL; else if (rising.t < RISE_SECONDS) { rising.t += Math.min(0.25, elapsed / 1000); moving = true; } } }
       else rising.keep = ease(rising.keep, 0, 7, 0.01);
     }
     mix.close = ease(mix.close, wanted && rising?.model ? 1 : 0, 2.1, 0.002);
