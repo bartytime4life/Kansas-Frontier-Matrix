@@ -79,9 +79,8 @@ export type TimeData = {
   /** Census age estimate years, first … last (July 1), and the percent of each county's people 65 and older. */
   olderYears: [number, number];
   older: Record<string, number[]>;
-  /** The same share for Kansas as a whole, and the percent under 20 per county, one per year. */
+  /** The same share for Kansas as a whole, one per year. */
   kansasOlder: number[];
-  young: Record<string, number[]>;
   /** Whether a county had more people 65 and older than under 20, from the unrounded counts, one per year. */
   olderMore: Record<string, boolean[]>;
   /** County Business Patterns years, first … last (mid-March), and each county's paid private employees; null where withheld. */
@@ -118,7 +117,7 @@ export function kansasThroughTime(): TimeData {
   const counties = COUNTY_PAGES.map(county => ({ fips: county.fips, name: county.name, href: countyPath(county) }));
   const censusYears = countyHistory(counties[0].fips)!.population.map(([year]) => year);
   const temp: TimeData["temp"] = {}, rain: TimeData["rain"] = {}, drought: TimeData["drought"] = {};
-  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {}, growth: TimeData["growth"] = {}, older: TimeData["older"] = {}, young: TimeData["young"] = {}, olderMore: TimeData["olderMore"] = {}, jobs: TimeData["jobs"] = {}, homes: TimeData["homes"] = {}, uninsured: TimeData["uninsured"] = {};
+  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {}, growth: TimeData["growth"] = {}, older: TimeData["older"] = {}, olderMore: TimeData["olderMore"] = {}, jobs: TimeData["jobs"] = {}, homes: TimeData["homes"] = {}, uninsured: TimeData["uninsured"] = {};
   const people: TimeData["people"] = {}, density: TimeData["density"] = {}, storms: TimeData["storms"] = {}, quakes: TimeData["quakes"] = {};
   const [stormFirst, stormLast] = KANSAS_STORMS_SOURCE.years as [number, number];
   const stormDecades = Array.from({ length: Math.floor(stormLast / 10) - Math.floor(stormFirst / 10) + 1 }, (_, i) => Math.floor(stormFirst / 10) * 10 + i * 10);
@@ -155,7 +154,7 @@ export function kansasThroughTime(): TimeData {
     const yearly = countyPopulation(fips)?.people;
     if (yearly) growth[fips] = yearly.map((_, i) => changeSinceFirst(yearly, i));
     const ages = countyAge(fips);
-    if (ages) { older[fips] = ages.older; young[fips] = ages.young; olderMore[fips] = ages.olderMore; }
+    if (ages) { older[fips] = ages.older; olderMore[fips] = ages.olderMore; }
     const work = countyJobs(fips)?.emp;
     if (work) jobs[fips] = work;
     const permits = countyHousing(fips)?.units;
@@ -189,7 +188,7 @@ export function kansasThroughTime(): TimeData {
     cattleYears: [CATTLE_FIRST, CATTLE_LAST], cattle,
     povertyYears: [INCOME_FIRST, INCOME_LAST], poverty, kansasPoverty: KANSAS_INCOME.poverty,
     growthYears: [POPULATION_FIRST, POPULATION_LAST], growth, kansasGrowth: KANSAS_POPULATION.map((_, i) => changeSinceFirst(KANSAS_POPULATION, i)),
-    olderYears: [AGE_FIRST, AGE_LAST], older, young, olderMore, kansasOlder: KANSAS_AGE.older,
+    olderYears: [AGE_FIRST, AGE_LAST], older, olderMore, kansasOlder: KANSAS_AGE.older,
     jobsYears: [JOBS_FIRST, JOBS_LAST], jobs, kansasJobs: KANSAS_JOBS.emp, kansasJobsCounties: KANSAS_JOBS.counties,
     homesYears: [HOUSING_FIRST, HOUSING_LAST], homes, kansasHomes: KANSAS_HOUSING.units, kansasHomesCounties: KANSAS_HOUSING.counties,
     uninsuredYears: [INSURANCE_FIRST, INSURANCE_LAST], uninsured, kansasUninsured: KANSAS_INSURANCE.all.percent,

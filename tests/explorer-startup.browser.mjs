@@ -6330,6 +6330,36 @@ test('opening view sends people who use the full map straight to it', { timeout:
   await p.call('Page.navigate', { url: origin.href });
   await p.wait(`document.querySelector('.atlas-studio')`, 'the next visit skips the opening');
 });
+for (const [width, height, graphics] of [[1366, 768], [390, 844], [844, 390], [360, 740, 'none'], [1366, 768, 'none']]) test(`kansas through time is held in the hand at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
+  const b = await browser(t), p = await pageSession(b, width, height);
+  if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
+  await p.call('Page.navigate', { url: new URL('/kansas-through-time', origin).href });
+  await p.wait(`document.querySelector('main [data-view]')?.dataset.view===${JSON.stringify(graphics ? 'map' : '3d')}`, 'the land takes the place of the picture');
+  const year = `Number(document.querySelector('input[aria-label=Year]').value)`, first = `document.querySelector('main [data-view]')`;
+  const hit = selector => p.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,top:r.top,bottom:r.bottom,width:r.width}})()`);
+  const mouse = (type, x, y) => p.call('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  // The land, the year and the whole control are on the first screen, and every control can be reached.
+  const land = await hit(graphics ? 'main svg[role=group]' : 'main canvas'), rail = await hit('input[aria-label=Year]');
+  assert.ok(land.top >= 0 && land.width > width * 0.4 && rail.bottom <= height, JSON.stringify({ land, rail }));
+  assert.equal(await p.evaluate(year), 2012);
+  assert.deepEqual(await p.evaluate(`[...${first}.querySelectorAll('button,select,input,a')].filter(n=>{const r=n.getBoundingClientRect();return r.width&&!n.closest('svg')&&!n.matches('.skip-link')&&(r.left<-24||r.right>innerWidth+24||r.top<0||r.bottom>innerHeight||(n.matches('button,select')&&r.height<43.5))}).map(n=>n.textContent)`), []);
+  assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth'), false);
+  if (!graphics) {
+    // One thumb on the land: dragging left goes back in time.
+    const y = height * 0.5; await mouse('mousePressed', width * 0.8, y); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', width * (0.8 - 0.05 * i), y); await pause(150); await mouse('mouseReleased', width * 0.4, y);
+    await p.wait(`${year}<2000&&${year}>1940`, 'dragging the land moves the year');
+  }
+  // The keyboard reaches every year, and says what it found.
+  await p.evaluate(`document.querySelector('input[aria-label=Year]').focus()`); await p.key('Home', 'Home', 36); await p.wait(`${year}===1855`, 'Home goes to the first year');
+  await p.evaluate(`(()=>{const e=document.querySelector('input[aria-label=Year]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,1934);e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  await p.key('ArrowRight', 'ArrowRight', 39);
+  await p.wait(`${year}===1935&&[...${first}.querySelectorAll('button')].some(n=>n.textContent.includes('Black Sunday'))`, 'resting beside a turning point offers its story');
+  await p.evaluate(`[...${first}.querySelectorAll('button')].find(n=>n.textContent.includes('Black Sunday')).click()`);
+  await p.wait(`document.querySelector('main aside')?.textContent.includes('After years of drought')&&document.activeElement===document.querySelector('main aside')`, 'the story opens beside the land and takes focus');
+  await p.key('Escape', 'Escape', 27); await p.wait(`!document.querySelector('main aside')`, 'Escape closes it');
+  await p.evaluate(`(()=>{const s=document.querySelector('select[aria-label="Your county"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'20161');s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  await p.wait(`${first}.textContent.includes('Riley County:')`, 'the visitor can follow one county');
+});
 for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [390, 844, 'none'], [360, 740, 'none']]) test(`light table pulls apart and drops a line at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);
   if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
