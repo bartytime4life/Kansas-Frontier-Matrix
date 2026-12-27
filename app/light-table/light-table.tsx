@@ -43,6 +43,8 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
   useEffect(() => { if (!tour?.running || view === "3d") return; const timer = setTimeout(() => setTour(now => { if (!now) return now; const seconds = Math.min(PLAY_SECONDS, now.seconds + 0.5); return { year: Math.floor(yearAt(seconds)), seconds, running: seconds < PLAY_SECONDS }; }), 500); return () => clearTimeout(timer); }, [tour, view]);
 
   const drop = useCallback((x: number, y: number, chosen: Touch | null) => { setSpot({ x, y, chosen }); setPassed(0); leave(); }, [leave]);
+  // The words follow the light down, but a slow device never holds them back for more than a few seconds.
+  useEffect(() => { if (!spot) return; const timer = setTimeout(() => setPassed(LAYER_IDS.length), 4000); return () => clearTimeout(timer); }, [spot]);
   const pull = useCallback((by: number) => { leave(); setOpen(now => Math.max(0, Math.min(1, now + by))); }, [leave]);
 
   // The picture is up first; then the towns and the 3D model, then the wells and earthquakes.
@@ -63,7 +65,7 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
         const { startLightTable } = await import("./scene");
         const made = await startLightTable({
           host, map, surface: top, ground: files, reduced: matchMedia(QUIET).matches,
-          onTouch: drop, onHover: (light, x, y) => setHover(light ? { light, x, y } : null), onPull: pull, onPassed: setPassed, onUnder: setUnder, onYear: (year, seconds, running) => setTour({ year, seconds, running }),
+          onTouch: drop, onHover: (light, x, y) => setHover(light ? { light, x, y } : null), onPull: pull, onPassed: count => setPassed(now => Math.max(now, count)), onUnder: setUnder, onYear: (year, seconds, running) => setTour({ year, seconds, running }),
           onLabels: labels => write(scale.current, labels, room.current), onRisen: setSpan,
           onLayers: heights => { // A name stands level with its layer, and never on top of the heading or the name above it.
             const row = host.clientHeight < 520 || host.clientWidth < 760 ? 34 : 46, head = document.querySelector("h1")?.parentElement?.getBoundingClientRect(); let floor = (head && host.clientWidth < 760 ? head.bottom - host.getBoundingClientRect().top + 40 : 60) - row;
