@@ -84,6 +84,8 @@ def inventory(timers, services, stream, now):
 def render(data):
     rows = data["feeds"]
     alerts = sum(row["attention"] for row in rows)
+    counts = {state: sum(row["status"] == state for row in rows)
+              for state in ("failed", "queued", "running", "completed")}
     parts = ['''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -92,6 +94,11 @@ def render(data):
 header{border-top:3px solid #81d9cc;padding-top:1em;color:#91dbd2;letter-spacing:.1em}
 h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;margin:.5em 0}p,small{color:#b7ced7}
 input,button,select{font:inherit;color:inherit;background:#183442;border:1px solid #688896;border-radius:7px;padding:10px;max-width:100%}
+.summary{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.summary button{flex:1;text-align:left;min-width:125px}
+.summary b{display:block;font-size:1.6rem;color:#91dbd2}
+.summary button:first-child b{color:#ffcd89}
+button[aria-pressed=true]{outline:2px solid #91dbd2}
 nav{display:flex;gap:12px;flex-wrap:wrap;margin:1em 0}button{cursor:pointer}
 article{display:grid;grid-template-columns:1.2fr 1fr 1.3fr 1.4fr;gap:10px;padding:16px;background:#112731;margin:6px 0;border-left:4px solid #72d9bd;overflow-wrap:anywhere}
 article[data-review="yes"]{border-color:#efb463}article[data-review="yes"] strong{color:#ffcd89}
@@ -101,13 +108,16 @@ article>*{min-width:0}article[hidden]{display:none}small{display:block}aside{gri
              f'<b>{len(rows)} installed timers · {alerts} for review</b><p>Snapshot {escape(data["checked_utc"])}. '
              'Completion refers to a journal event. Provider freshness, credentials and publication require separate checks. '
              'A queued retry can still show the previous failure. Missing times mean evidence was unavailable.</p>',
+             '<div class="summary">' + "".join(
+                 f'<button type="button" data-state="{state}" aria-pressed="false"><b>{count}</b>{state.title()}</button>'
+                 for state, count in counts.items()) + '</div>',
              '''<nav aria-label="Feed controls"><input type="search" aria-label="Search feeds" placeholder="Find a feed or failure">
 <select aria-label="Show feeds"><option value="all">All feeds</option><option value="yes">For review</option><option value="no">Completed without flags</option></select>
 <button onclick="print()">Print or save PDF</button></nav><p role="status"></p><main>''']
     for row in rows:
         safe = {k: escape(str(v)) if v is not None else "Unknown" for k, v in row.items()}
         flag = "yes" if row["attention"] else "no"
-        parts.append(f'''<article data-review="{flag}"><div><b>{safe["feed"]}</b>
+        parts.append(f'''<article data-state="{safe['status']}" data-review="{flag}"><div><b>{safe["feed"]}</b>
 <small>Timer {'active' if row['active_timer'] else 'inactive or unknown'}</small></div>
 <div><strong>{safe["status"]}</strong><small>{safe["last_failure"]}</small></div>
 <div><small>Last completion · UTC</small>{safe["last_completed_utc"]}</div>
@@ -119,11 +129,19 @@ article>*{min-width:0}article[hidden]{display:none}small{display:block}aside{gri
         parts.append("</article>")
     parts.append('''</main><script>
 const q=document.querySelector('input'), filter=document.querySelector('select');
-function update(){let n=0;for(const el of document.querySelectorAll('article')){
- el.hidden=(filter.value!=='all' && filter.value!==el.dataset.review) ||
+const buttons=document.querySelectorAll('button[data-state]');
+let selected='';
+for(const button of buttons)button.onclick=()=>{
+ selected=selected===button.dataset.state?'':button.dataset.state;
+ filter.value='all';update()
+};
+function update(){
+ for(const button of buttons)button.setAttribute('aria-pressed',String(selected===button.dataset.state));
+ let n=0;for(const el of document.querySelectorAll('article')){
+ el.hidden=(selected && selected!==el.dataset.state) || (filter.value!=='all' && filter.value!==el.dataset.review) ||
  !el.textContent.toLowerCase().includes(q.value.toLowerCase().trim());if(!el.hidden)n++}
  document.querySelector('[role=status]').textContent=n+' feeds shown'}
-q.oninput=filter.onchange=update;update();
+q.oninput=filter.onchange=()=>{selected='';update()};update();
 </script></html>''')
     return "".join(parts)
 
@@ -135,7 +153,12 @@ if __name__ == "__main__":
     # Wildcard service queries omit unloaded, inactive oneshot units.
     service_names = ["kfm-sql-feed@" + name.removeprefix("kfm-sql-feed-").removesuffix(".timer")
                      + ".service" for name in names]
-    data = inventory(units(names, "Id,Triggers,ActiveState,NextElapseUSecRealtime"),
+    timers = units(names, "Id,Triggers,ActiveState,NextElapseUSecRealtime")
+    if {timer.get("Id") for timer in timers} != set(names):
+        raise SystemExit("Incomplete timer inventory")
+    data = inventory(timers,
                      units(service_names, "Id,ActiveState,Result,Job,LoadState"),
                      sys.stdin.buffer, datetime.now(timezone.utc))
+    if all(row["status"] == "service unknown" for row in data["feeds"]):
+        raise SystemExit("No service state available")
     print(json.dumps(data, indent=2) if sys.argv[1:] else render(data))

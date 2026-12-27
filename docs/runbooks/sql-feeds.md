@@ -642,6 +642,38 @@ SQL checkpoints, held counts, provider permissions and release evidence separate
 these operational reports private. To roll back, stop generating the report and revert the
 monitor change. Existing recovery commands and timers are independent.
 
+### Scheduled private monitor
+
+For an approved pipeline PC with a trusted, existing storage identity check, place
+`feed_board.py`, `sql_feed_recovery.py` and `feed_snapshot.sh` from
+`tools/local_data/` under the same relative directory in a clean, user-owned
+`~/.local/share/kfm/feed-monitor/` installation. Use the matching
+[service and timer](../../infra/systemd/README.md#private-sql-feed-monitor).
+Keep code separate from the data volume and avoid replacing unrelated unit files.
+
+In the private file `~/.config/kfm/feed-monitor.env` (mode 0600) specify the absolute
+mount point as `KFM_FEED_VOLUME`, its absolute pipeline root as `KFM_FEED_ROOT`
+and the absolute path of the installed Python volume identity check as
+`KFM_FEED_MOUNT_CHECK`. This check must reject a different volume or store.
+No API keys belong here. The writer also requires the selected mount, rotating
+storage and a physical work directory under that root. It renders a private
+`KFM-Feed-Monitor.html` in the pipeline's existing data/work directory.
+It uses the previous ten days of feed events. A timer can be active while an
+import is blocked. Review last completion and failure separately.
+
+Verify the installed unit pair with `systemd-analyze --user verify`, reload the
+user manager and run `systemctl --user start kfm-feed-monitor.service`.
+Check the exit status, report timestamp, file mode, timer inventory and filters.
+Enable with `systemctl --user enable --now kfm-feed-monitor.timer` only after a
+successful manual run. Retire any superseded temporary timer separately.
+Confirm a next firing with `systemctl --user list-timers kfm-feed-monitor.timer`.
+A missing mount, identity mismatch, empty journal filter result or failed renderer
+must leave the last file intact. Check the unit journal and never infer freshness
+from the file's existence. To roll back, disable the timer with
+`systemctl --user disable --now kfm-feed-monitor.timer`, let an active run finish,
+then retire only this installation and reload the manager. Preserve the private
+snapshot for review. The SQL feeds and their timers are independent.
+
 ### Read the recovery report on dev
 
 From the pipeline PC workspace, pass recent service messages to the installed

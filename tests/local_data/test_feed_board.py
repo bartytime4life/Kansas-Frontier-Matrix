@@ -56,3 +56,33 @@ class FeedBoardTest(unittest.TestCase):
         self.assertEqual(row["status"], "failed")
         self.assertTrue(row["last_completed_utc"])
         self.assertTrue(row["attention"])
+
+    def test_summary_and_filters_are_based_on_actual_results(self):
+        self.service.update(Job="42", ActiveState="failed", Result="exit-code")
+        page = render(self.result(event="feed_failed", reason="HTTP_403 denied"))
+        self.assertIn('<b>1</b>Queued', page)
+        self.assertIn('<b>0</b>Failed', page)
+        self.assertIn('data-state="queued" data-review="yes"', page)
+        self.assertNotIn("denied", page)
+        self.assertIn("HTTP_403", page)
+
+    def test_snapshot_refuses_unverified_storage_without_overwriting(self):
+        import os
+        from pathlib import Path
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            work = base / "pipeline/data/work"
+            work.mkdir(parents=True)
+            target = work / "KFM-Feed-Monitor.html"
+            target.write_text("previous")
+            guard = base / "check.py"
+            for result in (1, 0):
+                guard.write_text(f"raise SystemExit({result})")
+                env = dict(os.environ, KFM_FEED_VOLUME=directory, KFM_FEED_ROOT=str(base / "pipeline"),
+                           KFM_FEED_MOUNT_CHECK=str(guard))
+                run = subprocess.run(["bash", "tools/local_data/feed_snapshot.sh"], env=env, capture_output=True)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertEqual(target.read_text(), "previous")
+                self.assertEqual(list(work.iterdir()), [target])

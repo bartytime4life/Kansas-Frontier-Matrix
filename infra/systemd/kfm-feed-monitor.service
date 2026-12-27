@@ -1,0 +1,13 @@
+[Unit]
+Description=KFM private SQL feed monitor
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/kfm/feed-monitor
+EnvironmentFile=%h/.config/kfm/feed-monitor.env
+ExecStart=/usr/bin/bash tools/local_data/feed_snapshot.sh
+TimeoutStartSec=3min
+UMask=0077
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=yes

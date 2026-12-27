@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the KFM private feed monitor twice an hour
+
+[Timer]
+OnStartupSec=5min
+OnUnitInactiveSec=30min
+AccuracySec=1min
+Unit=kfm-feed-monitor.service
+
+[Install]
+WantedBy=timers.target

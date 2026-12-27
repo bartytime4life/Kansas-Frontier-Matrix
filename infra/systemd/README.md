@@ -45,3 +45,13 @@ The access template uses `KFM_CRIME_JUSTICE_STORE` to locate the sealed database
 ## Website summaries
 
 `kfm-site-products.timer` rebuilds the [public website's summary file](../../docs/runbooks/site-products.md) each hour from local data. The service reads `KFM_DOMAIN_STORE`, `KFM_CRIME_JUSTICE_STORE` and `KFM_SITE_PRODUCTS_DB` from `%h/.config/kfm/site-products.env`. Set absolute paths on the adopted host, check that the data volume is mounted before the job runs, and use `systemd-analyze --user verify` on the rendered units.
+
+## Private SQL feed monitor
+
+The [user service](kfm-feed-monitor.service) and [timer](kfm-feed-monitor.timer)
+run the [snapshot writer](../../tools/local_data/feed_snapshot.sh) after user manager
+startup and 30 minutes after each run finishes. The operator runs separately from
+the ingestion jobs. It never starts a provider job or grants release authority.
+
+Use the [feed runbook](../../docs/runbooks/sql-feeds.md#scheduled-private-monitor)
+for installation, failure checks and rollback. Keep the output outside any site tree.
