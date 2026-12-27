@@ -107,10 +107,30 @@ test('autoscroll decision: new questions always scroll; status and result change
 
 test('the effect scrolls the scroll region through the decision helper and tracks the reader position',()=>{
  assert.match(source,/<div hidden=\{mode==='find'\} ref=\{bodyRef\} className=\{styles\.body\} onScroll=\{\(\)=>\{if\(programmaticScrollRef\.current\)\{programmaticScrollRef\.current=false;return;\}nearBottomRef\.current=conversationEnd\(\)<=80;setAwayFromLatest\(!nearBottomRef\.current\);\}\}>/);
- const start=source.indexOf(" useEffect(()=>{\n  if(mode==='find')return;\n  const latest=turns[turns.length-1]");assert.ok(start>=0,'autoscroll effect exists');
+ const start=source.indexOf(" useLayoutEffect(()=>{\n  if(mode==='find')return;\n  const latest=turns[turns.length-1]");assert.ok(start>=0,'autoscroll effect exists');
  const effect=source.slice(start,source.indexOf('},[turns,mode]);',start)+16);
  assert.match(effect,/shouldAutoscroll\(previous,next,nearBottomRef\.current\)/);assert.match(effect,/body\.scrollTo\(/);assert.match(effect,/\},\[turns,mode\]\);$/);
  assert.doesNotMatch(effect,/logRef\.current\?\.scrollTo/);
+});
+
+test('a reply that arrives at once comes into view, but not for a visitor who has scrolled up',async()=>{
+ for(const scrolledUp of [false,true]){
+  const {h,render}=await renderChat(async(url,options)=>url.endsWith('/status')?ready():options.method==='POST'?Response.json({id:'synthetic-reply'}):Response.json({id:'synthetic-reply',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',answer:null,interpretation:'Synthetic reply.'}}));
+  try{
+   // A view of 300 px over a thread of `height` px. Browsers report a scroll later, so the test calls onScroll itself.
+   let height=100;const view={scrollTop:0,getBoundingClientRect:()=>({bottom:300}),scrollTo:({top})=>{view.scrollTop=top;}},log={getBoundingClientRect:()=>({bottom:height-view.scrollTop})};
+   const region=tree=>findNode(tree,node=>node.props?.className==='body').props,jump=tree=>findNode(tree,node=>node.type==='button'&&text(node)==='Jump to latest');
+   let tree=render();region(tree).ref.current=view;findNode(tree,node=>node.props?.role==='log').props.ref.current=log;
+   findNode(tree,node=>node.type==='textarea').props.onChange({target:{value:'Explain this county.'}});tree=render();
+   await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
+   height=500;tree=render();assert.equal(view.scrollTop,200,'the question is brought into view');
+   if(scrolledUp){view.scrollTop=0;region(tree).onScroll();tree=render();assert.ok(jump(tree));}
+   await settle();
+   // The reply is in the page before the browser handles the scroll event of the question.
+   height=900;tree=h.render(h.exports.default,{focus,place:'Synthetic County'});assert.match(text(tree),/Synthetic reply\./);h.commitLayout();region(tree).onScroll();h.commit();tree=render();
+   assert.equal(view.scrollTop,scrolledUp?0:600);assert.equal(Boolean(jump(tree)),scrolledUp);
+  }finally{h.dispose();}
+ }
 });
 
 test('only an error from the visitor\'s own action scrolls to it, without being mistaken for the reader leaving the end',async()=>{

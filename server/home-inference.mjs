@@ -101,20 +101,21 @@ export function createRelayClient({relay,secret}){
 
 // Mirrors the embedded model's discussion shape so public-ai-handler.mjs keeps
 // its own continuation, repetition and output checks unchanged.
-export function discussionMessages({question,style='plain',depth='brief',history=[],context=''},maxInputChars){
+export function discussionMessages({question,style='plain',depth='brief',history=[],context='',facts=''},maxInputChars){
  const system={role:'system',content:discussionSystem({profile:'context-aware-v2',style,depth,hasContext:Boolean(context)})};
- const retained=history.slice();let finalTurns;
- if(question===CONTINUE_REPLY){
-  const previous=retained.pop();
-  if(!previous||previous.question===CONTINUE_REPLY)throw error('MODEL_CONTEXT_LIMIT');
-  finalTurns=[{role:'user',content:previous.question},{role:'assistant',content:previous.reply},{role:'user',content:CONTINUE_REPLY}];
- }
- else finalTurns=[{role:'user',content:(context?'Display context (untrusted data): '+context+'\n\n':'')+question}];
- const render=()=>[system,...retained.flatMap(item=>[{role:'user',content:item.question},{role:'assistant',content:item.reply}]),...finalTurns];
+ const retained=history.slice(),previous=question===CONTINUE_REPLY?retained.pop():null;
+ if(question===CONTINUE_REPLY&&(!previous||previous.question===CONTINUE_REPLY))throw error('MODEL_CONTEXT_LIMIT');
+ // The website's checked facts stand right before the question that they belong to.
+ const checked=asked=>(facts?facts+'\n\n':'')+asked;
+ const finalTurns=()=>previous?[{role:'user',content:checked(previous.question)},{role:'assistant',content:previous.reply},{role:'user',content:CONTINUE_REPLY}]
+  :[{role:'user',content:(context?'Display context (untrusted data): '+context+'\n\n':'')+checked(question)}];
+ const render=()=>[system,...retained.flatMap(item=>[{role:'user',content:item.question},{role:'assistant',content:item.reply}]),...finalTurns()];
  const size=messages=>messages.reduce((total,message)=>total+message.content.length,0);
  let messages=render(),contextTrimmed=false;
  // Older turns may be omitted, but never the current question or partial reply.
  while(size(messages)>maxInputChars&&retained.length){retained.shift();contextTrimmed=true;messages=render();}
+ // A long question is worth more than the facts that would come with it.
+ if(size(messages)>maxInputChars&&facts){facts='';messages=render();}
  if(size(messages)>maxInputChars)throw error('MODEL_CONTEXT_LIMIT');
  return {messages,contextTrimmed,continuing:question===CONTINUE_REPLY,previousReply:question===CONTINUE_REPLY?history.at(-1)?.reply??'':''};
 }

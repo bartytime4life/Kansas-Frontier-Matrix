@@ -20,13 +20,15 @@ const digest = (value: unknown): value is string => typeof value === 'string' &&
 const timestamp = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
   && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 19) === value.slice(0, 19);
 const PUBLIC_ORIGINS = ['https://kansasfrontiermatrix.com', 'https://www.kansasfrontiermatrix.com'];
+// The one source outside the KGS that a reply may link: the map behind the server's county seat list.
+const COUNTY_SEATS_MAP = 'https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pdf';
 function referenceUrl(value: unknown, released: boolean, limit: number, origin: string) {
   if (!text(value, limit) || typeof value !== 'string' || /[\x00-\x20\x7f\\]/.test(value) || value.startsWith('//')) return false;
   try {
     const url = new URL(value, PUBLIC_ORIGINS[0]);
     if (url.protocol !== 'https:' || url.username || url.password) return false;
     return released ? (PUBLIC_ORIGINS.includes(url.origin) || url.origin === origin) && url.pathname === '/knowledge/record'
-      : url.hostname === 'kgs.ku.edu' || url.hostname.endsWith('.kgs.ku.edu');
+      : url.hostname === 'kgs.ku.edu' || url.hostname.endsWith('.kgs.ku.edu') || value === COUNTY_SEATS_MAP;
   } catch { return false; }
 }
 
@@ -77,7 +79,7 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
       if (source[key] !== undefined && source[key] !== null && !text(source[key], max)) return fail();
     }
     if (source.interpretation && (source.outcome !== 'ABSTAIN' || source.reasonCode !== 'UNVERIFIED_AI_DISCUSSION')
-      || source.sourceSummary && (source.outcome !== 'ABSTAIN' || source.reasonCode !== 'SOURCE_CONTEXT_ONLY')) return fail();
+      || source.sourceSummary && (source.outcome !== 'ABSTAIN' || !['SOURCE_CONTEXT_ONLY', 'CHECKED_LIST_ONLY'].includes(String(source.reasonCode)))) return fail();
     if (source.citations !== undefined && (!Array.isArray(source.citations) || source.citations.length > 4 || source.citations.some(ref =>
       !object(ref) || !text(ref.evidenceRef, 240) || !text(ref.title, 200) || !referenceUrl(ref.url, true, 24000, origin)))) return fail();
     const evidenceRelease = value.evidenceReleaseId === undefined ? value.releaseId : value.evidenceReleaseId;

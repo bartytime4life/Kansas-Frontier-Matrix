@@ -2,6 +2,51 @@
 
 For a factual claim, follow the source reference and verify its edition. A discussion or a job completion message cannot approve data. For owner-local model evaluation see [private Qwen acceptance](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-qwen-acceptance.md).
 
+## County seats come from a checked list — December 27, 2026
+
+On December 27 the live chat was asked for three county seats and named a wrong
+town each time (Finney, Barton and Kiowa counties). The model has no list to look
+at, so it answered from memory. `server/kansas-county-seats.mjs` now holds the
+seat of each of the 105 counties, and the chat uses it in two ways.
+
+**A plain county seat question never reaches the model.** "What is the county seat
+of Finney County?", "Is Hays a county seat?", "List all county seats in Kansas" and
+"What is the county seat here?" with a county picked on the map are looked up. The
+reply is labelled "Checked list · not written by AI" and links the map behind the
+list. It stays `ABSTAIN` with the reason `CHECKED_LIST_ONLY` and a null answer,
+because the list is a reference and not a KFM evidence release.
+
+The list replies only when it understands every word of the question. One word
+more, such as "first", "why" or another state, sends the question to the model.
+Wichita, Ottawa and Johnson are each a county and the seat of a different county.
+Without "County" or "city of" in the question, the reply names both.
+
+**The model gets the checked names with every other question about a county.** The
+matching lines stand right before the visitor's question, for example "Garden City
+is the county seat of Finney County, Kansas." A question about county seats that
+names no county gets the whole list. If a very long question leaves no room, the
+facts are left out and the question is kept. The model's reply keeps its
+"unverified" label, and it can still be wrong about a county that the question does
+not name.
+
+How the list was checked: two public lists
+([KSGenWeb](https://ksgenweb.org/county.html) and
+[Legends of Kansas](https://legendsofkansas.com/counties.html)) and
+[a University of Kansas map](https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pdf)
+agree on all 105, apart from spelling. `tests/kansas-county-seats.test.mjs` checks
+that every seat is a current city of its county in `data/kansas-places-v1`, and asks
+for every county in several wordings.
+
+These replies arrive at once, so the chat now scrolls to a new reply before the
+page is drawn. Until now a reply that came that fast could land below the visible
+part of the chat.
+
+If a county seat ever moves, change its line and the `checked` date in the list.
+Hourly limits, blocked topics, evidence search and the model's instructions are
+unchanged. A chat window that was already open when this is published reports an
+error for these replies until the page is reloaded, because its older code does not
+know the new kind of reply. To roll back, revert the change; nothing is stored.
+
 ## What visitors can see about the model — December 26, 2026
 
 The chat header, the public status answer, page descriptions and labels say that
