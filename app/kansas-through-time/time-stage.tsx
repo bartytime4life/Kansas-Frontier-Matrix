@@ -100,7 +100,7 @@ export function TimeStage({ data, map, groundHref, year, layerId, playing, view,
       marks.current.forEach((fips, i) => {
         const tag = tags.current?.children[i] as HTMLElement | undefined, at = scene.current?.spot(fips);
         if (!tag || !at) return;
-        const half = tag.offsetWidth / 2 + 8, x = Math.max(half, Math.min(width - half, at.x)), y = at.y - 34, clash = taken.some(other => Math.abs(other.x - x) < half * 2 && Math.abs(other.y - y) < 34);
+        const half = tag.offsetWidth / 2 + 8, x = Math.max(half, Math.min(width - half, at.x)), y = at.y - 46, clash = taken.some(other => Math.abs(other.x - x) < half * 2 && Math.abs(other.y - y) < 34);
         tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; tag.style.opacity = at.shown && !clash ? "1" : "0";
         if (!clash) taken.push({ x, y });
       });

@@ -15,7 +15,7 @@ export type TimeState = {
   usual: number;
   /** Scene height of each line on the cut sides, counted from the usual line; 0 for none. */
   rung: number;
-  /** The visitor's county, which gets a beam of light, and counties in a story, which only get a bright outline. */
+  /** The visitor's county, which gets a pale top and a bright outline, and counties in a story, which get a fainter top and the outline. */
   picked: string | null; marked: readonly string[];
   /** 0 at the first year and 1 at the last: the state turns slightly as time passes. */
   along: number;
@@ -62,16 +62,13 @@ void main() {
     if (usual > 0.0) { float wide = fwidth(spot.z), near = abs(spot.z - usual); color = mix(color, vec3(1.0, 0.86, 0.55), 1.0 - smoothstep(wide * 0.8, wide * 1.9, near)); }
     float wide = fwidth(spot.z); color = mix(color, tone * 1.15 + 0.16, (1.0 - smoothstep(wide * 0.7, wide * 2.0, under)) * 0.85);
   }
-  color = mix(color, color * 1.25 + vec3(0.13, 0.09, 0.03), own);
+  float bright = dot(color, vec3(0.3, 0.5, 0.2)); // the chosen county turns pale, keeping its hills; its cut sides keep the measure's color
+  color = length(side) < 0.5 ? mix(color, vec3(1.0, 0.94, 0.80) * (0.62 + 0.75 * bright), own * 0.85) : color * (1.0 + 0.3 * own);
   if (mirror < 0.0) { float fade = 0.34 * exp(-spot.z / 26.0); gl_FragColor = vec4(color * fade, fade); }
   else gl_FragColor = vec4(color, 1.0);
 }`;
-const LIGHT_VERTEX = `${HEAD} uniform float reach; varying float up;
-void main() { read(); up = part.y; float tall = (own > 0.75 ? 95.0 : reach * glow); spot = vec3(position.xy, top + up * tall); if (facing < 0.01 || tall < 1.0) spot.z = -9999.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(spot, 1.0); }`;
-const LIGHT_FRAGMENT = `precision highp float; varying float up, glow, own; varying vec3 tone;
-void main() { float fade = pow(1.0 - up, 2.4); vec3 color = own > 0.75 ? vec3(1.0, 0.82, 0.46) * 0.55 : (tone * 0.9 + 0.08) * glow * 0.34; gl_FragColor = vec4(color * fade, 0.0); }`;
 const EDGE_VERTEX = `${HEAD}
-void main() { read(); spot = vec3(position.xy, top + 0.25); if (facing < 0.01) spot.z = -9999.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(spot, 1.0); }`;
+void main() { read(); spot = vec3(position.xy, top + (own > 0.25 ? 1.5 : 0.25)); if (facing < 0.01) spot.z = -9999.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(spot, 1.0); }`;
 const EDGE_FRAGMENT = `precision highp float; varying float glow, own; varying vec3 tone;
 void main() { gl_FragColor = vec4(own > 0.25 ? vec3(1.0, 0.92, 0.7) : tone * 0.35 + vec3(0.10, 0.08, 0.05) + glow * 0.30 * (tone + 0.2), 0.0); }`;
 
@@ -85,7 +82,7 @@ export async function startTimeScene({ host, shapes, labels, width, height, grou
   const cx = width / 2, cy = height / 2, headroom = 110;
 
   // ---- One mesh for every shape in the boundary atlas ----
-  const solid = { at: [] as number[], part: [] as number[] }, light = { at: [] as number[], part: [] as number[] }, edge = { at: [] as number[], part: [] as number[] };
+  const solid = { at: [] as number[], part: [] as number[] }, edge = { at: [] as number[], part: [] as number[] };
   const add = (into: typeof solid, x: number, y: number, ...part: [number, number, number, number]) => { into.at.push(x, y, 0); into.part.push(...part); };
   const outlines = shapes.map(shape => pathRings(shape.path).filter(ring => ring.length >= 3).map(ring => {
     const points = ring.map(([x, y]) => new THREE.Vector2(x - cx, cy - y));
@@ -96,7 +93,7 @@ export async function startTimeScene({ host, shapes, labels, width, height, grou
     for (const face of THREE.ShapeUtils.triangulateShape(ring, [])) for (const corner of face) add(solid, ring[corner].x, ring[corner].y, i, 1, 0, 0);
     ring.forEach((a, k) => {
       const b = ring[(k + 1) % ring.length], long = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = (b.y - a.y) / long, ny = (a.x - b.x) / long;
-      for (const into of [solid, light]) for (const [p, up] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]] as const) add(into, p.x, p.y, i, up, nx, ny);
+      for (const [p, up] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]] as const) add(solid, p.x, p.y, i, up, nx, ny);
       add(edge, a.x, a.y, i, 1, 0, 0); add(edge, b.x, b.y, i, 1, 0, 0);
     });
   } });
@@ -105,15 +102,14 @@ export async function startTimeScene({ host, shapes, labels, width, height, grou
   const half = new Uint16Array(ground.feet.length); ground.feet.forEach((feet, i) => { half[i] = THREE.DataUtils.toHalfFloat((feet - ground.low) / (ground.high - ground.low)); });
   const groundTexture = new THREE.DataTexture(half, ground.width, ground.height, THREE.RedFormat, THREE.HalfFloatType);
   groundTexture.minFilter = groundTexture.magFilter = THREE.LinearFilter; groundTexture.needsUpdate = true;
-  const shared = { table: { value: table }, ground: { value: groundTexture }, size: { value: new THREE.Vector2(width, height) }, texel: { value: new THREE.Vector2(1 / ground.width, 1 / ground.height) }, usual: { value: 0 }, rung: { value: 0 }, lined: { value: 1 }, reach: { value: 90 } };
+  const shared = { table: { value: table }, ground: { value: groundTexture }, size: { value: new THREE.Vector2(width, height) }, texel: { value: new THREE.Vector2(1 / ground.width, 1 / ground.height) }, usual: { value: 0 }, rung: { value: 0 }, lined: { value: 1 } };
   const glowing = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation } as const;
   const material = (vertexShader: string, fragmentShader: string, mirror: number, rest: object = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...shared, mirror: { value: mirror } }, ...rest });
-  const solidShape = geometry(solid), lightShape = geometry(light), edgeShape = geometry(edge);
+  const solidShape = geometry(solid), edgeShape = geometry(edge);
   const parts = [
     new THREE.Mesh(solidShape, material(SOLID_VERTEX, SOLID_FRAGMENT, -1, { side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor })),
     new THREE.Mesh(solidShape, material(SOLID_VERTEX, SOLID_FRAGMENT, 1, { side: THREE.DoubleSide })),
     new THREE.LineSegments(edgeShape, material(EDGE_VERTEX, EDGE_FRAGMENT, 1, glowing)),
-    new THREE.Mesh(lightShape, material(LIGHT_VERTEX, LIGHT_FRAGMENT, 1, glowing)),
   ];
   parts.forEach((part, i) => { part.frustumCulled = false; part.renderOrder = i; scene.add(part); });
 
@@ -217,7 +213,7 @@ export async function startTimeScene({ host, shapes, labels, width, height, grou
       disposed = true; cancelAnimationFrame(frame); watcher.disconnect();
       canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("click", tap); canvas.removeEventListener("pointermove", hover); canvas.removeEventListener("pointerleave", leave);
       for (const part of parts) (part.material as { dispose: () => void }).dispose();
-      for (const item of [solidShape, lightShape, edgeShape, table, groundTexture]) item.dispose();
+      for (const item of [solidShape, edgeShape, table, groundTexture]) item.dispose();
       renderer.dispose(); canvas.remove();
     },
   };
