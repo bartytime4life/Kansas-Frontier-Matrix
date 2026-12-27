@@ -607,6 +607,85 @@ switch it back to WAL on their next open.
 
 ## Failure and recovery
 
+### Inspect installed feed timers privately
+
+The [feed monitor](../../tools/local_data/feed_board.py) joins installed systemd user timers
+(including disabled timers) to their service state and the recovery parser's journal events.
+Run this in Bash from a trusted repository checkout on the pipeline PC. Output stays in
+the private work area on the mounted rotating data drive. A failed read leaves the previous
+snapshot intact.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  drive=/run/media/user/DATA14TB
+  mountpoint -q "$drive"
+  work="$drive/KFM/KFM-pipeline/data/work"
+  test "$(findmnt -n -o TARGET -T "$work" | tail -1)" = "$drive"
+  test "$(lsblk -dn -o ROTA "$(findmnt -n -o SOURCE -T "$work" | tail -1)")" = 1
+  tmp=$(mktemp "$work/.feed-monitor.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  journalctl --user -u 'kfm-sql-feed@*' --since '10 days ago' --no-pager -o cat |
+    python3 -B -m tools.local_data.feed_board > "$tmp"
+  mv "$tmp" "$work/feed-monitor.html"
+)
+```
+
+If installed, the FCC ASR readiness timer supplies the towers schedule. Its readiness
+state appears in the note. The main status and last completion describe the SQL import.
+A failed, running, queued or unknown gate flags the row even after a completed import.
+An idle gate does not confirm upstream availability. Duplicate schedules fail closed.
+
+Open the HTML locally and filter by feed or failure. Sort by name or restore priority order.
+Export shown JSON saves only visible rows in display order, with the snapshot time, HOLD
+and the full inventory count. Keep exported selections private. Use `--json` with a separate JSON
+destination for machine review. The monitor reads no credentials or databases and starts no
+services. It reports the latest journal completion within the supplied window, including
+successful checks with no changes. A queue entry can retain a previous failure. Timer activity
+is the current runtime state, independent of enablement at boot. A feed outside the cadence
+table gets an unverified cadence flag if it exceeds the fallback window.
+The monitor alone uses the weekly grace window for newspaper-directory when the
+installed Thursday 17:15 America/Chicago calendar matches this runbook. A weekly
+completion does not imply a new 28-day edition. The [iDigBio portal](https://portal.idigbio.org/)
+reports its data stopped updating on May 8, 2026. Keep historical holdings distinct
+from GBIF and independently check coverage and license terms. Check source dates,
+SQL checkpoints, held counts, provider permissions and release evidence separately. Keep
+these operational reports private. To roll back, stop generating the report and revert the
+monitor change. Existing recovery commands and timers are independent.
+
+### Scheduled private monitor
+
+For an approved pipeline PC with a trusted, existing storage identity check, place
+`feed_board.py`, `sql_feed_recovery.py` and `feed_snapshot.sh` from
+`tools/local_data/` under the same relative directory in a clean, user-owned
+`~/.local/share/kfm/feed-monitor/` installation. Use the matching
+[service and timer](../../infra/systemd/README.md#private-sql-feed-monitor).
+Keep code separate from the data volume and avoid replacing unrelated unit files.
+
+In the private file `~/.config/kfm/feed-monitor.env` (mode 0600) specify the absolute
+mount point as `KFM_FEED_VOLUME`, its absolute pipeline root as `KFM_FEED_ROOT`
+and the absolute path of the installed Python volume identity check as
+`KFM_FEED_MOUNT_CHECK`. This check must reject a different volume or store.
+No API keys belong here. The writer also requires the selected mount, rotating
+storage and a physical work directory under that root. It renders a private
+`KFM-Feed-Monitor.html` in the pipeline's existing data/work directory.
+It uses the previous ten days of feed events. A timer can be active while an
+import is blocked. Review last completion and failure separately.
+
+Verify the installed unit pair with `systemd-analyze --user verify`, reload the
+user manager and run `systemctl --user start kfm-feed-monitor.service`.
+Check the exit status, report timestamp, file mode, timer inventory and filters.
+Enable with `systemctl --user enable --now kfm-feed-monitor.timer` only after a
+successful manual run. Retire any superseded temporary timer separately.
+Confirm a next firing with `systemctl --user list-timers kfm-feed-monitor.timer`.
+A missing mount, identity mismatch, empty journal filter result or failed renderer
+must leave the last file intact. Check the unit journal and never infer freshness
+from the file's existence. To roll back, disable the timer with
+`systemctl --user disable --now kfm-feed-monitor.timer`, let an active run finish,
+then retire only this installation and reload the manager. Preserve the private
+snapshot for review. The SQL feeds and their timers are independent.
+
 ### Read the recovery report on dev
 
 From the pipeline PC workspace, pass recent service messages to the installed
