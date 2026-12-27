@@ -4,6 +4,7 @@ import ground from "../light-table/ground.generated.json";
 import records from "../light-table/records.generated.json";
 import { COUNTY_PAGES } from "../county-pages";
 import { Arrival, type Beside } from "./arrival";
+import { StillFact } from "./still-fact";
 import { columnHeights, FIRST_VISIT, type CountyFact, type Figure } from "./arrival-model";
 
 const facts = data.facts as unknown as Record<string, CountyFact>, figures = data.figures as unknown as Record<string, Figure>;
@@ -19,11 +20,14 @@ export function CountyArrival({ fips }: { fips: string }) {
     const digits = fact.show.includes(".") ? fact.show.split(".")[1].replace(/\D/g, "").length : 0, tail = fact.show.replace(/^[\d.,\s-]+/, "");
     beside = near.map(i => { const other = COUNTY_PAGES.find(item => item.fips === ranked[i].id)!; return { fips: other.fips, name: other.name.replace(/ County$/, ""), slug: other.slug, show: ranked[i].value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + tail }; });
     ahead = beside[0]?.fips ?? null;
-    const { floor, step } = columnHeights(figure.values, own, fact.end ?? "high");
-    scale = [`Each line is ${step.toLocaleString("en-US")} more.`, floor ? `The columns start at ${floor.toLocaleString("en-US")}.` : "", fact.figure === "people" ? `Each light is ${fact.end === "low" ? 20 : 100} people.` : ""].filter(Boolean).join(" ");
+    const { floor } = columnHeights(figure.values, own, fact.end ?? "high");
+    scale = [floor ? `The columns start at ${floor.toLocaleString("en-US")}.` : "", `Gold lights are towns, one for every 100 people, spread around each town.`].filter(Boolean).join(" ");
   }
+  const caption = fact.kind === "river" ? "Wider means more water that year." : fact.kind === "first" ? "Each light is one person." : /never moved/.test(fact.sentence) ? `Watch the borders move. ${fact.name}’s never did.` : `Watch ${fact.name} County change shape.`;
+  if (fact.kind === "river") scale = `Measured at one gauge, ${fact.from}–${fact.from! + fact.flows!.length - 1}. Years it missed are left out.`;
+  if (fact.kind === "first") scale = "Where a light stands is not a record. The census counted people by county.";
   return <>
-    <Arrival key={fips} fips={fips} name={fact.name} slug={page.slug} fact={fact} caption={figure?.caption ?? `Watch the borders move. ${fact.name}’s never did.`} scale={scale} beside={beside} ahead={ahead} order={figure ? data.counties : []} values={figure?.values ?? null}
+    <Arrival key={fips} fips={fips} name={fact.name} slug={page.slug} fact={fact} caption={figure?.caption ?? caption} scale={scale} beside={beside} ahead={ahead} still={<StillFact fips={fips} fact={fact} figure={figure} counties={data.counties} beside={beside[0]} />} order={figure ? data.counties : []} values={figure?.values ?? null}
       files={{ surface: records.hrefs.surface, rivers: records.hrefs.rivers, state: ground.small, county: { href: `/data/light-table/ground/${fips}-${hash}.bin`, step: ground.countyStep, width, height, x, y } }} />
     <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT(fips) }} />
   </>;

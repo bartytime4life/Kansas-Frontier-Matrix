@@ -5,10 +5,10 @@
 .end, .start, .stage, .stage canvas, .tags { position: absolute; inset: 0; width: 100%; height: 100%; }
 .end, .start { background-position: 50% 50%; background-size: cover; }
 .end { background-image: var(--end-wide); } .start { display: none; }
-/* The first visit opens on the picture the film begins with; every other visit opens on the finished one. */
-.arrival[data-first=true] .start, .arrival[data-mode=waiting] .start { display: block; background-image: var(--start-wide); }
-.arrival[data-first=true] .end, .arrival[data-mode=waiting] .end { display: none; }
-@media (max-aspect-ratio: 1 / 1) { .end { background-image: var(--end-tall); } .arrival[data-first=true] .start, .arrival[data-mode=waiting] .start { background-image: var(--start-tall); } }
+/* While the 3D of a first visit loads, the last picture of the opening view stays up, or else the finished one, darkened. */
+.arrival[data-first=true] .end, .arrival[data-mode=waiting] .end { filter: brightness(.3); }
+.arrival[data-opening=true][data-first=true] .start, .arrival[data-opening=true][data-mode=waiting] .start { display: block; background-image: var(--start); }
+@media (max-aspect-ratio: 1 / 1) { .end { background-image: var(--end-tall); } }
 .stage { touch-action: pan-y; cursor: grab; opacity: 0; } .stage:active { cursor: grabbing; }
 .arrival[data-3d=true] .stage { opacity: 1; transition: opacity .3s; } .arrival[data-3d=true][data-mode=waiting] .stage { opacity: 0; transition: none; }
 .arrival[data-mode=lineup] .stage { cursor: pointer; }
@@ -16,7 +16,9 @@
 .stage:focus-visible { outline-offset: -5px; }
 
 /* Keeps the words readable over bright ground. */
-.arrival::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / .82), rgb(0 0 0 / .66) 26%, transparent 54%), linear-gradient(0deg, rgb(0 0 0 / .6), transparent 22%); }
+.arrival::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / .82), rgb(0 0 0 / .66) 26%, transparent 54%), linear-gradient(0deg, rgb(0 0 0 / .6), transparent 22%); transition: opacity .9s; }
+/* The first picture is the opening's own, so nothing is laid over it until it moves. */
+.arrival[data-opening=true]:is([data-first=true], [data-mode=waiting], [data-beat=find][data-mode=playing])::after { opacity: 0; }
 .words { position: absolute; z-index: 3; left: clamp(16px, 4vw, 72px); top: 0; bottom: 118px; width: min(37vw, 660px); display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
 .words a { pointer-events: auto; }
 .name { margin: 0; font-size: min(calc(37vw / var(--letters) * 1.72), 15.5vh, 170px); line-height: .84; font-weight: 750; letter-spacing: -.055em; }
@@ -32,12 +34,28 @@
 .arrival[data-mode=playing][data-beat=own] .figure span { opacity: 0; }
 /* The year runs large while old borders play, over the place where the figure will stand. */
 .figure em { position: absolute; left: 0; top: 0; font-style: normal; font-size: clamp(56px, 5.4vw, 100px); line-height: 1; font-weight: 700; letter-spacing: -.045em; color: #ff9a45; font-variant-numeric: tabular-nums; opacity: 0; }
-.arrival[data-act=borders] .figure { min-height: clamp(56px, 5.4vw, 100px); }
-.arrival[data-act=borders][data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .figure { visibility: visible; color: transparent; } .arrival[data-act=borders][data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .figure em { opacity: 1; }
-.arrival[data-act=borders][data-mode=playing][data-beat=lift] .figure b { color: var(--glow); }
+.arrival:is([data-act=borders], [data-act=river]) .figure { min-height: clamp(56px, 5.4vw, 100px); }
+.arrival:is([data-act=borders], [data-act=river])[data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .figure { visibility: visible; color: transparent; } .arrival:is([data-act=borders], [data-act=river])[data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .figure em { opacity: 1; }
+.arrival:is([data-act=borders], [data-act=river])[data-mode=playing][data-beat=lift] .figure b { color: var(--glow); }
+/* A first census counts up from the start, with its unit beside it. */
+.arrival[data-act=first][data-mode=playing]:is([data-beat=line], [data-beat=own]) .figure { visibility: visible; } .arrival[data-act=first][data-mode=playing] .figure span { opacity: 1; }
+.figure em { display: flex; align-items: baseline; gap: .28em; white-space: nowrap; } .figure em strong { font-weight: 700; } .figure em small { font-size: max(.26em, 18px); font-weight: 600; letter-spacing: -.01em; }
+.arrival[data-act=river] .figure em { color: #6fd0ff; }
 .source { margin: 10px 0 0; font-size: 14px; } .source a { color: rgb(255 255 255 / .74); display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
-.caption { position: absolute; left: 0; bottom: 0; display: grid; gap: 4px; margin: 0; opacity: 0; transition: opacity .3s; } .caption strong { text-wrap: balance; font-size: clamp(18px, 1.4vw, 23px); font-weight: 650; } .caption span { font-size: 14px; color: rgb(255 255 255 / .76); }
+.caption { position: absolute; left: 0; bottom: 0; display: grid; gap: 4px; margin: 0; opacity: 0; transition: opacity .3s; } .caption strong { text-wrap: balance; font-size: clamp(18px, 1.4vw, 23px); font-weight: 650; } .caption span { text-wrap: balance; font-size: 14px; color: rgb(255 255 255 / .76); }
 .arrival[data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .caption, .arrival[data-mode=lineup] .caption { opacity: 1; }
+
+.arrival[data-flat=true] .caption span, .arrival[data-flat=true]:not([data-act=line]) .caption { display: none; }
+/* The fact as a flat, still picture. It stands beside the words over the darkened land. */
+.still { position: absolute; z-index: 2; display: var(--still, none); left: 43%; right: clamp(16px, 4vw, 72px); top: 96px; bottom: 150px; background: rgb(0 0 0 / .78); } .arrival[data-flat=true] .still { display: block; } .arrival[data-flat=true] .end { filter: brightness(.22); }
+.bars { position: relative; height: calc(100% - 34px); } .bars svg { display: block; width: 100%; height: 100%; overflow: visible; border-bottom: 1px solid rgb(255 255 255 / .5); }
+.still .others { fill: #4c6b80; } .still .own { fill: var(--glow); } .still .leader { stroke: var(--glow); vector-effect: non-scaling-stroke; stroke-width: 1px; } .people { fill: none; stroke: var(--glow); stroke-linecap: round; }
+.bars span { position: absolute; display: grid; justify-items: center; transform: translate(-50%, -8px); white-space: nowrap; } .bars span[data-edge=right] { transform: translate(-100%, -8px); justify-items: end; } .bars span[data-edge=left] { transform: translate(0, -8px); justify-items: start; }
+.bars b { font-size: 17px; font-weight: 650; } .bars i { font-style: normal; font-size: 17px; } .bars span[data-own=true] b, .bars span[data-own=true] i { color: var(--glow); }
+.still p { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0; } .still small { font-size: 14px; color: rgb(255 255 255 / .82); }
+.shapes { height: 100%; } .shapes > svg { display: block; width: 100%; height: calc(100% - 34px); } .shapes p { justify-content: center; }
+.shapes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 14px; height: 100%; margin: 0; padding: 0; list-style: none; align-content: center; } .shapes[data-many=false] ul { grid-template-columns: minmax(0, 1fr); }
+.shapes li { display: grid; justify-items: center; gap: 6px; min-height: 0; } .shapes li svg { width: 100%; height: clamp(70px, 14vh, 150px); } .shapes[data-many=false] li svg { height: 46vh; } .shapes li b { font-size: 16px; font-weight: 650; }
 
 .foot { position: absolute; z-index: 4; left: clamp(16px, 4vw, 72px); right: clamp(16px, 4vw, 72px); bottom: clamp(18px, 3.4vh, 34px); transition: opacity .45s; }
 .arrival[data-mode=playing] .foot, .arrival[data-mode=waiting] .foot, .arrival[data-first=true] .foot { opacity: 0; pointer-events: none; }
@@ -58,11 +76,12 @@
 @media (max-aspect-ratio: 1 / 1) {
   .arrival::after { background: linear-gradient(180deg, rgb(0 0 0 / .8), rgb(0 0 0 / .62) 30%, transparent 52%), linear-gradient(0deg, rgb(0 0 0 / .72), transparent 30%); }
   .words { right: 16px; bottom: auto; top: 64px; width: auto; display: block; }
-  .name { font-size: min(calc(92vw / (var(--letters) + 2.4) * 1.72), 17.4vw, 128px); } .name span { display: inline; margin: 0 0 0 .22em; font-size: max(.32em, 20px); line-height: .84; }
+  .name { font-size: min(calc(92vw / (var(--letters) + 3.3) * 1.72), 17.4vw, 128px); } .name span { display: inline; margin: 0 0 0 .22em; font-size: max(.32em, 20px); line-height: .84; }
   .fact { margin-top: 14px; font-size: clamp(20px, 5.5vw, 34px); } .figure { margin-top: 8px; } .figure b { font-size: 1.9em; } .source { margin-top: 2px; }
   .figure em { font-size: 52px; }
   .caption { position: static; margin-top: 6px; } .caption strong { font-size: 18px; }
+  .still { left: 16px; right: 16px; top: 46%; bottom: 168px; } .bars b, .bars i { font-size: 15px; } .shapes ul { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; } .shapes li svg { height: 8vh; } .shapes[data-many=false] li svg { height: 26vh; } .shapes li b { font-size: 14px; }
   .foot { left: 16px; right: 16px; bottom: 14px; } .act { gap: 10px; } .foot .go, .foot .more { flex: 1 1 100%; min-height: 52px; } .small { margin: 0; width: 100%; justify-content: space-between; } .foot button { padding: 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .arrival * { transition: none !important; } }
-@media print { .arrival { height: auto; min-height: 0; margin: 0; overflow: visible; background: none; color: #000; } .end, .start, .stage, .tags, .foot, .caption, .figure em { display: none !important; } .words { position: static; width: auto; } .words * { color: #000 !important; } .figure i { display: none; } }
+@media print { .arrival { height: auto; min-height: 0; margin: 0; overflow: visible; background: none; color: #000; } .end, .start, .stage, .tags, .still, .foot, .caption, .figure em { display: none !important; } .words { position: static; width: auto; } .words * { color: #000 !important; } .figure i { display: none; } }

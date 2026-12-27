@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeepButton } from "../my-places/keep-button";
-import { ARRIVED_KEY, BEATS, counted, eraYear, FROM_OPENING_KEY, isFirstVisit, type CountyFact } from "./arrival-model";
+import { FROM_OPENING, OPENING_PICTURE } from "../arrive-model";
+import { ARRIVED_KEY, BEATS, counted, counting, eraYear, isFirstVisit, openingPicture, redrawnBy, riverMoment, type CountyFact } from "./arrival-model";
 import type { Arrival as Live } from "./arrival-load";
 import type { GroundFile, Inset, Tag } from "./arrival-scene";
 import styles from "./arrival.module.css";
@@ -14,6 +15,7 @@ import styles from "./arrival.module.css";
 /** A county to name in the line-up, with its figure as words. */
 export type Beside = Readonly<{ fips: string; name: string; slug: string; show: string }>;
 export type ArrivalProps = Readonly<{
+  /** The fact as one flat, still picture, drawn on the server. */ still: React.ReactNode;
   fips: string; name: string; slug: string; fact: CountyFact; caption: string; scale: string; beside: readonly Beside[]; ahead: string | null;
   /** Every county's figure, in the order of `order`, or null for a fact that isn't a ranking. */ order: readonly string[]; values: readonly (number | null)[] | null;
   files: Readonly<{ surface: string; rivers: string; state: GroundFile; county: GroundFile }>;
@@ -46,10 +48,10 @@ function write(host: HTMLElement, tags: readonly Tag[], { width, height, blocked
 
 export function Arrival(props: ArrivalProps) {
   const { fips, name, slug, fact, caption, scale, beside, ahead } = props, next = beside.find(item => item.fips === ahead) ?? null;
-  const router = useRouter(), [mode, setMode] = useState<Mode>("done"), [ready, setReady] = useState(false), [failed, setFailed] = useState(false);
-  const section = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), foot = useRef<HTMLDivElement>(null), number = useRef<HTMLElement>(null), year = useRef<HTMLElement>(null);
+  const router = useRouter(), [flat, setFlat] = useState(false), [mode, setMode] = useState<Mode>("done"), [ready, setReady] = useState(false), [failed, setFailed] = useState(false);
+  const section = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), foot = useRef<HTMLDivElement>(null), number = useRef<HTMLElement>(null), year = useRef<HTMLElement>(null), note = useRef<HTMLElement>(null);
   const live = useRef<Live | null>(null), loading = useRef<Promise<Live | null> | null>(null), clock = useRef({ seconds: BEATS.end as number, to: BEATS.end as number, rate: 1, frame: 0, last: 0, slow: 0, frames: 0 }), look = useRef({ yaw: 0, tilt: 0, toYaw: 0, toTilt: 0 }), now = useRef<Mode>("done"), room = useRef<Room>({ width: 1, height: 1, blocked: [], line: NONE, end: NONE });
-  const ranked = props.values !== null;
+  const ranked = props.values !== null, act = fact.kind === "rank" ? "line" : fact.kind;
   const change = useCallback((value: Mode) => { now.current = value; setMode(value); }, []);
 
   const measure = useCallback(() => {
@@ -74,12 +76,14 @@ export function Arrival(props: ArrivalProps) {
       const gap = own.to - own.seconds, move = Math.sign(gap) * passed * own.rate; own.seconds = Math.abs(move) >= Math.abs(gap) ? own.to : own.seconds + move;
       const near = 1 - Math.exp(-passed * 11); view.yaw += (view.toYaw - view.yaw) * near; view.tilt += (view.toTilt - view.tilt) * near; const turning = Math.abs(view.toYaw - view.yaw) + Math.abs(view.toTilt - view.tilt) > 0.05;
       scene.show(own.seconds, view);
+      if (number.current && act === "first") number.current.textContent = own.seconds < BEATS.wave ? "" : Math.round(fact.value * counting(own.seconds)).toLocaleString("en-US");
       if (number.current && ranked) number.current.textContent = own.seconds < BEATS.own + 0.1 ? "" : own.seconds >= BEATS.ownDone || fact.value < 100 || !Number.isInteger(fact.value) ? fact.show : Math.round(fact.value * counted(own.seconds)).toLocaleString("en-US");
-      if (year.current) year.current.textContent = String(Math.min(new Date().getFullYear(), Math.floor(eraYear(own.seconds))));
+      if (year.current && note.current && act === "borders") { const at = eraYear(own.seconds, fact); year.current.textContent = String(Math.min(new Date().getFullYear(), Math.floor(at))); note.current.textContent = redrawnBy(at, fact.changes); }
+      if (year.current && note.current && act === "river") { const moment = riverMoment(own.seconds, fact); year.current.textContent = String(moment.year); note.current.textContent = moment.note; }
       section.current!.dataset.beat = own.seconds < BEATS.wave - 0.1 ? "find" : own.seconds < BEATS.own ? "line" : own.seconds < BEATS.ownDone ? "own" : own.seconds < BEATS.fall ? "held" : own.seconds < BEATS.end ? "lift" : "end";
       if (own.seconds !== own.to || turning) own.frame = requestAnimationFrame(next => step.current(next)); else { own.last = 0; if (now.current === "playing") change("done"); }
     };
-  }, [change, fact, ranked]);
+  }, [act, change, fact, ranked]);
 
   const load = useCallback(() => loading.current ??= (async () => {
     try {
@@ -96,20 +100,25 @@ export function Arrival(props: ArrivalProps) {
   })(), [change]);
 
   const go = useCallback((from: number, to: number, rate: number) => { const own = clock.current; own.seconds = from; own.to = to; own.rate = rate; look.current = { yaw: look.current.yaw, tilt: look.current.tilt, toYaw: 0, toTilt: 0 }; wake(); }, [wake]);
-  const play = useCallback(async (from = 0) => { if (now.current !== "waiting") change("waiting"); const scene = await load(); if (!scene) return; look.current = { yaw: 0, tilt: 0, toYaw: 0, toTilt: 0 }; scene.show(from); setReady(true); change("playing"); go(from, BEATS.end, 1); }, [change, go, load]);
+  const play = useCallback(async (from = 0) => { setFlat(false); if (now.current !== "waiting") change("waiting"); const scene = await load(); if (!scene) return; look.current = { yaw: 0, tilt: 0, toYaw: 0, toTilt: 0 }; scene.show(from); setReady(true); change("playing"); go(from, BEATS.end, 1); }, [change, go, load]);
   const finish = useCallback(() => { const own = clock.current; if (now.current === "waiting") { change("done"); own.seconds = own.to = BEATS.end; } else if (now.current === "playing") { change("done"); go(BEATS.end, BEATS.end, 1); } }, [change, go]);
-  const recall = async () => { const scene = await load(); if (!scene) return; if (!ready) { scene.show(BEATS.end); setReady(true); } if (now.current === "lineup") { change("playing"); go(clock.current.seconds, BEATS.end, 1); } else { change("lineup"); go(clock.current.seconds, LINED, 2.6); } };
+  /** Goes back to the fact: the 3D line-up, or the still picture for less motion, for no 3D, and for facts that don't rank anyone. */
+  const recall = async () => {
+    if (flat) { setFlat(false); change("done"); return; }
+    if (failed || !ranked || matchMedia("(prefers-reduced-motion: reduce)").matches) { setFlat(true); change("lineup"); return; }
+    const scene = await load(); if (!scene) { setFlat(true); change("lineup"); return; } if (!ready) { scene.show(BEATS.end); setReady(true); } if (now.current === "lineup") { change("playing"); go(clock.current.seconds, BEATS.end, 1); } else { change("lineup"); go(clock.current.seconds, LINED, 2.6); }
+  };
 
   useEffect(() => {
     let gone = false; const own = clock.current;
     if (isFirstVisit(fips, ARRIVED_KEY)) {
-      let from = 0; try { if (sessionStorage.getItem(FROM_OPENING_KEY) === fips) from = 0.95; } catch { /* storage is blocked */ }
+      const picture = openingPicture(fips, FROM_OPENING, OPENING_PICTURE); if (picture) { section.current!.style.setProperty("--start", `url(${picture})`); section.current!.dataset.opening = "true"; }
       now.current = "waiting"; section.current!.removeAttribute("data-first");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- whether this is the first visit exists only in this browser
       setMode("waiting");
       const begin = async () => { const scene = await load(); if (gone || !scene || now.current !== "waiting") return;
-        try { sessionStorage.removeItem(FROM_OPENING_KEY); sessionStorage.setItem(ARRIVED_KEY, `${sessionStorage.getItem(ARRIVED_KEY) ?? ""} ${fips}`); } catch { /* storage is blocked: it plays again next time */ }
-        scene.show(from); setReady(true); change("playing"); go(from, BEATS.end, 1); };
+        try { sessionStorage.removeItem(FROM_OPENING); sessionStorage.removeItem(OPENING_PICTURE); sessionStorage.setItem(ARRIVED_KEY, `${sessionStorage.getItem(ARRIVED_KEY) ?? ""} ${fips}`); } catch { /* storage is blocked: it plays again next time */ }
+        scene.show(0); setReady(true); change("playing"); go(0, BEATS.end, 1); };
       // On a slow connection the finished picture comes back, and nothing moves by surprise later.
       const late = setTimeout(() => { if (now.current === "waiting") finish(); }, 9000); void begin().finally(() => clearTimeout(late));
     }
@@ -127,34 +136,36 @@ export function Arrival(props: ArrivalProps) {
   const turn = (yaw: number, tilt: number) => { const view = look.current; view.toYaw += yaw; view.toTilt = Math.max(-28, Math.min(34, view.toTilt + tilt)); wake(); };
   /** The land wakes under the first finger on it, so a returning visitor never pays for 3D they don't touch. */
   const waiting = () => now.current === "waiting";
-  const touch = async () => { if (ready || failed || waiting()) return; const scene = await load(); if (scene && !waiting()) { scene.show(BEATS.end); setReady(true); } };
+  const touch = async () => { if (ready || failed || flat || waiting()) return; const scene = await load(); if (scene && !waiting()) { scene.show(BEATS.end); setReady(true); } };
   const keys = (event: React.KeyboardEvent) => { const by = { ArrowLeft: 14, ArrowRight: -14 }[event.key]; if (!by) return; event.preventDefault(); void touch().then(() => turn(by, 0)); };
   const lined = mode === "lineup", kind = `${name.length > 11 ? "long" : name.length > 8 ? "middle" : "short"}`;
 
-  return <section ref={section} id="county-arrival" className={styles.arrival} data-mode={mode} data-3d={ready} data-light={fact.light} data-act={ranked ? "line" : "borders"} data-beat="end" suppressHydrationWarning aria-labelledby="county-name"
-    style={{ "--letters": Math.max(6, name.length), "--end-wide": `url(/county-arrival/${slug}-wide.webp)`, "--end-tall": `url(/county-arrival/${slug}-tall.webp)`, "--start-wide": `url(/county-arrival/${slug}-start-wide.webp)`, "--start-tall": `url(/county-arrival/${slug}-start-tall.webp)` } as React.CSSProperties}>
+  return <section ref={section} id="county-arrival" className={styles.arrival} data-mode={mode} data-3d={ready && !flat} data-flat={flat} data-light={fact.light} data-act={act} data-beat="end" suppressHydrationWarning aria-labelledby="county-name"
+    style={{ "--letters": Math.max(6, name.length), "--end-wide": `url(/county-arrival/${slug}-wide.webp)`, "--end-tall": `url(/county-arrival/${slug}-tall.webp)` } as React.CSSProperties}>
     <div className={styles.end} role="img" aria-label={`${name} County lifted out of the ground of Kansas in one piece, with its hills, rivers and towns lit.`} />
     <div className={styles.start} aria-hidden="true" />
-    <div ref={stage} className={styles.stage} role="group" tabIndex={failed ? -1 : 0} aria-label={lined ? "All 105 counties lined up" : `The land of ${name} County. The left and right arrow keys turn it.`} onKeyDown={keys} onPointerEnter={event => { if (event.pointerType === "mouse") void touch(); }}
+    <div ref={stage} className={styles.stage} role="group" tabIndex={failed || flat ? -1 : 0} aria-hidden={flat || undefined} aria-label={lined ? "All 105 counties lined up" : `The land of ${name} County. The left and right arrow keys turn it.`} onKeyDown={keys} onPointerEnter={event => { if (event.pointerType === "mouse") void touch(); }}
       onPointerDown={event => { if (event.button) return; void touch(); hold.current = { x: event.clientX, y: event.clientY, moved: 0 }; if (event.pointerType === "mouse") event.currentTarget.setPointerCapture(event.pointerId); }}
       onPointerMove={event => { const from = hold.current; if (!from || now.current === "playing") return; const dx = event.clientX - from.x, dy = event.clientY - from.y; from.x = event.clientX; from.y = event.clientY; from.moved += Math.abs(dx) + Math.abs(dy); if (from.moved > 5) turn(-dx * 0.3, event.pointerType === "mouse" ? dy * 0.2 : 0); }}
       onPointerUp={event => { const from = hold.current; hold.current = null; if (!from || from.moved > 5 || now.current !== "lineup") return; const box = event.currentTarget.getBoundingClientRect(), other = live.current?.slugAt(event.clientX - box.left, event.clientY - box.top); if (other && other !== slug) router.push(`/counties/${other}`); }} onPointerCancel={() => { hold.current = null; }} />
+    <div className={styles.still}>{props.still}</div>
+    <noscript><style>{`#county-arrival{--still:block}#county-arrival button{display:none}`}</style></noscript>
     <div ref={tags} className={styles.tags} aria-hidden="true" />
     <div ref={words} className={styles.words}>
       <h1 id="county-name" className={styles.name} data-long={kind}>{name}<span> County</span></h1>
       <p className={styles.fact}>{fact.sentence}</p>
-      <p className={styles.figure}><b>{fact.show}<i ref={number as React.RefObject<HTMLElement>} aria-hidden="true" /></b> <span>{fact.unit}</span>{!ranked && <em ref={year as React.RefObject<HTMLElement>} aria-hidden="true">1854</em>}</p>
+      <p className={styles.figure}><b>{fact.show}<i ref={number as React.RefObject<HTMLElement>} aria-hidden="true" /></b> <span>{fact.unit}</span>{(act === "borders" || act === "river") && <em aria-hidden="true"><strong ref={year as React.RefObject<HTMLElement>} /><small ref={note as React.RefObject<HTMLElement>} /></em>}</p>
       <p className={styles.source} data-end><a href={fact.source.section ? `#${fact.source.section}` : fact.source.href}>{fact.source.label}{ranked && fact.year ? `, ${fact.year}` : ""}</a></p>
       <p className={styles.caption} aria-hidden="true"><strong>{caption}</strong><span>{scale}</span></p>
     </div>
     <div ref={foot} className={styles.foot}>
-      <div className={styles.lined} hidden={!lined}>{next && <Link className={styles.go} href={`/counties/${next.slug}`}>{next.name} County, {next.show} →</Link>}<button type="button" onClick={() => void recall()}>Back to {name}</button><span>Or tap any county.</span></div>
+      <div className={styles.lined} hidden={!lined}>{ranked && next && <Link className={styles.go} href={`/counties/${next.slug}`}>{next.name} County, {next.show} →</Link>}<button type="button" onClick={() => void recall()}>Back to {name}</button>{!flat && <span>Or tap any county.</span>}</div>
       <div className={styles.act} hidden={lined}>
         <Link className={styles.go} href={`/journey?county=${slug}`}>Follow this county through time</Link>
         <a className={styles.more} href="#county-everything">See everything about it</a>
         <span className={styles.small}>
           <KeepButton kind="counties" id={fips} name={`${name} County`} compact />
-          {!failed && ranked && <button type="button" onClick={() => void recall()}>See the line-up</button>}
+          <button type="button" onClick={() => void recall()}>{{ line: "See the line-up", river: "See every year", first: "See the count", borders: fact.changes ? "See every shape" : "See the shape" }[act]}</button>
           {!failed && <button type="button" onClick={() => void play()}>Play again</button>}
         </span>
       </div>
