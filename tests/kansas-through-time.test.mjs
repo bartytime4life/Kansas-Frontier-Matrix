@@ -271,6 +271,28 @@ test('the page opens with a lighter set of tables, and a measure still on its wa
   assert.equal(tree.props.first.read('20191', 2012).value, data.wheat['20191'][2012 - data.cropYears[0]]);
 });
 
+test('sound stays silent for a county with no figures, and a linked county never undoes a later choice', async () => {
+  const notes = [], silent = await componentHarness('app/kansas-through-time/time-stage.tsx', { './time-stage.module.css': css, './time-stand': stand, 'next/link': { default: 'a' }, './time-sound': { startTimeSound: () => ({ play: share => notes.push(share), stop() {} }) } }, {
+    AudioContext: class { resume() {} }, document: { readyState: 'loading' }, addEventListener() {}, removeEventListener() {}, cancelAnimationFrame() {},
+  });
+  assert.equal(data.groundwater['20003'], undefined);
+  const props = picked => ({ data, map: time.THROUGH_TIME_MAP, year: 2015, layerId: 'groundwater', view: 'map', title: 'Groundwater', notice: null, picked, stories: [], story: null, lines: [],
+    read: (fips, year) => explorer.exports.valueAt(data, 'groundwater', fips, year), write: String, tell: String });
+  const show = picked => { const tree = silent.render(silent.exports.TimeStage, props(picked)); silent.commit(); return tree; };
+  findNode(show('20003'), node => node.props?.['aria-label'] === 'Sound').props.onClick(); await new Promise(done => setTimeout(done, 20));
+  assert.match(text(show('20003')), /Anderson County has no figures here, so there is nothing to play/); assert.equal(notes.length, 0);
+  assert.match(text(show('20187')), /You are hearing Stanton County/); assert.equal(notes.length, 1);
+
+  const h = await componentHarness('app/kansas-through-time/time-explorer.tsx', explorerParts(), {
+    document: { readyState: 'complete' }, location: { search: '?county=riley' }, URLSearchParams, addEventListener() {}, removeEventListener() {},
+    fetch: async () => ({ ok: true, json: async () => rest }),
+  });
+  const { now, later: rest } = later.splitFigures(data), draws = () => { const tree = draw(h, { data: now, map: time.THROUGH_TIME_MAP, stories: stories.KANSAS_STORIES }); h.commit(); return tree; };
+  draws(); let tree = draws(); assert.equal(tree.props.first.picked, '20161');
+  tree.props.first.onPick(null); await new Promise(done => setTimeout(done, 5)); draws(); tree = draws();
+  assert.equal(tree.props.first.picked, null, 'the figures arriving do not bring Riley back');
+});
+
 test('sound places a figure inside its own record and never leaves the scale', async () => {
   const { pitchFor } = await compile('app/kansas-through-time/time-sound.ts');
   assert.ok(pitchFor(0) < pitchFor(0.5) && pitchFor(0.5) < pitchFor(1)); assert.equal(pitchFor(1), pitchFor(4)); assert.ok(Math.abs(pitchFor(1) / pitchFor(0) - 8) < 1e-9);

@@ -204,9 +204,9 @@ export function TimeExplorer({ data: opening, map, groundHref, stories }: { data
   }, [playing, data.last]);
   // A link can bring its own county: /kansas-through-time?county=riley
   useEffect(() => {
-    const slug = new URLSearchParams(location.search).get("county"), own = slug && data.counties.find(county => county.href.endsWith(`/${slug}`));
+    const slug = new URLSearchParams(location.search).get("county"), own = slug && opening.counties.find(county => county.href.endsWith(`/${slug}`));
     if (own) setPicked(own.fips); // eslint-disable-line react-hooks/set-state-in-effect -- the address is only known in the browser
-  }, [data]);
+  }, [opening]);
 
   // A story stays marked only while the picture still shows its year and layer; moving either one drops it.
   const story = stories.find(item => item.id === storyId && item.year === year && item.layer === layerId && !playing) ?? null;

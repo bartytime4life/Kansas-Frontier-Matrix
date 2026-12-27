@@ -141,7 +141,7 @@ export function TimeStage({ data, map, groundHref, year, layerId, playing, view,
   // ---- One note for each new figure ----
   const heard = useMemo(() => {
     const own = picked ? Array.from({ length: span }, (_, i) => { const reading = read(picked, data.first + i); return reading && reading.value !== null ? { ...reading, value: rule.share(reading.value, most) } : null; }) : null;
-    const whole = own?.some(Boolean) ? own : Array.from({ length: span }, (_, i) => { const item = bars.find(bar => data.first + i >= bar.at && data.first + i < bar.at + bar.span); return item ? { value: rule.usual ? rule.share(item.value, most) : item.value, period: String(item.at) } : null; });
+    const whole = own ?? Array.from({ length: span }, (_, i) => { const item = bars.find(bar => data.first + i >= bar.at && data.first + i < bar.at + bar.span); return item ? { value: rule.usual ? rule.share(item.value, most) : item.value, period: String(item.at) } : null; });
     const values = whole.flatMap(item => item ? [item.value] : []), low = Math.min(...values), high = Math.max(...values);
     return whole.map(item => item ? { period: item.period, share: high > low ? (item.value - low) / (high - low) : 0.5 } : null);
   }, [picked, read, data.first, span, rule, most, bars]);
@@ -189,7 +189,7 @@ export function TimeStage({ data, map, groundHref, year, layerId, playing, view,
     <div ref={dock} className={styles.dock}>
       <div className={styles.offer} aria-live="polite">{offer && <button type="button" onClick={() => onStory(offer)}><b>{offer.when}</b> {offer.title}. <u>Read the story</u></button>}</div>
       <p className={styles.words} role={notice ? "status" : undefined}>{notice ?? (over ? `These figures end in ${data.last < year ? data.last : bars.at(-1)!.at + bars.at(-1)!.span - 1}.` : words)}</p>
-      <p className={styles.key}>{sound && rule.higher ? `You are hearing ${county ? county.name : "Kansas"}, one note for each new figure. ${rule.higher} is higher.` : <>{since && `Showing the ${since}. `}{year < first ? "Gray means there is no figure." : flat ? "Color shows the figure. The key is just below." : rule.key}{gaps && year >= first && " Gray means there is no figure."}</>} {county && <Link href={county.href}>All of {county.name}</Link>}</p>
+      <p className={styles.key}>{sound && rule.higher && !heard.some(Boolean) ? `${county?.name ?? "Kansas"} has no figures here, so there is nothing to play.` : sound && rule.higher ? `You are hearing ${county ? county.name : "Kansas"}, one note for each new figure. ${rule.higher} is higher.` : <>{since && `Showing the ${since}. `}{year < first ? "Gray means there is no figure." : flat ? "Color shows the figure. The key is just below." : rule.key}{gaps && year >= first && " Gray means there is no figure."}</>} {county && <Link href={county.href}>All of {county.name}</Link>}</p>
       <div className={styles.measures}>
         {MAIN.map(item => <button key={item.id} type="button" aria-pressed={item.id === layerId} onClick={() => { stop(); onLayer(item.id); }}>{item.label}</button>)}
         <button type="button" aria-expanded={more} aria-controls="time-measures" onClick={() => setMore(!more)}>More</button>
