@@ -607,6 +607,41 @@ switch it back to WAL on their next open.
 
 ## Failure and recovery
 
+### Inspect installed feed timers privately
+
+The [feed monitor](../../tools/local_data/feed_board.py) joins installed systemd user timers
+(including disabled timers) to their service state and the recovery parser's journal events.
+Run this in Bash from a trusted repository checkout on the pipeline PC. Output stays in
+the private work area on the mounted rotating data drive. A failed read leaves the previous
+snapshot intact.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  drive=/run/media/user/DATA14TB
+  mountpoint -q "$drive"
+  work="$drive/KFM/KFM-pipeline/data/work"
+  test "$(findmnt -n -o TARGET -T "$work" | tail -1)" = "$drive"
+  test "$(lsblk -dn -o ROTA "$(findmnt -n -o SOURCE -T "$work" | tail -1)")" = 1
+  tmp=$(mktemp "$work/.feed-monitor.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  journalctl --user -u 'kfm-sql-feed@*' --since '10 days ago' --no-pager -o cat |
+    python3 -B -m tools.local_data.feed_board > "$tmp"
+  mv "$tmp" "$work/feed-monitor.html"
+)
+```
+
+Open the HTML locally and filter by feed or failure. Use `--json` with a separate JSON
+destination for machine review. The monitor reads no credentials or databases and starts no
+services. It reports the latest journal completion within the supplied window, including
+successful checks with no changes. A queue entry can retain a previous failure. Timer activity
+is the current runtime state, independent of enablement at boot. A feed outside the cadence
+table gets an unverified cadence flag if it exceeds the fallback window. Check source dates,
+SQL checkpoints, held counts, provider permissions and release evidence separately. Keep
+these operational reports private. To roll back, stop generating the report and revert the
+monitor change. Existing recovery commands and timers are independent.
+
 ### Read the recovery report on dev
 
 From the pipeline PC workspace, pass recent service messages to the installed
