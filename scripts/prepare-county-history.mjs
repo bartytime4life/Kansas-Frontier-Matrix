@@ -15,7 +15,7 @@ export const HISTORY_SOURCE = {
   release: 'release:settlements-infrastructure:kansas-county-history:v2',
   dataset: 'Kansas county history v2',
   monorepoPath: 'data/processed/settlements-infrastructure/kansas-county-history/v2',
-  monorepoCommit: 'e0996592aa2870c8438a76c122811a51996fd691',
+  monorepoCommit: '8286a60c01049788971365af5bfe713dd635b8e4',
   boundaries: {
     title: 'Atlas of Historical County Boundaries: Kansas',
     publisher: 'Dr. William M. Scholl Center for American History and Culture, The Newberry Library',
