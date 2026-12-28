@@ -811,12 +811,12 @@ scheduled run resumes from the retained checkpoints. Common reasons:
   resolve inside the current raw tree.
 - `PIPELINE_LOCK_BUSY`: the lock was held for more than 30 minutes (15 before 2026-11-22, when the
   hourly analysis began taking just over 15).
-
-Partial runs recover without stalling or skipping:
-
   With `ExecStopPost=python3 -m tools.local_data.sql_feed_retry %i` on
   `kfm-sql-feed@.service`, a feed that failed for this reason alone starts again
   10 minutes later, up to six times in a row. Other failures wait for the next timer.
+
+Partial runs recover without stalling or skipping:
+
 - **PRISM:** a grid not yet posted keeps its target in `retry`, and the next
   runs fetch it first. After 60 days it is given up and listed in `given_up`. An
   incomplete revision check is not marked, so it stays due.
