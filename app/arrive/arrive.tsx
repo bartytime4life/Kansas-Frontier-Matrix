@@ -7,6 +7,7 @@ import { COUNTY_STRETCH, FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, OPENING_PICTURE, parseRemembered, readingNear, sceneAt, openingSky, spreadReadings, sunFrom, type ArriveMap, type Choice, type Town } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
+import { SiteMenu } from "../site-menu";
 import { useFeed } from "../today/use-feed";
 import { drawnLights, HEART_WIDTHS } from "../city-lights";
 import type { Rivers } from "../light-table-model";
@@ -74,7 +75,7 @@ export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props)
           onHover: (fips, x, y) => { const box = host.getBoundingClientRect(); setHover(fips ? { fips, x: x - box.left, y: y - box.top } : null); },
           // A name that would cover another, or the words above, waits its turn. The ones listed first go first.
           onPlace: spots => {
-            const box = host.getBoundingClientRect(), under = (words.current?.getBoundingClientRect().bottom ?? 0) - box.top, beside = innerHeight < 560 && innerWidth >= 600, taken: [number, number][] = [];
+            const box = host.getBoundingClientRect(), under = (words.current?.getBoundingClientRect().bottom ?? 0) - box.top, beside = innerHeight < 560 && innerWidth >= 540, taken: [number, number][] = [];
             [...tags.current?.querySelectorAll<HTMLElement>("[data-reading]") ?? []].forEach((node, i) => {
               const spot = spots[i], half = 8 + (node.textContent?.length ?? 0) * 4, clear = Boolean(spot?.shown) && (beside ? spot.x - half > (words.current?.getBoundingClientRect().right ?? 0) : spot.y > under + 46) && spot.y < box.height - 90 && spot.x > half && spot.x < box.width - half && taken.every(([x, y]) => Math.abs(x - spot.x) > 84 || Math.abs(y - spot.y) > 46);
               node.style.opacity = clear ? "1" : "0"; if (clear) { taken.push([spot.x, spot.y]); node.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`; }
@@ -112,6 +113,18 @@ export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props)
   // The county is already framed as its own page will first show it, so the page is told to take over from there.
   const leave = () => { if (picked && view === "3d") try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, live.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
 
+  // This page answers at "/", which is also the map's address, and the server would answer Back with the map. So on the way
+  // out this step in the history is given the opening's own address, and on the way in the address is "/" again.
+  useEffect(() => { if (location.pathname === "/arrive") history.replaceState(history.state, "", "/"); }, []);
+  const comeBackHere = () => history.replaceState(history.state, "", "/arrive");
+  const out = (event: React.MouseEvent) => {
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+    if (!link || link.hasAttribute("data-site-menu") || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // The menu's links load a page in full, like the others here. Map is remembered like the link at the foot.
+    if (link.closest("[data-site-panel]")) { event.stopPropagation(); if (link.getAttribute("href") === "/") remember({ map: true }); }
+    comeBackHere();
+  };
+
   const place = map?.counties.find(item => item.fips === picked);
   const near = place && map ? readingNear(records, map.at.lon + (place.label[0] - map.at.x) / map.at.perLon, map.at.lat - (place.label[1] - map.at.y) / map.at.perLat) : null;
   const note = playing ? "Sun, moon and stars as they move over Kansas in the next 24 hours. The lights come on in the east first."
@@ -121,7 +134,7 @@ export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props)
       view === "flat" ? "" : `Hills are drawn ${picked ? COUNTY_STRETCH : OPENING_STRETCH} times taller than life.`].filter(Boolean).join(" ");
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(ms);
 
-  return <div className={styles.arrive} data-view={view} data-dark={dark} data-picked={Boolean(county)} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
+  return <div className={styles.arrive} onClickCapture={out} data-view={view} data-dark={dark} data-picked={Boolean(county)} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
       <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
         <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcSet={`/arrive/${still}-tall.avif`} />
@@ -136,6 +149,7 @@ export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props)
       {over && <span className={styles.tip} style={{ transform: `translate(${hover.x}px, ${hover.y}px)` }}><b>{over.name}</b></span>}
     </div>
 
+    <nav className={styles.menu} aria-label="Site" onSubmitCapture={comeBackHere}><SiteMenu small /></nav>
     <div className={styles.words} ref={words}>
       <p className={styles.name}>Kansas Frontier Matrix</p>
       {county ? <>
@@ -165,10 +179,15 @@ function PlaceField({ ref, counties, towns, onPick }: { ref: React.RefObject<HTM
   const [words, setWords] = useState(""), [at, setAt] = useState(0), [open, setOpen] = useState(false), id = useId();
   const found = useMemo(() => findPlaces(words, counties, towns), [words, counties, towns]), shown = open && words.trim() !== "", here = Math.min(at, found.length - 1);
   const choose = (choice: Choice | undefined) => { if (choice) { setOpen(false); onPick(choice); } else ref.current?.focus(); };
-  return <form className={styles.ask} role="search" action="/counties" onSubmit={event => { event.preventDefault(); setOpen(true); choose(found[here]); }}>
+  // Words typed before the page was ready are kept. Sent that early, they go to the site's search.
+  useEffect(() => {
+    const early = ref.current?.value;
+    if (early) { setWords(early); setOpen(document.activeElement === ref.current); }
+  }, [ref]);
+  return <form className={styles.ask} role="search" action="/knowledge" onSubmit={event => { event.preventDefault(); setOpen(true); choose(found[here]); }}>
     <label htmlFor={`${id}-field`}>Which county is yours?</label>
     <div className={styles.field}>
-      <input id={`${id}-field`} ref={ref} type="text" value={words} placeholder="County or town" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="go"
+      <input id={`${id}-field`} ref={ref} name="term" type="text" value={words} placeholder="County or town" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="go"
         role="combobox" aria-expanded={shown && found.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={shown && found.length ? `${id}-${here}` : undefined}
         onChange={event => { setWords(event.target.value); setAt(0); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         onKeyDown={event => {
