@@ -101,7 +101,7 @@ export function shares({ layers, depth }: Pick<DrillLog, "layers" | "depth">) {
   const sum = new Map<Ground, number>(); for (const layer of layers) if (layer.words !== null) sum.set(layer.ground, (sum.get(layer.ground) ?? 0) + layer.bottom - layer.top);
   return [...sum].map(([ground, feet]) => ({ ground, feet, share: feet / depth })).sort((a, b) => b.feet - a.feet);
 }
-const most = (share: number) => share > 0.97 ? "All of it" : share > 0.85 ? "Nearly all of it" : share > 0.57 ? "Most of it" : share > 0.43 ? "About half of it" : share > 0.28 ? "About a third of it" : null;
+const most = (share: number) => share > 0.999 ? "All of it" : share > 0.85 ? "Nearly all of it" : share > 0.57 ? "Most of it" : share > 0.43 ? "About half of it" : share > 0.28 ? "About a third of it" : null;
 /** One sentence on what the driller found. */
 export function finding(log: DrillLog): string {
   const kinds = shares(log).filter(item => item.ground !== "unclear"), first = log.layers.find(layer => layer.words !== null && ROCK.includes(layer.ground)), top = kinds[0];
