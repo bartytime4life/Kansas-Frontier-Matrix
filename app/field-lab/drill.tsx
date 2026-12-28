@@ -10,6 +10,10 @@ import { ChalkBlock, ChalkDefs } from "./chalk";
 import { findLog, type Tile } from "./drill-data";
 import { away, capital, compare, finding, GUESSES, list, plainFeet, sureness, type Found, type Guess } from "./drill-model";
 import type { DrillScene, Inset, Layout } from "./drill-scene";
+import { columnPainter } from "./column-paint";
+import { TakeAway } from "./fact-card";
+import { drillFact, drillTable } from "./lab-facts";
+import { labSearch, placeOf, placeState } from "./lab-state.mjs";
 import styles from "./field-lab.module.css";
 
 export type DrillFiles = Readonly<{ map: ArriveMap; ground: Readonly<{ href: string; step: number; width: number; height: number }>; surface: string; index: Readonly<{ tiles: readonly Tile[]; spots: string; logs: Readonly<{ logs: number; half: number; ninetieth: number }>; edition: string }> }>;
@@ -17,7 +21,8 @@ type Place = Readonly<{ lon: number; lat: number; x: number; y: number }>;
 type Phase = "where" | "guess" | "drill" | "table";
 const CITIES = ["Wichita", "Topeka", "Garden City", "Hays", "Salina", "Dodge City", "Goodland", "Pittsburg", "Liberal", "Emporia"], MOST = 5;
 
-export function Drill({ map, ground, surface: surfaceHref, index, start }: DrillFiles & { start: readonly [number, number] | null }) {
+export function Drill({ map, ground, surface: surfaceHref, index, start: linked }: DrillFiles & { start: string | null }) {
+  const start = useMemo(() => linked ? placeOf({ at: linked }) : null, [linked]);
   const [phase, setPhase] = useState<Phase>("where"), [place, setPlace] = useState<Place | null>(null), [found, setFound] = useState<Found | null>(null), [last, setLast] = useState<{ found: Found; near: string } | null>(null), [guess, setGuess] = useState<readonly Guess[]>([]);
   const [layer, setLayer] = useState(-1), [running, setRunning] = useState(false), [surface, setSurface] = useState<Surface | null>(null), [trouble, setTrouble] = useState(""), [beside, setBeside] = useState<"guess" | "last">("guess"), [deeper, setDeeper] = useState<Found | null>(null), [moved, setMoved] = useState(false), [busy, setBusy] = useState(false), [ready, setReady] = useState(false);
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), count = useRef<HTMLSpanElement>(null), labels = useRef<HTMLDivElement>(null), chalk = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null), feetNames = useRef<HTMLDivElement>(null), panel = useRef<HTMLElement>(null), controls = useRef<HTMLDivElement>(null), scene = useRef<DrillScene | null>(null), go = useRef<HTMLButtonElement>(null);
@@ -27,7 +32,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start }: Drill
   // ---- Choosing a place ----
   const settle = useCallback(async (next: Place, given?: Found) => {
     const turn = ++job.current; setTrouble(""); setBusy(true); setPlace(next); setMoved(Boolean(given)); scene.current?.aim(next);
-    history.replaceState(null, "", `${location.pathname}?at=${next.lon.toFixed(4)},${next.lat.toFixed(4)}`);
+    history.replaceState(null, "", `${location.pathname}${labSearch(placeState(next.lon, next.lat))}`);
     try {
       const [log] = await Promise.all([given ?? findLog(index.tiles, [next.lon, next.lat]), new Promise(done => setTimeout(done, given || reduced.current ? 0 : 650))]); if (turn !== job.current) return;
       if (!log) { setTrouble("No driller's log was found near there. Try another spot."); setBusy(false); return; }
@@ -37,7 +42,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start }: Drill
     } catch { if (turn === job.current) { setTrouble("The drill logs did not load. Check your connection and touch the spot again."); setBusy(false); } }
   }, [index]);
   const pick = useCallback((x: number, y: number) => { if (latest.current.phase !== "where") return; const [lon, lat] = undrawn(map, x, y); void settle({ lon, lat, x, y }); }, [map, settle]);
-  const again = () => { job.current++; scene.current?.map(); if (found) setLast({ found, near }); setPhase("where"); setPlace(null); setTrouble(""); };
+  const again = () => { job.current++; scene.current?.map(); history.replaceState(null, "", `${location.pathname}?tool=drill`); if (found) setLast({ found, near }); setPhase("where"); setPlace(null); setTrouble(""); };
 
   const county = useMemo(() => place && map.counties.find(item => inside(item.path, place.x, place.y)), [map, place]);
   const near = (() => {
@@ -49,7 +54,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start }: Drill
   // ---- The words that stand on the picture, moved without redrawing the page ----
   const place3d = useCallback((layout: Layout) => {
     const now = latest.current, log = now.found?.log, wide = root.current?.clientWidth ?? 0, tall = root.current?.clientHeight ?? 0;
-    if (names.current) { const kept = names.current; layout.names.forEach(({ name, x, y }) => { const node = kept.querySelector<HTMLElement>(`[data-name="${name}"]`); if (node) { node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; } }); kept.style.opacity = layout.names.length ? "1" : "0"; }
+    if (names.current) { const kept = names.current; layout.names.forEach(({ name, x, y }) => { const node = kept.querySelector<HTMLElement>(`[data-name="${name}"]`); if (node) { node.style.transform = `translate(${Math.max(name.length * 4 + 4, Math.min(wide - name.length * 4 - 4, x)).toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; } }); kept.style.opacity = layout.names.length ? "1" : "0"; }
     if (count.current && layout.stage === "hole") count.current.textContent = Math.floor(layout.feet).toLocaleString("en-US");
     const box = chalk.current; if (box && layout.ring && layout.now) {
       const drilling = now.phase === "drill"; let x = layout.ring.x, top = layout.ground + 16, width = layout.ring.half * 2, height = Math.max(120, Math.min(tall * 0.42, tall - top - (controls.current?.offsetHeight ?? 0) - 28));
@@ -108,7 +113,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start }: Drill
 
   const log = found?.log, now = log && layer >= 0 ? log.layers[layer] : null, same = log && compare(guess, log), add = (kind: Guess) => setGuess(old => old.length < MOST ? [...old, kind] : old);
   const heading = phase === "where" ? "What is under Kansas?" : phase === "guess" ? "What do you think is down there?" : null;
-  const caption = trouble || (phase === "where" ? busy ? "Finding the nearest driller's log" : `Touch a spot to drill there. Gold is where drillers left ${index.logs.logs.toLocaleString("en-US")} written logs.` : phase === "guess" ? guess.length ? guess.length < MOST ? "Add another layer below it, or start drilling." : "That is your guess. Now hold to drill." : `${near}. Stack your guess from the top down.` : "");
+  const caption = trouble || (phase === "where" ? busy ? "Finding the nearest driller's log" : !ready ? "Laying out the map of Kansas" : `Touch a spot to drill there. Gold is where drillers left ${index.logs.logs.toLocaleString("en-US")} written logs.` : phase === "guess" ? guess.length ? guess.length < MOST ? "Add another layer below it, or start drilling." : "That is your guess. Now hold to drill." : `${near}. Stack your guess from the top down.` : "");
 
   return <div ref={root} className={styles.drill} data-phase={phase} data-running={running}>
     <ChalkDefs />
@@ -137,8 +142,9 @@ export function Drill({ map, ground, surface: surfaceHref, index, start }: Drill
         {deeper && <button type="button" onClick={() => { const [x, y] = drawn(map, deeper.log.lon, deeper.log.lat); void settle({ lon: deeper.log.lon, lat: deeper.log.lat, x, y }, { log: deeper.log, miles: deeper.miles }); }}>Try a {plainFeet(deeper.log.depth).replace(" feet", "-foot")} hole {away(deeper.miles)} away</button>}
         {last && <button type="button" onClick={() => { const next = beside === "last" ? "guess" : "last"; setBeside(next); scene.current?.table(next); }}>{beside === "last" ? "Compare with my guess" : "Compare with my last hole"}</button>}
       </div>
+      <div className={styles.take}><TakeAway take={{ fact: drillFact(log, near), state: placeState(log.lon, log.lat), file: `kansas-${log.id}`, table: () => drillTable(log, index.edition), art: draw => { columnPainter(draw).column(log, 210, 80, 130, 1040 / log.depth, log.depth, 1200, null); return { x: 420, y: 150, width: 710, size: 1.22 }; } }} /></div>
       <details><summary>All {log.written} layers, in the driller&rsquo;s words</summary><ol>{log.layers.map((item, i) => <li key={i}><button type="button" onClick={() => scene.current?.choose(i)} onBlur={() => scene.current?.choose(null)}><i>{plainFeet(item.top).replace(/ f.*/, "")} to {plainFeet(item.bottom)}</i> {item.words === null ? "Nothing written down" : capital(item.words)}</button></li>)}</ol></details>
-      <details><summary>How this is drawn</summary><p>The depths and words come from the Kansas Geological Survey&rsquo;s water well records (WWC5), edition of {index.edition}. Each layer&rsquo;s color follows the driller&rsquo;s words. The grain is a picture of that material, not of this sample. The pace of the drill is ours: slower where the words mean harder ground. When a driller named two materials, both are drawn in patches. Layers with no plain material name are gray with a slanted line. Nothing is drawn between two holes, because nobody wrote that down.</p><p>The source of this material is the Kansas Geological Survey website at <a href="https://www.kgs.ku.edu/">kgs.ku.edu</a>. All Rights Reserved.</p></details>
+      <details><summary>How this is drawn</summary><p>The depths and words come from the Kansas Geological Survey&rsquo;s water well records (WWC5), edition of {index.edition}. Each layer&rsquo;s color follows the driller&rsquo;s words. The grain is a picture of that material, not of this sample. The pace of the drill is ours: slower where the words mean harder ground. When a driller named two materials, both are drawn in patches. Layers with no plain material name are gray with a slanted line. Nothing is drawn between two holes, because nobody wrote that down.</p><p>The source of this material is the Kansas Geological Survey website at <a href="https://www.kgs.ku.edu/">kgs.ku.edu</a>. All Rights Reserved.</p><p>More: <a href="/light-table">pull Kansas apart on the Light Table</a>.</p></details>
     </section>}
 
     {phase !== "table" && <div ref={controls} className={styles.controls}>

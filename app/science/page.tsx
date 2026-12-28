@@ -32,6 +32,7 @@ export default function SciencePage() {
       <h1>Science &amp; Labs</h1>
       <p>Find a Kansas question, check where the data reach, and open a lab with the right records.</p>
       <div className={styles.shortcuts}>
+        <Link href="/field-lab">Open the Field Lab <span aria-hidden="true">↗</span></Link>
         <Link href="/science/compare">Compare two years <span aria-hidden="true">↗</span></Link>
         <Link href="/labs/observatory">Explore a county <span aria-hidden="true">↗</span></Link>
         <Link href="/labs/signals">Compare annual signals <span aria-hidden="true">↗</span></Link>

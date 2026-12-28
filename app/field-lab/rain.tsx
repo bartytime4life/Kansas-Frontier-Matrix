@@ -5,7 +5,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import file from "./rain.generated.json";
 import { againstUsual, CALENDAR_YEAR, luckLine, monthName, MONTHS, result, sameWindow, shuffles, study, windowWords, type Crop, type RainFile, type Study, type Window } from "./rain-model";
-import { paintField, paintLuck, type Field, type Plant } from "./rain-paint";
+import { TakeAway } from "./fact-card";
+import { rainFact, rainTable } from "./lab-facts";
+import { labSearch } from "./lab-state.mjs";
+import { paintField, paintLuck, stillField, type Field, type Plant } from "./rain-paint";
 import styles from "./rain.module.css";
 
 const DATA = file as unknown as RainFile & typeof file, YEARS = DATA.last - DATA.first + 1, SHUFFLES = 2000, QUIET = "(prefers-reduced-motion: reduce)";
@@ -13,9 +16,9 @@ const PLANTING: Record<Crop, string> = { wheat: "Kansas wheat is usually planted
 const PLANTING_SOURCE = "https://www.govinfo.gov/content/pkg/GOVPUB-A-PURL-gpo22297/pdf/GOVPUB-A-PURL-gpo22297.pdf";
 type Luck = Readonly<{ results: readonly number[]; done: boolean }>;
 
-export function RainWindow() {
-  const [window, setWindow] = useState<Window>(CALENDAR_YEAR), [crop, setCrop] = useState<Crop>("wheat"), [guess, setGuess] = useState<Window | null>(null), [tried, setTried] = useState<Readonly<Record<Crop, readonly Window[]>>>({ wheat: [], corn: [] }), [luck, setLuck] = useState<Luck | null>(null), [tip, setTip] = useState<{ at: number; x: number; y: number } | null>(null), [line, setLine] = useState(0.226);
-  const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), foot = useRef<HTMLDivElement>(null), head = useRef<HTMLElement>(null), wake = useRef<() => void>(() => undefined), marks = useRef<HTMLDivElement>(null);
+export function RainWindow({ start }: { start: { crop: string; from: number; to: number } | null }) {
+  const [window, setWindow] = useState<Window>(start ? [start.from, start.to] : CALENDAR_YEAR), [crop, setCrop] = useState<Crop>(start?.crop === "corn" ? "corn" : "wheat"), [guess, setGuess] = useState<Window | null>(null), [tried, setTried] = useState<Readonly<Record<Crop, readonly Window[]>>>({ wheat: [], corn: [] }), [luck, setLuck] = useState<Luck | null>(null), [tip, setTip] = useState<{ at: number; x: number; y: number } | null>(null), [line, setLine] = useState(0.226);
+  const canvas = useRef<HTMLCanvasElement>(null), foot = useRef<HTMLDivElement>(null), head = useRef<HTMLElement>(null), wake = useRef<() => void>(() => undefined), marks = useRef<HTMLDivElement>(null);
   const found = useMemo(() => study(DATA, crop, window), [crop, window]), windows = tried[crop], said = result(found, crop, window, line);
   const state = useRef<{ found: Study; crop: Crop; ran: boolean; luck: Luck | null; tip: number | null }>({ found, crop, ran: false, luck: null, tip: null });
   useEffect(() => { state.current = { found, crop, ran: guess !== null, luck, tip: tip?.at ?? null }; wake.current(); }, [found, crop, guess, luck, tip]);
@@ -25,6 +28,10 @@ export function RainWindow() {
   useEffect(() => { if (!windows.length) return; const timer = setTimeout(() => setLine(luckLine(shuffles(DATA, crop, windows, SHUFFLES))), 160); return () => clearTimeout(timer); }, [crop, windows]);
   const move = useCallback((next: Window) => { setWindow(old => sameWindow(old, next) ? old : next); setLuck(null); setTip(null); if (guess) count(next, crop); }, [guess, crop]);
   const rain = () => { setGuess(window); count(window, crop); }, swap = (next: Crop) => { setCrop(next); setLuck(null); setTip(null); if (guess) count(window, next); };
+
+  // The address keeps up once the hand rests, so a copied link opens the same months with the answer hidden.
+  const place = { tool: "rain" as const, crop, from: window[0], to: window[1] };
+  useEffect(() => { if (!guess) return; const timer = setTimeout(() => history.replaceState(null, "", `${location.pathname}${labSearch({ tool: "rain", crop, from: window[0], to: window[1] })}`), 500); return () => clearTimeout(timer); }, [guess, crop, window]);
 
   // ---- The picture ----
   useEffect(() => {
@@ -61,7 +68,7 @@ export function RainWindow() {
   const heading = !guess ? "Which months of rain make the wheat?" : luck ? luck.done ? !beaten ? "Luck never got that far" : beaten / SHUFFLES < 0.05 ? "Luck rarely does that" : "Luck could do that" : "Could it be luck?" : said.title;
   const caption = !guess ? "Each plant is one Kansas harvest, 1950 to 2025. Slide the window over the months you think matter." : luck ? luck.done ? `We dealt the harvests to the wrong years ${SHUFFLES.toLocaleString("en-US")} times and tried your ${tries} each time. ${beaten ? `${beaten.toLocaleString("en-US")} of them matched` : "None of them matched"} as well as the real years.` : "Dealing the harvests out to the wrong years, over and over." : said.words;
 
-  return <div ref={root} className={styles.rain} data-ran={Boolean(guess)} data-luck={Boolean(luck)}>
+  return <div className={styles.rain} data-ran={Boolean(guess)} data-luck={Boolean(luck)}>
     <canvas ref={canvas} className={styles.field} aria-hidden="true" onPointerMove={event => { if (event.pointerType === "mouse") touch(event); }} onPointerDown={touch} onPointerLeave={() => setTip(null)} />
     <header ref={head} className={styles.head}><h1>{heading}</h1><p role="status">{caption}</p></header>
     <div ref={marks} className={styles.marks} aria-hidden="true">
@@ -81,11 +88,12 @@ export function RainWindow() {
       </div>}
       {guess && <div className={styles.know}>
         <p>{said.clear && !luck ? <>{PLANTING[crop]} <a href={PLANTING_SOURCE}>USDA</a>. </> : null}Rising together doesn&rsquo;t prove one causes the other.</p>
+        <div className={styles.take}><TakeAway take={{ fact: rainFact(found, crop, window, line, windows.length, DATA), state: place, file: `kansas-${crop}-rain-${window[0]}-${window[1]}`, table: () => rainTable(DATA, crop, window, found), art: draw => { const area: Field = { width: 1200, height: 700, left: 60, right: 1140, sky: 0, rainEnd: 190, ground: 600, tall: 370 }, still = stillField(found, area); paintField(draw, area, still.plants, crop, { usual: still.usual, rainShown: 1, words: 1 }); return { x: 60, y: 745, width: 1080, size: 1 }; } }} />
         <details><summary>Show the work</summary><div>
           <p>Every figure is for the whole state. For each harvest year from {DATA.first} to {DATA.last} we added up the rain in the window, then took the slow change over the years out of both the rain and the yields, because farming improved and two rising lines always look linked. The plants stand as tall as what is left, in bushels an acre.</p>
           <p>The match is a correlation: 0 is no pattern and 1 a perfect line. Trying more windows gives luck more chances, so the line to beat, which luck passes one time in 20, rises with every one you try. All 171 windows together would put it near 0.37. No year was left out.</p>
           <p>Rain: <a href={DATA.sources.rain}>NOAA nClimDiv</a>, edition {DATA.sources.rainEdition.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3")}. Yields: <a href="https://www.nass.usda.gov/Statistics_by_State/Kansas/">USDA National Agricultural Statistics Service</a>, all of the state&rsquo;s {crop}{crop === "corn" ? " for grain, watered fields included" : ""}. More: <a href="/labs/harvest-since-1866">crops since 1866</a> and <a href="/labs/weather-twin">weather twin</a>.</p>
-        </div></details></div>}
+        </div></details></div></div>}
     </div>
   </div>;
 }

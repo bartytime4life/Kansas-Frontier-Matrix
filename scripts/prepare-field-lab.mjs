@@ -35,6 +35,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { tiles, rain, spots, logs } = await buildFieldLab(), folder = 'public/data/field-lab', name = `spots-${createHash('sha256').update(spots).digest('hex').slice(0, 16)}.bin`;
   await mkdir(folder, { recursive: true }); for (const old of await readdir(folder)) if (/^spots-/.test(old) && old !== name) await rm(`${folder}/${old}`);
   await writeFile(`${folder}/${name}`, spots); tiles.spots = `/data/field-lab/${name}`; tiles.logs = logs;
+  const print = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   await writeFile('app/field-lab/tiles.generated.json', `${JSON.stringify(tiles)}\n`); await writeFile('app/field-lab/rain.generated.json', `${JSON.stringify(rain)}\n`);
+  // The notebook uses these to say when the records behind a kept result have changed.
+  await writeFile('app/field-lab/sources.generated.json', `${JSON.stringify({ drill: print(tiles), rain: print(rain) })}\n`);
   console.log(logs, `${tiles.tiles.length} tiles, ${rain.rain.length} months, ${rain.yields.wheat.length} harvests`);
 }

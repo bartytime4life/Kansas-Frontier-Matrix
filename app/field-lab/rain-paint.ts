@@ -1,6 +1,6 @@
 // Draws the field: one plant for each harvest, as tall as its yield, under a streak of rain as long as that year's rain in
 // the window. The rain always runs from driest to wettest, so the eye only has to ask whether the plants do the same.
-import type { Crop } from "./rain-model";
+import type { Crop, Study } from "./rain-model";
 
 export type Field = Readonly<{ width: number; height: number; left: number; right: number; sky: number; rainEnd: number; ground: number; tall: number }>;
 export type Plant = { x: number; high: number; rain: number; over: number; lit: number; lean: number };
@@ -60,4 +60,10 @@ export function paintLuck(draw: CanvasRenderingContext2D, field: Field, results:
     draw.fillStyle = age < 1 ? "#fffaf0" : "rgba(226, 217, 198, .8)"; draw.beginPath(); draw.arc(x, y, Math.max(0.9, Math.min(size, step * 1.3) * 0.44), 0, 7); draw.fill();
   }
   if (realDown > 0) { const x = left + Math.abs(real) * (right - left), t = Math.min(1, realDown), y = sky + (ground - 46 - sky) * t * t; draw.save(); draw.translate(x, y); if (crop === "wheat") draw.drawImage(head(3), -26, -78, 52, 122); else draw.drawImage(ear(3), -18, -46, 36, 90); draw.restore(); }
+}
+
+/** The whole field standing still, for the fact card. */
+export function stillField(found: Study, field: Field): { plants: Plant[]; usual: number } {
+  const most = Math.max(...found.harvest), wettest = Math.max(...found.rain), space = (field.right - field.left) / found.order.length, seat = new Map(found.order.map((year, i) => [year, i]));
+  return { usual: (found.usual / most) * field.tall, plants: found.harvest.map((harvest, year) => ({ x: field.left + (seat.get(year)! + 0.5) * space, high: (harvest / most) * field.tall, rain: Math.max(2, (Math.max(0, found.rain[year]) / wettest) * (field.rainEnd - field.sky)), over: (harvest - found.usual) / (found.usual * 0.3), lit: 1, lean: 0 })) };
 }
