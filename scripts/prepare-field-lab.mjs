@@ -1,10 +1,11 @@
 // Packs what the Field Lab needs from files the site already publishes: which drill-log tile covers which part of Kansas,
-// and 76 harvests with the rain of the months around them. Run: node scripts/prepare-field-lab.mjs
+// 76 harvests with the rain of the months around them, and the records of the other four (field-lab-tools.mjs). Run: node scripts/prepare-field-lab.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { buildTools } from './field-lab-tools.mjs';
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 export const FIRST = 1950, LAST = 2025;
@@ -33,11 +34,13 @@ export async function buildFieldLab() {
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { tiles, rain, spots, logs } = await buildFieldLab(), folder = 'public/data/field-lab', name = `spots-${createHash('sha256').update(spots).digest('hex').slice(0, 16)}.bin`;
-  await mkdir(folder, { recursive: true }); for (const old of await readdir(folder)) if (/^spots-/.test(old) && old !== name) await rm(`${folder}/${old}`);
+  const { years, ...tools } = await buildTools(), flows = JSON.stringify(years), flowName = `rivers-${createHash('sha256').update(flows).digest('hex').slice(0, 16)}.json`; tools.river.flows = `/data/field-lab/${flowName}`;
+  await mkdir(folder, { recursive: true }); for (const old of await readdir(folder)) if (/^(spots|rivers)-/.test(old) && old !== name && old !== flowName) await rm(`${folder}/${old}`);
+  await writeFile(`${folder}/${flowName}`, flows); for (const [id, value] of Object.entries(tools)) await writeFile(`app/field-lab/${id}.generated.json`, `${JSON.stringify(value)}\n`);
   await writeFile(`${folder}/${name}`, spots); tiles.spots = `/data/field-lab/${name}`; tiles.logs = logs;
   const print = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   await writeFile('app/field-lab/tiles.generated.json', `${JSON.stringify(tiles)}\n`); await writeFile('app/field-lab/rain.generated.json', `${JSON.stringify(rain)}\n`);
   // The notebook uses these to say when the records behind a kept result have changed.
-  await writeFile('app/field-lab/sources.generated.json', `${JSON.stringify({ drill: print(tiles), rain: print(rain) })}\n`);
+  await writeFile('app/field-lab/sources.generated.json', `${JSON.stringify({ drill: print(tiles), rain: print(rain), ...Object.fromEntries(Object.entries(tools).map(([id, value]) => [id, print(value)])) })}\n`);
   console.log(logs, `${tiles.tiles.length} tiles, ${rain.rain.length} months, ${rain.yields.wheat.length} harvests`);
 }

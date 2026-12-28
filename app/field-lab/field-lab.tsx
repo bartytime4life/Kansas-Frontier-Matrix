@@ -8,9 +8,11 @@ import { labSearch, readLab } from "./lab-state.mjs";
 import styles from "./field-lab.module.css";
 import { SiteMenu } from "../site-menu";
 
-const TOOLS = { drill: "The Drill", rain: "The Rain Window" } as const;
+const TOOLS = { drill: "The Drill", rain: "The Rain Window", microscope: "The Microscope", seismograph: "The Seismograph", river: "The River Gauge", storms: "The Storm Counter" } as const;
 type Held = ReturnType<typeof readLab>;
 const Drill = lazy(() => import("./drill").then(module => ({ default: module.Drill }))), RainWindow = lazy(() => import("./rain").then(module => ({ default: module.RainWindow })));
+const Microscope = lazy(() => import("./microscope").then(module => ({ default: module.Microscope }))), Seismograph = lazy(() => import("./seismograph").then(module => ({ default: module.Seismograph })));
+const RiverGauge = lazy(() => import("./river").then(module => ({ default: module.RiverGauge }))), StormCounter = lazy(() => import("./storms").then(module => ({ default: module.StormCounter })));
 
 export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
   const [held, setHeld] = useState(first), [turn, setTurn] = useState(0), [live, setLive] = useState(false), [note, setNote] = useState(""), { tool } = held;
@@ -18,7 +20,7 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
     const hold = (next: Held) => { setHeld(next); setTurn(old => old + 1); };
     const timer = setTimeout(() => {
       setLive(true); const saved = new URLSearchParams(location.search).get("investigation"); if (!saved) return;
-      // An entry kept in the notebook on this device opens its place or months again, with the answer hidden.
+      // An entry kept in the notebook on this device opens the same test again, with the answer hidden.
       Promise.all([import("../labs/notebook.mjs"), import("../labs/investigation-state.mjs")]).then(([book, checks]) => {
         const entry = book.getLocalInvestigation(saved); if (!entry || entry.workspace !== "field-lab") { setNote("That entry is not in the notebook on this device."); return; }
         const state = checks.validateInvestigationState("field-lab", entry.state) as unknown as Parameters<typeof labSearch>[0];
@@ -30,10 +32,20 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
   }, []);
   const take = (next: Instrument | null) => { if (next === tool) return; setNote(""); history.pushState(null, "", next ? `${location.pathname}?tool=${next}` : location.pathname); setHeld(readLab(next ? `?tool=${next}` : "")); setTurn(turn + 1); };
   const waiting = <p className={styles.loading}>Getting the instrument ready</p>;
+  const instrument = () => {
+    const { state } = held; switch (tool) {
+      case "drill": return <Drill key={turn} {...files} start={state?.tool === "drill" ? state.at : null} />;
+      case "rain": return <RainWindow key={turn} start={state?.tool === "rain" ? state : null} />;
+      case "microscope": return <Microscope key={turn} start={state?.tool === "microscope" ? state : null} onNext={() => take("seismograph")} />;
+      case "seismograph": return <Seismograph key={turn} start={state?.tool === "seismograph" ? state.size : null} onNext={() => take("river")} />;
+      case "river": return <RiverGauge key={turn} start={state?.tool === "river" ? state.gauge : null} onNext={() => take("storms")} />;
+      default: return <StormCounter key={turn} onNext={() => take("drill")} />;
+    }
+  };
   return <div className={styles.lab}>
     <nav className={styles.bar} aria-label="Field Lab"><div className={styles.lead}><SiteMenu small />{tool && <button type="button" className={styles.back} aria-label="Back to the Field Lab" onClick={() => take(null)}>←<span> Field Lab</span></button>}</div>
       {tool && <div className={styles.tools} role="group" aria-label="Instruments">{(Object.keys(TOOLS) as Instrument[]).map(id => <button key={id} type="button" aria-pressed={tool === id} onClick={() => take(id)}>{TOOLS[id]}</button>)}</div>}</nav>
-    {!tool ? <Front onTake={take} /> : live ? <Suspense fallback={waiting}>{tool === "drill" ? <Drill key={turn} {...files} start={held.state?.tool === "drill" ? held.state.at : null} /> : <RainWindow key={turn} start={held.state?.tool === "rain" ? held.state : null} />}</Suspense> : waiting}
+    {!tool ? <Front onTake={take} /> : live ? <Suspense fallback={waiting}>{instrument()}</Suspense> : waiting}
     {note && <p className={styles.note} role="status">{note} <button type="button" onClick={() => setNote("")}>Close</button></p>}
     <noscript><p className={styles.loading}>The Field Lab needs JavaScript. The same records are on the dataset pages.</p></noscript>
   </div>;

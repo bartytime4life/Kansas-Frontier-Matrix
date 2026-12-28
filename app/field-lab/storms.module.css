@@ -1,0 +1,7 @@
+/* The Storm Counter: a green sky and a low cloud. */
+.storms { background: #0a0f0c; --act: #c9e6d4; --ink: #0c2219; --link: #b5e6cb; }
+.grip[data-still=true] { pointer-events: none; }
+.levels { display: flex; max-width: 100%; border: 1px solid #70857a; border-radius: 999px; overflow: hidden; background: rgb(10 15 12 / .7); } .levels button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 0; background: none; color: #e6eee4; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; } .levels button + button { border-left: 1px solid #4b5c53; } .levels [aria-pressed=true] { background: #e9f3e8; color: #10201a; } .levels i { width: 12px; height: 12px; border-radius: 50%; } .levels button:focus-visible { outline-offset: -4px; }
+.levels em { display: none; font-style: normal; }
+@media (max-width: 759px) { .levels span { display: none; } .levels em { display: inline; margin-left: -8px; } .levels button { padding: 0 17px; } .levels i { width: 9px; height: 9px; } }
+@media (max-height: 560px) and (min-width: 560px) { .levels button { min-height: 38px; padding: 0 14px; font-size: 15px; } }

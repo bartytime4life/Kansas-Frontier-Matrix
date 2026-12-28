@@ -4,8 +4,8 @@
 // device. "Take the data" saves exactly the rows behind it. Nothing is sent anywhere.
 import { useEffect, useRef, useState } from "react";
 import { save } from "../save-picture";
-import type { Fact } from "./lab-facts";
-import { labSearch } from "./lab-state.mjs";
+import type { Fact } from "./take-table";
+import { labSearch, SOURCE_NAMES } from "./lab-state.mjs";
 import sources from "./sources.generated.json";
 import styles from "./fact-card.module.css";
 
@@ -30,7 +30,7 @@ export function TakeAway({ take }: { take: Take }) {
   const copy = async (text: string, done: string) => { try { await navigator.clipboard.writeText(text); setSaid(done); } catch { setSaid("This browser would not copy. Select the words above instead."); } };
   const picture = () => canvas.current!.toBlob(blob => { if (blob) { save(blob, `${take.file}.png`); setSaid("Picture saved."); } else setSaid("This browser could not make the picture."); }, "image/png");
   const keep = async () => {
-    try { const { saveLocalInvestigation } = await import("../labs/notebook.mjs"); saveLocalInvestigation({ workspace: "field-lab", title: take.fact.sentence.slice(0, 120), notes: `${take.fact.sentence}\n${take.fact.sure}\n${take.fact.source}`, state: take.state, sourceBindings: take.state.tool === "drill" ? { "field-lab-logs": sources.drill } : { "field-lab-rain": sources.rain } }); setSaid("Kept in your notebook, on this device only."); }
+    try { const { saveLocalInvestigation } = await import("../labs/notebook.mjs"); saveLocalInvestigation({ workspace: "field-lab", title: take.fact.sentence.slice(0, 120), notes: `${take.fact.sentence}\n${take.fact.sure}\n${take.fact.source}`, state: take.state, sourceBindings: { [SOURCE_NAMES[take.state.tool]]: sources[take.state.tool] } }); setSaid("Kept in your notebook, on this device only."); }
     catch (error) { setSaid(error instanceof Error ? error.message : "This browser could not keep it."); }
   };
   return <>

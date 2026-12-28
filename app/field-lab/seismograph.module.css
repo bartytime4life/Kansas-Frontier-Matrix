@@ -1,0 +1,4 @@
+/* The Seismograph: brass, basalt and paper. */
+.seismograph { background: #0e1418; --act: #eac678; --ink: #241804; --link: #f0cd85; }
+.seismograph button[data-busy=true] { visibility: hidden; }
+.grip[data-still=true] { pointer-events: none; }

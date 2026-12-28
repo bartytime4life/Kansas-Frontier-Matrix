@@ -152,7 +152,7 @@ for (const [width, height] of [[390, 844], [375, 667], [360, 780], [320, 740], [
     await go('/?welcome=1'); await page.locator('.living-welcome').waitFor(); await openMenu();
     await page.keyboard.press('Escape'); await page.locator(PANEL).waitFor({ state: 'detached' });
     assert.equal(await page.locator('.living-welcome').count(), 1, 'the welcome stays open');
-    await go('/field-lab?tool=drill'); await page.locator('nav[aria-label="Field Lab"] button').last().waitFor();
+    await go('/field-lab?tool=drill'); await page.locator('nav[aria-label="Field Lab"] button').first().waitFor();
     fits(await boxes('nav[aria-label="Field Lab"] a, nav[aria-label="Field Lab"] button'), 'Field Lab bar');
     await go('/?topic=all'); await page.locator('.atlas-studio[data-startup=ready]').waitFor();
     fits(await boxes('.topbar [data-site-menu], .topbar .welcome-header-find, .topbar .qwen-header-entry, .topbar .map-chrome-dock, .topbar .guide-trigger, .topbar .header-overflow-menu > summary'), 'map bar');
