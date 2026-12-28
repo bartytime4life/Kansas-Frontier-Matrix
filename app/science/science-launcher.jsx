@@ -106,14 +106,11 @@ export default function ScienceLauncher({ entries }) {
 
   return <section className={styles.directory} id="find-a-lab" aria-labelledby="science-launcher-heading">
     <h2 id="science-launcher-heading">Find a lab or report</h2>
-    <p className={styles.directoryIntro}>Search a tool, source or covered place, then check the coverage on each card. Looking for original records? <Link href="/data-library" prefetch={false}>Browse the archive →</Link></p>
     <div className={styles.filters}>
       <label>Search labs<input ref={finder} type="search" value={query} maxLength={120} onChange={event => change({ query: event.target.value.slice(0, 120) })} placeholder="Try Wichita rain, Finney drought, or NASA" aria-describedby="science-results-summary" /></label>
       <label>Topic<select ref={topicInput} value={topic} onChange={event => change({ topic: event.target.value })}><option value="">All topics</option>{topics.map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Starting year<select ref={yearInput} value={year} onChange={event => change({ year: event.target.value })} aria-describedby="science-year-hint"><option value="">{context ? 'From current investigation' : 'Default year'}</option>{SCIENCE_YEARS.map(option => <option key={option}>{option}</option>)}</select></label>
     </div>
-    <p id="science-year-hint" className={styles.filterHint}>The year opens dated labs and year comparison at that starting point. Other workspaces keep their own time controls.</p>
-    <p className={styles.filterHint}>Cards can open named stations, counties or modeled points. Similar names do not make their coverage interchangeable. Choosing a place changes that tool’s location; supported year and date controls still apply.</p>
     {context && <p className={styles.filterHint} role="status">Continuing from {scienceContextLabel(context)}. Native labs retain supported area and calendar selectors; coverage differs. Clear filters to start without this context.</p>}
     <div className={styles.resultsHeader}>
       <p id="science-results-summary" role="status" aria-atomic="true"><strong>{String(results.length)} {results.length === 1 ? "result" : "results"}</strong>{topic && " · " + topic}{year && " · Starting year " + year}</p>
@@ -131,5 +128,8 @@ export default function ScienceLauncher({ entries }) {
         {!!entry.places?.length && <SciencePlaceChooser entry={entry} matchedPlaces={matchedPlaces} query={query} topic={topic} year={year ? Number(year) : null} context={context} rememberedPlace={place} navigation={navigation} onRemember={value => change({ place: value })} />}
       </article>
     </li>; })}</ul> : <div className={styles.empty}><h3>No labs match these filters</h3><p>Try another word or change the topic. Search checks word beginnings in titles, subjects, source names and covered places. Choose a starting year with the year control.</p><div><button type="button" onClick={clear}>Show all labs</button><Link href="/research" prefetch={false}>Explore data sources →</Link><Link href="/data-library" prefetch={false}>Browse original records →</Link></div></div>}
+    <p className={styles.directoryIntro}>Looking for original records? <Link href="/data-library" prefetch={false}>Browse the archive →</Link></p>
+    <p id="science-year-hint" className={styles.filterHint}>The year opens dated labs and year comparison at that starting point. Other workspaces keep their own time controls.</p>
+    <p className={styles.filterHint}>Cards can open named stations, counties or modeled points. Similar names do not make their coverage interchangeable. Choosing a place changes that tool’s location; supported year and date controls still apply.</p>
   </section>;
 }

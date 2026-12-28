@@ -86,7 +86,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     return [at, [0, 0, 0], (2 * Math.atan((size.height * slope) / 2) * 180) / Math.PI, (y + middle[1] - size.height / 2) / size.height, (x - middle[0] - size.width / 2) / size.width];
   };
   const countyView = (fips: string): View => {
-    const own = outlined(fips), r = CHOSEN_VIEW, tall = size.width < size.height, low = size.height < 560 && size.width >= 600, k = own.size * (tall ? 1.6 : 1), [mx, my] = own.middle;
+    const own = outlined(fips), r = CHOSEN_VIEW, tall = size.width < size.height, low = size.height < 560 && size.width >= 540, k = own.size * (tall ? 1.6 : 1), [mx, my] = own.middle;
     return [[mx + r.x * k, my + r.y * k, own.floor + r.z * k], [mx, my, own.floor + r.look * own.size], 46, low ? 0 : 0.2, low ? 0.24 : 0];
   };
   let from: View | null = null, view: View | null = null, grown = FLY;

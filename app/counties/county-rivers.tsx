@@ -7,6 +7,7 @@ import { fileSize } from "../county-history";
 import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
 import { FlowStripes } from "./flow-stripes";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 /** Water years compared on the page: the oldest stretch most long records share, and the last 30 complete years. */
@@ -29,8 +30,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
   const leadName = readableStation(lead.name), extremes = flowExtremes(lead), change = riverChange(lead);
   const firstYear = FLOW_FIRST_YEAR + lead.flow.findIndex(value => value !== null);
   const striped = gauges.filter(gauge => gauge.median).slice(0, MAX_STRIPE_ROWS);
-  return <section aria-labelledby="county-rivers">
-    <h2 id="county-rivers">River flow</h2>
+  return <CountyFold id="county-rivers" title="River flow" gist={`${gauges.length} ${gauges.length === 1 ? "gauge" : "gauges"} with yearly records`}>
     <p>USGS has measured at least one full year of flow at {gauges.length} {gauges.length === 1 ? "gauge" : "gauges"} in {name}. The longest record is the <strong>{leadName}</strong>: {lead.years} complete {lead.years === 1 ? "year" : "years"} since {firstYear}.{change && <> In water years {LATE_PERIOD[0]}–{LATE_PERIOD[1]} it carried {cfs(change.late.mean)} on average, {change.change === 0 ? "about the same as" : `${Math.abs(change.change)}% ${change.change < 0 ? "less than" : "more than"}`} in the years up to {EARLY_PERIOD[1]} ({cfsShort(change.early.mean)}).</>}</p>
     {extremes && <ul className={`${styles.climateFacts} ${styles.flowFacts}`}>
       <li><span>Highest year</span><strong>{extremes.high.year}</strong><em>{cfsShort(extremes.high.value)} on average</em></li>
@@ -87,5 +87,5 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
     <p className={styles.source}>Each value is the average of a gauge&rsquo;s daily mean flows over one water year, October through September, computed by USGS from approved data. Years with any missing day are left out, not filled in. Flow measures the whole river upstream, often from other counties and states. Dams and reservoirs, irrigation and groundwater pumping change the flow at many gauges, so a long decline is not only weather: on the Arkansas River in western Kansas it follows the fall of the High Plains aquifer and diversions upstream. Water year {RIVER_FLOW_SOURCE.releaseYears[1]} is in the download but not drawn, because USGS had approved it for only some gauges.</p>
     <p className={styles.source}>Figures: <a href={RIVER_FLOW_SOURCE.usgs.url}>{RIVER_FLOW_SOURCE.usgs.title}</a>, {RIVER_FLOW_SOURCE.usgs.publisher} (public domain).</p>
     <p className={styles.source}>All gauges in two files: {RIVER_FLOW_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i > 0 && " and "}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={RIVER_FLOW_DOWNLOADS.checksums}>Checksums</a>. From {RIVER_FLOW_SOURCE.dataset} ({RIVER_FLOW_SOURCE.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

@@ -62,7 +62,7 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
   const b = await browser(t, 'default');
   await earlyDirectoryFilters(b, pageSession, origin, width, height);
   const p = await pageSession(b, width, height);
-  const states = [], nav = 'nav[aria-label="Science and Labs navigation"]';
+  const states = [], nav = 'nav[aria-label="Science tools"]';
   const setting = label => `[...document.querySelectorAll('label')].find(e=>e.firstChild?.textContent?.trim()===${JSON.stringify(label)})?.querySelector('select')`;
   const capture = async name => {
     states.push(await p.evaluate(`({phase:${JSON.stringify(name)},path:location.pathname+location.search,note:document.querySelector('#science-handoff-note')?.textContent,overflow:document.documentElement.scrollWidth>innerWidth+1})`));
@@ -76,13 +76,13 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     }
   };
   const openLink = async expression => {
-    await p.evaluate(`(${expression}).scrollIntoView({block:'center',behavior:'instant'}); (${expression}).focus()`);
+    await p.evaluate(`(${expression}).closest('details')?.setAttribute('open',''); (${expression}).scrollIntoView({block:'center',behavior:'instant'}); (${expression}).focus()`);
     assert.equal(await p.evaluate(`document.activeElement===(${expression})`), true);
     await p.key('Enter', 'Enter', 13);
   };
   const chooseDestination = async (id, steps) => {
     const select = `document.querySelector(${JSON.stringify(nav + ' select[aria-label="Science destination"]')})`;
-    await p.evaluate(`(${select}).scrollIntoView({block:'center',behavior:'instant'}); (${select}).focus()`);
+    await p.evaluate(`(${select}).closest('details')?.setAttribute('open',''); (${select}).scrollIntoView({block:'center',behavior:'instant'}); (${select}).focus()`);
     await p.key('Home', 'Home', 36);
     for (let step = 0; step < steps; step++) await p.key('ArrowDown', 'ArrowDown', 40);
     await p.wait(`(${select}).value===${JSON.stringify(id)}`, 'native destination selection is committed');
@@ -122,7 +122,7 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     await p.wait(`(${place}).value==='USW00003928'`,'Back to equal URL values restores the opened site instead of the temporary choice');
     await p.evaluate(`(${place}).focus()`);await p.key('End','End',35);
     await p.wait(`(${place}).value==='USW00013996'`,'the visitor can make a new temporary choice');
-    await openLink(`document.querySelector(${JSON.stringify(nav + ' a[href="#find-a-lab"]')})`);
+    await openLink(`document.querySelector('main a[href="#find-a-lab"]')`);
     await p.wait(`location.hash==='#find-a-lab'`,'the directory section link makes a same-page history entry');
     await p.evaluate('history.back()');
     await p.wait(`!location.hash&&(${place}).value==='USW00003928'`,'Back from the directory section restores the opened site');

@@ -1,6 +1,7 @@
 import { CATTLE_FIRST, CATTLE_LABELS, CATTLE_LAST, CATTLE_ORDER, KANSAS_CATTLE_DOWNLOADS, KANSAS_CATTLE_SOURCE, cattleValue, countyCattle, head, ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -26,8 +27,7 @@ export function CountyCattleSection({ fips, name }: { fips: string; name: string
   const beefYear = years.findLast(year => cattleValue(county, "beef", year) !== null);
   const [, feedLast] = KANSAS_CATTLE_SOURCE.feedYears;
 
-  return <section aria-labelledby="county-cattle">
-    <h2 id="county-cattle">Cattle</h2>
+  return <CountyFold id="county-cattle" title="Cattle" gist={`${NUMBER.format(latest.head)} head, January 1, ${latest.year}`}>
     <p>USDA&rsquo;s National Agricultural Statistics Service estimates how many cattle are on hand in every county each January 1. On January 1, {latest.year}, {name} held {head(latest.head)}, {latest.rank === 1 ? "the most of any Kansas county" : `the ${ordinal(latest.rank)} most of the ${latest.of} counties NASS published`}.{first && first.year < latest.year ? <> In {first.year} it held {head(first.head)}.</> : null}{peak && peak.year !== latest.year ? <> Its largest herd on record was {head(peak.head)} in {peak.year}.</> : null}</p>
     <ul className={styles.climateFacts}>
       <li><span>Cattle, January 1, {latest.year}</span><strong>{NUMBER.format(latest.head)}</strong><em>{ordinal(latest.rank)} of {latest.of} counties</em></li>
@@ -56,5 +56,5 @@ export function CountyCattleSection({ fips, name }: { fips: string; name: string
     <p className={styles.source}>All cattle and calves counts every animal: cows, heifers, steers, bulls and calves. Beef cows and milk cows are part of it, and so are cattle on feed, the animals being fattened in feedlots for slaughter, so the lines overlap and do not add up. A gap or a dash is a year NASS did not publish for {name}: it folds counties with too few reports, or that would disclose one operation, into a combined row for the district, so a gap is not a zero. NASS stopped publishing cattle on feed by county after {feedLast}, and publishes milk cows for only a few counties now.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_CATTLE_SOURCE.nass.url}>{KANSAS_CATTLE_SOURCE.nass.title}</a>, {KANSAS_CATTLE_SOURCE.nass.publisher} (public domain).</p>
     <p className={styles.source}>All counties in one file: <a href={KANSAS_CATTLE_DOWNLOADS.dataset[0].href} download>county_cattle_years.csv ({fileSize(KANSAS_CATTLE_DOWNLOADS.dataset[0].bytes)})</a>. <a href={KANSAS_CATTLE_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_CATTLE_SOURCE.dataset} ({KANSAS_CATTLE_SOURCE.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

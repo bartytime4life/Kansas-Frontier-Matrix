@@ -43,7 +43,7 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
     }
   };
   return <div className={styles.lab}>
-    <nav className={styles.bar} aria-label="Field Lab"><div className={styles.lead}><SiteMenu small />{tool && <button type="button" className={styles.back} onClick={() => take(null)}>← Field Lab</button>}</div>
+    <nav className={styles.bar} aria-label="Field Lab"><div className={styles.lead}><SiteMenu small />{tool && <button type="button" className={styles.back} aria-label="Back to the Field Lab" onClick={() => take(null)}>←<span> Field Lab</span></button>}</div>
       {tool && <div className={styles.tools} role="group" aria-label="Instruments">{(Object.keys(TOOLS) as Instrument[]).map(id => <button key={id} type="button" aria-pressed={tool === id} onClick={() => take(id)}>{TOOLS[id]}</button>)}</div>}</nav>
     {!tool ? <Front onTake={take} /> : live ? <Suspense fallback={waiting}>{instrument()}</Suspense> : waiting}
     {note && <p className={styles.note} role="status">{note} <button type="button" onClick={() => setNote("")}>Close</button></p>}

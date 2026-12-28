@@ -100,33 +100,14 @@ export default function NewspaperPulse() {
     <header className={styles.hero}>
       <div className={styles.heroBody}>
         <div>
-          <h1>Newspaper Pulse</h1><LabTools><Link href="/data-library#archive-search-title">Archive search</Link></LabTools>
-          <p>Explore schools, elections, medicine, and everyday life in the <i>{cohort.title}</i>. Compare two January issues and open the original pages.</p>
+          <h1>Newspaper Pulse</h1>
+          <p>See how often two words appear in the <i>{cohort.title}</i>, in January 1890 and January 1900.</p>
+          <LabTools><Link href="/data-library#archive-search-title">Archive search</Link></LabTools>
         </div>
-        <dl className={styles.coverage}>
-          <div><dt>Digitized pages</dt><dd>{pageTotal}</dd></div>
-          <div><dt>January editions</dt><dd>1890 · 1900</dd></div>
-        </dl>
       </div>
     </header>
 
     <div className={styles.workspace}>
-      <section className={styles.topics} aria-labelledby="pulse-topics">
-        <h2 id="pulse-topics">Explore by topic</h2>
-        <div className={styles.topicGrid}>
-          {TOPIC_COMPARISONS.map(topic => <button
-            key={topic.label}
-            type="button"
-            className={styles.topicButton}
-            aria-pressed={topic.terms.every((word, index) => word === result.terms[index])}
-            onClick={() => compareWords(topic.terms)}
-          >
-            <strong>{topic.label}</strong>
-            <span>{topic.terms.join(' · ')}</span>
-          </button>)}
-        </div>
-      </section>
-
       <section aria-labelledby="pulse-comparison">
         <h2 id="pulse-comparison">Compare two words</h2>
         <form className={styles.form} onSubmit={event => {
@@ -163,6 +144,27 @@ export default function NewspaperPulse() {
           </div>
         </figure>
         <p className={styles.method}>A word counts once on each page where it appears in machine-read text (OCR). Spelling, OCR errors and the two-issue selection limit the comparison.</p>
+      </section>
+
+      <dl className={styles.coverage}>
+          <div><dt>Digitized pages</dt><dd>{pageTotal}</dd></div>
+          <div><dt>January editions</dt><dd>1890 · 1900</dd></div>
+        </dl>
+
+      <section className={styles.topics} aria-labelledby="pulse-topics">
+        <h2 id="pulse-topics">Explore by topic</h2>
+        <div className={styles.topicGrid}>
+          {TOPIC_COMPARISONS.map(topic => <button
+            key={topic.label}
+            type="button"
+            className={styles.topicButton}
+            aria-pressed={topic.terms.every((word, index) => word === result.terms[index])}
+            onClick={() => { compareWords(topic.terms); document.getElementById('pulse-comparison')?.scrollIntoView(); }}
+          >
+            <strong>{topic.label}</strong>
+            <span>{topic.terms.join(' · ')}</span>
+          </button>)}
+        </div>
       </section>
 
       <section className={styles.records} aria-labelledby="pulse-source-pages">

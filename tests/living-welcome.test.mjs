@@ -19,7 +19,6 @@ new Function('exports',ts.transpileModule(await readFile('app/category-maps.ts',
 const welcomeViewModule={};
 new Function('exports','require',ts.transpileModule(await readFile('app/welcome-map-view.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(welcomeViewModule,id=>id==='./category-maps'?categoryModule:{});
 const rootOf=tree=>findNode(tree,node=>node.props?.className==='explorer-guide living-welcome');
-const features=[{id:'roads',status:'Explore',description:'Roads',destination:'transport'},{id:'farms',status:'Explore',description:'Farms',destination:'agriculture'}];
 function environment(reduced=false){
  const listeners=new Map(),media={matches:reduced,addEventListener(){},removeEventListener(){}};
  return {window:{matchMedia:query=>query.includes('prefers-reduced-motion')?media:{...media,matches:false}},document:{hidden:false,body:{},querySelector:()=>null,activeElement:null,addEventListener:(id,fn)=>listeners.set(id,fn),removeEventListener:id=>listeners.delete(id)},listeners};
@@ -459,104 +458,25 @@ test('pause and reduced motion stop media while detailed sources preserve the us
  quiet.harness.dispose();
 });
 
-function featureClock() {
- let now=0,nextId=0,wakes=0;const timers=new Map(),listeners=new Map();
- const document={hidden:false,addEventListener:(type,fn)=>listeners.set(type,fn),removeEventListener:(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type);}};
- return {document,listeners,timers,get wakes(){return wakes;},
-  globals:{document,setTimeout:(fn,ms)=>{const id=++nextId;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)},
-  advance(ms){const until=now+ms;while(true){const due=[...timers].filter(([,v])=>v.at<=until).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;now=due[1].at;timers.delete(due[0]);wakes++;due[1].fn();}now=until;},
-  hidden(value){document.hidden=value;listeners.get('visibilitychange')?.();},
- };
-}
-
-test('tips can stay paused through pointer, focus and tab visibility changes; manual navigation still works',async()=>{
- const clock=featureClock(),calls=[];
- const h=await componentHarness('app/living-welcome/FeatureGuide.jsx',{'./features':{WELCOME_FEATURES:features}},clock.globals);
- const render=()=>{const tree=h.render(h.exports.WelcomeFeatureGuide,{onNavigate:value=>calls.push(value)});h.commit();return tree;};
- try{
-  let tree=render();
-  findNode(tree,node=>node.props?.['aria-label']==='Pause tips').props.onClick();tree=render();tree=render();
-  assert.equal(clock.timers.size,0);
-  assert.equal(findNode(tree,node=>node.props?.['aria-label']==='Resume tips').props['aria-pressed'],true);
-  tree.props.onPointerEnter();tree=render();tree.props.onPointerLeave();tree=render();
-  tree.props.onFocusCapture();tree=render();tree.props.onBlurCapture({currentTarget:{contains:()=>false},relatedTarget:null});tree=render();
-  clock.hidden(true);clock.hidden(false);clock.advance(60000);tree=render();
-  assert.equal(clock.timers.size,0,'explicit pause survives hover, focus and hidden-tab resume');
-  findNode(tree,node=>node.props?.['aria-label']==='Next feature').props.onClick();tree=render();
-  findNode(tree,node=>node.props?.tabIndex===0).props.onClick();assert.deepEqual(calls,[features[1].destination]);
-  assert.equal(findNode(tree,node=>node.props?.tabIndex===-1).props.inert,true,'the offscreen clone cannot receive pointer or focus input');
-  findNode(tree,node=>node.props?.['aria-label']==='Resume tips').props.onClick();tree=render();tree=render();
-  clock.advance(6999);tree=render();assert.equal(tree.props['data-sliding'],false);
-  clock.advance(1);tree=render();assert.equal(tree.props['data-sliding'],true,'resuming gives a complete reading interval');
- }finally{h.dispose();}
-});
-
-test('header feature scroll uses two deadlines, pauses on interest, and navigates only on a click',async()=>{
- const clock=featureClock(),calls=[];
- const h=await componentHarness('app/living-welcome/FeatureGuide.jsx',{'./features':{WELCOME_FEATURES:features}},clock.globals);
- const props={onNavigate:value=>calls.push(value)};
- const render=()=>{const tree=h.render(h.exports.WelcomeFeatureGuide,props);h.commit();return tree;};
- let tree=render();clock.advance(6999);tree=render();assert.equal(tree.props['data-sliding'],false);assert.equal(clock.wakes,0);
- clock.advance(1);tree=render();assert.equal(tree.props['data-sliding'],true);
- clock.advance(1150);tree=render();assert.equal(tree.props['data-sliding'],false);assert.equal(clock.wakes,2);
- tree.props.onPointerEnter();tree=render();tree=render();assert.equal(clock.timers.size,0);
- clock.advance(60000);assert.equal(clock.wakes,2);assert.deepEqual(calls,[]);
- const current=findNode(tree,node=>node.type==='button'&&node.props.tabIndex===0);current.props.onClick();assert.deepEqual(calls,[features[1].destination]);
- const next=findNode(tree,node=>node.type==='button'&&node.props.tabIndex===-1);assert.equal(next.props['aria-hidden'],true);
- h.dispose();assert.equal(clock.timers.size,0);assert.equal(clock.listeners.size,0);
-});
-
-test('an open category map holds the strip on its own hint: no rotation, no steppers, nothing to follow away',async()=>{
- const clock=featureClock(),calls=[];
- const h=await componentHarness('app/living-welcome/FeatureGuide.jsx',{'./features':{WELCOME_FEATURES:features}},clock.globals);
- let hint={title:'Hazard watch',text:'Select a fire detection to compare it with nearby fire reports.'};
- const render=()=>{const tree=h.render(h.exports.WelcomeFeatureGuide,{onNavigate:value=>calls.push(value),hint});h.commit();return tree;};
- let tree=render();tree=render();
+test('an open category map says what to try, and offers no way to be led off it',async()=>{
+ const h=await componentHarness('app/living-welcome/FeatureGuide.jsx');
+ const tree=h.render(h.exports.WelcomeFeatureGuide,{hint:{title:'Hazard watch',text:'Select a fire detection to compare it with nearby fire reports.'}});
  assert.equal(tree.props['data-hint'],'true');assert.equal(tree.props['aria-label'],'Hazard watch: what to try');
  assert.match(JSON.stringify(tree),/Hazard watch.*Select a fire detection/);
- assert.equal(findNode(tree,node=>node.type==='button'),undefined,'no steppers and no link away from the open map');
- assert.equal(clock.timers.size,0,'the hint does not rotate');clock.advance(60000);assert.equal(clock.wakes,0);assert.deepEqual(calls,[]);
- hint=null;tree=render();tree=render();
- assert.ok(findNode(tree,node=>node.props?.['aria-label']==='Next feature'),'leaving the map brings the tips back');
- assert.equal(clock.timers.size,1,'and their rotation');
+ assert.equal(findNode(tree,node=>node.type==='button'),undefined);
  h.dispose();
 });
 
-test('feature rotation suspends while hidden, resumes a full dwell and resets after manual or paused input',async()=>{
- const clock=featureClock();
- const h=await componentHarness('app/living-welcome/FeatureGuide.jsx',{'./features':{WELCOME_FEATURES:features}},clock.globals);
- let paused=false;const render=()=>{const tree=h.render(h.exports.WelcomeFeatureGuide,{onNavigate(){},paused});h.commit();return tree;};
- let tree=render();clock.advance(7000);tree=render();assert.equal(tree.props['data-sliding'],true);
- clock.hidden(true);tree=render();assert.equal(tree.props['data-sliding'],false);assert.equal(clock.timers.size,0);
- clock.advance(60000);assert.equal(clock.wakes,1);clock.hidden(false);clock.advance(6999);tree=render();assert.equal(tree.props['data-sliding'],false);
- clock.advance(1);tree=render();assert.equal(tree.props['data-sliding'],true);
- findNode(tree,node=>node.props?.['aria-label']==='Next feature').props.onClick();tree=render();assert.equal(tree.props['data-sliding'],false);
- clock.advance(1150);tree=render();assert.equal(tree.props['data-sliding'],false);assert.equal(clock.wakes,2);
- paused=true;tree=render();tree=render();assert.equal(clock.timers.size,0);clock.advance(60000);assert.equal(clock.wakes,2);
- paused=false;render();assert.equal(clock.timers.size,1);h.dispose();assert.equal(clock.timers.size,0);assert.equal(clock.listeners.size,0);
-});
-
-test('feature rotation waits until both pointer and keyboard focus leave',async()=>{
- for(const lastToLeave of ['focus','pointer','cancel']){
-  const clock=featureClock();
-  const h=await componentHarness('app/living-welcome/FeatureGuide.jsx',{'./features':{WELCOME_FEATURES:features}},clock.globals);
-  const render=()=>{let tree=h.render(h.exports.WelcomeFeatureGuide,{onNavigate(){}});h.commit();tree=h.render(h.exports.WelcomeFeatureGuide,{onNavigate(){}});h.commit();return tree;};
-  try{
-   let tree=render();tree.props.onPointerEnter();tree=render();tree.props.onFocusCapture();tree=render();
-   tree.props.onBlurCapture({currentTarget:{contains:()=>true},relatedTarget:{}});tree=render();
-   assert.equal(clock.timers.size,0,'focus within the guide remains held');
-   const blur=()=>tree.props.onBlurCapture({currentTarget:{contains:()=>false},relatedTarget:null});
-   if(lastToLeave==='focus')tree.props.onPointerLeave();else blur();
-   tree=render();assert.equal(clock.timers.size,0,`${lastToLeave} still holds rotation`);
-   clock.advance(60000);tree=render();assert.equal(clock.wakes,0);
-   assert.equal(findNode(tree,node=>node.type==='button'&&node.props.tabIndex===0).props.children[1].props.children,'Roads');
-   if(lastToLeave==='focus')blur();else if(lastToLeave==='cancel')tree.props.onPointerCancel();else tree.props.onPointerLeave();
-   render();assert.equal(clock.timers.size,1);
-   clock.advance(6999);tree=render();assert.equal(tree.props['data-sliding'],false);
-   clock.advance(1);tree=render();assert.equal(tree.props['data-sliding'],true);
-  }finally{h.dispose();}
-  assert.equal(clock.timers.size,0);assert.equal(clock.listeners.size,0);
- }
+test('an empty map offers a few starting maps that stay still, each opened by one tap',async()=>{
+ const h=await componentHarness('app/map-start.tsx',{'next/link':{default:'a'}}),calls=[];
+ const tree=h.render(h.exports.MapStart,{fresh:true,onChoose:topic=>calls.push(topic)});
+ const maps=h.exports.STARTING_MAPS;
+ assert.ok(maps.length<=7,'a short list');
+ for(const {topic} of maps)assert.ok(topic==='drought'||TOPIC_STRUCTURE.some(known=>known.id===topic),topic);
+ const press=node=>{if(node?.type==='button')node.props.onClick();[node?.props?.children].flat(Infinity).filter(child=>child?.props).forEach(press);};press(tree);
+ assert.deepEqual(calls,[...maps.map(({topic})=>topic)]);
+ assert.equal(findNode(tree,node=>node.type==='a').props.href,'/topics','every other topic is one tap away');
+ h.dispose();
 });
 
 test('production welcome handlers filter existing source UI and preserve URL/dismissal lifecycle',async()=>{
@@ -569,16 +489,14 @@ test('production welcome handlers filter existing source UI and preserve URL/dis
  const pendingViewRef={current:{center:[-97.9,37.8],zoom:9,bearing:0,pitch:0}};
  const mapRef={current:null};
  const search=evaluate('runWelcomeSearch',{setWelcomePlaceQuery:x=>calls.push(['place',x]),setGlobalQuery:x=>calls.push(['query',x]),openAtlasComposer:(...x)=>calls.push(x),
-  runWelcomeMap:x=>calls.push(['map',x]),showDrought:x=>calls.push(['drought',x]),showCrops:x=>calls.push(['crops',x]),setCategoryDockHidden:x=>calls.push(['dock hidden',x]),isCompact:false,motionDuration:x=>x,mapRef,pendingViewRef});
+  runWelcomeMap:x=>calls.push(['map',x]),showDrought:x=>calls.push(['drought',x]),showCrops:x=>calls.push(['crops',x]),setCategoryDockHidden:x=>calls.push(['dock hidden',x]),isCompact:false,motionDuration:x=>x,wholeKansasZoom:()=>6.4,mapRef,pendingViewRef});
  search('Riley County');
  assert.deepEqual(calls,[['place','Riley County'],['query','Riley County'],['find','Riley County']]);calls=[];
  search('Drought');
  assert.deepEqual(calls,[['map','agriculture'],['drought',true],['crops',false],['dock hidden',false]],'drought opens the Drought Monitor, not only the crop map that offers it');
  assert.equal(pendingViewRef.current.zoom,6.2);calls=[];
  mapRef.current={easeTo:x=>calls.push(['ease',x.center,x.zoom])};search('drought map');
- assert.deepEqual(calls.at(-1),['ease',[-98.38,38.5],6.2],'a running map replaces the crop flight with the whole state');calls=[];
- evaluate('runWelcomeFeature',{setGuideOpen:x=>calls.push(['open',x]),openSourceStatus:()=>calls.push(['status']),runWelcomeTopic:x=>calls.push(['topic',x])})('sources');
- assert.deepEqual(calls,[['open',false],['status']]);
+ assert.deepEqual(calls.at(-1),['ease',[-98.38,38.5],6.2],'a running map replaces the crop flight with the whole state');
 });
 
 test('hover focus isolates one topic and restores the scene after pointer focus leaves', async()=>{

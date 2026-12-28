@@ -35,8 +35,9 @@ export default function ThenNow({ pair, crossing, marker, inventoryHref }) {
     <div className={styles.frame}>
       <header className={styles.header}>
         <p>Kansas Then &amp; Now · Finney County</p>
-        <h1>The Arkansas River crossing at Garden City</h1><LabTools/>
-        <p>Compare the same stretch of river in two aerial imagery editions. Use the ballfields as a landmark and look south to see what changed at the crossing.</p>
+        <h1>Garden City then and now</h1>
+        <p>Compare the Arkansas River crossing in two aerial pictures, 2021 and 2024. Look south of the ballfields to see what changed.</p>
+        <LabTools/>
       </header>
 
       <div className={styles.layout}>

@@ -2,6 +2,7 @@ import { HOUSING_COUNTIES, HOUSING_FIRST, HOUSING_LAST, KANSAS_HOUSING, KANSAS_H
 import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -20,11 +21,10 @@ export function CountyHousingSection({ fips, name }: { fips: string; name: strin
     <p className={styles.source}>All counties and years: {KANSAS_HOUSING_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i ? ", " : ""}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_HOUSING_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_HOUSING_SOURCE.dataset} ({KANSAS_HOUSING_SOURCE.release}), with checksums checked when the page is built.</p>
   </>;
   if (!county) {
-    return <section aria-labelledby="county-housing">
-      <h2 id="county-housing">New homes</h2>
+    return <CountyFold id="county-housing" title="New homes" gist={"No permits on record"}>
       <p>No place in {name} reported building permits to the Census Bureau from {HOUSING_FIRST} to {HOUSING_LAST}, so there is no count of new homes here. That does not mean none were built.</p>
       {source}
-    </section>;
+    </CountyFold>;
   }
   const years = Array.from({ length: HOUSING_LAST - HOUSING_FIRST + 1 }, (_, k) => HOUSING_FIRST + k);
   const last = years.length - 1;
@@ -36,8 +36,7 @@ export function CountyHousingSection({ fips, name }: { fips: string; name: strin
   const share = Math.round((county.total / KANSAS_HOUSING.units.reduce((sum, value) => sum + value, 0)) * 1000) / 10;
   const tied = county.ties > 1;
 
-  return <section aria-labelledby="county-housing">
-    <h2 id="county-housing">New homes</h2>
+  return <CountyFold id="county-housing" title="New homes" gist={now === null ? `No figure for ${HOUSING_LAST}` : `${homes(now)} permitted, ${HOUSING_LAST}`}>
     <p>From {HOUSING_FIRST} to {HOUSING_LAST}, permit offices in {name} authorized {homes(county.total)}{share >= 0.1 ? `, ${share.toFixed(1)}% of all the homes permitted in Kansas` : ""}. The busiest year was {busiest.year}, with {homes(busiest.units)}.{now !== null ? <> In {HOUSING_LAST} there {now === 1 ? "was" : "were"} {homes(now)}{now > 0 && apartments ? <>, {NUMBER.format(apartments)} of them in buildings of five or more</> : null}.</> : <> No permit office reported for {HOUSING_LAST}.</>}{missing.length ? <> No permit place reported in {missing.length <= 4 ? listYears(missing) : `${missing.length} of the years`}.</> : null}</p>
     <ul className={styles.climateFacts}>
       <li><span>New homes permitted, {HOUSING_LAST}</span><strong>{now === null ? "No data" : NUMBER.format(now)}</strong><em>{county.reported[last] !== null && now !== null && county.reported[last] !== now ? `${NUMBER.format(county.reported[last]!)} reported, rest estimated` : "as reported"}</em></li>
@@ -54,5 +53,5 @@ export function CountyHousingSection({ fips, name }: { fips: string; name: strin
       rows={years.map((year, i) => ({ x: String(year), values: [county.single[i], county.small[i], county.apartments[i]], ...(county.units[i] === null ? { note: "no permit data" } : {}) }))}
     />
     {source}
-  </section>;
+  </CountyFold>;
 }

@@ -44,3 +44,5 @@
 .dates dd { margin: 0; color: #e6edf5; font-weight: 600; text-align: right; }
 @media (max-width: 720px) { .top { grid-template-columns: 1fr; } }
 .note a { text-decoration: underline; }
+.example { min-height: 44px; padding: 0 16px; border: 1px solid #e5c887; border-radius: 10px; background: none; color: #e5c887; font: inherit; font-weight: 600; cursor: pointer; }
+.example:hover { background: #22303f; }

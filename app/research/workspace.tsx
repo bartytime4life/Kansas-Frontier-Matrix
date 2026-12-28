@@ -84,7 +84,7 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
   return <main className={`${styles.page} ${selected.length ? styles.withSelection : ""}`}>
     <a className={styles.skip} href="#source-catalog">Skip to source catalogue</a>
     <header className={styles.hero}>
-      <div className={styles.heroText}><p className={styles.eyebrow}>THE RESEARCH DESK · KANSAS</p><h1>One place.<br /><em>A thousand questions.</em></h1><p className={styles.lede}>Explore water, weather, farms, geology, ecosystems, history, infrastructure and communities. Follow the connections across Kansas.</p><p className={styles.sublede}>Start with a question. Open a working tool, inspect its coverage, and carry the evidence into your next investigation.</p><div className={styles.heroActions}><a className={styles.primary} href="#research-pathways">Explore research pathways <span aria-hidden="true">↓</span></a><a href="#source-catalog">Find source data <span aria-hidden="true">↗</span></a></div></div>
+      <div className={styles.heroText}><h1>Research discovery</h1><p className={styles.lede}>Pick a question about Kansas and see which tools and sources can help answer it.</p><div className={styles.heroActions}><a className={styles.primary} href="#research-pathways">Explore research pathways <span aria-hidden="true">↓</span></a><a href="#source-catalog">Find source data <span aria-hidden="true">↗</span></a></div></div>
       <div className={styles.fieldDiagram} aria-label="Conceptual connections across water, weather, agriculture, ecosystems, geology, infrastructure, history and communities; not measured data" role="img">
         <div className={styles.diagramLabel}>THE SAME LANDSCAPE, DIFFERENT LENSES</div>
         <div className={styles.stratum}><span>01 / WATER &amp; WEATHER</span><strong>Read changing conditions</strong><i /></div>
@@ -95,10 +95,6 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
       </div>
     </header>
 
-    <div className={styles.metrics} aria-label="Catalogue scope">
-      <div><strong>{sources.length}</strong><span>registered map sources</span></div><div><strong>{domains.length}</strong><span>source domains</span></div><div><strong>{instruments.length}</strong><span>science methods & phenomena</span></div><div className={styles.scopeNote}>A source directory, not a live-health check.<br />Provider context keeps its own dates and limits.</div>
-    </div>
-
     <ResearchPathways />
 
     <section className={styles.section} id="investigations" aria-labelledby="investigation-title">
@@ -107,6 +103,10 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
     </section>
 
     <nav className={`${styles.section} ${styles.directoryLinks}`} id="observation-tools" aria-label="Research directories"><Link href="/science">Search all labs ↗</Link><Link href="/topics">Browse every subject ↗</Link><Link href="/data-library">Open the data library ↗</Link><Link href="/observatory/sources">Inspect source methods ↗</Link></nav>
+
+    <div className={styles.metrics} aria-label="Catalogue scope">
+      <div><strong>{sources.length}</strong><span>registered map sources</span></div><div><strong>{domains.length}</strong><span>source domains</span></div><div><strong>{instruments.length}</strong><span>science methods & phenomena</span></div><div className={styles.scopeNote}>A source directory, not a live-health check.<br />Provider context keeps its own dates and limits.</div>
+    </div>
 
     <section className={styles.section} id="source-catalog" aria-labelledby="catalog-title">
       <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>FIND THE RIGHT INGREDIENTS</p><h2 id="catalog-title">Explore the source catalogue.</h2></div><p>Search across providers, subjects,<br /> source dates and scientific limitations.</p></div>

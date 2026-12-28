@@ -32,16 +32,7 @@
 .page button:hover:not(:disabled) { border-color: var(--teal); background: #1b4048; }
 .page button:active:not(:disabled) { background: #28505a; }
 .page button:disabled { opacity: .5; cursor: default; }
-.navigation { display: flex; flex-wrap: wrap; gap: .15rem 1.7rem; font-size: .84rem; }
-.navigation a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
-.navigation a:first-child { color: var(--ink); margin-right: auto; }
-.navigation a:hover { text-decoration: underline; }
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; padding-block: clamp(2.4rem, 5vw, 4rem) 2.2rem; border-bottom: 1px solid var(--line); }
 .eyebrow { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .13em; font-size: .66rem; font-weight: 650; }
-.hero h1 { margin: .8rem 0 0; font-size: clamp(2.4rem, 5.3vw, 4.9rem); line-height: 1.08; letter-spacing: -.05em; }
-.hero p { margin-top: 1.1rem; max-width: 39rem; font-size: 1rem; }
-.scope { display: grid; gap: .3rem; color: var(--body); font-size: .75rem; padding-bottom: .2rem; }
-.scope strong { color: var(--ink); font-family: Georgia, serif; font-size: 2rem; line-height: 1.4; font-weight: 400; }
 .badge { display: inline-flex; align-items: center; gap: .45rem; color: var(--teal); font-size: .74rem; }
 .badge i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--teal); }
 .setup, .analysis, .evidence { min-width: 0; padding-block: clamp(1.4rem, 3.5vw, 2.3rem); }
@@ -51,9 +42,12 @@
 .sectionHeading p { font-size: .82rem; }
 .setup h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); }
 .page .shareButton { background: transparent; font-size: .8rem; flex-shrink: 0; }
-.controls { display: grid; grid-template-columns: 1.45fr 1.45fr .68fr .68fr 1.45fr 1.25fr; gap: .7rem; margin-top: 1.1rem; align-items: start; }
+.controls { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr; gap: .7rem; margin-top: 1.1rem; align-items: start; }
 .controls label, .shareFallback, .assessmentControls label { display: grid; gap: .35rem; min-width: 0; font-size: .72rem; font-weight: 550; color: var(--body); }
 .controls select { font-size: .86rem; font-weight: 400; padding-inline: .5rem; }
+.finer { display: flex; flex-wrap: wrap; align-items: start; gap: .7rem 1rem; padding-block: .5rem; }
+.finer > label { flex: 0 1 18rem; }
+.finer label { display: grid; gap: .35rem; font-size: .75rem; font-weight: 550; color: var(--body); }
 .thresholdForm { display: grid; gap: .35rem; margin: 0; min-width: 0; }
 .thresholdFields { display: flex; gap: .35rem; }
 .thresholdForm input { flex: 1; font-size: .87rem; font-weight: 400; padding-inline: .4rem; }
@@ -195,29 +189,12 @@
 .footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 @media (max-width: 70rem) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .scope { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; }
-  .scope strong { font-size: 1.4rem; }
-  .controls { grid-template-columns: 1.4fr 1.4fr 1fr; }
-  .controls > label:nth-child(3) { grid-column: 1; grid-row: 2; }
-  .controls > label:nth-child(4) { grid-column: 2; grid-row: 2; }
-  .controls > label:nth-child(5) { grid-column: 3; grid-row: 1; }
-  .thresholdForm { grid-column: 3; grid-row: 2; }
   .metrics > div { padding-inline: .9rem; }
   .metricUnit { flex-basis: 100%; }
 }
 
 @media (max-width: 48rem) {
-  .navigation { gap: .1rem 1.1rem; font-size: .77rem; }
-  .navigation a:first-child { flex-basis: 100%; }
-  .hero { padding-block: 1.8rem; }
-  .heroBreak { display: none; }
   .sectionHeading { flex-wrap: wrap; align-items: start; gap: .6rem; }
-  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .controls > label:nth-child(3) { grid-column: 1; grid-row: 2; }
-  .controls > label:nth-child(4) { grid-column: 2; grid-row: 2; }
-  .controls > label:nth-child(5) { grid-column: 1; grid-row: 3; }
-  .thresholdForm { grid-column: 2; grid-row: 3; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
   .metrics > div { padding: 1rem .8rem; border-bottom: 1px solid var(--line); }
   .metrics > div:first-child { padding-block: 1rem; }
@@ -238,13 +215,9 @@
 }
 
 @media (max-width: 26rem) {
-  .hero h1 { font-size: 2.3rem; }
   .eyebrow { font-size: .59rem; }
-  .controls { gap: .65rem .5rem; }
   .controls label { font-size: .65rem; }
   .controls select { font-size: .76rem; padding-inline: .35rem; }
-  .controls > label:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
-  .thresholdForm { grid-column: 1 / -1; grid-row: 4; max-width: 18rem; }
   .thresholdFields { max-width: 13rem; }
   .metrics dt { font-size: .73rem; }
   .metrics > div { padding-inline: .65rem; }
@@ -289,3 +262,12 @@
 .wheatSourceRecords a { display: inline-flex; align-items: center; min-height: 2.75rem; margin-left: .65rem; font-size: .75rem; }
 .wheatSourceRecords small { display: block; color: var(--muted); font-size: .7rem; }
 .wheatSourceRecords .wheatHash { margin-top: .25rem; }
+
+/* The start of the page is shared by the guided labs. */
+.hero { composes: hero from "../lab-start.module.css"; }
+.source { composes: source from "../lab-start.module.css"; }
+.setup { composes: setup from "../lab-start.module.css"; }
+.setupHeading { composes: setupHeading from "../lab-start.module.css"; }
+.setupMore { composes: setupMore from "../lab-start.module.css"; }
+.analysis { composes: analysis from "../lab-start.module.css"; }
+.controls { composes: selects from "../lab-start.module.css"; }

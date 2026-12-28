@@ -23,17 +23,17 @@ export default function SciencePage() {
   const entries = atlasScienceDirectory(nativeScienceDirectory(manifests));
   return <main className={styles.page}><div className={styles.frame}>
     <header className={styles.hero}>
-      <h1>Labs</h1><PageTools><a href="#find-a-lab">Find a lab</a><a href="#data-coverage">Data coverage</a></PageTools>
-      <p>Find a Kansas question, check where the data reach, and open a lab with the right records.</p>
-      <div className={styles.shortcuts}>
-        <Link href="/field-lab">Open the Field Lab <span aria-hidden="true">↗</span></Link>
+      <h1>Labs</h1>
+      <p>Pick a lab to look into Kansas weather, water, farms, land and people.</p>
+      <PageTools><Link href="/field-lab">Open the Field Lab</Link><a href="#find-a-lab">Find a lab</a><a href="#data-coverage">Data coverage</a></PageTools>
+    </header>
+    <ScienceLauncher entries={entries} />
+    <div className={styles.shortcuts}>
         <Link href="/science/compare">Compare two years <span aria-hidden="true">↗</span></Link>
         <Link href="/labs/observatory">Explore a county <span aria-hidden="true">↗</span></Link>
         <Link href="/labs/signals">Compare annual signals <span aria-hidden="true">↗</span></Link>
         <Link href="/satellites">Explore satellite layers <span aria-hidden="true">↗</span></Link>
       </div>
-    </header>
-    <ScienceLauncher entries={entries} />
     <ScienceDataCoverage manifests={manifests} />
     <section className={styles.reading} aria-labelledby="science-reading-heading">
       <div><h2 id="science-reading-heading">Work with the evidence</h2><p>Open a lab to inspect its source, date range, and gaps. Use the research notebook to save a view or return to an investigation on this device.</p></div>

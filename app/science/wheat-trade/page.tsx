@@ -15,8 +15,9 @@ export default function WheatTradePage() {
     <main className={styles.page}>
       <div className={styles.frame}>
         <header className={styles.header}>
-          <h1>Kansas grain markets and freight</h1><PageTools><Link href="/topics#agriculture">Agriculture and soils</Link></PageTools>
+          <h1>Kansas grain markets and freight</h1>
           <p>Compare reported cash bids by Kansas region, work out what a delivery pays after costs, and follow the wheat market from Kansas to the Gulf.</p>
+          <PageTools><Link href="/topics#agriculture">Agriculture and soils</Link></PageTools>
         </header>
         <section className={`${styles.section} ${styles.market}`} aria-labelledby="grain-bids">
           <h2 id="grain-bids">Kansas cash bids &amp; break-even</h2>

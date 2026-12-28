@@ -10,7 +10,8 @@ the map, and pages added in December could be reached from only one or two place
   choices and then every page.
 - **A small Menu button on full-screen pages** (`<SiteMenu small />`): the map, its welcome, the county arrivals, the journey, Kansas through
   time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The opening view
-  gets it later.
+  has it too. It answers at `/`, the map's own address, so on the way out it renames its step in the history to `/arrive`: that is how Back
+  returns to it. `tests/opening-menu.browser.mjs` checks this.
 - **One list and one name for each page.** `app/site-pages.ts` fills the menu, All pages (`/all-pages`) and the footer. A page's browser
   title starts with the same name.
 - **A page's own tools** sit in one row below its title (`<PageTools>`, and `<LabTools>` on the labs).
@@ -21,6 +22,21 @@ the map, and pages added in December could be reached from only one or two place
 - **Mistyped addresses** such as `/map`, `/games`, `/counties/Johnson` go to the right page (`server/friendly-addresses.mjs`). The
   "not found" page has a search box.
 - **Skip to content** is the first Tab stop on each page and moves focus to the page heading.
+
+## The first screen of a page (since 2026-12-28)
+
+- **Name, one sentence, tools, result.** A page opens with its name, one plain sentence saying what it is for, its tools in one row, and
+  then the first real result. Notes about sources and method come after the results. They are moved, not removed.
+- **The guided labs share one opening** (`app/labs/lab-start.module.css`). The switch to another lab, saving and sources sit in
+  "Other tools, saving and sources".
+- **County pages show the main facts, then sections that open** (`app/counties/county-fold.tsx`). They are the browser's own
+  `<details>`, so its page search can look inside. `app/counties/county-sections.tsx` opens the section a link points to, opens
+  all of them for printing, and remembers which were open for Back. A new section needs a title and one line saying what is in it.
+- **The map opens on the whole state** at any screen size when the address names no place. `app/map-start.tsx` holds the short list of
+  starting maps. Nothing pops up over the map by itself.
+- **An empty page says what to do next** and offers one example to tap.
+
+`tests/to-the-point.browser.mjs` checks this on a phone and a desktop. It runs like the menu test below.
 
 ## Adding a page
 

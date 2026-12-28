@@ -43,7 +43,7 @@ test("actual category open defaults distinguish animal records, Flora cover and 
   for (const name of new Set([...source.matchAll(/\b([A-Za-z]\w*Ref)\b/g)].map(match => match[1]))) scope[name] = { current: null };
   for (const name of new Set([...source.matchAll(/\b(set[A-Z]\w*|showLandCover|showCrops|markExplorerNavigation|clearSelectionState|toggleDaylightVisibility|activateMapRepresentation|changeTerrainDepth|applyCategoryLight|chooseTerrainProvider|applyNoaaRadarFrame|announce)\(/g)].map(match => match[1]))) scope[name] = value => { values[name] = typeof value === "function" ? value(values[name] ?? 0) : value; calls.push([name, values[name]]); };
   let cleanups = 0;
-  Object.assign(scope, { combineCategoryMaps: maps.combineCategoryMaps, LAYER_REGISTRY: [], OFFICIAL_CONTEXT_SOURCES: [{ id: "kdwp-wildlife-areas" }, { id: "nws-alerts" }], FAUNA_DEFAULT_YEAR: fauna.FAUNA_DEFAULT_YEAR, FLORA_DEFAULT_YEAR: 2021, categorySceneLabel: maps.categorySceneLabel, motionDuration: () => 0, runWelcomeTopic() {} });
+  Object.assign(scope, { combineCategoryMaps: maps.combineCategoryMaps, LAYER_REGISTRY: [], OFFICIAL_CONTEXT_SOURCES: [{ id: "kdwp-wildlife-areas" }, { id: "nws-alerts" }], FAUNA_DEFAULT_YEAR: fauna.FAUNA_DEFAULT_YEAR, FLORA_DEFAULT_YEAR: 2021, categorySceneLabel: maps.categorySceneLabel, motionDuration: () => 0, wholeKansasZoom: () => 6.4, runWelcomeTopic() {} });
   scope.officialVisibilityRef.current = {};
   scope.setOfficialContextVisible = (id, on) => { scope.officialVisibilityRef.current[id] = on; };
   scope.faunaContextCleanupRef.current = () => { cleanups++; };

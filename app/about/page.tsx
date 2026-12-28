@@ -49,7 +49,7 @@ export default function AboutPage() {
     <a className="skip-link" href="#about-main">Skip to the guide</a>
     <main className="about-content" id="about-main" tabIndex={-1}>
       <header className="about-hero">
-        <div><span>ABOUT THE EXPLORER</span><h1>A map-first Living Atlas for seeing Kansas in context.</h1><p>The Explorer opens on a real MapLibre Kansas vector map with time, layers, and place context. Start with a view, inspect its sources, and carry their dates and limitations into free report exports.</p></div>
+        <div><h1>About</h1><p>A map-first Living Atlas for seeing Kansas in context. The Explorer opens on a real MapLibre Kansas vector map with time, layers, and place context. Start with a view, inspect its sources, and carry their dates and limitations into free report exports.</p></div>
         <aside><strong>Current data posture</strong><p>The map presents attributed provider-backed layers such as Census counties, USGS water sources, and NOAA context. These sources have separate clocks and availability. Source admission and package release are separate; displayed provider context does not imply a released KFM package.</p></aside>
       </header>
 

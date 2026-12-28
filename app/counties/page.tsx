@@ -21,7 +21,7 @@ export default function Page() {
   return <main className={explore.page}>
     <article className={explore.article}>
       <h1>Counties</h1>
-      <p>Pick a county on the map or from the list for its history, towns, water, climate since 1895, storms, farms, earthquakes and Census Bureau estimates. Shade the map by any measure, or play the county lines from 1855. <Link href="/kansas-through-time">Kansas through time</Link> puts every county table on one time slider, with a 3D view. <Link href="/journey">The Kansas journey</Link> follows the county you pick through the state’s history in 3D. <Link href="/today">Today in my county</Link> shows current warnings, weather, rivers and drought. <Link href="/my-places">My places</Link> keeps the counties and rivers you choose together. The <Link href="/county-family-tree">county family tree</Link> shows which older counties each one was created from. Make a <Link href="/county-poster">poster or postcard</Link> of any county. <Link href="/kansas-guess">Kansas Guess</Link> is a daily puzzle: name the county from its population line or its shape. <Link href="/older-map">Which map is older?</Link> shows two old maps of one place.</p>
+      <p>Pick your county on the map or from the list to see its people, water, weather, farms and history.</p>
       <KeptCounties counties={COUNTY_PAGES.map(({ fips, slug, name }) => ({ fips, slug, name }))} />
     </article>
     <CountyAtlasMap counties={counties} metrics={metrics} map={map} eras={KANSAS_MAP.eras} through={KANSAS_MAP.source.boundaries.through} />
@@ -29,6 +29,17 @@ export default function Page() {
       <h2>Find a county</h2>
       <CountyDirectory counties={COUNTY_PAGES.map(county => ({ name: county.name, href: countyPath(county) }))} />
       <p><Link href="/labs/observatory">Compare all 105 counties in the County Observatory →</Link> · <Link href="/records">Kansas records →</Link> · <Link href="/datasets">Download the county datasets →</Link></p>
+      <h2>More to do with a county</h2>
+      <ul>
+        <li><Link href="/today">Today in my county</Link> shows current warnings, weather, rivers and drought.</li>
+        <li><Link href="/my-places">My places</Link> keeps the counties and rivers you choose together.</li>
+        <li><Link href="/kansas-through-time">Kansas through time</Link> puts every county table on one time slider, with a 3D view.</li>
+        <li><Link href="/journey">The Kansas journey</Link> follows the county you pick through the state’s history in 3D.</li>
+        <li><Link href="/county-family-tree">County family tree</Link> shows which older counties each one was created from.</li>
+        <li><Link href="/county-poster">County posters and postcards</Link> gives you a picture of any county to print.</li>
+        <li><Link href="/kansas-guess">Kansas Guess</Link> is a daily puzzle: name the county from its population line or its shape.</li>
+        <li><Link href="/older-map">Which map is older?</Link> shows two old maps of one place.</li>
+      </ul>
     </article>
   </main>;
 }

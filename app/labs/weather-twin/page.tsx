@@ -23,8 +23,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <article className={explore.article}>
       <p className={explore.kicker}>Monthly weather since {FIRST_YEAR}</p>
       <h1>{title}</h1>
-      <PageTools><a href="/labs?story=climate-stripes">Climate Stripes</a></PageTools>
       <p>Which past year had weather most like this one? Pick a place and a year to find out. It looks back only. It is not a forecast.</p>
+      <PageTools><a href="/labs?story=climate-stripes">Climate Stripes</a></PageTools>
     </article>
     <WeatherTwin counties={COUNTIES} initial={view} />
     <article className={explore.article}>

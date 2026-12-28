@@ -134,3 +134,27 @@ test('without scripts the menu is a plain link to All pages, and a mistyped addr
   assert.equal(reply.status(), 404);
   assert.equal(await page.locator('main form input[name=term]').count(), 1, 'the not-found page has a search box');
 });
+
+for (const [width, height] of [[390, 844], [375, 667], [360, 780], [320, 740], [568, 320]]) {
+  test(`${width}x${height}: the menu works on the full-screen pages and every bar fits`, { timeout: 90000 }, async t => {
+    const { page, go, openMenu } = await visit(t, 'phone', { viewport: { width, height } });
+    const boxes = selector => page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect()).filter(box => box.width > 0).map(box => ({ left: box.left, right: box.right, middle: box.top + box.height / 2 })).sort((a, b) => a.left - b.left));
+    // The map's search box has a row of its own on an upright phone, so only neighbors on one row are compared.
+    const fits = (bar, label) => bar.forEach((box, index) => {
+      const before = bar.slice(0, index).findLast(other => Math.abs(other.middle - box.middle) < 20);
+      assert.ok(box.left >= 0 && box.right <= width + .5 && (!before || box.left >= before.right - .5), `${label}: ${JSON.stringify(bar)}`);
+    });
+    // The Light Table lets touches through to its picture, but not through the open menu.
+    await go('/light-table'); await openMenu();
+    await page.locator(`${PANEL} button`, { hasText: 'Close' }).click();
+    await page.locator(PANEL).waitFor({ state: 'detached' });
+    // Escape closes the menu and leaves the welcome behind it open.
+    await go('/?welcome=1'); await page.locator('.living-welcome').waitFor(); await openMenu();
+    await page.keyboard.press('Escape'); await page.locator(PANEL).waitFor({ state: 'detached' });
+    assert.equal(await page.locator('.living-welcome').count(), 1, 'the welcome stays open');
+    await go('/field-lab?tool=drill'); await page.locator('nav[aria-label="Field Lab"] button').last().waitFor();
+    fits(await boxes('nav[aria-label="Field Lab"] a, nav[aria-label="Field Lab"] button'), 'Field Lab bar');
+    await go('/?topic=all'); await page.locator('.atlas-studio[data-startup=ready]').waitFor();
+    fits(await boxes('.topbar [data-site-menu], .topbar .welcome-header-find, .topbar .qwen-header-entry, .topbar .map-chrome-dock, .topbar .guide-trigger, .topbar .header-overflow-menu > summary'), 'map bar');
+  });
+}

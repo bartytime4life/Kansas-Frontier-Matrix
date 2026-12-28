@@ -7,7 +7,9 @@ export const GLOBE_VIEWPOINTS = {
   kansas: { label: "Kansas study area", center: [-98.38, 38.48] as [number, number], zoom: 5.45, bearing: 0, pitch: 0 },
 } as const;
 
-export const REGIONAL_NAVIGATION_BOUNDS: [[number, number], [number, number]] = [[-104.8, 34.8], [-92, 42.2]];
+// An upright screen needs more room north and south, or the limits would cut Kansas off at both sides.
+const upright = typeof window !== "undefined" && window.innerHeight > window.innerWidth * 1.1;
+export const REGIONAL_NAVIGATION_BOUNDS: [[number, number], [number, number]] = upright ? [[-104.8, 30], [-92, 46]] : [[-104.8, 34.8], [-92, 42.2]];
 
 // Screen symbols are display cues, not geographic footprints. At a whole-Earth
 // view Kansas spans only a few pixels, so fixed-size glows and borders would
@@ -78,7 +80,7 @@ export function applyProjectionNavigationLimits(map: NavigationMap, projection: 
   if (projection === "globe") {
     if(bounds||map.getMinZoom()!==0)setNavigationLimits(map,0,null);
   } else {
-    if (map.getMinZoom()!==4||!bounds || bounds.getWest() !== -104.8 || bounds.getSouth() !== 34.8 || bounds.getEast() !== -92 || bounds.getNorth() !== 42.2) setNavigationLimits(map,4,REGIONAL_NAVIGATION_BOUNDS);
+    if (map.getMinZoom()!==4||!bounds || bounds.getWest() !== REGIONAL_NAVIGATION_BOUNDS[0][0] || bounds.getSouth() !== REGIONAL_NAVIGATION_BOUNDS[0][1] || bounds.getEast() !== REGIONAL_NAVIGATION_BOUNDS[1][0] || bounds.getNorth() !== REGIONAL_NAVIGATION_BOUNDS[1][1]) setNavigationLimits(map,4,REGIONAL_NAVIGATION_BOUNDS);
   }
 }
 

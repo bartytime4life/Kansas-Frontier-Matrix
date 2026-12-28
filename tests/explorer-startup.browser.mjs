@@ -196,7 +196,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
     new Function('exports', ts.transpileModule(await readFile('app/category-maps.ts', 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText)(looks);
-    const css = await readFile('app/globals.css', 'utf8') + await readFile('app/category-map-dock.css', 'utf8');
+    const css = await readFile('app/globals.css', 'utf8') + await readFile('app/category-map-dock.css', 'utf8') + await readFile('app/kansas-sky.css', 'utf8');
     const b = await browser(t), { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params = {}) => b.call(method, params, sessionId);
@@ -214,7 +214,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
         look: looks.CATEGORY_MAPS[topic], mode, depth: 2.5, azimuth: 235, terrainAvailable: true,
       }));
       const header = height < 500 ? 62 : width < 800 ? 126 : 110;
-      await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body style="margin:0"><main class="map-stage" style="position:relative;margin-top:${header}px;height:calc(100dvh - ${header + 28}px)">${markup}<nav class="map-mobile-actions"><button>Map layers<b>6</b></button><button>Places<b>0</b></button><button>Sources</button><button>Time<b>2026</b></button><button>Style</button></nav></main></body></html>` });
+      await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body style="margin:0"><main class="map-stage" style="position:relative;margin-top:${header}px;height:calc(100dvh - ${header + 28}px)">${markup}<nav class="map-mobile-actions" data-sky="${topic === 'aviation'}">${topic === 'aviation' ? '<button class="sky-mobile-launch">Aircraft</button>' : ''}<button>Map layers<b>6</b></button><button>Topics<b>1</b></button><button>Time<b>2026</b></button><button>Style</button></nav></main></body></html>` });
       const selectors = ['.category-map-dock-close', ...[1, 2, 3].map(n => `.category-map-dock-modes button:nth-child(${n})`), ...[1, 2].map(n => `.category-map-dock-actions button:nth-child(${n})`)];
       if (mode !== 'globe') selectors.push('.category-map-dock-range input');
       for (const selector of selectors) {
@@ -627,7 +627,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       // Guide lenses use native links. Wait for the exact replacement document
       // before calling Runtime.evaluate in its new renderer context.
       await p.documentAfter(new URL('/labs/river-flow', origin).href, () => labsCardClick(p, `document.querySelector(${JSON.stringify(card)})`));
-      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
+      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River flow'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
       const state = labsScrollState();
       const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
       assert.ok(initial.max > height / 2, 'real River Flow content extends beyond the viewport');
@@ -1701,7 +1701,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
         window.__releaseStartup=()=>{hold=false;for(const fn of window.__startupTasks.splice(0))fn();};
       })();
     `});
-    await p.call('Page.navigate',{url:new URL('/?',origin).href});
+    await p.call('Page.navigate',{url:new URL('/?welcome=1',origin).href});
     await p.wait(`document.querySelector('.atlas-studio')?.dataset.startup==='pending' && window.__startupTasks?.length>0`, 'restoration is deliberately held');
     assert.equal(await p.evaluate(`document.querySelector('.topbar').inert && document.querySelector('.explorer-shell').inert && document.querySelector('.skip-link').inert`),true,'pending startup disables every map entry point');
     await p.key('Tab','Tab',9);
@@ -3546,20 +3546,18 @@ for(const [width,height] of [[1280,800],[768,900],[390,844],[320,740],[568,320]]
   await p.wait(`!document.querySelector('.living-welcome')&&!document.querySelector('header.topbar').inert`, 'Explore freely releases the real map header');
   const geometry=await p.evaluate(`(()=>{
     const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};};
-    const header=document.querySelector('.topbar'),tips=header.querySelector(':scope>.welcome-feature-guide'),chat=header.querySelector('.qwen-header-entry'),map=header.querySelector('.map-chrome-dock');
-    return {header:rect(header),tips:rect(tips),chat:rect(chat),map:rect(map),chatClipped:chat.scrollWidth>chat.clientWidth+1,overflow:document.documentElement.scrollWidth>innerWidth,controls:[...tips.querySelectorAll('.welcome-feature-steppers button')].map(rect),duplicates:document.querySelectorAll('.welcome-feature-guide').length};
+    const header=document.querySelector('.topbar'),tips=header.querySelector(':scope>.map-start'),find=header.querySelector('.welcome-header-find'),chat=header.querySelector('.qwen-header-entry'),map=header.querySelector('.map-chrome-dock');
+    return {header:rect(header),tips:rect(tips),chat:rect(chat),map:rect(map),chatClipped:chat.scrollWidth>chat.clientWidth+1,overflow:document.documentElement.scrollWidth>innerWidth,find:rect(find),controls:[...tips.querySelectorAll('button,a')].map(rect),duplicates:document.querySelectorAll('.map-start').length};
   })()`);
   if(width>700){
     if(height>480)assert.ok(geometry.tips.width>=geometry.header.width-34,'tips stretch across the header');
     else assert.ok(geometry.header.height<=54&&geometry.tips.width>200,'short landscape keeps a full reading area without taking map height');
-  }else{assert.equal(geometry.tips.height,0,'compact map intentionally omits the rotating tips strip');assert.ok(geometry.header.height<=54,'compact header preserves map height');}
+  }else if(height>480){
+    assert.ok(geometry.header.height<=158&&geometry.find.width>=width-20&&geometry.find.height>=44,'an empty map on a phone gives the search box its own row above the starting maps');
+  }else{assert.equal(geometry.tips.height,0,'a phone on its side keeps its height for the map');assert.ok(geometry.header.height<=54,'compact header preserves map height');}
   assert.equal(geometry.duplicates,1);assert.equal(geometry.overflow,false);assert.equal(geometry.chatClipped,false);
   assert.ok(geometry.chat.right<=geometry.map.left+.5,'Chat and map controls do not overlap');
-  if(width>700)for(const box of geometry.controls)assert.ok(box.width>=44&&box.height>=44);
-  for(let i=0;i<(width>700?6:0);i++){
-    await p.evaluate(`document.querySelector('.topbar .welcome-feature-steppers button:last-child').focus()`);await p.key('Enter','Enter',13);
-    assert.equal(await p.evaluate(`(()=>{const text=document.querySelector('.welcome-feature-item>span:nth-child(2)'),r=text.getBoundingClientRect(),window=text.closest('.welcome-feature-window').getBoundingClientRect();return text.scrollHeight>text.clientHeight+1||r.top<window.top-.5||r.bottom>window.bottom+.5;})()`),false,'every tip is readable');
-  }
+  if(geometry.tips.height)for(const box of geometry.controls)assert.ok(box.width>=44&&box.height>=44);
   await p.evaluate(`document.querySelector('.qwen-header-entry').focus()`);await p.key('Enter','Enter',13);
   await p.wait(`!document.querySelector('.living-welcome')&&document.querySelector('.qwen-map-launch')===null&&document.querySelector('#qwen-map-panel')?.hidden===false&&document.activeElement?.tagName==='TEXTAREA'`,'Chat replaces welcome and focuses composer');
   // Reopening Chat after discovery must select Ask, retaining the visitor's
@@ -5331,8 +5329,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       try {
         await settle();
         for (let step = 0; step < 40; step++) {
-          const position = await p.evaluate(`(()=>{const node=document.querySelector(${JSON.stringify(selector)}),r=node?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,height:r.height,viewport:innerHeight}:null;})()`);
-          if (!position || !position.height || (position.top >= 0 && position.bottom <= position.viewport + 1)) break;
+          const position = await p.evaluate(`(()=>{const node=document.querySelector(${JSON.stringify(selector)}),r=node?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,height:r.height,viewport:innerHeight,bar:Math.max(0,document.querySelector('[data-site-header]')?.getBoundingClientRect().bottom??0)}:null;})()`);
+          if (!position || !position.height || (position.top >= position.bar && position.bottom <= position.viewport + 1)) break;
           const distance = position.top + position.height / 2 - position.viewport / 2;
           const deltaY = Math.sign(distance) * Math.min(Math.max(Math.abs(distance), 40), Math.max(240, Math.min(position.viewport, 800)));
           await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 8, y: height / 2 });
@@ -5918,7 +5916,7 @@ test('science follow-up: farm questions open the assumption-based planner on 390
     const card = await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').closest('article').textContent`);
     assert.match(card, /Farm season planner/); assert.match(card, /assumptions|scenario/i);
     await enter('document.querySelector(\'#find-a-lab a[href="/farm-season"]\')');
-    await p.wait(`location.pathname==='/farm-season'&&document.querySelector('main h1')?.textContent==='Plan a Kansas farm season'`, 'the directory link opens the real planning route');
+    await p.wait(`location.pathname==='/farm-season'&&document.querySelector('main h1')?.textContent==='Farm season planner'`, 'the directory link opens the real planning route');
     assert.equal(await p.evaluate(`document.querySelectorAll('#pumping input').length`), 5);
     assert.equal(await p.evaluate(`document.querySelectorAll('#forage input').length`), 6);
     assert.ok((await p.evaluate('document.querySelector(\'main header\').textContent')).includes('Reloading clears them'));
@@ -5971,7 +5969,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     const focus = async expression => {
       await p.wait(`!!(${expression})`, 'the named native control exists');
       await p.key('Tab', 'Tab', 9);
-      await p.evaluate(`(()=>{const e=${expression};e.focus({preventScroll:true});e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));})()`);
+      await p.evaluate(`(()=>{const e=${expression};e.tagName!=='SUMMARY'&&e.closest('details:not([open])')?.setAttribute('open','');e.focus({preventScroll:true});e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));})()`);
       await p.wait(`(()=>{const e=${expression},r=e.getBoundingClientRect();return document.activeElement===e&&e.matches(':focus-visible')&&r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`, 'the native control has visible keyboard focus, a full touch target and an unobscured hit point');
     };
     const enter = async expression => { await focus(expression); await p.key('Enter', 'Enter', 13); };

@@ -112,8 +112,9 @@ export default function RiverFlow({ initial }) {
   return <main className={styles.page}>
     <div className={styles.frame}>
       <header className={styles.hero}>
-        <h1>River flow</h1><LabTools><Link href="/explore/drought-and-water">Kansas water guide</Link></LabTools>
+        <h1>River flow</h1>
         <p>How often did the rivers run high or low? Compare two Kansas gauges using daily USGS records from the same dates.</p>
+        <LabTools><Link href="/explore/drought-and-water">Kansas water guide</Link></LabTools>
       </header>
 
       <section className={styles.setup} aria-labelledby="choose-gauges">

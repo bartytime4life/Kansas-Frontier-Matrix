@@ -16,8 +16,8 @@ export default function Page() {
     <article className={explore.article}>
       <p className={explore.kicker}>Burned ground, seen from space</p>
       <h1>{title}</h1>
-      <PageTools><a href={DOWNLOAD} download>Download the table (CSV)</a></PageTools>
       <p>Every spring, large parts of the Flint Hills burn. From {WHOLE_FROM} to {LAST}, satellites saw about {million(burnedAtLeast(1))} acres of Kansas burn at least once. About {thousand(burnedAtLeast(HALF))} acres burned in {HALF} or more of those {FIRES.springs} springs.</p>
+      <PageTools><a href={DOWNLOAD} download>Download the table (CSV)</a></PageTools>
     </article>
     <FiresMap links={links} />
     <article className={explore.article}>

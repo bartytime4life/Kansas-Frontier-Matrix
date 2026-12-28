@@ -5,6 +5,7 @@ import { PDSI_LABELS, PDSI_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelt
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
 import { ClimateStripes } from "./climate-stripes";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -27,8 +28,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     const avg = (series: number[]) => idx.reduce((sum, i) => sum + series[i], 0) / idx.length;
     return { decade, span: `${years[idx[0]]}–${years[idx.at(-1)!]}`, temp: avg(climate.temp), precip: avg(climate.precip), pdsi: avg(climate.pdsi), dry: idx.filter(i => climate.pdsi[i] <= -3).length };
   });
-  return <section aria-labelledby="county-climate">
-    <h2 id="county-climate">Climate</h2>
+  return <CountyFold id="county-climate" title="Climate" gist={`${f1(summary.recentTemp)} °F average, ${RECENT_PERIOD[0]}–${RECENT_PERIOD[1]}`}>
     <p>From {RECENT_PERIOD[0]} to {RECENT_PERIOD[1]}, {name} averaged <strong>{f1(summary.recentTemp)}&nbsp;°F</strong> over the year, {warmerCooler(summary.warming)} its {b0}–{b1} average of {f1(summary.baseTemp)}&nbsp;°F. It got {f1(summary.recentPrecip)} inches of rain and melted snow in an average year, {summary.precipChange >= 0 ? `${f1(summary.precipChange)}% more` : `${f1(-summary.precipChange)}% less`} than in {b0}–{b1}. These are NOAA&rsquo;s county estimates, built from weather stations in and around the county.</p>
     <ul className={styles.climateFacts}>
       <li><span>Warmest year</span><strong>{summary.warmest.year}</strong><em>{f1(summary.warmest.value)} °F average</em></li>
@@ -92,5 +92,5 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <p className={styles.source}>How these numbers were made: NOAA&rsquo;s nClimDiv database takes daily records from weather stations, mostly volunteer cooperative observers, adjusts temperatures for changes in observing time, instruments and station moves, spreads them over a grid of about 5 km, and averages the grid over the county. They are modelled estimates, not readings from one thermometer, and early decades rest on fewer stations. NOAA revises recent years each month; this is the {source.edition.replace(/^v[\d.]+-(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3")} edition. Annual figures are computed from NOAA&rsquo;s monthly values.</p>
     <p className={styles.source}>Figures: <a href={source.noaa.url}>{source.noaa.title}</a>, {source.noaa.publisher} (public domain; <a href={source.noaa.doi}>dataset DOI</a>, <a href={source.noaa.method}>method</a>).</p>
     <p className={styles.source}>All counties in two files: {KANSAS_CLIMATE_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i > 0 && " and "}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_CLIMATE_DOWNLOADS.checksums}>Checksums</a>. From {source.dataset} ({source.release}), with checksums checked when the page is built. Years start at {CLIMATE_FIRST_YEAR}.</p>
-  </section>;
+  </CountyFold>;
 }

@@ -69,6 +69,8 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       // The site's shared menu, a page's row of tools and the values kept in the address are covered by
       // site-menu.test.mjs, kept-in-address.test.mjs and site-menu.browser.mjs.
       if (/^(\.\.?\/)+site-menu$/.test(name)) return { SiteMenu: "site-menu", SiteHeader: "site-header" };
+      // A county page's section that opens; its opening is covered by to-the-point.browser.mjs.
+      if (name === "./county-fold") return { CountyFold: "county-fold" };
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };
       if (/^(\.\.?\/)+kept-in-address$/.test(name)) return keptInAddress;

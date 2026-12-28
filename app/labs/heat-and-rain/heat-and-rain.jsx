@@ -243,7 +243,7 @@ function ThresholdForm({ selection, onApply }) {
     onApply({ heat: Number(heat.toFixed(6)), wet: Number(wet.toFixed(6)) });
   }
   return <details className={styles.thresholdDetails}>
-    <summary>Adjust the science question <span>Heat and wet-day thresholds</span></summary>
+    <summary>Hot and wet limits</summary>
     <form onSubmit={apply} className={styles.thresholdForm}>
       <label>Hot-day maximum ({tempUnit(selection.units)})<input name="heat" type="number" inputMode="decimal" step="any" required value={heatInput} onChange={(event) => setHeatInput(event.target.value)} /></label>
       <label>Wet-day precipitation ({rainUnit(selection.units)})<input name="wet" type="number" inputMode="decimal" step="any" required value={wetInput} onChange={(event) => setWetInput(event.target.value)} /></label>
@@ -493,27 +493,24 @@ export default function HeatAndRain({ manifest }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <header className={styles.hero}>
-        <div><span className={styles.eyebrow}>Kansas field notebook · 01</span><h1>Heat and rain</h1><p>Turn daily weather observations into useful questions about growing seasons, heat exposure and water.</p></div>
-        <div className={styles.scope}><span className={styles.badge}><i />NOAA station snapshots</span><strong>2020–2025</strong><span>{manifest.stations.length} Kansas stations · daily observations</span></div>
-      </header>
+      <header className={styles.hero}><h1>Heat and rain</h1><p>Choose a weather station and a year to see its hot days, freezes and rain.</p><p className={styles.source}>NOAA station records · 2020–2025 · {manifest.stations.length} Kansas stations, one reading a day</p></header>
       <ScienceNav active="weather" selection={selection} sourceHref="#climate-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/observatory/sources", label: "Research & sources ↗" }]} />
 
       <section className={styles.setup} aria-labelledby="climate-setup-heading">
-        <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>01 / Choose your observations</span><h2 id="climate-setup-heading">Start with a place and a year.</h2></div><button type="button" className={styles.shareButton} onClick={copyLink}>Copy analysis link ↗</button></div>
+        <h2 id="climate-setup-heading" className={styles.setupHeading}>Choose a station and a year</h2>
         <div className={styles.selects}>
           <label>Weather station<select value={selection.station} onChange={(event) => updateSelection({ station: event.target.value })}>{manifest.stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}</select></label>
           <label>Year<select value={selection.year} onChange={(event) => updateSelection({ year: Number(event.target.value) })}>{[2025, 2024, 2023, 2022, 2021, 2020].map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
           <label>Time window<select value={selection.month} onChange={(event) => updateSelection({ month: Number(event.target.value) })}><option value={0}>Full year</option>{MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}</select></label>
           <label>Display units<select value={selection.units} onChange={(event) => updateSelection({ units: event.target.value })}><option value="metric">°C · millimeters</option><option value="imperial">°F · inches</option></select></label>
         </div>
+        <div className={styles.setupMore}><ThresholdForm key={`${selection.units}:${selection.heat}:${selection.wet}`} selection={selection} onApply={updateSelection} /><button type="button" className={styles.shareButton} onClick={copyLink}>Copy analysis link ↗</button></div>
         <p className={styles.shareStatus} role="status">{shareStatus}</p>
         {shareFallback && <label className={styles.shareFallback}>Analysis link<input type="text" value={shareFallback} readOnly onFocus={(event) => event.target.select()} /></label>}
-        <ThresholdForm key={`${selection.units}:${selection.heat}:${selection.wet}`} selection={selection} onApply={updateSelection} />
       </section>
 
       <section className={styles.analysis} aria-labelledby="climate-analysis-heading" aria-busy={loading}>
-        <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>02 / Read the season</span><h2 id="climate-analysis-heading">{descriptor.name}<span className={styles.headingPeriod}> / {periodLabel}</span></h2></div><span className={styles.stationId}>{descriptor.id}</span></div>
+        <div className={styles.sectionHeader}><div><h2 id="climate-analysis-heading">{descriptor.name}<span className={styles.headingPeriod}> / {periodLabel}</span></h2></div><span className={styles.stationId}>{descriptor.id}</span></div>
         {loading && <div className={styles.loadState} role="status"><span className={styles.statusMark}>…</span><div><h3>Reading {descriptor.name} observations</h3><p>Loading and verifying the selected station snapshot.</p></div></div>}
         {currentResult?.error && <div className={styles.loadState} role="alert"><span className={styles.statusMark}>!</span><div><h3>The station snapshot could not be loaded.</h3><p>{currentResult.error}</p><button type="button" onClick={() => { setResult(null); setRetry((value) => value + 1); }}>Retry station snapshot</button></div></div>}
         {analysis && <>
@@ -537,7 +534,7 @@ export default function HeatAndRain({ manifest }) {
 
       <GuidedReportActions ready={Boolean(analysis&&days.length)} capture={()=>climateGuideReport(analysis,descriptor,selection)} label="Report the main weather view" description="Capture the applied station, year or month, observation chart and thresholds. Use the separate report actions beside Weather runs and Corn GDD for those calculations."/>
         <section className={styles.evidence} id="climate-evidence" aria-labelledby="climate-evidence-heading">
-        <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>03 / Take the evidence with you</span><h2 id="climate-evidence-heading">Useful science keeps its source.</h2></div><span className={styles.evidenceTag}>Provider context</span></div>
+        <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>Take the evidence with you</span><h2 id="climate-evidence-heading">Useful science keeps its source.</h2></div><span className={styles.evidenceTag}>Provider context</span></div>
         <div className={styles.downloads}><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("csv")}>Download daily CSV ↓</button><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button><a href={descriptor.source.url} target="_blank" rel="noreferrer">Original NOAA source ↗</a></div><p className={styles.downloadNote}>The provider’s source file may update. Your receipt identifies the version captured for this snapshot.</p>
         {exportError && ["csv", "receipt"].includes(exportError.kind) && <p className={styles.errorText} role="alert">{exportError.text}</p>}
         <div className={styles.evidenceGrid}><div><h3>A station record, in its place.</h3><dl className={styles.sourceFacts}><div><dt>Station</dt><dd>{descriptor.name} · {descriptor.id}</dd></div><div><dt>Coordinates</dt><dd>{number(descriptor.latitude, 4)}°, {number(descriptor.longitude, 4)}° · elevation {number(descriptor.elevationM, 1)} m</dd></div><div><dt>Provider</dt><dd>{manifest.provider}</dd></div><div><dt>Source captured</dt><dd><time dateTime={descriptor.source.capturedAt}>{captureLabel(descriptor.source.capturedAt)}</time></dd></div><div><dt>Snapshot scope</dt><dd>{manifest.period.from} through {manifest.period.to}</dd></div></dl></div><div className={styles.limitations}><h3>Read the boundaries.</h3><p>These are observations at individual stations. They are not county averages, gridded estimates, forecasts or a complete picture of conditions between stations.</p><p>Six years support exploration of these observations; they do not establish a climate normal or a climate trend. This snapshot is provider context and has not been admitted as a KFM dataset.</p><p>Dates follow NOAA’s observation-day convention. A reported day may differ from a midnight-to-midnight local calendar day; observation time is not inferred here.</p></div></div>

@@ -20,8 +20,8 @@ export default function Page() {
   return <main className={explore.page}>
     <article className={explore.article}>
       <h1>{title}</h1>
-      <PageTools><Link href="/labs/treaty-lands">Treaty lands of Kansas</Link></PageTools>
       <p>From the 1850s, federal surveyors walked Kansas section by section and wrote down the creeks, trees, trails, soil and houses they passed. Computers can&rsquo;t read this handwriting well yet. Type out a page and you help fix that.</p>
+      <PageTools><Link href="/labs/treaty-lands">Treaty lands of Kansas</Link></PageTools>
       <p>There are {PAGES.length} pages to read. Most have about 40 short lines, and you can stop and come back.</p>
     </article>
     <FieldNotesDesk pages={PAGES} />
