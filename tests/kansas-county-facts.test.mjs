@@ -5,7 +5,7 @@ import {CHAT_FACTS_FILE,buildChatCountyFacts,chatFactsText,readChatFactInputs} f
 import {parseCsv} from '../scripts/prepare-county-history.mjs';
 import {localQwenAnswerHasOverPreciseLocation} from '../scripts/qwen-local-contract.mjs';
 import {COUNTY_SEATS} from '../server/kansas-county-seats.mjs';
-import {countyFacts} from '../server/kansas-county-facts.mjs';
+import {FACTS_INTRO,countyFacts} from '../server/kansas-county-facts.mjs';
 import {discussionMessages} from '../server/home-inference.mjs';
 import {CONTINUE_REPLY,hasRepeatedPhrase} from '../server/hosted-ai.mjs';
 import {chat,picked} from './public-chat-harness.mjs';
@@ -13,7 +13,6 @@ import {chat,picked} from './public-chat-harness.mjs';
 const file=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const table=async path=>parseCsv(await file('data/'+path));
 const row=county=>COUNTY_SEATS.find(item=>item.county===county);
-const INTRO='Checked facts from this website. Use them if the question needs them, even if your memory differs.';
 /** What a question is about: counties by name, towns with "town" behind them. */
 const about=(question,options)=>{const {counties,towns}=countyFacts(question,options);return [...counties.map(item=>item.county),...towns.map(item=>item.seat+' town')];};
 
@@ -39,7 +38,7 @@ const lines=new Map(farms.map(({fips,county,district})=>{
   +`Founded (created by law): ${inWords(founded)}${FIRST_NAMES[county]?`, as ${FIRST_NAMES[county]} County`:''}${FOUNDED_AGAIN[county]?`; ${FOUNDED_AGAIN[county]}`:''}. `
   +`Population of the whole county: ${withCommas(estimate.population)} (Census Bureau estimate for July 1, ${estimate.year}).`];
 }));
-const says=(...counties)=>[INTRO,...counties.map(county=>lines.get(county))].join('\n');
+const says=(...counties)=>[FACTS_INTRO,...counties.map(county=>lines.get(county))].join('\n');
 
 test('the chat’s copy of the facts is exactly what the released datasets hold',async()=>{
  assert.equal(await file(CHAT_FACTS_FILE),chatFactsText(buildChatCountyFacts(await readChatFactInputs())),'run node scripts/prepare-chat-county-facts.mjs');
@@ -75,8 +74,10 @@ test('a county in another state never gets the facts of its Kansas namesake',()=
   'Kiowa County in eastern Colorado, near Kansas','Is Lincoln County in the state of Washington or in Kansas City?','I live in Missouri. How old is Barton County?',
   'Does Jackson County, Missouri border Clay County?','Tell me about Barton County and Vernon County, Missouri.','Tell me about the Barton County near Joplin, Missouri.','I want to move to Barton County, Missouri.'])assert.equal(countyFacts(question).text,'',question);
  // The Kansas county of the same name still gets its own, and so does one that is only compared with a place there.
- for(const question of ['Is Johnson County, Kansas larger than Johnson County, Missouri?','Compare Johnson County, MO with Johnson County, Kansas.','Is Johnson County in Kansas or Missouri?','How does Johnson County compare to Jackson County, Missouri?','Is Johnson County larger than Jackson County, MO?','How far is Johnson County from Denver, Colorado?'])
-  assert.equal(countyFacts(question).text,says('Johnson'),question);
+ for(const question of ['Is Johnson County in Kansas or Missouri?','How far is Johnson County from Denver, Colorado?'])assert.equal(countyFacts(question).text,says('Johnson'),question);
+ // Beside a county there, the model is told that KFM has nothing about that one.
+ for(const question of ['Is Johnson County, Kansas larger than Johnson County, Missouri?','Compare Johnson County, MO with Johnson County, Kansas.','How does Johnson County compare to Jackson County, Missouri?','Is Johnson County larger than Jackson County, MO?'])
+  assert.equal(countyFacts(question).text,says('Johnson')+'\nKFM covers Kansas only and has no facts about places in other states.',question);
 });
 
 test('a Kansas county keeps its facts beside words that only look like another state',()=>{
@@ -100,7 +101,7 @@ test('the facts are about the counties and towns that a question means',()=>{
   // Ordinary words, people and general questions.
   ['How is rice grown?'],['Is more rice or wheat grown in Ford County?','Ford'],['How much clay is in the soil of Barton County?','Barton'],['Who was Lincoln?'],['Was Lincoln ever in Leavenworth County?','Leavenworth'],['Is the Ford dealer in Barton County open?','Barton'],['How did Kansas gain its independence?'],['Which Kansas county is the largest?'],['Write a poem.'],[''],
  ])assert.deepEqual(about(question),subjects,question);
- assert.equal(countyFacts('What county is Hays in?').text,INTRO+'\nHays is the county seat of Ellis County, in central Kansas.','a town gets no figures of its county');
+ assert.equal(countyFacts('What county is Hays in?').text,FACTS_INTRO+'\nHays is the county seat of Ellis County, in central Kansas.','a town gets no figures of its county');
 });
 
 test('a question about county seats gets the counties and towns it names, or else all 105 county seats',()=>{
@@ -109,7 +110,7 @@ test('a question about county seats gets the counties and towns it names, or els
   ['What is the county seat of Hays County?','Hays town'],
  ])assert.deepEqual(about(question),subjects,question);
  for(const question of ['What is a county seat?','Which county seats are on the Arkansas River?','Which county seats are in NE Kansas?','What is the county seat of Pottowatomee County?'])
-  assert.match(countyFacts(question).text,/^Checked facts .* County seats of 105 Kansas counties: Allen: Iola; .*Stanton: Johnson City \(also called Johnson\); .*Wyandotte: Kansas City\.$/,question);
+  assert.match(countyFacts(question).text,/^KFM’s checked facts, .* County seats of 105 Kansas counties: Allen: Iola; .*Stanton: Johnson City \(also called Johnson\); .*Wyandotte: Kansas City\.$/,question);
  assert.equal(countyFacts('Which county seats are in Nebraska?').text,'');
 });
 
@@ -170,8 +171,8 @@ test('the chat sends each of the 105 counties’ facts to the model, and still l
   const {result}=await f.ask(`Tell me about ${county} County.`);f.wait(3600001);
   assert.equal(f.calls.at(-1).facts,says(county));assert.equal(result.reasonCode,'UNVERIFIED_AI_DISCUSSION');assert.equal(result.answer,null);
  }
- assert.equal(f.calls.length,105);
- await f.ask('Tell me about Johnson County, Missouri.');assert.equal(f.calls.at(-1).facts,'');
+ assert.equal((await f.ask('Tell me about Johnson County, Missouri.')).result.reasonCode,'SITE_NOTE');
+ assert.equal(f.calls.length,105,'a county in another state gets a fixed note and no words from the model');
 });
 
 test('a conversation keeps its facts: after a reply from the list, with a county on the map, and when a reply is continued',async()=>{
@@ -179,7 +180,7 @@ test('a conversation keeps its facts: after a reply from the list, with a county
  await f.ask('What is the county seat of Finney County?');assert.equal(f.calls.length,0,'answered from the list');
  assert.equal((await f.ask('How did it become the county seat?')).result.reasonCode,'UNVERIFIED_AI_DISCUSSION','what the model writes keeps its own label');
  assert.equal(f.calls[0].facts,says('Finney'));assert.deepEqual(f.calls[0].history,[{question:'What is the county seat of Finney County?',reply:'Garden City is the county seat of Finney County, Kansas.'}]);
- await f.ask('Tell me about Barton County.');await f.ask(CONTINUE_REPLY);await f.ask('How many people live there?');
+ await f.ask('Tell me about Barton County.');await f.ask(CONTINUE_REPLY);await f.ask('What can I see there?');
  assert.deepEqual(f.calls.slice(1).map(call=>call.facts),[says('Barton'),says('Barton'),says('Barton')]);assert.deepEqual(Object.keys(f.calls[3].history[0]),['question','reply'],'only words go to the model');
  await f.ask('What grows in this county?',{context:picked('Kiowa')});assert.equal(f.calls[4].facts,says('Kiowa'));assert.match(f.calls[4].context,/Kiowa/);
  await f.ask('Write a short poem about the wind.');assert.equal(f.calls[5].facts,'');

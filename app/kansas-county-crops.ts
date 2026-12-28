@@ -8,7 +8,8 @@ import table from "./kansas-county-crops.generated.json";
 export type CropId = "winter_wheat" | "corn" | "sorghum" | "soybeans";
 export type SpanYield = { from: number; to: number; years: number; yield: number } | null;
 export type CropSeries = {
-  harvested: (number | null)[]; yield: (number | null)[]; irrigated: (number | null)[];
+  /** Harvested acres, bushels, bushels per harvested acre and irrigated harvested acres. */
+  harvested: (number | null)[]; production: (number | null)[]; yield: (number | null)[]; irrigated: (number | null)[];
   years: number; lastYear: number | null; early: SpanYield; late: SpanYield;
   lastIrrigated: { year: number; acres: number; share: number } | null;
 };
@@ -24,7 +25,7 @@ export const CROPS_FIRST = Math.min(...Object.values(KANSAS_CROPS_SOURCE.firsts)
 export const CROPS_LAST = KANSAS_CROPS_SOURCE.last;
 
 /** A crop's value for a calendar year, null outside its record or where NASS did not publish. */
-export function cropValue(series: CropSeries | undefined, crop: CropId, field: "harvested" | "yield" | "irrigated", year: number) {
+export function cropValue(series: CropSeries | undefined, crop: CropId, field: "harvested" | "production" | "yield" | "irrigated", year: number) {
   if (!series) return null;
   const i = year - KANSAS_CROPS_SOURCE.firsts[crop];
   return i < 0 ? null : series[field][i] ?? null;

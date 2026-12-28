@@ -150,3 +150,24 @@ test('reference guards retain the public record and KGS routes while rejecting u
   {label:'Missing release',url:'/knowledge/record?id=x',role:'RELEASED_RECORD'},
  ])assert.throws(()=>validate('jobs/legacy-job',{...job(),context:{label:'Bound source',boundary:'Source context',references:[reference]}}),AIResponseError);
 });
+
+const facts=()=>({title:'Finney County',url:'/counties/finney',label:'Open Finney County’s page',rows:[['County seat','Garden City'],['People in the county','37,505 on July 1, 2025']]});
+test('a looked-up answer and a fixed note may link the website’s own pages, and only those',()=>{
+ const reply=(url,reasonCode='CHECKED_LIST_ONLY')=>validate('jobs/legacy-job',{...job(),result:{outcome:'ABSTAIN',reasonCode,sourceSummary:'Looked up.'},context:{label:'Kansas counties compared',boundary:'Not admitted evidence',references:[{label:'A page',url,role:'SITE_PAGE'}]}});
+ for(const reasonCode of ['CHECKED_LIST_ONLY','SITE_NOTE'])for(const url of ['/counties','/counties?by=wheat#county-atlas','/counties/sumner#county-crops','/records#records-people','/datasets#dataset-crops','/today','/today?county=reno'])
+  assert.deepEqual(reply(url,reasonCode).context.references,[{label:'A page',url,role:'SITE_PAGE'}],url);
+ for(const url of ['https://evil.example/counties','//evil.example/counties','javascript:alert(1)',origin+'/counties','/private','/counties/../private','/counties/sumner/../../private','/counties?by=wheat&next=//evil.example','/counties/Sumner','/today?county=reno&next=x','/counties#a b','/knowledge/record?id=x','',null])
+  assert.throws(()=>reply(url),AIResponseError,String(url));
+});
+
+test('checked facts stand only beside a reply from the model, or where one was held back',()=>{
+ const reply=(result,...cards)=>validate('jobs/legacy-job',{...job(),result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',...result,checkedFacts:cards}});
+ for(const result of [{interpretation:'A reply.'},{reasonCode:'MODEL_OUTPUT_UNQUALIFIED'},{reasonCode:'MODEL_CONTEXT_LIMIT'}])assert.deepEqual(reply(result,{...facts(),extra:'dropped'}).result.checkedFacts,[facts()]);
+ for(const result of [{reasonCode:'CHECKED_LIST_ONLY',sourceSummary:'Looked up.'},{reasonCode:'NO_RELEASED_EVIDENCE'},{outcome:'DENY',reasonCode:'POLICY_WITHHELD'},{outcome:'ERROR',reasonCode:'MODEL_UNAVAILABLE'}])assert.throws(()=>reply(result,facts()),AIResponseError,JSON.stringify(result));
+ const rows=count=>Array.from({length:count},(_,n)=>['Fact '+n,'value']);
+ assert.equal(reply({},...Array(16).fill({...facts(),rows:rows(12)})).result.checkedFacts.length,16);
+ assert.throws(()=>reply({},...Array(17).fill(facts())),AIResponseError);
+ for(const change of [{url:'https://evil.example/'},{url:'/private'},{title:''},{title:'x'.repeat(241)},{label:null},{rows:[]},{rows:rows(13)},{rows:[['County seat']]},{rows:[['County seat','']]},{rows:[['County seat','Garden City','more']]},{rows:[['County seat',{html:'<b>'}]]},{rows:[['x'.repeat(481),'value']]},{rows:'bad'}])
+  assert.throws(()=>reply({},{...facts(),...change}),AIResponseError,JSON.stringify(change).slice(0,80));
+ assert.throws(()=>validate('jobs/legacy-job',{...job(),result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',checkedFacts:'bad'}}),AIResponseError);
+});

@@ -1,9 +1,12 @@
 import type { AssistantContext } from "./assistant-context";
 
+/** Figures from the website's own tables, shown under a reply that the model wrote. */
+export type CheckedFacts = { title: string; url: string; label: string; rows: [string, string][] };
 export type InvestigationResult = {
   outcome: string; reasonCode: string; answer: string | null; interpretation: string | null;
   sourceSummary?: string; contextLimited?: boolean; outputLimited?: boolean; truncated?: boolean;
   citations?: { evidenceRef: string; title: string; url: string }[];
+  checkedFacts?: CheckedFacts[];
 };
 export type InvestigationJob = {
   id: string; state: string; deadline: number; result: InvestigationResult | null;
@@ -44,8 +47,12 @@ const COUNTY_SEATS_MAP = "https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pd
 const SUMMARY_HEADINGS: Record<string, string> = {
   SOURCE_CONTEXT_ONLY: "Source summary · not admitted evidence",
   CHECKED_LIST_ONLY: "From a checked list · not written by AI",
+  SITE_NOTE: "Fixed note from this website · not written by AI",
 };
 const isSummary = (reasonCode: string) => Object.hasOwn(SUMMARY_HEADINGS, reasonCode);
+
+// The website's own pages, with their full address, so that they still work in a copied note.
+const sitePage = (value: string) => /^\/(?:counties|records|datasets|today)\b[\w/?=#-]*$/.test(value) ? "https://kansasfrontiermatrix.com" + value : null;
 
 function sourceUrl(value: string) {
   try {
@@ -72,14 +79,18 @@ export function buildInvestigationDraft(question: string, submittedContext: unkn
   const contextRelease = digest(job.contextReleaseId === undefined ? job.releaseId : job.contextReleaseId);
   const evidenceRelease = digest(job.evidenceReleaseId === undefined ? job.releaseId : job.evidenceReleaseId);
   const references = !withheld ? (job.context?.references ?? []).flatMap(ref => {
-    const url = sourceUrl(ref.url);
-    if (!url || !["SOURCE_CONTEXT", "RELEASED_RECORD"].includes(ref.role) || ref.role === "RELEASED_RECORD" && !contextRelease) return [];
+    const url = ref.role === "SITE_PAGE" ? sitePage(ref.url) : sourceUrl(ref.url);
+    if (!url || !["SOURCE_CONTEXT", "RELEASED_RECORD", "SITE_PAGE"].includes(ref.role) || ref.role === "RELEASED_RECORD" && !contextRelease) return [];
     return [{ label: bounded(ref.label, 240), url, role: ref.role, releaseId: ref.role === "RELEASED_RECORD" ? contextRelease : null }];
   }).slice(0, 4) : [];
   const citations = !withheld && evidenceRelease ? (result.citations ?? []).flatMap(ref => {
     const url = sourceUrl(ref.url);
     return url?.startsWith("/knowledge/record?") ? [{ title: bounded(ref.title, 200), url, evidenceRef: bounded(ref.evidenceRef, 240), releaseId: evidenceRelease }] : [];
   }).slice(0, 4) : [];
+  const checkedFacts = withheld ? [] : (result.checkedFacts ?? []).flatMap(card => {
+    const url = sitePage(card.url);
+    return url ? [{ title: bounded(card.title, 240), url, rows: card.rows.map(([label, value]) => ({ label: bounded(label, 480), value: bounded(value, 480) })) }] : [];
+  }).slice(0, 16);
   return {
     format: "kfm-investigation-draft-v1", status: "DRAFT", publication: "NOT_PUBLISHED", checkedAt: job.checkedAt,
     question: withheld ? "Withheld from export" : bounded(question, 4096),
@@ -90,7 +101,7 @@ export function buildInvestigationDraft(question: string, submittedContext: unkn
       meaning: "Response rechecked at export time; fingerprint is not source admission, factual proof or release approval." },
     result: { outcome: result.outcome, reasonCode: result.reasonCode, answer: null,
       sourceSummary: !withheld && isSummary(result.reasonCode) ? bounded(result.sourceSummary, 4096) : null,
-      generatedDiscussion: !withheld && result.reasonCode === "UNVERIFIED_AI_DISCUSSION" ? bounded(result.interpretation, 16384) : null },
+      generatedDiscussion: !withheld && result.reasonCode === "UNVERIFIED_AI_DISCUSSION" ? bounded(result.interpretation, 16384) : null, checkedFacts },
     references, citations,
     limitations: [
       "Source summaries are external context, not admitted KFM evidence. Generated discussion is unverified. No supported factual answer is asserted.",
@@ -117,6 +128,8 @@ export function investigationMarkdown(draft: ReturnType<typeof buildInvestigatio
     "## Outcome", "", draft.result.outcome + " · " + draft.result.reasonCode,
     ...(draft.result.sourceSummary ? ["", "### " + SUMMARY_HEADINGS[draft.result.reasonCode], "", md(draft.result.sourceSummary)] : []),
     ...(draft.result.generatedDiscussion ? ["", "### Generated discussion · unverified", "", md(draft.result.generatedDiscussion)] : []),
+    ...(draft.result.checkedFacts.length ? ["", "### Checked facts from this website · not written by AI",
+      ...draft.result.checkedFacts.flatMap(card => ["", md(card.title) + " — " + card.url, "", ...card.rows.map(row => "- " + md(row.label + ": " + row.value))])] : []),
     "", "## Sources to inspect", "", ...draft.references.map(ref => "- " + md(ref.label) + " — " + ref.url + " · " + ref.role),
     ...draft.citations.map(ref => "- " + md(ref.title) + " — " + ref.url + " · " + md(ref.evidenceRef)),
     ...(!draft.references.length && !draft.citations.length ? ["No reusable source references returned."] : []),

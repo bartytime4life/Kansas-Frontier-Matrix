@@ -133,6 +133,26 @@ test('a reply that arrives at once comes into view, but not for a visitor who ha
  }
 });
 
+test('a reply taller than the view is shown from its start, and a short one to its end',async()=>{
+ for(const [height,shown,why] of [[900,492,'the start of the reply, with a little space above it'],[640,340,'the end']]){
+  const {h,render}=await renderChat(async(url,options)=>url.endsWith('/status')?ready():options.method==='POST'?Response.json({id:'synthetic-reply'}):Response.json({id:'synthetic-reply',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'CHECKED_LIST_ONLY',answer:null,interpretation:null,sourceSummary:'Synthetic answer.'},context:null}));
+  try{
+   // A view of 300 px over a thread of `end` px, in which the reply starts at 500 px.
+   let end=100;const view={scrollTop:0,getBoundingClientRect:()=>({top:0,bottom:300}),scrollTo:({top})=>{view.scrollTop=top;}};
+   const region=tree=>findNode(tree,node=>node.props?.className==='body').props,jump=tree=>findNode(tree,node=>node.type==='button'&&text(node)==='Jump to latest'),replyOf=tree=>findNode(tree,node=>node.type==='article'&&node.props.className==='assistant').props;
+   let tree=render();region(tree).ref.current=view;findNode(tree,node=>node.props?.role==='log').props.ref.current={getBoundingClientRect:()=>({bottom:end-view.scrollTop})};
+   findNode(tree,node=>node.type==='textarea').props.onChange({target:{value:'Which county grows the most wheat?'}});tree=render();
+   await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
+   end=520;tree=render();replyOf(tree).ref.current={getBoundingClientRect:()=>({top:500-view.scrollTop})};assert.equal(view.scrollTop,220,'without a result, the end comes into view');region(tree).onScroll();
+   await settle();end=height;tree=h.render(h.exports.default,{focus,place:'Synthetic County'});assert.match(text(tree),/Synthetic answer\./);h.commitLayout();
+   assert.equal(view.scrollTop,shown,why);region(tree).onScroll();h.commit();tree=render();
+   assert.equal(jump(tree),undefined,'the page’s own scroll is not the visitor leaving the end');
+   // From here on, the visitor's own scrolling counts again.
+   if(height===900){region(tree).onScroll();tree=render();jump(tree).props.onClick();assert.equal(view.scrollTop,600);tree=render();assert.equal(jump(tree),undefined);}
+  }finally{h.dispose();}
+ }
+});
+
 test('only an error from the visitor\'s own action scrolls to it, without being mistaken for the reader leaving the end',async()=>{
   const {h}=await renderChat();
   let revealsAlert;

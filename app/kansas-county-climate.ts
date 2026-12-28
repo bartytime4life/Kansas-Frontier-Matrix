@@ -39,7 +39,8 @@ export function climateSummary(climate: CountyClimate) {
   const baseTemp = mean(span(climate.temp, baseline)), basePrecip = mean(span(climate.precip, baseline));
   const recentTemp = mean(span(climate.temp, RECENT_PERIOD)), recentPrecip = mean(span(climate.precip, RECENT_PERIOD));
   return {
-    baseTemp: round(baseTemp), recentTemp: round(recentTemp), warming: round(recentTemp - baseTemp),
+    // Not rounded here, because every page rounds it to a tenth of a degree. Rounding twice made 1.548 into 1.6.
+    baseTemp: round(baseTemp), recentTemp: round(recentTemp), warming: recentTemp - baseTemp,
     basePrecip: round(basePrecip), recentPrecip: round(recentPrecip), precipChange: round((recentPrecip / basePrecip - 1) * 100, 1),
     normalPrecip: round(climate.normals.precip.reduce((sum, value) => sum + value, 0)),
     warmest: extreme(climate.temp, "max"), coolest: extreme(climate.temp, "min"),

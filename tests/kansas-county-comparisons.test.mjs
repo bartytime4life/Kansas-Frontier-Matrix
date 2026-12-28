@@ -1,0 +1,320 @@
+// The chat's answers to "Which county has the most …?" against the released datasets, read here without the site's code.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+import {parseCsv} from '../scripts/prepare-county-history.mjs';
+import {COUNTIES,MEASURES,figure,standing,yearsOf} from '../server/kansas-county-measures.mjs';
+import {answerPlan} from '../server/kansas-county-rankings.mjs';
+import {countyFactsFor,countyReply} from '../server/kansas-county-chat.mjs';
+import {FACTS_INTRO} from '../server/kansas-county-facts.mjs';
+import {origin,validateAIResponse} from './public-chat-harness.mjs';
+
+const file=path=>readFile(new URL('../'+path,import.meta.url),'utf8'),table=async path=>parseCsv(await file('data/'+path));
+const now=Date.parse('2026-12-28T12:00:00Z');
+const reply=(question,options)=>countyReply(question,{now,...options});
+const first=text=>text.split('\n')[0];
+
+// ---- The figures ----
+const number=value=>value===undefined||value===''?null:Number(value);
+/** Rounded as a reader would, on the decimals that are printed and not on their binary neighbours. */
+const rounded=(value,digits)=>value===null?null:Number(Math.round(Number(value.toFixed(9)+'e'+digits))+'e-'+digits);
+const total=list=>list.reduce((sum,value)=>sum+value,0),mean=list=>total(list)/list.length;
+/** Rows by county, or by county and year. */
+const byCounty=(rows,key='fips')=>new Map(rows.map(row=>[row[key],row])),byYear=(rows,key='fips')=>new Map(rows.map(row=>[row[key]+' '+row.year,row]));
+const grouped=(rows,key='fips')=>Map.groupBy(rows,row=>row[key]);
+
+const [crops,cattle,farms,normals,climate,estimates,censuses,versions,ages,income,jobs,storms,quakes,quakeYears]=await Promise.all(['kansas-county-crops-v1/county_crop_years.csv','kansas-county-cattle-v1/county_cattle_years.csv','kansas-county-farms-v1/county_farms.csv',
+ 'kansas-county-climate-v1/county_climate_normals.csv','kansas-county-climate-v1/county_climate_annual.csv','kansas-county-population-estimates-v1/county_population_years.csv','county-history-v2/county_population.csv','county-history-v2/county_versions.csv',
+ 'kansas-county-age-v1/county_age_summary_years.csv','kansas-county-income-v1/county_income_years.csv','kansas-county-jobs-v1/county_sector_years.csv','kansas-county-storms-v1/county_storm_summary.csv','kansas-county-earthquakes-v1/county_earthquake_summary.csv','kansas-county-earthquakes-v1/county_earthquakes_by_year.csv'].map(table));
+
+/** For each measure, the figure of a county in a year, straight from the released tables. */
+const FROM_TABLES=(()=>{
+ const farm=byCounty(farms),months=grouped(normals),weather=byYear(climate),counted=byYear(censuses),people=byYear(estimates,'county_fips'),age=byYear(ages,'county_fips'),earned=byYear(income,'county_fips'),herd=byYear(cattle,'county_fips');
+ const paid=byYear(jobs.filter(row=>row.naics==='total'),'county_fips'),storm=byCounty(storms),quake=byCounty(quakes),shaken=byYear(quakeYears),founded=new Map([...grouped(versions)].map(([fips,rows])=>[fips,rows.map(row=>row.start_date).sort()[0]]));
+ const yearly=(rows,column)=>(fips,year)=>number(rows.get(fips+' '+year)?.[column]),share=column=>(fips,year)=>{const row=age.get(fips+' '+year);return row?Number(row[column])/Number(row.population)*100:null;};
+ const harvest=name=>{const rows=byYear(crops.filter(row=>row.crop===name),'county_fips');return column=>yearly(rows,column);};
+ const month=(column,at)=>fips=>Number(months.get(fips).find(row=>row.month===String(at))[column]),average=(fips,from,to)=>mean(Array.from({length:to-from+1},(_,n)=>Number(weather.get(fips+' '+(from+n)).temp_mean_f)));
+ const head=(fips,year)=>year<1980?yearly(counted,'population')(fips,year):yearly(people,'population')(fips,year);
+ return {
+  land:fips=>Number(farm.get(fips).land_area_acres)/640,people:head,density:fips=>head(fips,2025)/(Number(farm.get(fips).land_area_acres)/640),
+  ...Object.fromEntries(Object.entries({wheat:'winter_wheat',corn:'corn',sorghum:'sorghum',soybeans:'soybeans'}).flatMap(([id,name])=>[[id,harvest(name)('production_bu')],[id+'Yield',harvest(name)('yield_bu_per_acre')],[id+'Acres',harvest(name)('harvested_acres')]])),
+  cattle:yearly(herd,'all_cattle_head'),beefCows:yearly(herd,'beef_cows_head'),milkCows:yearly(herd,'milk_cows_head'),feedlots:yearly(herd,'on_feed_head'),
+  age:yearly(age,'median_age'),older:share('age_65_plus'),young:share('under_20'),income:yearly(earned,'median_household_income'),jobs:yearly(paid,'employees'),
+  rain:fips=>total(months.get(fips).map(row=>Number(row.precip_in))),rainIn:yearly(weather,'precip_in'),heat:fips=>mean(months.get(fips).map(row=>Number(row.temp_mean_f))),heatIn:yearly(weather,'temp_mean_f'),july:month('temp_max_mean_f',7),january:month('temp_mean_f',1),
+  warming:fips=>average(fips,1996,2025)-average(fips,1901,2000),tornadoes:fips=>Number(storm.get(fips).tornado_events),hail:fips=>Number(storm.get(fips).hail_events),
+  quakes:fips=>Number(quake.get(fips).earthquakes),quakesIn:(fips,year)=>year<1973?null:Number(shaken.get(fips+' '+year)?.earthquakes??0),strongestQuake:fips=>number(quake.get(fips).largest_magnitude),
+  founded:fips=>-Date.parse(founded.get(fips)+'T00:00:00Z')/864e5,farms:fips=>Number(farm.get(fips).farms_2022),farmSize:fips=>Number(farm.get(fips).land_in_farms_acres_2022)/Number(farm.get(fips).farms_2022),farmland:fips=>Number(farm.get(fips).land_in_farms_acres_2022),
+ };
+})();
+
+test('every figure the chat can compare is the one in the released tables, for every county and year',()=>{
+ let checked=0;
+ for(const [id,read] of Object.entries(FROM_TABLES)){
+  const measure=MEASURES[id];
+  for(const year of yearsOf(measure)??[null])for(const {fips,county} of COUNTIES){
+   assert.equal(figure(measure,fips,year),rounded(read(fips,year),measure.digits),`${id} ${county} ${year}`);checked++;
+  }
+ }
+ assert.ok(checked>150000,checked+' figures');
+ // Growth is counted from the same people, and the rest come from the tables behind the county pages.
+ assert.deepEqual(Object.keys(MEASURES).filter(id=>!(id in FROM_TABLES)).sort(),['ageSurvey','bridges','degrees','gain','growth','homeValue','incomeSurvey','rent','town']);
+});
+
+test('no year of the released tables is left out, and a gap is never read as zero',()=>{
+ const years=(rows,column)=>[...new Set(rows.filter(row=>row[column]!=='').map(row=>Number(row.year)))].sort((a,b)=>a-b);
+ for(const [id,name] of [['wheat','winter_wheat'],['corn','corn'],['sorghum','sorghum'],['soybeans','soybeans']])assert.deepEqual(yearsOf(MEASURES[id]),years(crops.filter(row=>row.crop===name),'production_bu'),id);
+ assert.deepEqual(yearsOf(MEASURES.cattle),years(cattle,'all_cattle_head'));assert.deepEqual(yearsOf(MEASURES.feedlots),years(cattle,'on_feed_head'));
+ assert.deepEqual(yearsOf(MEASURES.income),years(income,'median_household_income'));assert.deepEqual(yearsOf(MEASURES.age),years(ages,'median_age'));
+ assert.deepEqual([yearsOf(MEASURES.people)[0],...yearsOf(MEASURES.people).filter(year=>year>1960)].slice(0,4),[1860,1970,1980,1981],'a census every ten years, then every year');
+ // Published harvests of zero stay zero and are counted, and the others are missing.
+ const shown=crops.filter(row=>row.crop==='winter_wheat'&&row.year==='2025'&&row.production_bu!=='').length;
+ assert.deepEqual([shown,standing(MEASURES.wheat,2025).counted],[71,71]);
+ assert.equal(figure(MEASURES.wheat,COUNTIES.find(row=>row.county==='Johnson').fips,2025),null);
+});
+
+// ---- Which county leads ----
+const LAST={people:2025,wheat:2025,corn:2025,sorghum:2025,soybeans:2025,cattle:2026,age:2025,income:2024,jobs:2023};
+/** The counties at both ends of a measure, from the released tables. */
+const ends=id=>{
+ const rows=COUNTIES.map(({fips,county})=>({county,value:rounded(FROM_TABLES[id](fips,LAST[id]??null),MEASURES[id].digits)})).filter(row=>row.value!==null);
+ return [Math.max,Math.min].map(pick=>{const value=pick(...rows.map(row=>row.value));return {value,counties:rows.filter(row=>row.value===value).map(row=>row.county)};});
+};
+const GROWN={growth:(then,since)=>rounded((then/since-1)*100,1),gain:(then,since)=>then-since};
+const named=list=>list.length===1?list[0]+' County':list.slice(0,-1).join(', ')+' and '+list.at(-1)+' counties';
+const QUESTIONS={
+ land:['Which county has the most land?','Which county has the least land?'],people:['Which county has the most people?','Which county has the fewest people?'],
+ wheat:['Which county grows the most wheat?','Which county grows the least wheat?'],corn:['Which county grows the most corn?','Which county grows the least corn?'],sorghum:['Which county grows the most sorghum?','Which county grows the least milo?'],soybeans:['Which county grows the most soybeans?','Which county grows the fewest soybeans?'],
+ cattle:['Which county has the most cattle?','Which county has the fewest cattle?'],rain:['Which county gets the most rain?','Which county gets the least rain?'],heat:['Which county is the hottest?','Which county is the coldest?'],
+ tornadoes:['Which county has the most tornadoes?','Which county has the fewest tornadoes?'],age:['Which county has the oldest people?','Which county has the youngest people?'],income:['Which county has the highest household income?','Which county has the lowest household income?'],
+ july:['Which county has the hottest summers?','Which county has the mildest summers?'],january:['Which county has the mildest winters?','Which county has the coldest winters?'],hail:['Which county has the most hail?','Which county has the least hail?'],
+ farms:['Which county has the most farms?','Which county has the fewest farms?'],farmSize:['Which county has the largest farms?','Which county has the smallest farms?'],jobs:['Which county has the most jobs?','Which county has the fewest jobs?'],warming:['Which county has warmed the most?','Which county has warmed the least?'],
+};
+test('asked for the most or the least, the chat names the counties that lead the released tables, with the figure',()=>{
+ for(const [id,questions] of Object.entries(QUESTIONS))for(const [n,question] of questions.entries()){
+  const {value,counties}=ends(id)[n],found=reply(question);
+  assert.equal(found?.reason,'CHECKED_LIST_ONLY',question);
+  const line=found.text.split('\n').find(text=>text.includes(named(counties)+' ')&&text.includes(id==='land'||value>999?value.toLocaleString('en-US'):value.toFixed(MEASURES[id].digits)));
+  assert.ok(line,`${question} should name ${named(counties)} with ${value}: ${found.text}`);
+  assert.ok(line.indexOf(named(counties))<6,question+' names the leader first');
+ }
+ // Growth since the last census year, in percent and in people.
+ const people=(fips,year)=>FROM_TABLES.people(fips,year);
+ for(const [id,questions] of Object.entries({growth:['Which county is growing the fastest?','Which county is shrinking the fastest?'],gain:['Which county gained the most people?','Which county lost the most people?']}))for(const [n,question] of questions.entries()){
+  const rows=COUNTIES.map(({fips,county})=>({county,value:GROWN[id](people(fips,2025),people(fips,2020))})).sort((a,b)=>n?a.value-b.value:b.value-a.value);
+  const line=reply(question).text.split('\n').find(text=>text.includes(id==='growth'?'fastest':'most people'));
+  assert.ok(line.includes(rows[0].county+' County')&&line.includes(Math.abs(rows[0].value).toLocaleString('en-US')),question+' '+line);
+ }
+});
+
+test('the answers agree with the Kansas records page',async()=>{
+ const items=JSON.parse(await file('app/kansas-records.generated.json')).sections.flatMap(section=>section.items);
+ for(const [question,label] of [
+  ['Which county has the most people?','Most people'],['Which county has the fewest people?','Fewest people'],['Which county gained the most people?','Largest gain since 2020'],['Which county lost the most people?','Largest loss since 2020'],
+  ['Which county is growing the fastest?','Fastest growth since 2020'],['Which county is shrinking the fastest?','Steepest decline since 2020'],['Which county has the highest household income?','Highest median household income'],
+  ['Which county has the lowest household income?','Lowest median household income'],['Which county has the oldest people?','Oldest median age'],['Which county has the youngest people?','Youngest median age'],
+  ['Which county is the most educated?','Largest share of adults with a bachelor’s degree or higher'],['Which county has the most expensive homes?','Highest median home value'],
+  ['Which county has the most bridges?','Most bridge records in a county'],['Which county has the fewest bridges?','Fewest bridge records in a county'],
+ ]){
+  const item=items.find(found=>found.label===label);assert.ok(item,label);
+  const {text}=reply(question),value=item.value.match(/[\d.,]*\d/)[0];
+  assert.ok(text.includes(value)&&text.includes(item.where.match(/^[\w ]+? County/)[0]),`${question} The records page says ${item.value}, ${item.where}: ${text}`);
+ }
+});
+
+// ---- The words ----
+const LINKS=found=>found.context.references.map(({url})=>url);
+test('the wheat question that the AI got wrong is answered from the table',()=>{
+ const found=reply('Which county grows the most wheat?');
+ assert.equal(found.text,'Sumner County grew the most winter wheat in 2025: 12,358,000 bushels. Reno County comes next with 8,957,000, then McPherson County with 8,866,000. Sumner County has been first most often, in 64 of the 99 years on file since 1926.\n\n'
+  +'71 of the 105 counties have a figure for 2025. The USDA published none for the other 34, which does not mean zero. Source: USDA National Agricultural Statistics Service county estimates.');
+ assert.deepEqual(LINKS(found),['/counties?by=wheat#county-atlas','/counties/sumner#county-crops','/datasets#dataset-crops']);
+ assert.equal(first(reply('Is Decatur County the top wheat county?').text),'No. Sumner County grew the most winter wheat in 2025: 12,358,000 bushels. Decatur County grew 3,148,000 bushels of winter wheat in 2025, which ranks 40th of the 71 counties with a figure.');
+ // Checked against the released table: Decatur has never been first.
+ const wheat=Map.groupBy(crops.filter(row=>row.crop==='winter_wheat'&&row.production_bu!==''),row=>row.year),leaders=[...wheat.values()].map(rows=>rows.sort((a,b)=>b.production_bu-a.production_bu)[0].county);
+ assert.equal(leaders.length,99);assert.equal(leaders.filter(name=>/^Sumner/.test(name)).length,64);assert.ok(!leaders.some(name=>/^Decatur/.test(name)));
+});
+
+test('ties, sources that disagree and years with few counties are said, not hidden',()=>{
+ const text=question=>reply(question).text;
+ // 32 counties share the earliest founding date.
+ const founded=COUNTIES.map(({fips})=>grouped(versions).get(fips).map(row=>row.start_date).sort()[0]),earliest=founded.toSorted()[0];
+ assert.equal(earliest,'1855-08-25');assert.equal(founded.filter(date=>date===earliest).length,32);
+ assert.match(text('Which county was founded first?'),/^32 counties tie for the earliest founding date, August 25, 1855: Allen, Anderson, .*, Wilson and Woodson\. Clay, Dickinson and Pottawatomie counties come next/);
+ assert.match(text('Which county has the most beef cows?'),/^Cowley, Greenwood and Labette counties tie for the most beef cows on January 1, 2026, with 24,000 each\./);
+ assert.match(text('Which county gets the least rain?'),/^Morton and Stanton counties tie for the least rain and snow, with 17\.4 inches each in an average year\./);
+ assert.match(text('Which county has the fewest earthquakes?'),/^63 counties have no earthquake on record from 1973 to 2025\./);
+ // Two Census Bureau sources.
+ const lowest=text('Which county has the lowest household income?');
+ assert.match(lowest,/^Two Census Bureau sources name different counties\.\n\n- Woodson County had the lowest median household income in the American Community Survey for 2020 to 2024: \$50,326 \(±\$7,733\)\./);
+ assert.match(lowest,/\n- Chautauqua County had the lowest median household income in the Small Area Income and Poverty Estimates for 2024: \$54,122\./);
+ assert.match(lowest,/other counties are close enough that the order is not certain/);
+ assert.match(text('Which county has the highest household income?'),/^Two Census Bureau sources both name Johnson County\./);
+ assert.match(text('Which county has the oldest people?'),/- Jewell County had the highest median age .*\n- Elk County had the highest median age/);
+ // Only 24 counties have a sorghum figure for 2025.
+ assert.match(text('Which county grows the most sorghum?'),/24 of the 105 counties have a figure for 2025\. .* With so few counties, another one could be first\. In 2020, the latest year with figures for at least 70 counties, it was Ford County, with 12,409,000 bushels\./);
+ assert.match(text('Which county grows the least corn?'),/none for the other 53, so one of them could be lower\./);
+ // A word with two meanings gets both.
+ assert.match(text('What is the largest county in Kansas?'),/^- Butler County has the most land: 1,430 square miles\..*\n- Johnson County had the most people on July 1, 2025: 636,906\./);
+ assert.match(text('What is the oldest county in Kansas?'),/^- 32 counties tie for the earliest founding date.*\n- Jewell County had the highest median age/);
+ assert.match(text('Is Butler County the largest county?'),/^It depends on what you compare\./);
+});
+
+test('everyday wordings are understood',()=>{
+ const wheat='Sumner County grew the most winter wheat in 2025',cows='Haskell County had the most cattle on January 1, 2026: 395,000.';
+ for(const [start,...questions] of [
+  [wheat,'top wheat county','What county is #1 in wheat?','Which county grows more wheat than any other?','Which county leads Kansas in wheat?','Can you tell me which county grows the most wheat?'],
+  ['Sumner County has been first most often, in 64 of the 99 years on file since 1926. Reno County was first in','Which county usually grows the most wheat?'],
+  ['Sumner County grew the most winter wheat in 1990: 15,336,400 bushels.','Which county grew the most wheat in 1990?'],
+  ['KFM’s county figures for this begin in 1926.','Which county grew the most wheat in 1850?'],
+  ['KFM’s latest county figures for this are from 2025.','Which county grew the most wheat this year?'],
+  ['Miami County had the highest winter wheat yield in 2025: 78.9 bushels an acre.','Which county has the highest wheat yield per acre?'],
+  ['Thomas County grew the most corn in 2025: 30,391,000 bushels.','What county in Kansas produces the most corn?','Which county is number one for corn?'],
+  ['Brown County grew the second most corn in 2025: 25,942,000 bushels. Thomas County is ahead with 30,391,000.','Which county ranks second in corn?'],
+  ['The 5 counties that grew the most winter wheat in 2025:','What are the top five wheat counties?','Which counties produce the most wheat in Kansas?'],
+  ['The 10 counties that had the most people on July 1, 2025:','top ten counties by population','Rank the counties by population','How are the counties ranked by population?'],
+  ['The 5 counties that had the fewest people on July 1, 2025:','What are the five smallest counties by population?'],
+  [cows,'Which county has the most cows?','Which county raises the most beef?','Can you tell me which county has the most cattle?'],
+  ['Hamilton County had the most milk cows on January 1, 2026: 49,000.','Which county has the most dairy cows?'],
+  ['Johnson County had the most people on July 1, 2025: 636,906.','which county in kansas has the most people','Which county is the biggest by population?','Which county has the most people right now?'],
+  ['Wyandotte County had the most people in the 1900 census: 73,227.','What was the most populated county in 1900?'],
+  ['Greeley County had the fewest people on July 1, 2025: 1,182.','Which county is the least populated?','Which county ranks last in population?'],
+  ['Butler County has the most land: 1,430 square miles.','Name the largest county by area.','which kansas county is the largest in size'],
+  ['- Butler County has the most land','Biggest county?','What\'s the biggest county in Kansas'],
+  ['- Pottawatomie County grew the fastest from July 1, 2020, to July 1, 2025: up 6.9%.','What is the fastest growing county in Kansas?'],
+  ['- Pottawatomie County grew the fastest from July 1, 2000, to July 1, 2025: up','Which county has grown the fastest since 2000?'],
+  ['- Edwards County shrank the fastest from July 1, 2020, to July 1, 2025: down 8.6%.','Which county grew the least?','What county is shrinking the fastest?'],
+  ['- Montgomery County lost the most people from July 1, 2020, to July 1, 2025: 1,224.','Which county lost the most people?'],
+  ['Haskell County has the latest founding date: March 23, 1887.','What was the last county created?','What is the newest county in Kansas?'],
+  ['Cherokee County gets the most rain and snow: 45.3 inches in an average year.','Where does it rain the most?','Which county is the wettest?'],
+  ['Cowley County got the most rain and snow in 2025: 46.8 inches.','Which county had the most rain last year?'],
+  ['- Sumner County is the warmest over the whole year: 58.2 °F on average.','What is the hottest county in Kansas?'],
+  ['Clark County has the hottest July afternoons: 94.3 °F on average.','Which county has the hottest summers?'],
+  ['Ford County has the most tornado records from 1950 to 2025: 115.','Where do most tornadoes hit in Kansas?','Which county gets hit by the most tornadoes?'],
+  ['Harper County has had the most earthquakes from 1973 to 2025: 2,723.','where are the most earthquakes in kansas?'],
+  ['Harper County had the most earthquakes in 2015: 1,303.','Which county had the most earthquakes in 2015?'],
+  ['Sumner County had the strongest earthquake since 1973: magnitude 4.9, on November 12, 2014.','Which county had the largest earthquake?'],
+  ['Jewell County had the largest share of people aged 65 or older on July 1, 2025: 32.2%.','Which county has the most people 65 and older?'],
+  ['Yes. '+cows,'Is Haskell the top cattle county?'],
+  ['Haskell County had more cattle on January 1, 2026: 395,000, against 295,000 in Scott County. They rank 1st and 2nd of 105.','Which has more cattle, Haskell or Scott County?'],
+  ['No. Sumner County grew more winter wheat in 2025: 12,358,000 bushels, against 8,957,000 in Reno County.','Did Reno County grow more wheat than Sumner County in 2025?'],
+  ['Sumner County grew more winter wheat in 2025: 12,358,000 bushels, against 8,957,000 in Reno County.','compare wheat in reno and sumner counties','Reno County vs Sumner County wheat'],
+  ['Reno County grew 8,957,000 bushels of winter wheat in 2025, which ranks 2nd of the 71 counties with a figure.','How much wheat does Reno County grow?','How does Reno County rank in wheat?'],
+  ['KFM has no figure on winter wheat for Johnson County in 2025. This is the newest one it has: Johnson County grew 73,400 bushels of winter wheat in 2020','How much wheat does Johnson County grow?'],
+  ['Finney County had 15,092 people in the 1950 census, which ranks 35th of 105.','What was the population of Finney County in 1950?'],
+  ['Reno County has Hutchinson as its largest town, with 40,006 people in the 2020 census','What is the largest town in Reno County?'],
+  ['Harper County had its strongest earthquake since 1973 on October 2, 2014, at magnitude 4.3','What was the strongest earthquake in Harper County?'],
+  ['Greeley County has no earthquake on record since 1973.','What was the strongest earthquake in Greeley County?'],
+  ['- Reno County shrank by 0.6% from July 1, 2020, to July 1, 2025','Has Reno County grown?','How has the population of Reno County changed?'],
+ ])for(const question of questions){
+  const found=reply(question);assert.equal(found?.reason,'CHECKED_LIST_ONLY',question);
+  assert.ok(found.text.startsWith(start),`${question}\n${found.text}`);
+ }
+});
+
+test('a question that asks for more than a figure goes to the AI, with the figures',()=>{
+ for(const [question,...figures] of [
+  ['Which county grows the most wheat and why?','Sumner County grew the most winter wheat in 2025: 12,358,000 bushels.'],
+  ['Why does Sumner County grow so much wheat?','Sumner County grew 12,358,000 bushels of winter wheat in 2025, which ranks 1st of the 71 counties with a figure.'],
+  ['Tell me about the largest county','Butler County has the most land: 1,430 square miles.','Butler County, Kansas: in southeast Kansas.'],
+  ['How many people live in the county with the most wheat?','Sumner County grew the most winter wheat in 2025','Sumner County had 22,312 people on July 1, 2025'],
+  ['What is the most wheat Reno County has grown?','Its highest figure on file, from 1926 to 2025, was'],
+  ['Which county is best for wheat?','Sumner County grew the most winter wheat in 2025'],
+  ['Can I grow corn in Reno County?','Reno County grew 10,886,000 bushels of corn in 2025'],
+  ['What do people do in Reno County?','Reno County, Kansas: in south-central Kansas.'],
+  ['Which counties have more cattle than people?','Haskell County had the most cattle on January 1, 2026: 395,000.'],
+ ]){
+  assert.equal(reply(question),null,question);
+  const {text}=countyFactsFor(question,{now});assert.ok(text.startsWith(FACTS_INTRO+'\n'),question);
+  for(const figureLine of figures)assert.ok(text.includes(figureLine),`${question} ${figureLine}\n${text}`);
+ }
+ // No county is asked about, or only a town is.
+ for(const question of ['What is the highest point in Kansas?','How many people live in Topeka?','How many people live in Kansas?','Write a poem about wheat.','What is the best county to live in?','Which county is the most beautiful?','Who is the richest person in Kansas?','What is the most rice?'])assert.equal(reply(question),null,question);
+ for(const question of ['How many people live in Kansas?','Write a poem about wheat.'])assert.equal(countyFactsFor(question,{now}).text,'',question);
+});
+
+test('what KFM does not rank, or has no figures for, gets a fixed note and not a guess',()=>{
+ for(const question of ['Which county has the most crime?','Which is the safest county in Kansas?','What is the most dangerous county in Kansas?','Which county has the highest murder rate?','Which county had the most tornado deaths?','Which county had the most tornado damage?','Which county had the deadliest tornado?','Which county had the worst flood?']){
+  const found=reply(question);assert.equal(found.reason,'SITE_NOTE',question);assert.ok(found.text.startsWith('KFM does not rank counties by crime, poverty, deaths or damage.\n\n'),question);
+  assert.doesNotMatch(found.text.replace('105 Kansas counties',''),/\w+ County\b|\d/,question+' names no county and gives no figure');
+ }
+ for(const question of ['Which county is the poorest?','Which county has the most poverty?'])assert.match(reply(question).text,/^KFM does not rank .* ask which county has the lowest or the highest household income\.$/);
+ for(const question of ['Which county has the most dentists?','Which county grew the most alfalfa?','Which county has the most oil?','Which county has the highest elevation?','Which county had the biggest tornado?','Which counties have more than 100,000 people?','Which county has the lowest taxes?'])
+  assert.match(reply(question)?.text??'',/^The chat cannot look that up in KFM’s tables, so it will not guess\.\n\nIt can compare the 105 Kansas counties by land, people, growth/,question);
+ assert.match(reply('Which county in western Kansas has the most cattle?').text,/^The chat cannot look up exactly that, so it will not guess\. This is the nearest answer in KFM’s tables, for the whole state\.\n\nHaskell County/);
+ assert.match(reply('What is the biggest county in the United States?').text,/^KFM covers Kansas only, so this is the answer for the 105 Kansas counties\.\n\n- Butler County/);
+});
+
+test('Kansas only: a county in another state is not looked up and not denied',()=>{
+ const missouri=reply('Tell me about Barton County, Missouri.');
+ assert.equal(missouri.reason,'SITE_NOTE');
+ assert.equal(missouri.text,'KFM covers Kansas only, so it has nothing to say about a county in another state.\n\nKansas has a Barton County too. Its county seat is Great Bend. To ask about that one, write “Barton County, Kansas”.');
+ for(const question of ['Which county in Missouri has the most people?','What is the largest county in Colorado?','What is the county seat of Jackson County, Missouri?','Is there a Barton County in Missouri?','What about Cass County, Missouri?'])assert.ok(reply(question)?.text.startsWith('KFM covers Kansas only, so it has nothing to say'),question);
+ // Kansas is part of these questions, so they are not refused.
+ for(const question of ['Compare Johnson County, Kansas and Johnson County, Missouri','Which Kansas counties border Missouri?','Did people from Barton County, Missouri settle Kansas?'])assert.equal(reply(question),null,question);
+});
+
+test('for the weather now, the chat points to the page that has it',()=>{
+ for(const [question,url] of [['How hot is it in Reno County right now?','/today?county=reno'],['Is it raining in Ellis County?','/today?county=ellis'],['Is there a tornado warning in Butler County?','/today?county=butler'],['What is the temperature in Hays today?','/today?county=ellis'],['Which county is the hottest right now?','/today'],['Which county got the most rain this week?','/today']]){
+  const found=reply(question);assert.equal(found?.reason,'SITE_NOTE',question);assert.ok(found.text.startsWith('The chat has no live weather. “Today in my county” has the latest report'),question);assert.deepEqual(LINKS(found),[url],question);
+ }
+ assert.match(reply('How much rain does Reno County get?').text,/^Reno County gets 30\.5 inches of rain and snow in an average year/);
+ for(const question of ['Why is it so hot in Reno County today?','What was the weather in Reno County in 1936?','Is Haskell County a dry county today?'])assert.equal(reply(question),null,question);
+});
+
+// ---- Every answer ----
+/** One question for each measure, both ends, a list, a place, one county, two counties and a check. */
+const EVERY=Object.keys(MEASURES).flatMap(id=>['MOST','LEAST'].flatMap(end=>{
+ if(!MEASURES[id][end==='MOST'?'high':'low'])return [];
+ const row=name=>COUNTIES.find(item=>item.county===name),base={measures:[id],ends:[end],topics:[{id,end}],led:[id],asked:true,counties:[],top:null,nth:null,ranked:false,exact:true,asksFigure:true,left:[],yesOrNo:false,less:false,time:{year:null,lastYear:false,thisYear:false,span:null,since:null,last:null,long:false,ever:false}};
+ return [{...base,kind:'first'},{...base,kind:'list',top:20},{...base,kind:'place',nth:2},{...base,kind:'each',counties:[row('Chautauqua'),row('Pottawatomie'),row('Leavenworth')]},{...base,kind:'among',counties:[row('Chautauqua'),row('Pottawatomie')]},{...base,kind:'check',counties:[row('Leavenworth')],yesOrNo:true}];
+}));
+test('every answer gives the source and how many counties have a figure, fits the reply and passes the browser’s check',()=>{
+ let longest=0;
+ for(const plan of EVERY){
+  const found=answerPlan(plan,now),what=`${plan.kind} ${plan.topics[0].id} ${plan.topics[0].end}`;
+  assert.ok(found,what);
+  assert.match(found.text,/\bSources?: [A-Z\d].*\./i,what);assert.match(found.text,/\b(?:all 105 counties|\d+ of the 105 counties have a figure)/i,what);
+  assert.doesNotMatch(found.text,/undefined|null|NaN|\[object|\.\.|  | ,|\$-|Infinity/,what+': '+found.text);
+  assert.ok(found.references.length>0&&found.references.length<=4,what);
+  const bytes=Buffer.byteLength(found.text);longest=Math.max(longest,bytes);assert.ok(bytes<=4096,`${what} ${bytes} bytes`);
+  validateAIResponse('jobs/x',{id:'x',state:'completed',mode:'explore',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'CHECKED_LIST_ONLY',contextLimited:false,outputLimited:false,truncated:false,sourceSummary:found.text},context:{label:'Kansas counties compared',boundary:'Figures',references:found.references}},origin);
+ }
+ assert.ok(EVERY.length>400&&longest>1000,`${EVERY.length} answers, the longest has ${longest} bytes`);
+ // Too much for one reply is cut down, and says so.
+ const everyone=COUNTIES.map(({county})=>county).join(', ')+' counties';
+ for(const question of ['What are the top 20 counties by population, wheat, corn, cattle and rain?',`What is the population of ${everyone}?`,`Compare ${everyone} by income`,`How old are ${everyone}?`]){
+  const {text}=reply(question);assert.match(text,/^This is only part of the answer, because a reply has room for a few things at a time\.\n\n/,question.slice(0,60));assert.ok(Buffer.byteLength(text)<=4096,question.slice(0,60));
+ }
+});
+
+test('the cards under a reply from the AI pass the browser’s check, for every measure and every county',()=>{
+ const shown=question=>{
+  const {cards,text}=countyFactsFor(question,{now});assert.ok(cards.length>0&&cards.length<=16,question);
+  assert.doesNotMatch(text+JSON.stringify(cards),/undefined|null|NaN|\[object|\.\.|  | ,|\$-|Infinity/,question);
+  validateAIResponse('jobs/x',{id:'x',state:'completed',mode:'explore',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',contextLimited:false,outputLimited:false,truncated:false,interpretation:'A reply.',checkedFacts:cards},context:null},origin);
+  return cards;
+ };
+ const others=['Which county has the highest home values?','Which county has the lowest rent?','Which county has the most bridges?','Which county had the strongest earthquake?','Which county has the fewest earthquakes?','Which county has the largest town?','Which county is the oldest?','Which county is the newest?','Which county is the most educated?','Which county has the most crowded towns, by people per square mile?','Which county has the most dairy cows?','Which county has the highest wheat yield?'];
+ for(const question of [...Object.values(QUESTIONS).flat(),...others]){
+  const [first]=shown('Explain why. '+question);assert.ok(first.rows.some(([label,value])=>label==='Counties with a figure'&&/^\d+ of 105$/.test(value)),question);assert.ok(first.rows.some(([label,value])=>label==='Source'&&value),question);
+ }
+ for(const {county,slug} of COUNTIES){
+  const cards=shown(`Why does ${county} County have so much wheat, corn, cattle and rain?`);
+  assert.deepEqual(cards.map(({title,url})=>[title,url]),[[county+' County','/counties/'+slug]],county);assert.ok(cards[0].rows.length>=7,county);
+ }
+});
+
+test('every link leads to a map, a county, a section and a download that exist',async()=>{
+ const pages=(await Promise.all((await readdir(new URL('../app/counties/',import.meta.url))).filter(name=>name.endsWith('.tsx')).map(name=>file('app/counties/'+name)))).join('\n');
+ const [downloads,records]=await Promise.all(['app/dataset-downloads.ts','app/kansas-records.generated.json'].map(file)),recordSections=JSON.parse(records).sections.map(({id})=>id);
+ const slugs=new Set(COUNTIES.map(({slug})=>slug)),links=new Set(EVERY.flatMap(plan=>answerPlan(plan,now).references.map(({url})=>url)));
+ for(const url of links){
+  const [,path,by,anchor]=url.match(/^(\/[a-z/]+)(?:\?by=(\w+))?(?:#([a-z\d-]+))?$/);
+  // tests/county-atlas.test.mjs compares every map with these figures.
+  if(by)assert.equal(url,`/counties?by=${by}#county-atlas`);
+  if(path.startsWith('/counties')){assert.ok(path==='/counties'||slugs.has(path.slice(10)),url);if(anchor)assert.ok(pages.includes(`id="${anchor}"`),url);}
+  else if(path==='/datasets')assert.ok(downloads.includes(`"${anchor.replace(/^dataset-/,'county-')}": {`),url);
+  else{assert.equal(path,'/records');assert.ok(recordSections.includes(anchor.replace(/^records-/,'')),url);}
+ }
+ assert.ok(links.size>100,links.size+' links');
+});

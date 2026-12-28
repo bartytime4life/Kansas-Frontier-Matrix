@@ -47,7 +47,9 @@
 .assistant>.turnLabel { color: var(--chat-teal); font-weight: 650; }
 .aiBadge { display: inline-block; margin-left: 5px; border: 1px solid #507780; border-radius: 20px; padding: 3px 8px; color: #b7e9e6; background: #183b44; font-size: 11px; font-weight: 600; letter-spacing: .025em; }
 .discussion h4 { margin: 18px 0 6px; font-size: 16px; color: var(--chat-ink); }
-.discussion ol { padding-left: 24px; }
+/* The site's base styles take the marks off every list. A ranking needs its numbers. */
+.discussion ul { list-style: disc; }
+.discussion ol { padding-left: 24px; list-style: decimal; }
 .nextStep { margin-top: 8px; font-size: 12px; }
 .messages .user { width: fit-content; max-width: 92%; margin-left: auto; border: 1px solid #35505f; border-radius: 22px 22px 6px 22px; padding: 11px 14px; background: var(--chat-raised); }
 .user p { margin: 4px 0; }
@@ -60,6 +62,20 @@
 .progressDot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--chat-teal); animation: activity 1.4s ease-in-out infinite; }
 .progressMeta { display: block; margin-top: 4px; font-size: 11px; color: var(--chat-muted); }
 @keyframes activity { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.sitePages { margin: 14px 0 4px; font-size: 13px; }
+.sitePages strong,.checkedFacts>strong { color: var(--chat-teal); font-size: 12px; }
+.messages .sitePages ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.messages .sitePages li { margin: 0; }
+.sitePages a { display: inline-block; padding: 7px 0; }
+.checkedFacts { margin: 16px 0 8px; border: 1px solid var(--chat-line); border-left: 3px solid var(--chat-teal); border-radius: 11px; padding: 12px 14px 4px; background: #102632; font-size: 13px; }
+.messages .checkedFacts>p { margin: 2px 0 8px; color: var(--chat-muted); font-size: 12px; line-height: 1.5; }
+.checkedFacts details { border-top: 1px solid var(--chat-line); }
+.checkedFacts summary { color: var(--chat-ink); font-weight: 650; }
+.checkedFacts dl { margin: 0; }
+.checkedFacts dl>div { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 0 12px; padding: 5px 0; line-height: 1.45; }
+.checkedFacts dt { color: var(--chat-muted); font-size: 12px; line-height: 1.6; }
+.checkedFacts dd { margin: 0; }
+.checkedFacts a { display: inline-block; padding: 9px 0 13px; }
 .evidenceTray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .evidencePanel { margin: 14px 0 8px; border: 1px solid var(--chat-line); border-radius: 11px; background: #102632; }
 .evidencePanel>.evidenceButton { padding: 11px 12px; color: #b8dce6; }

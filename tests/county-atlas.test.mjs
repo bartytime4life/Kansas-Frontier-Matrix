@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { componentHarness, findNode } from './component-harness.mjs';
 import { buildKansasCountyMap } from '../scripts/prepare-kansas-county-map.mjs';
 import { readHistoryInputs } from '../scripts/prepare-county-history.mjs';
+import { MEASURES, figure } from '../server/kansas-county-measures.mjs';
 
 const compile = async (path, modules = {}) => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
 const json = async path => ({ __esModule: true, default: JSON.parse(await readFile(path, 'utf8')) });
@@ -31,6 +32,7 @@ const mapView = await compile('app/kansas-county-map-view.ts');
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': { __esModule: true, default: mapTable } });
 const atlas = await compile('app/county-atlas.ts', {
   './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-farms': farms, './kansas-county-climate': climate,
+  './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-population': population,
 });
 const css = { default: {} };
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
@@ -83,7 +85,9 @@ test('every map measure has a value or an explicit gap for all 105 counties', ()
   assert.ok(counties.every(county => county.href.startsWith('/counties/')));
   for (const metric of metrics) {
     assert.equal(Object.keys(metric.values).length, 105, metric.id);
-    assert.ok(Object.values(metric.values).filter(value => value !== null).length >= 100, metric.id);
+    // Only the harvest has gaps: the USDA publishes no figure for a county with few farms or few reports.
+    const gaps = Object.values(metric.values).filter(value => value === null).length;
+    assert.equal(gaps, { wheat: 34, corn: 53, sorghum: 81, soybeans: 57 }[metric.id] ?? 0, metric.id);
     assert.ok(metric.source.length > 10, metric.id);
     assert.ok(['high', 'low'].includes(metric.rank.order) && metric.rank.heading, metric.id);
   }
@@ -93,11 +97,40 @@ test('every map measure has a value or an explicit gap for all 105 counties', ()
   assert.equal(value('fromPeak', '20071'), -38.5, 'Greeley County: 1,284 in 2020 against 2,087 in 1960');
   assert.equal(value('earthquakes', '20191'), 1316);
   assert.ok(Object.values(metrics.find(metric => metric.id === 'fromPeak').values).every(item => item === null || item <= 0), 'no county is above its own peak');
+  assert.equal(value('growth', '20149'), 6.9, 'Pottawatomie County grew the fastest from July 1, 2020 to July 1, 2025');
+  assert.equal(value('growth', '20183'), 0, 'Smith County had 3,566 people on both days');
+  assert.equal(value('wheat', '20191'), 12358000, 'Sumner County’s winter wheat in 2025');
+  assert.equal(value('land', '20015'), 1430, 'Butler County, in square miles');
+  assert.equal(value('cattle', '20081'), 395000, 'Haskell County on January 1, 2026');
+});
+
+test('the measures stand in three rows, and their ids stay what the chat and shared links use', () => {
+  const { metrics } = atlas.countyAtlas(), rows = Map.groupBy(metrics, metric => metric.group);
+  assert.deepEqual([...rows.keys()], [...atlas.ATLAS_GROUPS], 'each row is in one piece and in this order');
+  assert.deepEqual([...rows.values()].map(row => row.map(metric => metric.id).join(' ')), [
+    'population growth fromPeak peakYear created age income', 'land farmShare wheat corn sorghum soybeans cattle', 'rain temperature warming tornadoes hail earthquakes',
+  ]);
+  assert.equal(new Set(metrics.map(metric => metric.label)).size, metrics.length);
+});
+
+test('a map and the chat’s answer that links to it show the same figure for every county', () => {
+  const { counties, metrics } = atlas.countyAtlas(), linked = Object.values(MEASURES).filter(measure => measure.by);
+  for (const measure of linked) {
+    const metric = metrics.find(({ id }) => id === measure.by);
+    assert.ok(metric, measure.by);
+    for (const { fips, name } of counties) {
+      const said = figure(measure, fips, measure.last ?? null, measure.since ? atlas.GROWTH_FROM : undefined);
+      // The chat gives the founding date, and the map its year.
+      assert.equal(metric.values[fips], measure.by === 'created' ? new Date(-said * 86400000).getUTCFullYear() : said, `${measure.by}, ${name}`);
+    }
+  }
+  const only = metrics.map(({ id }) => id).filter(id => !linked.some(measure => measure.by === id));
+  assert.deepEqual(only, ['fromPeak', 'peakYear', 'farmShare'], 'the chat does not compare counties by these');
 });
 
 test('map classes, shading and labels', async () => {
   const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css, '../kansas-county-map-view': mapView });
-  const { quantileBreaks, shade, atlasValue, SEQUENTIAL, LOSS, AT_PEAK } = h.exports;
+  const { quantileBreaks, shade, atlasValue, places, SEQUENTIAL, LOSS, AT_PEAK, CHANGE } = h.exports;
   const breaks = quantileBreaks(Array.from({ length: 60 }, (_, i) => i));
   assert.deepEqual([...breaks], [10, 20, 30, 40, 50]);
   const sequential = { scale: 'sequential' }, diverging = { scale: 'diverging' };
@@ -116,6 +149,12 @@ test('map classes, shading and labels', async () => {
   assert.equal(atlasValue(0, 'signedPercent'), 'At its peak in 2020');
   assert.equal(atlasValue(60689, 'dollars'), '$60,689');
   assert.equal(atlasValue(null, 'count'), 'No figure');
+  assert.deepEqual([6.9, 0, -8.6].map(value => atlasValue(value, 'change')), ['+6.9%', '0.0%', '−8.6%']);
+  assert.equal(atlasValue(1430, 'squareMiles'), '1,430 sq mi');
+  assert.equal(atlasValue(58.2, 'degrees'), '58.2 °F');
+  const change = value => CHANGE.find(step => step.color === shade({ scale: 'change' }, [], value)).text;
+  assert.deepEqual([6.9, 2, 0.1, 0, -0.1, -2, -2.1, -4, -8.6].map(change), ['Grew 4% or more', 'Grew 2 to 4%', 'Same, or grew up to 2%', 'Same, or grew up to 2%', 'Lost up to 2%', 'Lost up to 2%', 'Lost 2 to 4%', 'Lost 2 to 4%', 'Lost more than 4%']);
+  assert.deepEqual([...places([['a', 9], ['b', 7], ['c', 7], ['d', 1]].map(([fips, value]) => ({ fips, value }))).values()], [1, 2, 2, 4], 'counties with the same figure share a place');
 });
 
 test('the /counties map links every county, switches measure and plays the boundaries', async () => {
@@ -124,6 +163,7 @@ test('the /counties map links every county, switches measure and plays the bound
   const props = { counties, metrics, map: { width: mapTable.width, height: mapTable.height, counties: mapTable.counties }, eras: mapTable.eras, through: '2000-12-31' };
   let tree = h.render(h.exports.CountyAtlasMap, props);
   const links = all(tree, node => node.type === 'a' && typeof node.props.href === 'string' && node.props['aria-label']);
+  const press = label => { findNode(tree, node => node.type === 'button' && 'aria-pressed' in node.props && text(node) === label).props.onClick(); tree = h.render(h.exports.CountyAtlasMap, props); };
   assert.equal(links.length, 105);
   assert.ok(links.some(link => link.props.href === '/counties/sedgwick' && /^Sedgwick County: /.test(link.props['aria-label'])));
   assert.match(text(tree), /All 105 counties, ranked: most people first/);
@@ -135,6 +175,15 @@ test('the /counties map links every county, switches measure and plays the bound
   tree = h.render(h.exports.CountyAtlasMap, props);
   assert.match(text(tree), /Farthest below their peak/);
   assert.ok(!/At its peak in 2020/.test(text(findNode(tree, node => node.type === 'ol'))), 'the side list shows the deepest losses, not the many counties at their peak');
+  press('Winter wheat');
+  assert.match(text(findNode(tree, node => node.type === 'ol')), /^Sumner12,358,000Reno8,957,000/);
+  assert.match(text(tree), /No figure published: 34 counties/, 'the map says that the unshaded counties are gaps');
+  assert.equal(all(tree, node => node.type === 'a' && /: No figure$/.test(node.props['aria-label'] ?? '')).length, 34);
+  const lines = all(findNode(tree, node => node.type === 'tbody'), node => node.type === 'tr').map(line => all(line, node => node.type === 'td').map(text));
+  assert.deepEqual([lines.length, lines[0], lines[71].slice(0, 1), lines[71][2]], [105, ['1', 'Sumner County', '12,358,000'], ['–'], 'No figure']);
+  press('Year created');
+  assert.match(text(tree), /\d+ more counties have the same figure as /, 'the eight counties beside the map are not the only ones created in 1855');
+  assert.ok(all(findNode(tree, node => node.type === 'tbody'), node => node.type === 'tr').slice(0, 30).every(line => text(all(line, node => node.type === 'td')[0]) === '1'), 'they all share first place in the table');
   findNode(tree, node => node.type === 'button' && text(node) === 'Boundaries through time').props.onClick();
   tree = h.render(h.exports.CountyAtlasMap, props);
   const player = findNode(tree, node => typeof node.type === 'function' && node.type.name === 'BoundaryPlayer');
@@ -142,6 +191,20 @@ test('the /counties map links every county, switches measure and plays the bound
   const played = player.type(player.props);
   assert.match(text(played), /counties at the end of 1855, .*plus \d+ areas in no county/);
   assert.match(findNode(played, node => node.type === 'svg').props.viewBox, /^-\d+ /, 'the 1855 frame widens west');
+});
+
+test('a link brings its own measure and opens the whole ranking', async () => {
+  const { counties, metrics } = atlas.countyAtlas();
+  const props = { counties, metrics, map: { width: mapTable.width, height: mapTable.height, counties: mapTable.counties }, eras: mapTable.eras, through: '2000-12-31' };
+  const visit = async search => {
+    const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css, '../kansas-county-map-view': mapView }, { URLSearchParams, location: { search } });
+    h.render(h.exports.CountyAtlasMap, props); h.commit();
+    const tree = h.render(h.exports.CountyAtlasMap, props);
+    return [text(findNode(tree, node => node.type === 'button' && node.props['aria-pressed'] === true && node.props.children !== 'Compare counties')), findNode(tree, node => node.type === 'details').props.open];
+  };
+  for (const metric of metrics) assert.deepEqual(await visit(`?by=${metric.id}`), [metric.label, true], metric.id);
+  assert.deepEqual(await visit(''), ['Population', false]);
+  assert.deepEqual(await visit('?by=crime'), ['Population', false], 'a measure the map does not have changes nothing');
 });
 
 test('chart helpers: rounded axis steps and baseline-anchored bars', async () => {

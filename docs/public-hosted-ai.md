@@ -2,6 +2,88 @@
 
 For a factual claim, follow the source reference and verify its edition. A discussion or a job completion message cannot approve data. For owner-local model evaluation see [private Qwen acceptance](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-qwen-acceptance.md).
 
+## Comparisons between counties are looked up — December 28, 2026
+
+On December 27 the live chat was asked which county grows the most wheat and said
+Decatur. The website's own table says Sumner, with 12,358,000 bushels in 2025. Decatur
+was 40th that year, and was never first in the 99 years on file. The model cannot see
+the tables, so it guessed. Now the website answers such questions itself, in the same
+moment, and the model does not see them.
+
+**What can be compared.** More than 40 measures from the tables behind the county pages:
+
+| Subject | Measures |
+|---|---|
+| People | Number of people (every year since 1980 and each census back to 1860), people to the square mile, growth in percent and in people, median age, people 65 and older, people under 20, bachelor's degrees |
+| Money | Household income from two Census Bureau sources, home value, rent |
+| Land and farms | Land area, farmland, number and size of farms |
+| Crops | Wheat (since 1926), corn (since 1958), sorghum and soybeans (since 1940): harvest, yield and acres |
+| Cattle | All cattle, beef cows and milk cows (since 1975), cattle in feedlots (1975 to 2013) |
+| Weather | Rain and snow, and temperature over the year (both also for each year since 1895), July afternoons, January, warming, tornado and hail records |
+| Earthquakes | Number (also for each year since 1973) and the strongest |
+| Other | Jobs (since 1998), founding date, bridges, largest town |
+
+**What a question may ask.** Which county has the most or the least, the second or the
+tenth, the top five, whether one county is the first, how one county ranks, which of two
+or three has more, and any of these for one year, "last year", "this year" or "ever". A
+question may go on from the one before: "And corn?", "Which one grows the least?", "In
+1990?", "What about Reno County?", "How many people live there?".
+
+**Every answer says how good it is.** It gives the year, the source and how many of the
+105 counties have a figure, such as 71 for wheat in 2025. It says when counties tie: 32
+share the earliest founding date. It says when two sources disagree: the lowest household
+income is Woodson County's in one Census Bureau source and Chautauqua County's in the
+other. A county without a figure is named as that and never counted as zero. The reply is
+labelled "Checked list · not written by AI", keeps the reason `CHECKED_LIST_ONLY` and a
+null answer, and links the map and ranking on `/counties`, the county's page and the
+download.
+
+**What gets a fixed note instead**, labelled "Site note · not written by AI" (reason
+`SITE_NOTE`):
+
+- A county in another state. KFM covers Kansas only, and says so. If Kansas has a county
+  of the same name, the note names its county seat. It never says that the other county
+  does not exist.
+- A ranking by crime, poverty, deaths or damage. KFM does not make one.
+- The weather right now. The note links `/today`, which has it, for the county in question.
+- A comparison by something that KFM has no figures for. The model would only guess.
+
+**A question that asks for more than a figure still goes to the model**, such as "Why
+does Sumner County grow the most wheat?" or "Tell me about Finney County". The checked
+facts and figures go along, and the visitor sees the same ones under the reply, under
+"Checked facts · not written by AI", with a link to the county's page. They also stand
+where a reply is held back. A question about a town goes to the model too, because the
+county's figure is not the town's.
+
+**Not covered:** part of the state ("the most people in western Kansas") and limits ("over
+100,000 people"). Those get the nearest statewide answer, which says that it is only the
+nearest, or the note.
+
+| To do this | Change this |
+|---|---|
+| Add a measure, or reword one | `server/kansas-county-measures.mjs` |
+| Teach the chat another way to ask | `RULES` in `server/kansas-county-questions.mjs`, with the wording in `tests/kansas-county-comparisons.test.mjs` |
+| Change how an answer is worded | `server/kansas-county-rankings.mjs` |
+| Change a note, or what goes to the model | `server/kansas-county-chat.mjs` |
+
+The figures come from the same `app/*.generated.json` tables as the county pages, so a
+new edition of a dataset reaches the chat with the page. The map on `/counties` gained
+the measures that answers link to, and a link with `?by=wheat` opens it with that measure
+and the whole ranking.
+
+`tests/kansas-county-comparisons.test.mjs` reads the released files on its own. It
+compares about 183,000 figures, the leader of every measure and every link.
+`tests/kansas-county-chat.test.mjs` holds whole conversations, and
+`tests/county-atlas.test.mjs` compares the map with the chat for all 105 counties.
+
+A reply that is taller than the chat now opens at its start. Before, the chat jumped to
+the end of it, and on a phone the county's name was out of sight.
+
+Hourly limits, blocked topics, evidence search and the model's instructions are unchanged.
+A chat window that was already open when this is published reports an error for the new
+kinds of reply until the page is reloaded. To roll back, revert the change; nothing is
+stored.
+
 ## Checked facts about each county go to the model — December 27, 2026
 
 Asked about Barton County, which is in the middle of the state, the live chat put it
@@ -28,10 +110,10 @@ counties are in the middle row, so the facts say "east-central" where many peopl
 would say "northeast".
 
 **A county in another state gets no Kansas facts.** "Kiowa County, Colorado", "Barton
-County, MO", "Linn County in Missouri" and "Missouri's Clay County" send nothing, even
-when Kansas is named as well ("Does Jackson County, Missouri border Kansas?"). A state
-that is only a neighbor changes nothing: "Does Seward County border Oklahoma?" is about
-Kansas.
+County, MO", "Linn County in Missouri" and "Missouri's Clay County" get the note that KFM
+covers Kansas only, or go to the model without facts, even when Kansas is named as well
+("Does Jackson County, Missouri border Kansas?"). A state that is only a neighbor changes
+nothing: "Does Seward County border Oklahoma?" is about Kansas.
 
 **What a question is about.** "Barton County", "Barton Co.", "Ford and Finney
 counties" and "more people than Sedgwick" in a question about counties all count. Rice,
