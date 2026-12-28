@@ -231,6 +231,8 @@ async function pageSession(browser, width, height) {
   // Ask the start page's one question with real keys, while the county feed is still held.
   const start = async question => {
     mode = 'held'; held.length = 0;
+    // Arrive by a link: asking for the same address twice is a reload, which keeps the start page closed.
+    await call('Page.navigate', { url: 'about:blank' });
     await call('Page.navigate', { url: new URL('/?welcome=1', origin).href });
     await wait(`document.querySelector('.welcome-question input')`, 'start page question');
     const deadline = Date.now() + 30000;

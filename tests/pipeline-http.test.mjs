@@ -9,5 +9,5 @@ test('built HTTP routes expose honest disabled state and no anonymous writes', {
   }
   const denied = await fetch(origin + '/api/pipeline/v1/stage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(denied.status, 404); assert.deepEqual(await denied.json(), { error: 'PIPELINE_DISABLED' });
-  const page = await fetch(origin + '/curated'); assert.equal(page.status, 200); assert.match(await page.text(), /Curated source snapshots/);
+  const page = await fetch(origin + '/curated'); assert.equal(page.status, 200); assert.match(await page.text(), /Curated snapshots/);
 });

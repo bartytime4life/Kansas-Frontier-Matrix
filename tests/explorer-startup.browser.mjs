@@ -627,7 +627,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       // Guide lenses use native links. Wait for the exact replacement document
       // before calling Runtime.evaluate in its new renderer context.
       await p.documentAfter(new URL('/labs/river-flow', origin).href, () => labsCardClick(p, `document.querySelector(${JSON.stringify(card)})`));
-      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
+      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River flow'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
       const state = labsScrollState();
       const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
       assert.ok(initial.max > height / 2, 'real River Flow content extends beyond the viewport');
@@ -1701,7 +1701,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
         window.__releaseStartup=()=>{hold=false;for(const fn of window.__startupTasks.splice(0))fn();};
       })();
     `});
-    await p.call('Page.navigate',{url:new URL('/?',origin).href});
+    await p.call('Page.navigate',{url:new URL('/?welcome=1',origin).href});
     await p.wait(`document.querySelector('.atlas-studio')?.dataset.startup==='pending' && window.__startupTasks?.length>0`, 'restoration is deliberately held');
     assert.equal(await p.evaluate(`document.querySelector('.topbar').inert && document.querySelector('.explorer-shell').inert && document.querySelector('.skip-link').inert`),true,'pending startup disables every map entry point');
     await p.key('Tab','Tab',9);
