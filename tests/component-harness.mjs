@@ -52,6 +52,11 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   for (const shared of ['./category-dock-shared', './geology-point-layers'])
     if (source.includes(`"${shared}"`) && !Object.hasOwn(imports, shared))
       imports={...imports,[shared]:(await componentHarness(`app/${shared.slice(2)}.${shared.includes('dock') ? 'tsx' : 'ts'}`,{},globals)).exports};
+  const kept = {};
+  vm.runInNewContext(ts.transpileModule(await readFile("app/kept-in-address.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: kept, URL, URLSearchParams, require: () => hooks });
+  const written = name => new URLSearchParams(globals.location?.search ?? globals.window?.location?.search ?? "").get(name);
+  const keptInAddress = { ...kept, keepInAddress() {}, inAddress: written,
+    useKept: (name, initial, accept) => hooks.useState(() => { const text = written(name); return (text === null ? undefined : accept(text)) ?? initial; }) };
   const code = ts.transpileModule(source + extra, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;
@@ -61,6 +66,12 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
       if (name in imports) return imports[name];
+      // The site's shared menu, a page's row of tools and the values kept in the address are covered by
+      // site-menu.test.mjs, kept-in-address.test.mjs and site-menu.browser.mjs.
+      if (/^(\.\.?\/)+site-menu$/.test(name)) return { SiteMenu: "site-menu", SiteHeader: "site-header" };
+      if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
+      if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };
+      if (/^(\.\.?\/)+kept-in-address$/.test(name)) return keptInAddress;
       if (/^(\.\.\/)+site-footer$/.test(name)) return { default: () => null }; // Shared links; covered by site-navigation.test.mjs.
       throw new Error(`Unexpected component import: ${name}`);
     }, ...globals,

@@ -58,7 +58,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const { id, name, parents, openLand } = county, younger = children(id), merged = tookIn(id), others = otherLives(county), alone = !ancestors(id).size && !younger.length;
   const counts = originCounts(), { boundaries } = COUNTY_HISTORY_SOURCE, page = county.ended ? undefined : PAGES.get(county.fips!);
   return <main className={explore.page}>
-    <header className={explore.header} style={{ maxWidth: 1112 }}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
     <div className={styles.wide}>
       <p className={explore.kicker}>1855 TO TODAY</p>
       <h1>County family tree</h1>

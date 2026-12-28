@@ -1,9 +1,8 @@
 import Link from "next/link";
 
 const ROUTES = [
-  ["/", "Explorer map", "Layers, time, Underground and the Evidence Drawer."],
-  ["/counties", "Kansas counties", "History, people, water and weather for all 105 counties."],
-  ["/topics", "Browse by topic", "Water, weather, history, land and every other map topic."],
+  ["/", "Map", "Layers, time and sources on one map."],
+  ["/counties", "Counties", "History, people, water and weather for all 105 counties."],
   ["/all-pages", "All pages", "Everything on the site in one list."],
 ] as const;
 
@@ -14,7 +13,12 @@ export default function NotFound() {
       <div className="kfm-not-found-card">
         <p className="kfm-not-found-kicker"><span aria-hidden="true">KFM</span> 404 · No record at this address</p>
         <h1>This place isn&apos;t on the map</h1>
-        <p>The address may be mistyped, moved, or no longer available. Pick a starting point below.</p>
+        <p>The address may be mistyped, moved, or no longer available. Search for it, or pick a starting point below.</p>
+        <form className="kfm-not-found-search" role="search" action="/knowledge">
+          <label htmlFor="not-found-search">Search Kansas</label>
+          <input id="not-found-search" type="search" name="term" maxLength={80} placeholder="A county, town, river, crop or year" />
+          <button type="submit">Search</button>
+        </form>
         <nav aria-label="Where to go next">
           <ul>
             {ROUTES.map(([href, title, body]) => (

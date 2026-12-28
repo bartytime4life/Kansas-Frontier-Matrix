@@ -15,7 +15,7 @@
 .scale [data-kind=end]::after { content: ""; position: absolute; left: calc(50% + var(--lean, 0px)); top: calc(100% + 3px); width: 1.5px; height: 42px; background: #fff0d0; }
 .scale [data-kind=height] { font-size: clamp(22px, 2.2vw, 32px); } .scale [data-kind=height] b { font-weight: 700; font-variant-numeric: tabular-nums; } .scale [data-kind=height]::after { content: ""; position: absolute; right: calc(100% + 8px); top: calc(100% - 1px); width: 26px; height: 2px; background: #fff0d0; }
 .head { position: absolute; z-index: 2; inset: 0 0 auto; display: grid; justify-items: center; padding: 14px 20px 0; text-align: center; pointer-events: none; }
-.back { position: absolute; left: clamp(12px, 2vw, 28px); top: 12px; display: inline-flex; align-items: center; min-height: 44px; color: #f4eee2; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 0 8px #000, 0 0 3px #000; pointer-events: auto; }
+.back { position: absolute; left: clamp(12px, 2vw, 28px); top: 12px; }
 .head h1 { margin: clamp(6px, 2vh, 20px) 0 0; font-size: clamp(30px, 3.9vw, 56px); line-height: 1.05; font-weight: 700; letter-spacing: -.04em; text-wrap: balance; transition: opacity .5s ease, font-size .5s ease; }
 .table:is([data-open=true], [data-spot=true]) .head h1 { font-size: clamp(20px, 1.8vw, 26px); letter-spacing: -.02em; }
 .caption { margin: 8px 0 0; max-width: 700px; text-shadow: 0 0 8px #000; min-height: 1.5em; font-size: 16px; line-height: 1.45; color: #ded5c3; text-wrap: balance; }

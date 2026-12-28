@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
 import { CONGRESS } from "./congress-model";
 import { CongressTimeline } from "./congress-timeline";
+import { PageTools } from "../../page-tools";
 
 const title = "Kansans in Congress", description = `Every seat Kansas has held in Congress on one timeline: ${CONGRESS.members} members from the territory’s first delegate to today, by seat and party.`;
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/kansas-in-congress` } };
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><a href="/labs/source-records?study=kansans">Record table</a></header>
     <article className={explore.article}>
       <p className={explore.kicker}>Seat timeline</p>
       <h1>{title}</h1>
+      <PageTools><a href="/labs/source-records?study=kansans">Record table</a></PageTools>
       <p>Each row is a seat and each bar is a member, colored by party. Move the slider to see who served in a year, or search for a name. The archive lists {CONGRESS.members} people and {CONGRESS.terms} terms since the 1850s.</p>
     </article>
     <CongressTimeline data={CONGRESS} />

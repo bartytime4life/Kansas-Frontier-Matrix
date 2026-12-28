@@ -54,7 +54,7 @@ async function studio(t,{recovery=false}={}){
  const local=storage(),session=storage(),env=environment('https://kfm.test/labs/reports');
  const held=reports.newResearchReport(null,'Earlier unsaved investigation');if(recovery)reports.rememberWorkingResearchReport(held,null,session);
  const model={...reports,listResearchReports:()=>reports.listResearchReports(local),readWorkingResearchReport:()=>reports.readWorkingResearchReport(session),rememberWorkingResearchReport:(draft,baseline)=>reports.rememberWorkingResearchReport(draft,baseline,session),clearWorkingResearchReport:id=>reports.clearWorkingResearchReport(id,session)};
- const h=await componentHarness('app/labs/reports/report-studio.jsx',{'next/link':{default:'a'},'../../living-welcome/stories/registry.mjs':registry,'../record-figures.jsx':figures,'../source-studies.mjs':studies,'../source-overviews.mjs':overviews,'../research-reports.mjs':model,'../record-research.css':{}},{window:env.window,URLSearchParams});t.after(()=>h.dispose());
+ const h=await componentHarness('app/labs/reports/report-studio.jsx',{'next/link':{default:'a'},'../../living-welcome/stories/registry.mjs':registry,'../record-figures.jsx':figures,'../source-studies.mjs':studies,'../source-overviews.mjs':overviews,'../research-reports.mjs':model,'../record-research.css':{}},{window:env.window,document:{addEventListener(){},removeEventListener(){}},URLSearchParams});t.after(()=>h.dispose());
  const draw=()=>{const tree=h.render(h.exports.default);h.commit();return tree;};draw();env.runInitial();draw();await settle();
  return {draw,env,local,session,held};
 }

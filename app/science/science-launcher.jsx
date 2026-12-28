@@ -108,7 +108,7 @@ export default function ScienceLauncher({ entries }) {
     <h2 id="science-launcher-heading">Find a lab or report</h2>
     <p className={styles.directoryIntro}>Search a tool, source or covered place, then check the coverage on each card. Looking for original records? <Link href="/data-library" prefetch={false}>Browse the archive →</Link></p>
     <div className={styles.filters}>
-      <label>Search Science &amp; Labs<input ref={finder} type="search" value={query} maxLength={120} onChange={event => change({ query: event.target.value.slice(0, 120) })} placeholder="Try Wichita rain, Finney drought, or NASA" aria-describedby="science-results-summary" /></label>
+      <label>Search labs<input ref={finder} type="search" value={query} maxLength={120} onChange={event => change({ query: event.target.value.slice(0, 120) })} placeholder="Try Wichita rain, Finney drought, or NASA" aria-describedby="science-results-summary" /></label>
       <label>Topic<select ref={topicInput} value={topic} onChange={event => change({ topic: event.target.value })}><option value="">All topics</option>{topics.map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Starting year<select ref={yearInput} value={year} onChange={event => change({ year: event.target.value })} aria-describedby="science-year-hint"><option value="">{context ? 'From current investigation' : 'Default year'}</option>{SCIENCE_YEARS.map(option => <option key={option}>{option}</option>)}</select></label>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { oneOf, useKept } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import styles from "../history-timelines/timelines.module.css";
 import { CLASS_LABELS, KINDS, NONE, OFFICE_CHECKS, officeText, RAMP, select, shadeClass, yearText, type Evidence, type OfficeCheck } from "./paper-towns-model";
@@ -8,9 +9,9 @@ type County = { fips: string; name: string; path: string; href: string };
 const NO_COUNTY = "none";
 
 export function PaperTownsMap({ counties, width, height }: { counties: County[]; width: number; height: number }) {
-  const [kind, setKind] = useState<Evidence | "all">("all");
-  const [office, setOffice] = useState<OfficeCheck | "all">("all");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [kind, setKind] = useKept<Evidence | "all">("kind", "all", oneOf(Object.keys(KINDS) as Evidence[]));
+  const [office, setOffice] = useKept<OfficeCheck | "all">("office", "all", oneOf(Object.keys(OFFICE_CHECKS) as OfficeCheck[]));
+  const [picked, setPicked] = useKept<string | null>("county", null, oneOf([...counties.map(county => county.fips), NO_COUNTY]));
   const [hover, setHover] = useState<Hover | null>(null);
   const byFips = new Map(counties.map(county => [county.fips, county]));
   const count = (fips: string) => select(kind, fips, office).length, listed = select(kind, picked === NO_COUNTY ? "" : picked, office), chosen = picked ? byFips.get(picked) : undefined, hovered = hover ? byFips.get(hover.id) : undefined;

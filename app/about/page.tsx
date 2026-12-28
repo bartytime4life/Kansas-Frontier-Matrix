@@ -6,7 +6,7 @@ import { SITE_IDENTITY } from "../site-identity";
 import buildIdentity from "../build-info.generated.json";
 
 export const metadata: Metadata = {
-  title: "About · Kansas Frontier Matrix Explorer",
+  title: "About · Kansas Frontier Matrix",
   description: "Use the Kansas Frontier Matrix map, layers, time controls, free reports, assistant, and source documentation.",
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/about` },
 };
@@ -47,17 +47,6 @@ export default function AboutPage() {
   const sourceUrl = buildIdentity.sourceCommit ? `${repositoryUrl}/tree/${buildIdentity.sourceCommit}` : repositoryUrl;
   return <div className="about-page">
     <a className="skip-link" href="#about-main">Skip to the guide</a>
-    <nav className="about-nav" aria-label="About page navigation">
-      <div className="brand-lockup">
-        <span className="mark" aria-hidden="true">KFM</span>
-        <span><strong>Kansas Frontier Matrix</strong><small>Explorer guide + boundaries</small></span>
-      </div>
-      <Link href="/research">Research Discovery</Link>
-      <Link className="about-nav-primary" href="/">Open the map</Link>
-      <Link href="/privacy">Privacy + contact</Link>
-      <Link href="/science/services">Custom science work</Link>
-    </nav>
-
     <main className="about-content" id="about-main" tabIndex={-1}>
       <header className="about-hero">
         <div><span>ABOUT THE EXPLORER</span><h1>A map-first Living Atlas for seeing Kansas in context.</h1><p>The Explorer opens on a real MapLibre Kansas vector map with time, layers, and place context. Start with a view, inspect its sources, and carry their dates and limitations into free report exports.</p></div>

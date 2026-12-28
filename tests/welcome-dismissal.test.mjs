@@ -24,28 +24,28 @@ function fixture() {
     if (selector === '.living-welcome') return shown ? card : null;
     return { focus() { assert.equal(shown, false, 'header must no longer be inert'); calls.push('focus'); } };
   } };
-  const close = new Function('document', 'window', 'setGuideOpen', 'setWelcomeSourcesOpen', 'writeExplorerGuideDismissed', 'categoryToolFocusRequestRef', compiled + '\nreturn close;')(
+  const close = new Function('document', 'window', 'setGuideOpen', 'setWelcomeSourcesOpen', 'categoryToolFocusRequestRef', compiled + '\nreturn close;')(
     document, { requestAnimationFrame: fn => callbacks.push(fn) }, value => calls.push(['guide', value]),
-    value => calls.push(['sources', value]), value => calls.push(['remember', value]), { current: 0 },
+    value => calls.push(['sources', value]), { current: 0 },
   );
   return { document, close, calls, callbacks, commit() { shown = false; document.activeElement = body; } };
 }
 
 test('welcome dismissal restores keyboard focus after the header becomes interactive', () => {
   const f = fixture();
-  f.close(true);
-  assert.deepEqual(f.calls, [['guide', false], ['sources', false], ['remember', true]]);
+  f.close();
+  assert.deepEqual(f.calls, [['guide', false], ['sources', false]]);
   f.commit(); f.callbacks.shift()();
   assert.equal(f.calls.at(-1), 'focus');
 });
 
 test('deferred welcome focus preserves a destination action and an immediately reopened guide', () => {
   const f = fixture();
-  f.close(false); f.commit();
+  f.close(); f.commit();
   f.document.activeElement = { closest: () => null };
   f.callbacks.shift()();
   assert.ok(!f.calls.includes('focus'));
-  const reopened = fixture(); reopened.close(false); reopened.callbacks.shift()();
+  const reopened = fixture(); reopened.close(); reopened.callbacks.shift()();
   assert.ok(!reopened.calls.includes('focus'));
 });
 
@@ -76,7 +76,7 @@ function mapEntryFixture(nested) {
   };
   for (const name of ['openCategoryMap', 'setPrimaryWorkspace', 'setLeftOpen', 'setRightOpen', 'setTimelineOpen',
     'setCategoryDockHidden', 'setInstrumentOpen', 'setLayerCatalogView', 'setPlaying', 'setTemporalMode',
-    'commitTemporalFrame', 'dismissMapUtilityWithoutFocus', 'setWelcomeSourcesOpen', 'writeExplorerGuideDismissed',
+    'commitTemporalFrame', 'dismissMapUtilityWithoutFocus', 'setWelcomeSourcesOpen',
     'markExplorerNavigation', 'setCategoryToolsOnCurrentMap', 'setUndergroundOpen', 'setOfficialWorkspace', 'setCategoryDockTopic']) context[name] = () => {};
   context.setCategoryDockHidden = value => { state.dockHidden = value; };
   context.openCategoryMap = (topic, topics) => { state.opened = [topic, Array.from(topics)]; state.dockHidden = false; };
@@ -87,7 +87,7 @@ function mapEntryFixture(nested) {
   assert.ok(toolEntry, 'execute the actual category tool entry');
   const open = load(mapEntry), close = load(initializer), reveal = load(toolEntry);
   return { body, document, focused, guide, edit, control, state, tool,
-    enter(topics = ['sky']) { open(topics); close(false); document.activeElement = body; },
+    enter(topics = ['sky']) { open(topics); close(); document.activeElement = body; },
     openTool() { document.activeElement = capability; reveal('agriculture', 'farm-planning'); document.activeElement = body; },
     nextFrame() { frames.shift()?.(); },
     flush() { while (frames.length) frames.shift()(); },

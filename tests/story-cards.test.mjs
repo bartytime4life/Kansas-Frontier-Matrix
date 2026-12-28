@@ -234,7 +234,7 @@ test('the atlas joins existing navigation while topic actions remain separate', 
   const welcome = read('app/living-welcome/welcome.jsx');
   assert.match(welcome, /className="welcome-primary topic-workspace" href="\/labs\/observatory"/, 'the homepage opens a working research tool directly');
   assert.match(welcome, /href="\/labs\/notebook#saved-title"/, 'saved investigations keep their existing destination');
-  assert.match(read('app/page.tsx'), /href="\/labs">Research atlas/);
+  assert.match(read('app/site-pages.ts'), /page\("\/labs", "Research atlas"/, 'the shared menu leads to the atlas');
   assert.match(read('app/living-welcome/stories/StorySection.jsx'), /href="\/labs"/);
   for (const name of ['StoryLab.jsx', 'story-parts.jsx']) assert.doesNotMatch(read(`app/living-welcome/stories/${name}`), /topic-callout/, 'research instruments are not topic cards');
   assert.doesNotMatch(read('app/layer-workspaces.ts'), /iron-horse|climate-stripes/, 'stories do not change map topic registration');

@@ -7,7 +7,7 @@ import { discoverySources, readDiscoveryState } from "./discovery";
 import ResearchDiscovery from "./workspace";
 
 export const metadata: Metadata = {
-  title: "Research Discovery · Kansas Frontier Matrix",
+  title: "Research discovery · Kansas Frontier Matrix",
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/research` },
   description: "Explore Kansas research across water, weather, agriculture, geology, ecosystems, history, infrastructure and communities. Open working tools and compare traceable sources.",
 };

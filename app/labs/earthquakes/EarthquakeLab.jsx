@@ -9,6 +9,7 @@ import { useStoryBundle } from '../../living-welcome/stories/useStoryBundle.js';
 import EpicenterMap from './EpicenterMap.jsx';
 import { catalogCsv, catalogLink, catalogSettings, catalogWindow, compareCatalog, PERIODS } from './catalog-model.mjs';
 import styles from './earthquake.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
@@ -179,12 +180,8 @@ export default function EarthquakeLab({ initial }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.nav} aria-label="Research navigation">
-        <Link href="/science">← Science &amp; Labs</Link>
-        <Link href="/labs?story=shaking-ground">Shaking Ground ↗</Link>
-      </nav>
       <header className={styles.hero}>
-        <h1>Earthquake Catalog Lab</h1>
+        <h1>Earthquakes</h1><LabTools><Link href="/labs?story=shaking-ground">Shaking Ground</Link></LabTools>
         <p>Compare recorded earthquakes around Kansas. Raise the minimum magnitude to see how the difference between two periods changes.</p>
       </header>
       <section className={styles.card} aria-labelledby="compare-title">

@@ -4,7 +4,6 @@
 .stage button, .stage select { font: inherit; color: inherit; cursor: pointer; }
 .stage [hidden] { display: none; }
 .bar { position: relative; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px clamp(14px, 3vw, 40px) 0; font-size: 15px; }
-.bar > a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; color: #fff3dc; text-underline-offset: 4px; }
 .tools { display: flex; gap: 8px; min-width: 0; }
 .tools > *, .measures button { min-height: 44px; padding: 0 16px; border: 1px solid #5b4a32; border-radius: 99px; background: rgb(13 9 6 / .72); font-size: 15px; white-space: nowrap; }
 .tools select { max-width: 170px; min-width: 0; text-overflow: ellipsis; }

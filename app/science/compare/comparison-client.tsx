@@ -120,8 +120,8 @@ export default function ScienceComparison({ children }: { children?: ReactNode }
   }
 
   return <>
-    <ScienceNav active="comparison" selection={{ year, compareYear, place }} sourceHref="#comparison-interpretation" sourceLabel="Reading the sources ↓" />
     {children}
+    <ScienceNav active="comparison" selection={{ year, compareYear, place }} sourceHref="#comparison-interpretation" sourceLabel="Reading the sources ↓" />
     <section className={styles.controls} aria-label="Comparison settings">
       <label className={styles.control}>Reference year<select value={year} onChange={event => {
         const next = Number(event.target.value);

@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
 import { CropsChart } from "./crops-chart";
 import styles from "./crops.module.css";
 import { CROPS_SINCE_1866, FIRST_YEAR, LAST_YEAR, SAMPLING_HISTORY, WHEAT_HISTORY } from "./crops-model";
+import { PageTools } from "../../page-tools";
 
 const title = `Kansas crops since ${FIRST_YEAR}`, description = `Follow Kansas wheat, corn, sorghum and soybeans from ${FIRST_YEAR} to ${LAST_YEAR}: acres, yields and bushels for every year on record.`;
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/harvest-since-1866` } };
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><a href="/labs/harvest-history">Compare two harvests, 2000–2025</a></header>
     <article className={explore.article}>
       <p className={explore.kicker}>Statewide crop record</p>
       <h1>{title}</h1>
+      <PageTools><a href="/labs/harvest-history">Compare two harvests, 2000–2025</a></PageTools>
       <p>Kansas was a corn state before it was a wheat state. Pick what to show, then move along the years to see how the four big grain crops traded places.</p>
     </article>
     <CropsChart />

@@ -211,7 +211,7 @@ test('the civic page assistant receives fixed public context without private for
     }) },
     './assistant-surfaces.mjs': { assistantSurfaceForPath, assistantSurfaceLabel }, './assistant-panel': { default: Panel },
     './build-clock': { BUILD_UTC_YEAR: 2026 }, './assistant-panel.module.css': { default: {} },
-  }, { document: {
+  }, { window: { addEventListener() {}, removeEventListener() {} }, document: {
     get body() { assert.fail('Private page contents must not be read for assistant context'); },
     querySelector() { assert.fail('Private form fields must not be read for assistant context'); },
     querySelectorAll() { assert.fail('Private form fields must not be read for assistant context'); },

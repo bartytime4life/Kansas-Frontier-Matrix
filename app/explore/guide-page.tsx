@@ -24,7 +24,6 @@ export function GuidePage({ slug }: { slug: string }) {
   if (!guide) notFound();
   const href = guideMapHref(guide);
   return <main className={styles.page}>
-    <header className={styles.header}><Link href="/">← Kansas map</Link><Link href="/explore">All guides</Link></header>
     <article className={styles.article}>
       <p className={styles.kicker}>{guide.kicker}</p>
       <h1>{guide.title}</h1>

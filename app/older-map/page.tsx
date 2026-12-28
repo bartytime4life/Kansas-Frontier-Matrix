@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { COUNTY_PAGES } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import type { MapPair } from "../older-map";
@@ -20,7 +19,6 @@ const COUNTY_NAMES = Object.fromEntries(COUNTY_PAGES.filter(({ slug }) => PAIRS.
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/kansas-guess">Play Kansas Guess</Link></header>
     <article className={explore.article}>
       <h1>{title}</h1>
       <p>Both maps show the same ground. Look at the roads, railroads, water and town edges, then pick the older map.</p>

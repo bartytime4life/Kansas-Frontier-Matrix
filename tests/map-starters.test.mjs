@@ -54,44 +54,6 @@ test("eleven bounded starters use only actual public context, preserve source me
   assert.equal(JSON.stringify(sources), before);
 });
 
-test("restored welcome ignores only the legacy dismissal and preserves unrelated device state", async () => {
-  const storage = memoryStorage();
-  const legacyKey = "kfm.explorer.guide.dismissed.v1";
-  storage.data.set(legacyKey, "1");
-  storage.data.set("kfm.saved-workspaces", "keep the owner's saved work");
-  const before = [...storage.data];
-  const h = await componentHarness("app/explorer-guide.tsx", { "./living-welcome/welcome.jsx": { default: "living-welcome" } }, { window: { localStorage: storage } });
-  const { EXPLORER_GUIDE_STORAGE_KEY: key, readExplorerGuideDismissed: read, writeExplorerGuideDismissed: write } = h.exports;
-  assert.notEqual(key, legacyKey);
-  assert.equal(read(), false, "a preselected legacy checkbox must not hide the restored welcome");
-  assert.deepEqual([...storage.data], before, "reading the new preference does not migrate or delete existing state");
-  write(true);
-  assert.equal(read(), true, "an explicit new opt-out survives the next startup read");
-  assert.equal(storage.data.get(legacyKey), "1");
-  assert.equal(storage.data.get("kfm.saved-workspaces"), before[1][1]);
-  write(false);
-  assert.equal(read(), false);
-  assert.deepEqual([...storage.data], before, "opting back in removes only the new guide preference");
-  for (const value of ["0", "true", "{}", ""]) {
-    storage.data.set(key, value);
-    assert.equal(read(), false, "only the exact opt-out value hides the guide");
-  }
-  h.dispose();
-});
-
-test("welcome storage errors leave startup available and tolerate remembering or resetting", async () => {
-  for (const window of [
-    { get localStorage() { throw new Error("storage unavailable"); } },
-    { localStorage: { getItem() { throw new Error("read denied"); }, setItem() { throw new Error("write denied"); }, removeItem() { throw new Error("remove denied"); } } },
-  ]) {
-    const h = await componentHarness("app/explorer-guide.tsx", { "./living-welcome/welcome.jsx": { default: "living-welcome" } }, { window });
-    assert.equal(h.exports.readExplorerGuideDismissed(), false);
-    assert.doesNotThrow(() => h.exports.writeExplorerGuideDismissed(true));
-    assert.doesNotThrow(() => h.exports.writeExplorerGuideDismissed(false));
-    h.dispose();
-  }
-});
-
 test("held, failed, unknown, proposed and private sources never become selectable", () => {
   const blocked = { ...available, "usgs-streamflow": { held: true, unavailable: false }, "usgs-earthquakes": { held: false, unavailable: true } };
   const restricted = { ...sources[0], id: "private-parcels", evidenceRole: "RESTRICTED" };

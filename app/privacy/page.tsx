@@ -10,7 +10,6 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return <div className="about-page">
-    <nav className="about-nav" aria-label="Privacy page navigation"><div className="brand-lockup"><span className="mark" aria-hidden="true">KFM</span><span><strong>Kansas Frontier Matrix</strong><small>Privacy + contact</small></span></div><Link href="/">Open the map</Link><Link href="/about">About</Link></nav>
     <main className="about-content">
       <header className="about-hero"><div><span>WEBSITE INFORMATION</span><h1>Privacy and contact</h1><p>Last updated October 16, 2026. This notice describes this GoDaddy-hosted website. Linked services have their own privacy practices.</p></div></header>
       <section className="about-section"><h2>Who to contact</h2><p>Kansas Frontier Matrix is an owner-built spatial knowledge project by Andy Barta. For website, privacy or correction questions, email <a href="mailto:Andy.barta.pro@gmail.com">Andy.barta.pro@gmail.com</a>. Please start with a general description and leave out passwords, private records and precise sensitive locations.</p></section>

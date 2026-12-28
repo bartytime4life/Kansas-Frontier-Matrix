@@ -1,4 +1,4 @@
-.page { --ink:#ecf0e8; --muted:#b1c8be; --line:#365451; --gold:#e5c58c; height:100dvh; overflow:auto; color:var(--ink); background:#0b2024; font-size:15px; line-height:1.55; }
+.page { --ink:#ecf0e8; --muted:#b1c8be; --line:#365451; --gold:#e5c58c; height:calc(100dvh - var(--site-bar, 0px)); overflow:auto; color:var(--ink); background:#0b2024; font-size:15px; line-height:1.55; }
 .page * { box-sizing:border-box; }
 .wrap { max-width:1360px; margin:0 auto; padding:0 clamp(18px,4vw,56px) 28px; }
 .page a { color:#b1e5ce; text-underline-offset:4px; }

@@ -15,7 +15,7 @@ test('only existing public surfaces get page help; private route/query values ar
  const Panel=()=>null,h=await componentHarness(new URL('../app/site-assistant.tsx',import.meta.url),{
   'next/navigation':{usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({id,token:'DO_NOT_SEND',password:'DO_NOT_SEND',query:'DO_NOT_SEND'})},
   './assistant-surfaces.mjs':{assistantSurfaceForPath,assistantSurfaceLabel},'./assistant-panel':{default:Panel},'./build-clock':{BUILD_UTC_YEAR:2026},'./assistant-panel.module.css':{default:{}}
- });
+ },{window:{addEventListener(){},removeEventListener(){}}});
  const render=(props={})=>{const tree=h.render(h.exports.PageAssistant,props);h.commit();return tree;};
  try{
   let tree=render();findNode(tree,n=>n.type==='button').props.onClick();tree=render();

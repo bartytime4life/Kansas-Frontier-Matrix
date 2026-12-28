@@ -229,7 +229,7 @@ export default function DataLibrary(){
  }
  function download(){if(!answer)return;const url=URL.createObjectURL(new Blob([JSON.stringify(answer,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${id}-page-${page}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  return <main ref={libraryScroll} className={styles.library} tabIndex={0} aria-labelledby="data-library-heading">
-  <header><nav className={styles.navigation} aria-label="Data library navigation"><Link href="/?panel=layers">← Back to the map</Link><Link href="/science">Science &amp; Labs</Link><Link href="/data-lab">Record lab &amp; research stories →</Link></nav><span>KANSAS FRONTIER MATRIX</span><h1 id="data-library-heading">Explore the whole archive</h1><p>Places, measurements, history and the records behind them. Browse original fields, keep source dates in view, and combine collections on the map.</p></header>
+  <header><span>KANSAS FRONTIER MATRIX</span><h1 id="data-library-heading">Explore the whole archive</h1><p>Places, measurements, history and the records behind them. Browse original fields, keep source dates in view, and combine collections on the map.</p></header>
   <div className={styles.summary}>
    <strong>{RECOVERED_COLLECTIONS.length} record collections</strong>
    <span>{RECOVERED_COLLECTIONS.filter(c=>c.geometry).length} can be mapped</span>

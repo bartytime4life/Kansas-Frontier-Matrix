@@ -1,6 +1,9 @@
 import { restoreTopic } from "./layer-workspaces";
 
-/** View navigation only. A bypass never writes the device's guide preference. */
+/** The map opens as the map. Only an address like /?welcome=1 opens the welcome over it. */
+export const asksForWelcome = (params: URLSearchParams): boolean => params.get("welcome") === "1";
+
+/** An address that already names something to look at, which the welcome must not cover. */
 export function hasExplorerDestination(params: URLSearchParams, addressParams = params): boolean {
   const camera = addressParams.get("c")?.split(",");
   return restoreTopic(params.get("topic")) !== "all"

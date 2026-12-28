@@ -2,23 +2,21 @@ import Link from 'next/link';
 import {HistoricPhotoReportActions} from '../guided-report-actions.jsx';
 import stops from './stops.json';
 import styles from './fort-larned.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const brochure = 'https://www.nps.gov/fols/planyourvisit/audio-described-brochure.htm';
 
 export const metadata = {
-  title: 'Fort Larned’s parade ground | Kansas Frontier Matrix',
+  title: 'Fort Larned · Kansas Frontier Matrix',
   description: 'Explore three buildings at Fort Larned through July 1965 survey photographs and National Park Service records.',
 };
 
 export default function FortLarnedPage() {
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.breadcrumb} aria-label="Research navigation">
-        <Link href="/labs">Research Labs</Link><span aria-hidden="true">/</span><span>Historic Places</span>
-      </nav>
       <header className={styles.header}>
         <p className={styles.kicker}>Fort Larned · Pawnee County</p>
-        <h1>Life around the parade ground</h1>
+        <h1>Life around the parade ground</h1><LabTools/>
         <p>Follow three buildings at a Santa Fe Trail post. July 1965 survey photographs show what survived and how some of the buildings changed after the Army left.</p>
       </header>
       <div className={styles.layout}>

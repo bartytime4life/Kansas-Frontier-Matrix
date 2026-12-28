@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { COUNTY_PAGES } from "../county-pages";
 import { seasonYear, type TodayCounty } from "../county-today";
@@ -31,7 +30,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const slug = COUNTIES.find(entry => entry.slug === county)?.slug ?? null;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
     <TodayBoard counties={COUNTIES} initial={slug} year={seasonYear(today)} map={{ width: KANSAS_MAP.width, height: KANSAS_MAP.height }} />
     <article className={explore.article}>
       <h2>Where these readings come from</h2>

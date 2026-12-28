@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import explore from "../explore/explore.module.css";
 import { LatestBoard } from "./latest-board";
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/all-pages">All pages</Link></header>
     <article className={explore.article}>
       <h1>{title}</h1>
       <p>What the newest public records say about Kansas. Each set of numbers shows its own dates and source.</p>

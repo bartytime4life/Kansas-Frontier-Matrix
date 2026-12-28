@@ -80,7 +80,7 @@ test('a canonical address declared in a layout applies to one page only', async 
 });
 
 test('the two client pages that showed the site-wide title now have their own', async () => {
-  for (const [path, title] of [['/data-lab', 'Data lab · Kansas Frontier Matrix'], ['/data-library', 'Public data library · Kansas Frontier Matrix']]) {
+  for (const [path, title] of [['/data-lab', 'Data lab · Kansas Frontier Matrix'], ['/data-library', 'Data library · Kansas Frontier Matrix']]) {
     const layout = await read(`app${path}/layout.tsx`);
     assert.ok(layout.includes(`title: "${title}"`)); assert.match(layout, /description: "[^"]{60,200}"/);
     assert.match(await read(`app${path}/page.tsx`), /^'use client';/, 'which is why the title lives in a layout');
