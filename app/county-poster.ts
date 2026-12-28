@@ -28,7 +28,7 @@ export type PosterCounty = Readonly<{
   /** Census counts; null where the source has none. */
   people: readonly (readonly [year: number, people: number | null])[];
   peopleSource: string;
-  shape: string; fips: string; boundarySource: string; license: string;
+  shape: string; fips: string; boundarySource: string;
   map: Readonly<{ width: number; height: number; counties: readonly Readonly<{ fips: string; path: string }>[] }>;
 }>;
 
@@ -130,7 +130,7 @@ export function posterWords(county: PosterCounty, design: DesignId, made: string
   return {
     subtitle: `Created ${county.created}`,
     caption: `About ${whole.format(county.areaSqMi)} square miles. The ${end[0]} census counted ${whole.format(end[1])} people in ${name}.${county.largest ? ` Its largest city was ${county.largest}.` : ""}`,
-    source: `Simplified outline from the ${county.boundarySource}, ${county.license}: share with credit, not for sale. People: U.S. Census. ${site}`,
+    source: `Simplified outline from the ${county.boundarySource}: free to use with this credit. People: U.S. Census. ${site}`,
   };
 }
 
@@ -173,7 +173,7 @@ export type ShareSize = (typeof SHARE_SIZES)[number]["id"];
 const NIGHT = "#0a1118", SNOW = "#ffffff", MIST = "#c3ced8", LAMP = "#e5c887", SITE = "kansasfrontiermatrix.com";
 /** The color of each kind of fact, as on the county page. */
 export const FACT_GLOW = { people: "#ffb45c", crops: "#ffcf4a", water: "#6fd0ff", sky: "#ff9fa8", land: "#f6e6c4" } as const;
-const ATLAS = "Newberry Library atlas, CC BY-NC-SA 2.5";
+const ATLAS = "Newberry Library atlas";
 
 export type ShareCard = Readonly<{
   title: string; under: string; sentence: string; figure?: string; unit?: string; glow: string; source: string;

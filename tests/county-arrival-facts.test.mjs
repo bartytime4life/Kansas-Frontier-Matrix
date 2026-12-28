@@ -38,7 +38,7 @@ test("figures match rows read straight from the released files", async () => {
   for (const row of people.filter(row => row.year === newest)) assert.equal(shipped.figures.people.values[shipped.counties.indexOf(row.county_fips)], Number(row.population));
   const cattle = await rows("public/data/kansas-county-cattle/v1/county_cattle_years.csv");
   assert.equal(shipped.facts["20081"].value, Number(cattle.find(row => row.county_fips === "20081" && row.year === String(shipped.facts["20081"].year)).all_cattle_head));
-  const gauges = await rows("public/data/kansas-river-flow/v1/gauges.csv"), flow = await rows("public/data/kansas-river-flow/v1/gauge_annual_flow.csv"), versions = await rows("public/data/county-history/v1/county_versions.csv"), census = await rows("public/data/county-history/v1/county_population.csv");
+  const gauges = await rows("public/data/kansas-river-flow/v1/gauges.csv"), flow = await rows("public/data/kansas-river-flow/v1/gauge_annual_flow.csv"), versions = await rows("public/data/county-history/v2/county_versions.csv"), census = await rows("public/data/county-history/v2/county_population.csv");
   for (const [fips, fact] of facts) {
     if (fact.kind === "river") {
       const gauge = gauges.find(row => row.site_no === fact.site);

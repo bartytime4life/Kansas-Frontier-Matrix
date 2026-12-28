@@ -18,7 +18,7 @@ Every fact is copied from data this website has already released:
 | Fact | Released dataset | What it is |
 |---|---|---|
 | Part of the state | `kansas-county-farms-v1` | The U.S. Department of Agriculture's district, one of nine, that the county page names |
-| Founding date | `county-history-v1` | The date of the law that created the county, with its first name if that was different. Nine counties were founded twice, and both dates go along |
+| Founding date | `county-history-v2` | The date of the law that created the county, with its first name if that was different. Nine counties were founded twice, and both dates go along |
 | Largest town | `kansas-places-v1` | The place with the most people in the 2020 census |
 | Population | `kansas-county-population-estimates-v1` | The latest Census Bureau estimate, the same figure as on the county page |
 | County seat | `server/kansas-county-seats.mjs` | The checked list described in the next section |

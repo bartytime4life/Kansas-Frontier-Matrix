@@ -115,7 +115,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       <p>The tree covers how counties were created. Counties also traded land after they were created, and those trades are not in the tree. The county pages list every boundary change.</p>
       <p>The atlas names the older counties. The shares are measured here by laying each new county&rsquo;s first boundary over the boundaries of the day before, so read them as close estimates.</p>
       <p>&ldquo;In no county&rdquo; does not mean empty. Much of this land was home to Native nations, and county lines say nothing about who owned it or lived there. See the <Link href="/labs/treaty-lands">treaty map and timeline</Link>.</p>
-      <p>Boundaries: <a href={boundaries.url}>{boundaries.title}</a>, {boundaries.publisher}, licensed <a href={boundaries.licenseUrl}>{boundaries.license}</a>. The drawings are simplified from the atlas.</p>
+      <p>Boundaries: <a href={boundaries.url}>{boundaries.title}</a>, {boundaries.publisher}, <a href={boundaries.termsUrl}>free for any lawful use</a>. The drawings are simplified from the atlas.</p>
     </article>
   </main>;
 }

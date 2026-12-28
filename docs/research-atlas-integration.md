@@ -54,7 +54,7 @@ The local snapshot metadata inspected in this session records these holds:
 | Climate, earthquakes, tornadoes, county population, rivers | Federal-source/public-domain or government-work statements | Candidate snapshots still require the separate review and release decision; source metadata alone is not approval. |
 | Deep Time & Fossils, Inland Sea | PBDB CC0 statement, generalized coordinates, protected coordinates withheld, source outlier flags | Sensitivity transforms and underlying scientific references need release review. |
 | Iron Horse | Railroad source has no stated redistribution licence | Public redistribution held pending rights resolution. |
-| Shifting Lines | Newberry CC BY-NC-SA 2.5 statement | Public/commercial use held pending rights review and applicable conditions. |
+| Shifting Lines | The library [allows any lawful use](https://publications.newberry.org/ahcb/downloads/states.html); the CC BY-NC-SA 2.5 statement recorded here first was out of date (corrected 2026-12-28) | Rights no longer hold it back. Credit the Newberry Library. |
 
 No admission, operational ingestion, relay activation, source refresh, DNS
 change, model change, or data-publication approval follows from this UI change.

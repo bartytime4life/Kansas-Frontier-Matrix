@@ -4,8 +4,8 @@
 county shape. `app/county-poster.ts` draws one SVG. The preview, the print and both downloads all use that same text.
 
 - The address holds the choice: `?county=riley&design=climate&size=poster`. Unknown values fall back to Riley County, climate and poster.
-- Every sheet prints its source and the Kansas date it was made. Do not remove that line. The shape sheet also carries the atlas's
-  CC BY-NC-SA 2.5 terms, which do not allow sale. The other two pictures do not use the atlas, so keep outlines off them.
+- Every sheet prints its source and the Kansas date it was made. Do not remove that line. The shape sheet also credits the
+  Newberry Library, whose atlas may be used in paid work ([terms](https://publications.newberry.org/ahcb/downloads/states.html)).
 - The stripes use the same classes as the county pages (`TEMP_EDGES`) with paper colors: pale in the middle, dark at the ends.
 - The population line breaks where a census has no count.
 - Fonts are whatever the device has, so `wrap` allows wide letters. Check long names such as Pottawatomie after changing sizes.
@@ -31,4 +31,5 @@ The same picture, tall (1080 × 1350) or wide (1200 × 630), can be shared or sa
 number of guesses, never a county, a map or a distance. The older map picture shows a pair without its years, as the game does, and
 a score names no place. The tests check this.
 
-The county outline is from the Newberry atlas (CC BY-NC-SA 2.5), so each picture carries that credit. Do not remove it.
+The county outline is from the Newberry atlas, so each picture carries that credit. Do not remove it. The atlas may be used in
+paid work, and so may these pictures.

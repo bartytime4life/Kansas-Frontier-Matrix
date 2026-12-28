@@ -43,10 +43,10 @@ test('each file is served with the size and checksum the page shows', async () =
   }
 });
 
-test('the boundary files keep their own license, and no other dataset claims it', () => {
-  for (const row of datasets) assert.equal(/CC BY-NC-SA 2\.5/.test(row.terms.text), row.id === 'history', row.id);
-  assert.match(datasets.find(row => row.id === 'history').know, /non-commercial use only/, 'the limit shows without opening the details');
-  assert.deepEqual(files.filter(file => file.about.includes("CC BY-NC-SA 2.5")).map(file => file.name).sort(), ["county_boundaries.geojson", "county_versions.csv"]);
+test('every dataset may be used in paid work, and the boundary files credit the library', () => {
+  for (const row of datasets) assert.doesNotMatch(row.terms.text, /BY-NC|non-commercial/i, row.id);
+  assert.match(datasets.find(row => row.id === 'history').terms.text, /paid work included.*credit the Newberry Library/);
+  assert.deepEqual(files.filter(file => file.about.includes("Credit: Newberry Library")).map(file => file.name).sort(), ["county_boundaries.geojson", "county_versions.csv"]);
 });
 
 test('the notes about gaps and coverage match the files', async () => {

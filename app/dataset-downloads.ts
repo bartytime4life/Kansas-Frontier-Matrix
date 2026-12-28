@@ -15,12 +15,12 @@ const PUBLIC_DOMAIN: Terms = { text: "Public domain. The figures come from U.S. 
 
 const NOTES: Record<string, Note> = {
   "county-history": {
-    terms: { text: "The boundary files are licensed CC BY-NC-SA 2.5: credit the Newberry Library, no commercial use, and share changes under the same license. The population counts are from the U.S. Census.", url: "https://creativecommons.org/licenses/by-nc-sa/2.5/" },
-    know: "Boundaries run from 1855 to 2000, and census counts from 1860 to 2020. The two boundary files are for non-commercial use only, with credit to the Newberry Library.",
+    terms: { text: "Free for any lawful use, paid work included. Please credit the Newberry Library for the boundaries. The population counts are from the U.S. Census.", url: "https://publications.newberry.org/ahcb/downloads/states.html" },
+    know: "Boundaries run from 1855 to 2000, and census counts from 1860 to 2020. Version 2 has the same lines and numbers as version 1, which wrongly said the boundaries were not for commercial use.",
     files: {
       "county_population.csv": "One row per county and census.",
-      "county_versions.csv": "One row each time a county’s record changed, with dates, area and the law behind it. Newberry Library · CC BY-NC-SA 2.5 · non-commercial use only.",
-      "county_boundaries.geojson": "The shape of every county in each of those periods, for mapping software. Newberry Library · CC BY-NC-SA 2.5 · non-commercial use only.",
+      "county_versions.csv": "One row each time a county’s record changed, with dates, area and the law behind it. Credit: Newberry Library.",
+      "county_boundaries.geojson": "The shape of every county in each of those periods, for mapping software. Credit: Newberry Library.",
     },
   },
   "county-population": {

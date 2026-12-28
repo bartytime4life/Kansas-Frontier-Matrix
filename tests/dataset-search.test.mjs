@@ -25,7 +25,7 @@ const everything = all('kansas');
 test('the 17 datasets searched are the 17 datasets bundled with the site, each with its release and checksummed files', async () => {
   const bundled = (await readdir('data')).filter(name => /-v\d+$/.test(name));
   assert.equal(datasets.APPROVED_DATASETS.length, 17);
-  assert.deepEqual(datasets.APPROVED_DATASETS.map(row => `${row.source.release.split(':')[2]}-v1`.replace('kansas-county-history', 'county-history')).sort(), bundled.sort());
+  assert.deepEqual(datasets.APPROVED_DATASETS.map(row => row.source.release.split(':').slice(2).join('-').replace('kansas-county-history', 'county-history')).sort(), bundled.sort());
   const listed = find('');
   assert.equal(listed.total, 17); assert.ok(listed.results.every(row => row.kind === 'dataset'));
   for (const row of listed.results) for (const file of row.files) {

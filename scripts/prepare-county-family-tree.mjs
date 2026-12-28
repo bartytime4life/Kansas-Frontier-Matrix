@@ -1,5 +1,5 @@
 // Builds app/county-family-tree.generated.json: which counties each Kansas county was created from, and where a
-// dissolved county's land went. Input: data/county-history-v1/ (Newberry atlas boundaries, CC BY-NC-SA 2.5).
+// dissolved county's land went. Input: data/county-history-v2/ (Newberry atlas boundaries).
 // The atlas names the earlier counties in words; the shares are measured here, by laying the new county's first
 // boundary over the boundaries in force the day before. tests/county-family-tree.test.mjs checks that both agree.
 // No network. Run after the dataset changes: node scripts/prepare-county-family-tree.mjs

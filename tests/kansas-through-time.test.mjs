@@ -301,7 +301,7 @@ test('sound places a figure inside its own record and never leaves the scale', a
 test('the page is public, linked and honest about what it shows', async () => {
   const page = await readFile('app/kansas-through-time/page.tsx', 'utf8');
   assert.match(page, /Nothing is interpolated or simulated here\. The one modelled input is the climate/);
-  assert.match(page, /CC BY-NC-SA 2\.5/);
+  assert.match(page, /Newberry Library/); assert.doesNotMatch(page, /CC BY-NC/);
   assert.match(await readFile('app/crawler-discovery.ts', 'utf8'), /"\/kansas-through-time"/);
   assert.match(await readFile('app/counties/page.tsx', 'utf8'), /href="\/kansas-through-time"/);
 });

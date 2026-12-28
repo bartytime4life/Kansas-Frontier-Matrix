@@ -33,17 +33,17 @@ export function countyAtlas(): { counties: AtlasCounty[]; metrics: AtlasMetric[]
     },
     {
       id: "fromPeak", label: "Since its census peak", legend: "2020 census count against the county’s highest count", format: "signedPercent", scale: "diverging",
-      source: "Kansas county history v1 (census 1860–2020)", rank: { order: "low", heading: "Farthest below their peak" },
+      source: "Kansas county history v2 (census 1860–2020)", rank: { order: "low", heading: "Farthest below their peak" },
       values: each(fips => { const series = census(fips); const last = series?.counted.at(-1); return series && last ? round1((last[1] / series.peak[1] - 1) * 100) : null; }),
     },
     {
       id: "peakYear", label: "Peak census year", legend: "Census year with the highest count", format: "year", scale: "sequential",
-      source: "Kansas county history v1 (census 1860–2020)", rank: { order: "low", heading: "Earliest peaks" },
+      source: "Kansas county history v2 (census 1860–2020)", rank: { order: "low", heading: "Earliest peaks" },
       values: each(fips => census(fips)?.peak[0] ?? null),
     },
     {
       id: "created", label: "Year created", legend: "Year the county was first created", format: "year", scale: "sequential",
-      source: "Atlas of Historical County Boundaries, via Kansas county history v1", rank: { order: "low", heading: "Oldest counties" },
+      source: "Atlas of Historical County Boundaries, via Kansas county history v2", rank: { order: "low", heading: "Oldest counties" },
       values: each(fips => { const history = countyHistory(fips); return history ? Number(history.created.slice(0, 4)) : null; }),
     },
     {

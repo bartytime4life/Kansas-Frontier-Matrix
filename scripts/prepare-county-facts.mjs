@@ -71,7 +71,7 @@ export async function readFigures() {
   const cropRows = await table(`${D}/kansas-county-crops/v1/county_crop_years.csv`), crop = name => newest(cropRows, 'production_bu', counties, row => row.crop === name);
   const gauges = await table(`${D}/kansas-river-flow/v1/gauges.csv`), best = column => { const out = {}; for (const row of gauges) if (num(row[column]) !== null && counties.has(row.county_fips)) out[row.county_fips] = Math.max(out[row.county_fips] ?? 0, num(row[column])); return out; };
   const bridges = Object.fromEntries(JSON.parse(await readFile('app/county-facts.generated.json', 'utf8')).counties.map(county => [county.fips, county.bridges]));
-  const census = await table(`${D}/county-history/v1/county_population.csv`), count = year => Object.fromEntries(census.filter(row => row.year === String(year) && row.population !== '' && counties.has(row.fips)).map(row => [row.fips, num(row.population)]));
+  const census = await table(`${D}/county-history/v2/county_population.csv`), count = year => Object.fromEntries(census.filter(row => row.year === String(year) && row.population !== '' && counties.has(row.fips)).map(row => [row.fips, num(row.population)]));
   const everyBorn = await table(`${D}/kansas-where-born-1880/v1/where_born_1880.csv`), born = everyBorn.filter(row => counties.has(row.fips_today));
   const moved = newest(await table(`${D}/kansas-county-population-estimates/v1/county_components_years.csv`), 'births', counties);
   const permits = await table(`${D}/kansas-county-housing-permits/v1/county_permit_years.csv`), built = {}; for (const row of permits) if (+row.year >= 2016 && counties.has(row.county_fips)) (built[row.county_fips] ??= []).push(num(row.units_total)); const lastBuilt = Math.max(...permits.map(row => +row.year));
@@ -164,9 +164,9 @@ export async function readFigures() {
       ends: { high: has('The longest bridge in the Kansas inventory is here.', 'a longer bridge') } },
     { id: 'bridges', kind: 'bridges', deep: true, light: 'land', year: null, values: each(fips => bridges[fips].records), show: whole, unit: 'bridge records', caption: 'Taller means more bridges on record.', source: kdot,
       ends: { high: has('No Kansas county has more bridges on record.', 'more bridges on record') } },
-    { id: 'first', kind: 'first', deep: true, light: 'people', year: 1860, values: count(1860), show: whole, unit: 'people in 1860', caption: 'Taller means more people in 1860.', few: true, source: { label: 'Census of 1860, Kansas State Historical Society table', file: `${D}/county-history/v1/county_population.csv`, section: 'county-history' },
+    { id: 'first', kind: 'first', deep: true, light: 'people', year: 1860, values: count(1860), show: whole, unit: 'people in 1860', caption: 'Taller means more people in 1860.', few: true, source: { label: 'Census of 1860, Kansas State Historical Society table', file: `${D}/county-history/v2/county_population.csv`, section: 'county-history' },
       ends: { high: rank => rank === 1 ? 'In 1860 this was the biggest county in Kansas.' : `In 1860 only ${before(rank, 'had', 'had')} more people.` } },
-    { id: 'in1890', kind: 'first', deep: true, light: 'people', year: 1890, values: count(1890), show: whole, unit: 'people in 1890', caption: 'Taller means more people in 1890.', source: { label: 'Census of 1890, Kansas State Historical Society table', file: `${D}/county-history/v1/county_population.csv`, section: 'county-history' },
+    { id: 'in1890', kind: 'first', deep: true, light: 'people', year: 1890, values: count(1890), show: whole, unit: 'people in 1890', caption: 'Taller means more people in 1890.', source: { label: 'Census of 1890, Kansas State Historical Society table', file: `${D}/county-history/v2/county_population.csv`, section: 'county-history' },
       ends: { high: rank => rank === 1 ? 'In 1890 this was the biggest county in Kansas.' : `In 1890 only ${before(rank, 'had', 'had')} more people.` } },
     ...BORN.map(([place, name = place]) => {
       // Every county's birthplaces add up to its whole population, so a place that is not listed had nobody.
@@ -214,11 +214,11 @@ export function awayFrom(lines, [lon, lat]) {
 }
 /** Facts that belong to one place and rank nobody. Every one here can be shown happening on the land. */
 export async function readRecords() {
-  const versions = await table(`${D}/county-history/v1/county_versions.csv`), gauges = await table(`${D}/kansas-river-flow/v1/gauges.csv`), census = await table(`${D}/county-history/v1/county_population.csv`);
+  const versions = await table(`${D}/county-history/v2/county_versions.csv`), gauges = await table(`${D}/kansas-river-flow/v1/gauges.csv`), census = await table(`${D}/county-history/v2/county_population.csv`);
   const spots = Object.fromEntries((await table(`${D}/kansas-watersheds/v1/gauges.csv`)).map(row => [row.site_no, [num(row.longitude), num(row.latitude)]])), flows = {};
   for (const row of await table(`${D}/kansas-river-flow/v1/gauge_annual_flow.csv`)) (flows[row.site_no] ??= []).push([Number(row.water_year), num(row.mean_cfs)]);
   const drawn = Object.fromEntries(JSON.parse(await readFile(`public${JSON.parse(await readFile('app/light-table/records.generated.json', 'utf8')).hrefs.rivers}`, 'utf8')).rivers.map(river => [river.name, river.lines]));
-  const borders = { label: 'Atlas of Historical County Boundaries, Newberry Library', file: `${D}/county-history/v1/county_versions.csv`, section: 'county-history' };
+  const borders = { label: 'Atlas of Historical County Boundaries, Newberry Library', file: `${D}/county-history/v2/county_versions.csv`, section: 'county-history' };
   return fips => {
     const facts = [], last = versions.filter(row => row.fips === fips && row.end_date === '2000-12-31')[0], own = versions.filter(row => row.county_id === last.county_id).sort((a, b) => a.start_date.localeCompare(b.start_date));
     const created = own[0].start_date, areas = own.length, still = areas === 1, drawnIn = created.slice(0, 4), settled = own.at(-1).start_date.slice(0, 4);
@@ -231,7 +231,7 @@ export async function readRecords() {
     }
     const first = census.filter(row => row.fips === fips && Number(row.population) > 0).sort((a, b) => a.year - b.year)[0], people = Number(first.population);
     // Some tables carry a count from before the county was drawn as it is now. That is another county's count.
-    if (people <= 1000 && created <= `${first.year}-06-01`) facts.push({ kind: 'first', light: 'people', value: people, show: whole(people), unit: `${people === 1 ? 'person' : 'people'} in ${first.year}`, year: Number(first.year), sentence: `The first census of this county, in ${first.year}, counted ${word(people)} people.`, source: { label: `Census of ${first.year}, Kansas State Historical Society table`, file: `${D}/county-history/v1/county_population.csv`, section: 'county-history' } });
+    if (people <= 1000 && created <= `${first.year}-06-01`) facts.push({ kind: 'first', light: 'people', value: people, show: whole(people), unit: `${people === 1 ? 'person' : 'people'} in ${first.year}`, year: Number(first.year), sentence: `The first census of this county, in ${first.year}, counted ${word(people)} people.`, source: { label: `Census of ${first.year}, Kansas State Historical Society table`, file: `${D}/county-history/v2/county_population.csv`, section: 'county-history' } });
     const borderFact = { kind: 'borders', light: 'land', source: borders };
     facts.push(still ? { ...borderFact, value: Number(drawnIn), show: drawnIn, unit: 'the year these borders were drawn', year: Number(drawnIn), sentence: `These borders were drawn in ${drawnIn} and have never moved.` }
       : { ...borderFact, changes: own.map(row => { const [year, month, day] = row.start_date.split('-').map(Number); return Math.round((year + (month - 1) / 12 + (day - 1) / 372) * 100) / 100; }), value: areas - 1, show: String(areas - 1), unit: `${areas === 2 ? 'change' : 'changes'} on record, ${drawnIn} to ${settled}`, year: Number(settled), sentence: `This county changed ${areas === 2 ? 'once' : areas === 3 ? 'twice' : `${word(areas - 1)} times`} before its borders settled in ${settled}.` });

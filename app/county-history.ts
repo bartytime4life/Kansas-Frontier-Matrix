@@ -1,5 +1,5 @@
 // County history for the county pages: dated boundaries (Newberry atlas) and census population 1860–2020.
-// app/county-history.generated.json is written by scripts/prepare-county-history.mjs from data/county-history-v1/,
+// app/county-history.generated.json is written by scripts/prepare-county-history.mjs from data/county-history-v2/,
 // a copy of Kansas Frontier Matrix's first released dataset.
 import history from "./county-history.generated.json";
 
@@ -44,7 +44,7 @@ export function boundarySummary(county: CountyHistory) {
 
 /** A ready-to-paste citation for one county's files. */
 export function historyCitation(name: string) {
-  return `Kansas Frontier Matrix. “${name}, Kansas: county boundaries 1855–2000 and census population 1860–2020.” Kansas county history v1 (${history.source.release}), released December 17, 2026. https://kansasfrontiermatrix.com/data/county-history/v1/. Boundaries from the Atlas of Historical County Boundaries, The Newberry Library (CC BY-NC-SA 2.5).`;
+  return `Kansas Frontier Matrix. “${name}, Kansas: county boundaries 1855–2000 and census population 1860–2020.” Kansas county history v2 (${history.source.release}), released December 28, 2026. https://kansasfrontiermatrix.com/data/county-history/v2/. Boundaries from the Atlas of Historical County Boundaries, The Newberry Library.`;
 }
 
 /** "10,471 bytes" → "10 KB"; small files keep a decimal so they do not read as zero. */

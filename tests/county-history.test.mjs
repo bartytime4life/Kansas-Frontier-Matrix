@@ -20,8 +20,8 @@ const text = node => node == null || typeof node === 'boolean' ? '' : typeof nod
 
 test('the history table is exactly what the generator makes from the checksummed dataset copy', async () => {
   assert.deepEqual(table, JSON.parse(JSON.stringify(buildCountyHistory(await readHistoryInputs()))), 'run node scripts/prepare-county-history.mjs after the dataset changes');
-  assert.equal(table.source.release, 'release:settlements-infrastructure:kansas-county-history:v1');
-  assert.equal(table.source.boundaries.license, 'CC BY-NC-SA 2.5');
+  assert.equal(table.source.release, 'release:settlements-infrastructure:kansas-county-history:v2');
+  assert.equal(table.source.boundaries.license, 'CC0 1.0');
   for (const digest of Object.values(table.source.checksums)) assert.match(digest, /^sha256:[a-f0-9]{64}$/);
 });
 
@@ -65,7 +65,7 @@ test('Sedgwick County reads as the census and the atlas record it', async () => 
   assert.deepEqual(history.boundarySummary(history.countyHistory('20029')), { moves: 0, currentSince: '1860-02-27', otherChanges: 1 });
   assert.deepEqual(history.boundarySummary(history.countyHistory('20173')), { moves: 1, currentSince: '1872-03-07', otherChanges: 0 });
   assert.match(words, /first counted Sedgwick County in 1870, at 1,095 people\. It counted 523,824 in 2020\./);
-  assert.match(words, /CC BY-NC-SA 2\.5/); assert.match(words, /The Newberry Library/);
+  assert.match(words, /free for any lawful use/); assert.match(words, /The Newberry Library/); assert.doesNotMatch(words, /CC BY-NC|non-commercial/);
   assert.match(words, /census counted each county as it existed that year/);
   assert.equal(h.render(h.exports.CountyHistorySection, { fips: '99999', name: 'Nowhere' }), null);
 });
@@ -83,7 +83,7 @@ test('the public download files are exactly what the generator makes, and their 
   assert.equal(sums.length, expected.size - 1, 'every file but the checksum list itself');
   for (const [digest, name] of sums) assert.equal(createHash('sha256').update(await readFile(`${DOWNLOAD_DIR}/${name}`)).digest('hex'), digest, name);
   const catalog = JSON.parse(expected.get('catalog.json'));
-  assert.equal(catalog['dct:identifier'], 'release:settlements-infrastructure:kansas-county-history:v1');
+  assert.equal(catalog['dct:identifier'], 'release:settlements-infrastructure:kansas-county-history:v2');
   assert.equal(catalog['dcat:distribution'].length, 3);
   for (const item of catalog['dcat:distribution']) {
     const name = item['dcat:downloadURL']['@id'].split('/').at(-1);
@@ -92,12 +92,21 @@ test('the public download files are exactly what the generator makes, and their 
   const sedgwick = expected.get('20173-population.csv').trim().split('\n');
   assert.equal(sedgwick.length, 18); assert.equal(sedgwick.at(-1), '20173,Sedgwick,2020,523824,ksah_2pop12');
   const shapes = JSON.parse(expected.get('20173-boundaries.geojson'));
-  assert.equal(shapes.license, 'CC BY-NC-SA 2.5'); assert.match(shapes.attribution, /Newberry Library/);
+  assert.match(shapes.license, /commercial or non-commercial/); assert.match(shapes.attribution, /Newberry Library/);
   assert.deepEqual(shapes.features.map(feature => feature.properties.version_id), ['kss_sedgwick_v1', 'kss_sedgwick_v2']);
   for (const county of table.counties) for (const file of Object.values(county.downloads)) {
     const bytes = await readFile(`public${file.href}`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256, file.href); assert.equal(bytes.length, file.bytes, file.href);
   }
+});
+
+test('version 1 stays online as it was released, and version 2 moves no line and changes no number', async () => {
+  const folder = 'public/data/county-history/v1', list = await readFile(`${folder}/sha256sums.txt`, 'utf8');
+  assert.equal(createHash('sha256').update(list).digest('hex'), 'a386cc4c1c2423c73bc765a77eae93406bfecb4314fa8d84335e98be42e7e5d6');
+  for (const line of list.trim().split('\n')) { const [digest, name] = line.split('  '); assert.equal(createHash('sha256').update(await readFile(`${folder}/${name}`)).digest('hex'), digest, name); }
+  for (const name of ['county_population.csv', 'county_versions.csv']) assert.equal(await readFile(`${folder}/${name}`, 'utf8'), await readFile(`${DOWNLOAD_DIR}/${name}`, 'utf8'), name);
+  const [first, second] = await Promise.all([folder, DOWNLOAD_DIR].map(async dir => JSON.parse(await readFile(`${dir}/county_boundaries.geojson`, 'utf8'))));
+  assert.deepEqual(first.features, second.features);
 });
 
 test('each county page offers its files with checksums and a citation', async () => {
@@ -108,10 +117,10 @@ test('each county page offers its files with checksums and a citation', async ()
   const words = text(tree), hrefs = [];
   const walk = node => { if (!node || typeof node !== 'object') return; if (Array.isArray(node)) return node.forEach(walk); if (node.props?.href) hrefs.push(node.props.href); walk(node.props?.children); };
   walk(tree);
-  assert.ok(hrefs.includes('/data/county-history/v1/20173-population.csv')); assert.ok(hrefs.includes('/data/county-history/v1/20173-boundaries.geojson'));
-  assert.ok(hrefs.includes('/data/county-history/v1/catalog.json')); assert.ok(hrefs.includes('/data/county-history/v1/sha256sums.txt'));
+  assert.ok(hrefs.includes('/data/county-history/v2/20173-population.csv')); assert.ok(hrefs.includes('/data/county-history/v2/20173-boundaries.geojson'));
+  assert.ok(hrefs.includes('/data/county-history/v2/catalog.json')); assert.ok(hrefs.includes('/data/county-history/v2/sha256sums.txt'));
   assert.match(words, /Cite as: Kansas Frontier Matrix\. “Sedgwick County, Kansas:/);
-  assert.match(words, /share changed versions under the same license/);
+  assert.match(words, /You may use all of it, paid work included\. Please credit the Newberry Library/);
   assert.equal(history.fileSize(628), '628 bytes'); assert.equal(history.fileSize(10471), '10 KB'); assert.equal(history.fileSize(2637863), '2.6 MB');
 });
 
@@ -120,15 +129,15 @@ test('fixed questions get released answers with their evidence, and everything e
   const formed = answers.answerCountyQuestion('20173', name, 'formed');
   assert.equal(formed.outcome, 'ANSWER'); assert.equal(formed.code, 'RELEASED_RECORD');
   assert.match(formed.answer, /^Sedgwick County was created on February 26, 1867\. The atlas records: “Sedgwick created from Butler and Marion\.”/);
-  assert.equal(formed.evidence.release, 'release:settlements-infrastructure:kansas-county-history:v1');
-  assert.equal(formed.evidence.file, '/data/county-history/v1/20173-boundaries.geojson');
-  assert.equal(formed.evidence.sha256, `sha256:${createHash('sha256').update(await readFile('public/data/county-history/v1/20173-boundaries.geojson')).digest('hex')}`);
+  assert.equal(formed.evidence.release, 'release:settlements-infrastructure:kansas-county-history:v2');
+  assert.equal(formed.evidence.file, '/data/county-history/v2/20173-boundaries.geojson');
+  assert.equal(formed.evidence.sha256, `sha256:${createHash('sha256').update(await readFile('public/data/county-history/v2/20173-boundaries.geojson')).digest('hex')}`);
   assert.match(answers.answerCountyQuestion('20173', name, 'boundary').answer, /current boundary dates from March 7, 1872, after 1 move/);
   assert.match(answers.answerCountyQuestion('20137', 'Norton County', 'boundary').answer, /has not moved since the county was created on February 26, 1867/);
   assert.match(answers.answerCountyQuestion('20173', name, 'peak').answer, /in 2020: 523,824/);
   const pop = answers.answerCountyQuestion('20173', name, 'population', 1870);
   assert.equal(pop.outcome, 'ANSWER'); assert.match(pop.answer, /1870 census counted 1,095 people/);
-  assert.equal(pop.evidence.file, '/data/county-history/v1/20173-population.csv');
+  assert.equal(pop.evidence.file, '/data/county-history/v2/20173-population.csv');
   for (const [args, code] of [
     [['20173', name, 'population', 1865], 'NOT_A_CENSUS_YEAR'], [['20173', name, 'population', 1860], 'NOT_COUNTED'],
     [['20173', name, 'population'], 'YEAR_REQUIRED'], [['20173', name, 'population', 2030], 'NOT_A_CENSUS_YEAR'],
