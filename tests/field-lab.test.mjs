@@ -138,6 +138,10 @@ test('the sieve keeps exactly the earthquakes that reached the size, and settles
   assert.equal(stones.out.filter(value => value === 0).length, 75); for (let i = 0; i < sizes.length; i++) { assert.equal(stones.out[i] === 0, sizes[i] >= 3.5); if (!stones.out[i]) assert.ok(stones.x[i] > 0 && stones.x[i] < 330 && stones.y[i] < 421, `stone ${i} left the sieve`); }
   assert.ok(sieve.pileHeight(stones) < full * 0.25); assert.deepEqual(run().stones.y, stones.y);
 });
+test('at most one year runs off the top of any river board, because only one number is written there', async () => {
+  const all = JSON.parse(await readFile(`public${packed.river.flows}`, 'utf8')); assert.equal(Object.keys(all).length, 152);
+  for (const [id, flow] of Object.entries(all)) { const { top, most } = rivers.readRiver(flow), over = flow.filter(row => row[1] > top); assert.ok(over.length <= 1 && over.every(row => row[0] === most[0]), `${id}: ${JSON.stringify(over)}`); }
+});
 test('the river compares the middle years the file gives, and never draws a missing year as dry', async () => {
   const rows = (await csv('public/data/kansas-river-flow/v1/gauge_annual_flow.csv')).filter(row => row.site_no === '07139000').map(row => [Number(row.water_year), Number(row.mean_cfs)]), found = rivers.readRiver(packed.river.first.years);
   near(found.then.usual, mid(rows.filter(([year]) => year < 1970).map(row => row[1])), 1e-9); near(found.now.usual, mid(rows.filter(([year]) => year >= 1990).map(row => row[1])), 1e-9); assert.equal(rivers.cfs(found.then.usual), '104'); assert.equal(rivers.cfs(found.now.usual), '0.3'); assert.deepEqual([rivers.poolTime(found.then.usual), rivers.poolTime(found.now.usual)], ['14 minutes', '3 days']);

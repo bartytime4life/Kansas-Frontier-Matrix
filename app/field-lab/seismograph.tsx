@@ -36,7 +36,7 @@ export function Seismograph({ start, onNext }: { start: number | null; onNext: (
     paintSieve(draw, tray, stones, { holes: now.holes, sway, guess: touched || phase === "guess" ? guess : null, high: now.full, all: ALL, dragging: phase === "guess", names }); paintPaper(draw, FILE, paper, phase === "guess" ? shaken : now.holes, phone);
     place(grip.current, tray); return moving;
   });
-  useEffect(() => { if (phase !== "know") return; history.replaceState(null, "", `${location.pathname}?tool=seismograph&size=${first}`); }, [phase, first]);
+  useEffect(() => { if (phase !== "know") return; history.replaceState(null, "", `${location.pathname}?tool=seismograph&size=${size}`); }, [phase, size]);
 
   const shake = () => { Object.assign(hand.current, { since: 0, from: shaken, spare: 0 }); if (hand.current.stones) hand.current.stones.still = 0; setTouched(true); setPhase("shake"); wake(); };
   const ask = (next: number) => { setSize(next); setGuess(Math.round(reaching(FILE, shaken) / 2)); setTouched(false); setPhase("guess"); };

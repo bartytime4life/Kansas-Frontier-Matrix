@@ -9,8 +9,8 @@ export type River = Readonly<{ then: Part; now: Part; steady: number; dry: numbe
 export function readRiver(flow: Flow): River {
   const old = flow.filter(([year]) => year < SPLIT[0]), late = flow.filter(([year]) => year >= SPLIT[1]), named = old.length >= 10 && late.length >= 10 && late.at(-1)![0] >= 2015, third = Math.floor(flow.length / 3);
   const part = (rows: Flow, name: string): Part => ({ usual: middle(rows.map(row => row[1])), name, years: rows.length, from: rows[0][0], to: rows.at(-1)![0] }), a = named ? old : flow.slice(0, third), b = named ? late : flow.slice(-third);
-  const sorted = flow.map(row => row[1]).sort((x, y) => y - x), next = sorted[Math.min(2, sorted.length - 1)];
-  // One giant flood year would press every other year flat, so it runs off the top of the board with its number written there.
+  const sorted = flow.map(row => row[1]).sort((x, y) => y - x), next = sorted[Math.min(1, sorted.length - 1)];
+  // One giant flood year would press every other year flat, so it alone runs off the top of the board with its number written there.
   return { then: part(a, named ? `before ${SPLIT[0]}` : `${a[0][0]} to ${a.at(-1)![0]}`), now: part(b, named ? `since ${SPLIT[1]}` : `${b[0][0]} to ${b.at(-1)![0]}`), steady: climb(flow.map(row => row[0]), flow.map(row => row[1])), dry: flow.filter(row => row[1] === 0).length, most: flow.reduce((best, row) => row[1] > best[1] ? row : best), top: sorted[0] > next * 1.5 && next > 0 ? next * 1.15 : Math.max(sorted[0] * 1.06, 0.01) };
 }
 export const wrongRivers = (flow: Flow, times = TIMES) => wrongYears(flow.map(row => row[0]), flow.map(row => row[1]), times);
