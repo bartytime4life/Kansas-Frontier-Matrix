@@ -83,7 +83,7 @@ test('the endpoint answers, abstains and refuses with matching codes', async () 
 
 test('the page keeps results while more load, and recovers from a failed read', async () => {
   const requests = [];
-  const h = await componentHarness('app/knowledge/knowledge-search.tsx', { 'next/link': { default: 'a' }, './knowledge.module.css': { default: {} },
+  const h = await componentHarness('app/knowledge/knowledge-search.tsx', { '../site-pages': { pagesFor: () => [] }, 'next/link': { default: 'a' }, './knowledge.module.css': { default: {} },
     '../dataset-search-read': { readDatasetSearch: (term, offset) => new Promise((resolve, reject) => requests.push({ term, offset, resolve, reject })) } }, {}, '\nexport { KnowledgeSearch as TestSearch };\n');
   const render = () => { const tree = h.render(h.exports.TestSearch, { initialTerm: 'sedgwick' }); h.commit(); return tree; };
   const count = tree => { let n = 0; const walk = node => { if (Array.isArray(node)) node.forEach(walk); else if (node?.props) { if (node.type === 'article') n++; walk(node.props.children); } }; walk(tree); return n; };

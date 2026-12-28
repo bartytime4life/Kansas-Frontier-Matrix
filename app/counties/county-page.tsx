@@ -71,6 +71,7 @@ export function CountyPage({ slug }: { slug: string }) {
           <p><a className={explore.cta} href={href}>Open the map on {county.name} →</a></p>
           <p><Link href={`/journey?county=${county.slug}`}>Follow {county.name} through Kansas history in 3D →</Link></p>
           <p><Link href={`/today?county=${county.slug}`}>Today in {county.name}: warnings, weather, rivers and drought →</Link></p>
+          <p><Link href={`/labs/observatory?county=${county.fips}`}>Compare {county.name} with another county →</Link></p>
           <p><KeepButton kind="counties" id={county.fips} name={county.name} /></p>
           <CountyHighlights fips={county.fips} />
         </div>

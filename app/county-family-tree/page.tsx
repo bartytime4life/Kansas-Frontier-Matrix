@@ -6,6 +6,7 @@ import { COUNTY_PAGES, countyPath, number } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { countyPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
+import { PickSelect } from "../pick-select";
 import { BirthMap, FamilyMap, FamilyTreeChart, FamilyTreeList } from "./family-tree";
 import styles from "./family-tree.module.css";
 
@@ -64,10 +65,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       <p>Many Kansas counties were cut from older ones. Pick a county to see which counties it was created from and which were later created from it.</p>
       <form key={id} className={styles.form} action="/county-family-tree">
         <label>County
-          <select name="county" defaultValue={id}>
+          <PickSelect name="county" defaultValue={id}>
             <optgroup label="Today's counties">{TODAY.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
             <optgroup label="Dissolved, or dissolved and created again later">{DISSOLVED.map(item => <option key={item.id} value={item.id}>{item.name}, {lifeYears(item)}</option>)}</optgroup>
-          </select>
+          </PickSelect>
         </label>
         <button type="submit">Show tree</button>
       </form>
