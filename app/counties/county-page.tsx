@@ -62,8 +62,8 @@ export function CountyPage({ slug }: { slug: string }) {
   return <main className={`${explore.page} ${styles.countyPage}`}>
     <header className={styles.over}><SiteMenu small /></header>
     <CountyArrival fips={county.fips} />
-    <article id="county-everything" className={`${explore.article} ${styles.countyArticle}`}>
-      <p className={explore.kicker}>Kansas county · FIPS {county.fips}</p>
+    <article id="county-everything" className={`kfm-look ${explore.article} ${styles.countyArticle}`}>
+      <p className="kfm-over">Kansas county · FIPS {county.fips}</p>
       <h2 className={styles.everything}>Everything about {county.name}, Kansas</h2>
       <div className={styles.hero}>
         <div>

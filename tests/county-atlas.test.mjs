@@ -256,7 +256,7 @@ test('the county page leads with a locator map, headline figures and section lin
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
   assert.match(page, /<CountyLocator fips=\{county\.fips\} name=\{county\.name\} \/>/);
   assert.match(page, /<nav className=\{styles\.jump\} aria-label="On this page">/);
-  assert.match(page, /className=\{`\$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the sticky bar offset applies to the headings it links to');
+  assert.match(page, /className=\{`kfm-look \$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the sticky bar offset applies to the headings it links to');
   assert.match(await readFile('app/counties/counties.module.css', 'utf8'), /\.countyArticle h2\[id\] \{ scroll-margin-top/);
   for (const id of ['county-glance', 'county-bridges', 'county-map']) assert.match(page, new RegExp(`id="${id}"`));
   const index = await readFile('app/counties/page.tsx', 'utf8');

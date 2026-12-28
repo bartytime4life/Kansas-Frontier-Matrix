@@ -6,6 +6,7 @@ import {fetchArchive,rowLabel,textValue,type ArchiveAnswer} from '../archive-lay
 import ArchiveSearch from './search';
 import {fetchCatalogFreshness,freshnessLine,loadedThrough,type CatalogFreshness} from './freshness';
 import styles from './library.module.css';
+import {Notice} from '../notice';
 import CollectionMetadataPanel from '../collection-metadata-panel';
 import {labUrl} from '../collection-metadata';
 import {collectionLocation,readCollectionSelection,matchingCollections,comparisonKey,pinComparison,comparisonFields,comparisonCell,comparisonExport,COMPARISON_LIMIT,type ComparedRecord,type CollectionSelection} from './collection-browser';
@@ -96,7 +97,7 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
  const chunk=part?.fieldChunk,content=(part?.rows[0]?.values as Record<string,unknown>|undefined)?.[field];
  return <div className={browserStyles.fieldReader} ref={reader} aria-label={`Long field ${field} for record ${record}`}>
   <p>{String(value.preview)}…</p>
-  <p className={styles.meta}>Read one part at a time. This is not an immutable snapshot. When available, this browser compares revisited text against the last {REMEMBERED_PARTS} distinct parts in this visit. Open full field starts a new comparison. Page downloads and pinned comparisons keep the original preview, not this separately read text.</p>
+  <p className={`kfm-small ${styles.meta}`}>Read one part at a time. This is not an immutable snapshot. When available, this browser compares revisited text against the last {REMEMBERED_PARTS} distinct parts in this visit. Open full field starts a new comparison. Page downloads and pinned comparisons keep the original preview, not this separately read text.</p>
   <div className={browserStyles.fieldActions}><button type="button" disabled={busy} onClick={()=>void read(0,true)}>Open full field</button>{(busy||retry!==null)&&<button type="button" onClick={busy?cancel:()=>{if(retry!==null)void read(retry);}}>{busy?'Cancel field read':'Retry part'}</button>}</div>
   {message&&<p role="status" aria-live="polite" aria-atomic="true">{message}</p>}
   {part&&chunk&&<>
@@ -105,7 +106,7 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
    <p>Characters {chunk.start+1}–{Math.min(chunk.characters,chunk.start+32768)} of {chunk.characters}</p>
    <pre className={browserStyles.fieldText} ref={partText} tabIndex={0} aria-label={`${field}: characters ${chunk.start+1} to ${Math.min(chunk.characters,chunk.start+32768)}`} aria-busy={busy}>{textValue(content)}</pre>
    <div className={browserStyles.fieldActions}>{chunk.start>0&&<button type="button" disabled={busy} onClick={()=>void read(Math.max(0,chunk.start-32768))}>Previous part</button>}{chunk.nextStart!==null&&<button type="button" disabled={busy} onClick={()=>void read(chunk.nextStart!)}>Next part</button>}</div>
-   <p className={styles.meta}>{typeof part.source.provider==='string'?part.source.provider:'Provider not supplied'} · Retrieved {typeof part.generatedAt==='string'?part.generatedAt:'time not supplied'} · not observation time{typeof part.cache?.state==='string'?` · Cache: ${part.cache.state}${typeof part.cache.at==='string'?` · ${part.cache.at}`:''}`:''}. {typeof part.source.notes==='string'?part.source.notes:''}</p>
+   <p className={`kfm-small ${styles.meta}`}>{typeof part.source.provider==='string'?part.source.provider:'Provider not supplied'} · Retrieved {typeof part.generatedAt==='string'?part.generatedAt:'time not supplied'} · not observation time{typeof part.cache?.state==='string'?` · Cache: ${part.cache.state}${typeof part.cache.at==='string'?` · ${part.cache.at}`:''}`:''}. {typeof part.source.notes==='string'?part.source.notes:''}</p>
   </>}
  </div>;
 }
@@ -228,8 +229,8 @@ export default function DataLibrary(){
   const a=document.createElement('a');a.href=url;a.download='kfm-archive-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  function download(){if(!answer)return;const url=URL.createObjectURL(new Blob([JSON.stringify(answer,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${id}-page-${page}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- return <main ref={libraryScroll} className={styles.library} tabIndex={0} aria-labelledby="data-library-heading">
-  <header><span>KANSAS FRONTIER MATRIX</span><h1 id="data-library-heading">Data library</h1><p>Search the original records behind the site and open any collection as a table or on the map.</p></header>
+ return <main ref={libraryScroll} className={`kfm-look ${styles.library}`} tabIndex={0} aria-labelledby="data-library-heading">
+  <header className="kfm-start"><h1 id="data-library-heading">Data library</h1><p>Search the original records behind the site and open any collection as a table or on the map.</p></header>
   <div className={styles.summary}>
    <strong>{RECOVERED_COLLECTIONS.length} record collections</strong>
    <span>{RECOVERED_COLLECTIONS.filter(c=>c.geometry).length} can be mapped</span>
@@ -257,13 +258,13 @@ export default function DataLibrary(){
     <div className={browserStyles.filters}>
      <div className={browserStyles.filterTools}><label>Find a collection<input ref={finder} type="search" value={search} onChange={e=>filter({find:e.target.value})} maxLength={80} placeholder="Wells, Census, wind speed…" aria-describedby="collection-results-summary"/></label>{hasFilters&&<button type="button" aria-label="Clear collection filters" onClick={clearFilters}>Clear</button>}</div>
      <label className={browserStyles.mapFilter}><input type="checkbox" checked={mappedOnly} onChange={e=>filter({mappedOnly:e.target.checked})}/>With map geometry</label>
-     <p className={browserStyles.hint}>Search names, topics, sources and field names. Record availability is checked when you read a collection.</p>
+     <p className={`kfm-small ${browserStyles.hint}`}>Search names, topics, sources and field names. Record availability is checked when you read a collection.</p>
     </div>
     <p id="collection-results-summary" role="status" aria-live="polite" aria-atomic="true">{matching.length} of {RECOVERED_COLLECTIONS.length} collections</p>
     <div ref={collectionScroll} className={styles.results}>{matching.map(c=>{const through=loadedThrough(collectionFreshness(c.id));return <button type="button" key={c.id} aria-pressed={c.id===id} onClick={()=>choose(c.id)}><strong>{c.title}</strong>{selected.includes(c.id)&&<span className={browserStyles.mapBadge}>Selected for map</span>}<small>{c.geometry?'Records + map geometry':'Records & reference tables'} · {c.database==='bulk'?'bulk archive':'observation archive'}{through?` · loaded ${through}`:''}</small></button>;})}</div>
-    {!matching.length&&<div className={browserStyles.empty}><strong>No matching collections</strong><p>{mappedOnly?'Try fewer words or include collections without map geometry.':'Try fewer words, a source family or a field name.'}{collection?' Your collection choice and map selection are unchanged.':''}</p><button type="button" onClick={clearFilters}>Show all collections</button></div>}
+    {!matching.length&&<Notice kind="empty" title="No matching collections" actions={<button type="button" onClick={clearFilters}>Show all collections</button>}>{mappedOnly?'Try fewer words or include collections without map geometry.':'Try fewer words, a source family or a field name.'}{collection?' Your collection choice and map selection are unchanged.':''}</Notice>}
    </section>
-   <section className={styles.content} aria-label="Collection records">
+   <section className={`kfm-card ${styles.content}`} aria-label="Collection records">
     {collection?<><h2 ref={collectionHeading} className={browserStyles.heading} tabIndex={-1}>{collection.title}</h2><button type="button" className={browserStyles.back} onClick={()=>finder.current?.focus()}>Back to collection finder</button><p>Original codes, units, missing values and quality flags are preserved. Each record keeps its own date; editions can overlap. These pages are ordered by record identity, not map position.</p>
      {fresh?.at&&<p className={styles.note}>On the PC: {freshnessLine(collectionFreshness(id))} A record missing here may simply not be loaded yet.</p>}
      <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void read()}>Read first page</button>{compared.length>0&&<a className={browserStyles.mapLink} href="#archive-comparison-heading">Compare pinned records ({compared.length}) ↓</a>}{selected.length>0&&<button type="button" onClick={reviewMap}>Review selected layers ↑</button>}{selected.length>0&&<Link className={browserStyles.mapLink} href={recoveredMapUrl(selected)}>Open selected map ({selected.length}) →</Link>}{collection.geometry&&<button type="button" aria-pressed={selected.includes(id)} onClick={()=>setSelected(current=>current.includes(id)?current.filter(v=>v!==id):[...current,id])}>{selected.includes(id)?'Remove from map selection':'Add to map selection'}</button>}</div>
@@ -276,8 +277,8 @@ export default function DataLibrary(){
     </>:<><h2>Every collection has a place here</h2><p>Start with a collection. Measurements and text remain useful even when they have no location to draw. Geometry collections can be selected together and opened on the map.</p><p role="status">{status}</p></>}
     {answer&&<><div className={styles.actions} id="collection-record-pages" tabIndex={-1}><strong>Page {page}</strong><button type="button" onClick={download}>Download this page · JSON</button>{answer.nextCursor&&<button type="button" disabled={busy} onClick={()=>void read(answer.nextCursor!)}>Next records</button>}</div>
      {answer.cache?.state==='stale'&&<p className={styles.note}>Cached records. The PC could not refresh this page; retained source dates still apply.</p>}
-     <p className={styles.meta}>Received {answer.generatedAt}. This is retrieval time, not observation time. {answer.source.notes}</p>
-     {answer.rows.map((row,index)=><details className={styles.record} key={`${id}-${page}-${String(row.id)}`}><summary>{rowLabel(row,index)}</summary><button type="button" aria-pressed={compared.some(record=>record.key===comparisonKey(id,row.id))} onClick={()=>pin(row)}>{compared.some(record=>record.key===comparisonKey(id,row.id))?'Unpin from comparison':'Pin for comparison'}</button><dl>{Object.entries((row.values??{}) as Record<string,unknown>).map(([key,value])=><div key={key}><dt>{key}</dt><dd className={isLongField(value)?browserStyles.longFieldValue:undefined}><RecordField value={value} id={id} database={collection!.database} record={String(row.id)} field={key} revision={answer}/></dd></div>)}</dl>{!!row.provenance&&<p className={styles.meta}>Source provenance: {textValue(row.provenance)}</p>}</details>)}
+     <p className={`kfm-small ${styles.meta}`}>Received {answer.generatedAt}. This is retrieval time, not observation time. {answer.source.notes}</p>
+     {answer.rows.map((row,index)=><details className={styles.record} key={`${id}-${page}-${String(row.id)}`}><summary>{rowLabel(row,index)}</summary><button type="button" aria-pressed={compared.some(record=>record.key===comparisonKey(id,row.id))} onClick={()=>pin(row)}>{compared.some(record=>record.key===comparisonKey(id,row.id))?'Unpin from comparison':'Pin for comparison'}</button><dl>{Object.entries((row.values??{}) as Record<string,unknown>).map(([key,value])=><div key={key}><dt>{key}</dt><dd className={isLongField(value)?browserStyles.longFieldValue:undefined}><RecordField value={value} id={id} database={collection!.database} record={String(row.id)} field={key} revision={answer}/></dd></div>)}</dl>{!!row.provenance&&<p className={`kfm-small ${styles.meta}`}>Source provenance: {textValue(row.provenance)}</p>}</details>)}
     </>}
     {collection&&<div className={styles.collectionDetails}><details><summary>{collection.columns.length} available fields</summary><p className={styles.fields}>{collection.columns.join(' · ')}</p></details><CollectionMetadataPanel collection={collection}/><p><Link href={labUrl(id)}>Profile records &amp; build a research brief →</Link></p></div>}
    </section>
@@ -285,7 +286,7 @@ export default function DataLibrary(){
   <section className={browserStyles.comparison} aria-labelledby="archive-comparison-heading">
    <h2 id="archive-comparison-heading" tabIndex={-1} ref={comparisonHeading}>Compare the records</h2>
    <p>Pin up to four records while you browse. Kept only until you leave or reload this page.</p>
-   {compared.length===0&&<p className={styles.meta}>Read a collection, open a record and choose “Pin for comparison”.</p>}
+   {compared.length===0&&<p className={`kfm-small ${styles.meta}`}>Read a collection, open a record and choose “Pin for comparison”.</p>}
    <p role="status" aria-live="polite">{comparisonStatus||`${compared.length} of ${COMPARISON_LIMIT} records pinned.`}</p>
    {compared.length>0&&<>
     <p className={styles.note}>Original values: check units, dates and place identities. No automatic matching, conversion or updates.</p>
@@ -310,7 +311,7 @@ export default function DataLibrary(){
       </tbody>
      </table>
     </div>
-    <p className={styles.meta}>“Field absent” differs from a supplied null, empty text or zero. Long fields remain marked previews. Download retains each record and its provenance; it does not certify a finding or release data.</p>
+    <p className={`kfm-small ${styles.meta}`}>“Field absent” differs from a supplied null, empty text or zero. Long fields remain marked previews. Download retains each record and its provenance; it does not certify a finding or release data.</p>
    </>}
   </section>
   <div id="archive-text-search"><ArchiveSearch loadedThrough={{newspapers:loadedThrough(collectionFreshness('bulk-newspaper-pages')),texts:loadedThrough(fresh?.datasets.get('archive-search')?.freshness)}}/></div>

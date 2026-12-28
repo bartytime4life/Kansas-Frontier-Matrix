@@ -15,7 +15,7 @@ test('built public AI fails closed without host configuration and public pages r
   assert.equal(denied.status,503);assert.equal((await denied.json()).reasonCode,'HOSTED_AI_NOT_CONFIGURED');
   for(const path of ['/about','/privacy']){
    const response=await handler(new Request(origin+path));assert.equal(response.status,200);
-   const html=await response.text();assert.match(html,/Ask KFM/);assert.match(html,/About /);
+   const html=await response.text();assert.match(html,/Ask KFM/);assert.match(html,/href="\/assistant"[^>]*>Ask KFM</);
   }
   const compatibility=await handler(new Request(origin+'/downloads'));assert.equal(compatibility.status,307);assert.equal(compatibility.headers.get('location'),origin+'/?layers=sources');
   const map=await handler(new Request(origin+'/'));assert.equal(map.status,200);const mapHtml=await map.text();assert.match(mapHtml,/Chat with KFM/);assert.doesNotMatch(mapHtml,/steward-login-button|Administrator|type="password"/);

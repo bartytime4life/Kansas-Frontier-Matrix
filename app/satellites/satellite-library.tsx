@@ -12,6 +12,7 @@ import {
   type SatelliteAvailability,
 } from "../satellite-library";
 import styles from "./satellite-library.module.css";
+import { Notice } from "../notice";
 import { satelliteImageStateAfterData, type SatelliteImageState } from "./satellite-image-state";
 import { selectSatellitePeriod, type SatelliteTimeRequest } from "./satellite-selection";
 import { readSatelliteView, serializeSatelliteCamera, setSatelliteViewParams, satelliteShareUrl, type SatelliteCamera, type SatelliteViewState } from "./satellite-view";
@@ -278,7 +279,7 @@ export default function SatelliteLibrary() {
           streets: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' },
           [ORIENTATION_SOURCE_ID]: orientationSource(),
         }, layers: [
-          { id: "background", type: "background", paint: { "background-color": "#0c242b" } },
+          { id: "background", type: "background", paint: { "background-color": "#172330" } },
           { id: "streets", type: "raster", source: "streets", paint: { "raster-opacity": 0.48, "raster-saturation": -0.7 } },
           { id: BOUNDARY_LAYER, type: "line", source: ORIENTATION_SOURCE_ID, filter: ["==", ["get", "role"], "outline"], paint: { "line-color": "#f0cf80", "line-width": 1.5, "line-opacity": 0.9 } },
         ] },
@@ -427,9 +428,9 @@ export default function SatelliteLibrary() {
   };
   const imageStatus = loading ? "Checking provider dates…" : availabilityError ? "Satellite imagery unavailable" : mapError ? "Map unavailable in this browser" : !mapReady ? "Preparing the map…" : imageState === "partial" ? "Coverage incomplete or unavailable" : imageState === "loaded" ? "Source image loaded · coverage may contain gaps" : selectedTime ? "Loading the selected period…" : "Choose an available period";
 
-  return <main className={styles.library}>
-    <header className={styles.header}>
-      <div className={styles.heading}><div><p className={styles.eyebrow}>A different view of the same place</p><h1>Satellite library</h1></div><p>Read Kansas through clouds, land, water and light.<br /><span>{SATELLITE_LIBRARY_LAYERS.length} dated layers · NASA GIBS and mission partners</span></p></div>
+  return <main className={`kfm-look ${styles.library}`}>
+    <header className={`kfm-start ${styles.header}`}>
+      <h1>Satellite library</h1><p>See Kansas from above on the day you pick: clouds, land, water and light.</p><p className="kfm-small">{SATELLITE_LIBRARY_LAYERS.length} dated layers · NASA GIBS and mission partners</p>
     </header>
 
     <section className={styles.workspace} aria-label="Satellite layer viewer">
@@ -437,12 +438,12 @@ export default function SatelliteLibrary() {
         <div className={styles.mapHeading}><span>{layer.group}</span><h2>{layer.title}</h2>{layer.archive && <span className={styles.archive}>Historical archive</span>}</div>
         <div className={styles.mapFrame}>
           <div className={styles.map} ref={mapContainer} role="region" aria-label={`${layer.title} satellite map over Kansas`} />
-          <div className={styles.mapDate}><span>SELECTED SOURCE PERIOD</span><strong>{selectedTime ? satelliteTimeLabel(layer, selectedTime) : loading ? "Checking available dates…" : "Date unavailable"}</strong></div>
+          <div className={styles.mapDate}><span>Picture date</span><strong>{selectedTime ? satelliteTimeLabel(layer, selectedTime) : loading ? "Checking available dates…" : "Date unavailable"}</strong></div>
           <button type="button" className={styles.fit} disabled={!mapReady} onClick={() => mapRef.current?.fitBounds(KANSAS_BOUNDS, { padding: 35, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450 })}>Fit Kansas</button>
           {mapError && <div className={styles.mapFallback}><strong>Continue with the source</strong><p>{mapError}</p><button type="button" onClick={restartMap}>Restart map</button><a href={worldviewUrl} target="_blank" rel="noreferrer">View in NASA Worldview ↗</a></div>}
         </div>
         <div className={styles.mapStatus} role="status" aria-live="polite" aria-atomic="true" data-state={availabilityError || mapError || imageState === "partial" ? "warning" : "default"}><i aria-hidden="true" /><span>{imageStatus}</span>{imageState === "partial" && <button type="button" onClick={retryImage}>Retry imagery</button>}</div>
-        <p className={styles.coverageNote}>Blank areas can reflect clouds, swath gaps, missing coverage or quality screening. They do not establish the absence of a phenomenon.{basemapError && " Some street-map tiles are unavailable; the Kansas outline remains visible."}</p>
+        <p className={`kfm-small ${styles.coverageNote}`}>Blank areas can reflect clouds, swath gaps, missing coverage or quality screening. They do not establish the absence of a phenomenon.{basemapError && " Some street-map tiles are unavailable; the Kansas outline remains visible."}</p>
         <div className={styles.timeline}>
           <label className={styles.field} htmlFor="satellite-date"><span>Source date / period</span><select id="satellite-date" value={selectedTime} disabled={!validAvailability || loading} onChange={event => chooseTime(event.target.value)}>{!selectedTime && <option value="">{loading ? "Checking dates…" : "No verified date"}</option>}{validAvailability && [...validAvailability.times].reverse().map(date => <option key={date} value={date}>{satelliteTimeLabel(layer, date)}</option>)}</select></label>
           <div className={styles.dateButtons}><button type="button" disabled={!validAvailability || timeIndex <= 0 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex - 1])} aria-label="Previous available satellite period">← Previous</button><button type="button" disabled={!validAvailability || timeIndex < 0 || timeIndex >= validAvailability.times.length - 1 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex + 1])} aria-label="Next available satellite period">Next →</button></div>
@@ -451,12 +452,12 @@ export default function SatelliteLibrary() {
         <div className={styles.catalogCheck}><button type="button" onClick={() => checkDates(true)} disabled={loading} aria-busy={loading}>{loading ? "Checking dates…" : "Refresh dates"}</button><p>{validAvailability ? <>Provider catalog checked <time dateTime={validAvailability.checkedAt}>{validAvailability.checkedAt.slice(0, 19).replace("T", " ")} UTC</time></> : "Provider catalog has not been verified."}<span>This checks available dates, not image acquisition time.</span></p></div>
         <div className={styles.shareView}><button type="button" onClick={copyView} disabled={loading || !selectedTime || copyStatus === "copying"} aria-busy={copyStatus === "copying"}>Copy view link</button><span role="status" aria-live="polite">{copyStatus === "copying" ? "Copying view link…" : copyStatus === "copied" ? "View link copied." : copyStatus === "manual" ? "Select and copy the link below." : copyStatus === "unavailable" ? "The view link could not be prepared. Check the layer and date." : ""}</span>{copyFallback && <label>Satellite view link<input type="url" readOnly value={copyFallback} onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()} /></label>}</div>
         {dateNote && <p className={styles.inlineNote} role="status">{dateNote}</p>}
-        {availabilityError && <div className={styles.availabilityError} role="alert"><p>{availabilityError}</p><button type="button" onClick={() => checkDates(true)}>Check dates again</button><a href={worldviewUrl} target="_blank" rel="noreferrer">Open provider viewer ↗</a></div>}
-        {validAvailability && <p className={styles.dateNote}>{validAvailability.note} {validAvailability.times.length} recent advertised {validAvailability.times.length === 1 ? "period" : "periods"} available.</p>}
+        {availabilityError && <Notice kind="error" title="The satellite dates can't be loaded right now" actions={<><button type="button" onClick={() => checkDates(true)}>Check dates again</button><a href={worldviewUrl} target="_blank" rel="noreferrer">Open provider viewer ↗</a></>}>{availabilityError}</Notice>}
+        {validAvailability && <p className={`kfm-small ${styles.dateNote}`}>{validAvailability.note} {validAvailability.times.length} recent advertised {validAvailability.times.length === 1 ? "period" : "periods"} available.</p>}
       </div>
 
       <aside className={styles.controls} aria-label="Layer choices and source information">
-        <label className={styles.field} htmlFor="satellite-layer"><span>01 / Choose a satellite layer</span><select id="satellite-layer" value={layerId} onChange={event => chooseLayer(event.target.value)}>{GROUPS.map(group => <optgroup key={group} label={group}>{SATELLITE_LIBRARY_LAYERS.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{item.title}{item.archive ? " · archive" : ""}</option>)}</optgroup>)}</select></label>
+        <label className={styles.field} htmlFor="satellite-layer"><span>Choose a satellite layer</span><select id="satellite-layer" value={layerId} onChange={event => chooseLayer(event.target.value)}>{GROUPS.map(group => <optgroup key={group} label={group}>{SATELLITE_LIBRARY_LAYERS.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{item.title}{item.archive ? " · archive" : ""}</option>)}</optgroup>)}</select></label>
         <p className={styles.description}>{layer.description}</p>
         <label className={styles.opacity} htmlFor="satellite-opacity"><span>Satellite opacity <output htmlFor="satellite-opacity">{opacity}%</output></span><input id="satellite-opacity" type="range" min="0" max="100" step="5" value={opacity} onChange={event => changeOpacity(event.target.value)} /></label>
         <dl className={styles.facts}><div><dt>Detail / sampling</dt><dd>{layer.sampling}</dd></div><div><dt>Observation rhythm</dt><dd>{layer.cadence}</dd></div><div><dt>Provider</dt><dd>{layer.attribution}</dd></div></dl>
@@ -465,11 +466,11 @@ export default function SatelliteLibrary() {
         {layer.legendUrl && <figure className={styles.legend}><figcaption>Provider legend</figcaption>{legendError ? <p>The legend image is unavailable. <a href={layer.colorMapUrl ?? layer.metadataUrl} target="_blank" rel="noreferrer">Open provider color scale ↗</a></p> : <a href={layer.legendUrl} target="_blank" rel="noreferrer" title="Open full-size provider legend"><img key={layer.id} src={layer.legendUrl} alt={`Provider color scale for ${layer.title}`} onError={() => setLegendError(true)} /></a>}</figure>}
         <nav className={styles.sourceLinks} aria-label="Selected layer sources"><a href={layer.sourceUrl} target="_blank" rel="noreferrer">Mission / source ↗</a><a href={layer.metadataUrl} target="_blank" rel="noreferrer">Layer metadata ↗</a><a href={worldviewUrl} target="_blank" rel="noreferrer">NASA Worldview ↗</a></nav>
         <details className={styles.limitation}><summary>How to read this layer</summary><p>{layer.limitation}</p><p>Source dates describe provider periods. Catalog availability and a loaded image do not verify complete Kansas coverage or scientific validity.</p></details>
-        <div className={styles.explorerLink}><span>ALSO IN THE EXPLORER</span><Link href="/">GeoColor, infrared, water vapor, true color and modeled SMAP L4 soil moisture →</Link></div>
+        <div className={styles.explorerLink}><span>Also on the map</span><Link href="/">GeoColor, infrared, water vapor, true color and modeled SMAP L4 soil moisture →</Link></div>
       </aside>
     </section>
 
-    <section className={styles.discovery} aria-labelledby="satellite-discovery-heading"><div className={styles.discoveryIntro}><span className={styles.eyebrow}>Beyond the current map library</span><h2 id="satellite-discovery-heading">More ways to see Kansas</h2><p>Eight additional sources for water levels, lake blooms, plant stress and weather. These sources need map adapters or access setup before their observations can appear here.</p></div><div className={styles.discoveryList}>{SATELLITE_DISCOVERY_SOURCES.map(source => <details key={source.id}><summary><span>{source.title}</span><small>Map adapter pending</small></summary><div><p>{source.description}</p><dl><div><dt>Detail / sampling</dt><dd>{source.sampling}</dd></div><div><dt>Access</dt><dd>{source.access}</dd></div></dl><p className={styles.sourceLimitation}>{source.limitation}</p><nav aria-label={`${source.title} links`}><a href={source.sourceUrl} target="_blank" rel="noreferrer">Source ↗</a><a href={source.documentationUrl} target="_blank" rel="noreferrer">Documentation ↗</a></nav></div></details>)}</div></section>
+    <section className={styles.discovery} aria-labelledby="satellite-discovery-heading"><div className={styles.discoveryIntro}><span className="kfm-over">Beyond the current map library</span><h2 id="satellite-discovery-heading">More ways to see Kansas</h2><p>Eight additional sources for water levels, lake blooms, plant stress and weather. These sources need map adapters or access setup before their observations can appear here.</p></div><div className={styles.discoveryList}>{SATELLITE_DISCOVERY_SOURCES.map(source => <details key={source.id}><summary><span>{source.title}</span><small>Map adapter pending</small></summary><div><p>{source.description}</p><dl><div><dt>Detail / sampling</dt><dd>{source.sampling}</dd></div><div><dt>Access</dt><dd>{source.access}</dd></div></dl><p className={styles.sourceLimitation}>{source.limitation}</p><nav aria-label={`${source.title} links`}><a href={source.sourceUrl} target="_blank" rel="noreferrer">Source ↗</a><a href={source.documentationUrl} target="_blank" rel="noreferrer">Documentation ↗</a></nav></div></details>)}</div></section>
     <footer className={styles.footer}><Link href="/">← Return to the Kansas Explorer</Link><p>Satellite imagery is external source context. Keep the source period, legend and local conditions in view.</p></footer>
   </main>;
 }

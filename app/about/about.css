@@ -1,0 +1,42 @@
+/* About and Privacy. Colors, headings and buttons come from app/look.css. */
+.about-page { min-height: 100dvh; overflow: auto; }
+.about-content { box-sizing: border-box; max-width: calc(1256px + 2 * var(--kfm-side)); margin: 0 auto; padding: 0 var(--kfm-side) 72px; }
+.about-hero { padding: 28px 0 4px; }
+.about-hero p { max-width: 46rem; margin: 10px 0 0; }
+.about-hero .about-posture { margin: 20px 0 0; }
+.about-section-links { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 8px 0 20px; }
+.about-section-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.about-section { padding: 28px 0; border-top: 1px solid var(--kfm-line); }
+.about-section[id] { scroll-margin-top: 16px; }
+.about-section > p { max-width: 46rem; margin: 0 0 16px; }
+.about-section-heading { max-width: 46rem; margin-bottom: 16px; }
+.about-section-heading span { display: block; margin: 0 0 4px; color: var(--kfm-quiet); font-size: 14px; font-weight: 600; }
+.about-section-heading h2 { margin: 0; }
+.about-section-heading p { margin: 8px 0 0; }
+.about-workflow-grid, .about-capability-grid, .about-state-table, .about-boundary, .about-implementation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.about-workflow-grid, .about-boundary, .about-implementation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.about-page article { box-sizing: border-box; min-width: 0; padding: clamp(16px, 2vw, 22px); border: 1px solid var(--kfm-line); border-radius: var(--kfm-card); background: var(--kfm-panel); }
+.about-page article h3 { margin: 0 0 6px; }
+.about-page article p { margin: 0; }
+.about-workflow-grid article, .about-implementation-grid article { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-content: start; }
+.about-workflow-grid article > span, .about-implementation-grid article > span { color: var(--kfm-gold); font-size: 18px; font-weight: 650; line-height: 1.3; }
+.about-workflow-grid article > p { grid-column: 2; }
+.about-state-table strong { display: block; margin: 0 0 6px; font-size: 15px; overflow-wrap: anywhere; }
+.about-boundary ul { margin: 0; padding-left: 20px; }
+.about-boundary li { margin: 6px 0; }
+.about-content li > a { display: inline-flex; align-items: center; min-height: 44px; }
+.about-reference-list { display: grid; gap: 12px; }
+.about-reference-list article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: center; }
+.about-reference-list a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+.about-build-note, .about-history { overflow-wrap: anywhere; }
+.about-page .about-build-note { margin-top: 12px; }
+.about-history { margin-top: 12px; }
+.about-final-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 12px; padding: clamp(16px, 2.4vw, 28px); border: 1px solid var(--kfm-gold); border-radius: var(--kfm-card); background: var(--kfm-panel); }
+.about-final-action h2 { margin: 0 0 4px; }
+.about-final-action p { margin: 0; }
+@media (max-width: 760px) {
+  .about-hero { padding-top: 18px; }
+  .about-workflow-grid, .about-boundary, .about-implementation-grid, .about-reference-list article { grid-template-columns: minmax(0, 1fr); }
+  .about-workflow-grid article, .about-implementation-grid article { grid-template-columns: 32px minmax(0, 1fr); }
+}
+.about-page .kfm-start + .about-section { margin-top: 20px; }
