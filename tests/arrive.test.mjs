@@ -90,7 +90,7 @@ test('only a direct browser visit to the bare address meets the opening', () => 
 });
 
 test('a finished picture for every light, each small enough to come first', async () => {
-  for (const scene of model.SCENES) for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/arrive/${scene}-${shape}.webp`); assert.ok(size > 1000 && size < 60_000, `${scene}-${shape} ${size}`); }
+  for (const scene of model.SCENES) for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/arrive/${scene}-${shape}.webp`); assert.ok(size > 1000 && size < 60_000, `${scene}-${shape} ${size}`); const first = (await stat(`public/arrive/${scene}-${shape}.avif`)).size; assert.ok(first > 1000 && first <= (shape === 'wide' ? 24_000 : 12_500), `${scene}-${shape} ${first}`); }
   const page = await readFile('app/arrive/arrive.tsx', 'utf8'), static3d = /^import (?!type)[^;]*from "(?:three|\.\/scene)"/m;
   assert.doesNotMatch(page, static3d, '3D code is loaded after the first picture');
 });

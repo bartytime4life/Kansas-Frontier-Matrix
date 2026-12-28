@@ -35,7 +35,7 @@ The land is lit from the first picture. Light then crosses it from the east, the
 
 ## Speed
 
-The HTML carries a finished picture for the current light (`public/arrive/`, under 60 KB). The county shapes, the 3D code and the star catalog load after it has been painted. When frames come slowly the scene draws fewer pixels, never fewer towns or readings. It draws nothing while nothing changes.
+The HTML carries a finished picture for the current light (`public/arrive/`: an AVIF under 25 KB, or a WebP under 60 KB for older browsers). The county shapes, the 3D code and the star catalog load after it has been painted. When frames come slowly the scene draws fewer pixels, never fewer towns or readings. It draws nothing while nothing changes.
 
 Without 3D graphics the page draws a flat map in the same colors, with the same towns, rivers, temperatures, gauges and choices.
 
