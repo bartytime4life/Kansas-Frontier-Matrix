@@ -511,7 +511,7 @@ export default function HeatAndRain({ manifest }) {
 
       <section className={styles.analysis} aria-labelledby="climate-analysis-heading" aria-busy={loading}>
         <div className={styles.sectionHeader}><div><h2 id="climate-analysis-heading">{descriptor.name}<span className={styles.headingPeriod}> / {periodLabel}</span></h2></div><span className={styles.stationId}>{descriptor.id}</span></div>
-        {loading && <div className={styles.loadState} role="status"><span className={styles.statusMark}>…</span><div><h3>Reading {descriptor.name} observations</h3><p>Loading and verifying the selected station snapshot.</p></div></div>}
+        {loading && <div className={styles.loadState} role="status"><span className={styles.statusMark}>…</span><div><h3>Loading {descriptor.name}</h3><p>Loading and verifying the selected station snapshot.</p></div></div>}
         {currentResult?.error && <div className={styles.loadState} role="alert"><span className={styles.statusMark}>!</span><div><h3>The station snapshot could not be loaded.</h3><p>{currentResult.error}</p><button type="button" onClick={() => { setResult(null); setRetry((value) => value + 1); }}>Retry station snapshot</button></div></div>}
         {analysis && <>
           <ClimateMetrics analysis={analysis} units={selection.units} />

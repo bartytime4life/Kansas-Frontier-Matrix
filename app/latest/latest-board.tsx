@@ -58,7 +58,7 @@ export function LatestBoard() {
   const feed = useFeed(LATEST_API, isLatestList, REFRESH);
   if (feed.data === null) return <section className={explore.article} aria-live="polite">
     {feed.failed
-      ? <><p>The numbers did not load. They come from a computer in Kansas that may be off or restarting.</p><p><button type="button" className={styles.button} onClick={feed.retry}>Try again</button></p></>
+      ? <><p>The numbers could not be loaded. The feed may be restarting, so try again in a few minutes.</p><p><button type="button" className={styles.button} onClick={feed.retry}>Try again</button></p></>
       : <p role="status">Loading the latest numbers…</p>}
   </section>;
   const { rows, builtAt, cache } = feed.data, groups = byTopic(rows);

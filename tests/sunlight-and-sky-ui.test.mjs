@@ -154,7 +154,7 @@ test("monthly navigation retains the whole year while clearly selecting the filt
 
 test("initial loading keeps export controls disabled and preserves scientific distinctions and original source identities", () => {
   const html = render(ui.default, { manifest });
-  assert.match(html, /Reading the modeled sunlight record/);
+  assert.match(html, /Loading the sunlight record/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);

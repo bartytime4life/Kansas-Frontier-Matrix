@@ -141,15 +141,14 @@
 .event-hydrograph span { font-size: 11px; color: #8adee4; }
 .event-hydrograph small { font-size: 11px; color: #abc9bd; }
 .event-hydrograph svg { height: 64px; flex: 1; min-width: 0; overflow: hidden; }
-.event-research { height: calc(100dvh - var(--site-bar, 0px)); overflow: auto; padding: 40px max(24px,calc((100vw - 1050px)/2)); background: #f5f5f2; color: #263431; line-height: 1.75; }
-.event-research h1 { font-size: 40px; line-height: 1.15; font-weight: 550; letter-spacing: -.045em; max-width: 800px; }
-.event-research h2 { font-size: 23px; margin: 35px 0 12px; line-height: 1.25; }
-.event-research h3 { font-size: 16px; margin-top: 25px; }
-.event-research a { color: #226553; text-decoration: underline; text-underline-offset: 3px; }
-.event-research p, .event-research li { font-size: 14px; }
-.event-research table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 24px 0; }
-.event-research th, .event-research td { text-align: left; border: 1px solid #ccd4d0; padding: 11px 13px; vertical-align: top; }
-.event-research th { background: #e3e7e3; }
+.event-research { height: calc(100dvh - var(--site-bar, 0px)); overflow: auto; padding: 40px max(24px,calc((100vw - 1050px)/2)); }
+.event-research h2 { margin: 35px 0 12px; }
+.event-research h3 { margin-top: 25px; }
+.event-research p { margin: 0 0 14px; }
+.event-research a { text-decoration: underline; }
+.event-research table { width: 100%; border-collapse: collapse; margin: 24px 0; }
+.event-research th, .event-research td { text-align: left; border: 1px solid var(--kfm-line); padding: 11px 13px; vertical-align: top; }
+.event-research th { background: var(--kfm-panel); }
 .event-research .research-table-wrap { overflow-x: auto; }
 @media (max-width: 360px) {
   .event-workspace .event-play-buttons select { padding-inline: 4px; }

@@ -43,7 +43,7 @@ export default function DataStatus() {
     finally { if (version === fileVersion.current) setReading(false); }
   };
   const coverage = local?.intake.coverage;
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <Link href="/?layers=sources">Source status in Layers</Link>
     <h1>Database &amp; intake status</h1>
     <p className={styles.intro}>Check hosted storage and capture review separately from the data on your PC. Each measurement keeps its own date and scope.</p>

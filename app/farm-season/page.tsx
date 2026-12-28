@@ -36,7 +36,7 @@ const seasonalChecks = [
 ] as const;
 
 export default function FarmSeasonPage() {
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <div className={styles.frame}>
       <header className={styles.hero}>
         <h1>Farm season planner</h1>

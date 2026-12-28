@@ -81,7 +81,7 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
 
   }
 
-  return <main className={`${styles.page} ${selected.length ? styles.withSelection : ""}`}>
+  return <main className={`kfm-look ${styles.page} ${selected.length ? styles.withSelection : ""}`}>
     <a className={styles.skip} href="#source-catalog">Skip to source catalogue</a>
     <header className={styles.hero}>
       <div className={styles.heroText}><h1>Research discovery</h1><p className={styles.lede}>Pick a question about Kansas and see which tools and sources can help answer it.</p><div className={styles.heroActions}><a className={styles.primary} href="#research-pathways">Explore research pathways <span aria-hidden="true">↓</span></a><a href="#source-catalog">Find source data <span aria-hidden="true">↗</span></a></div></div>

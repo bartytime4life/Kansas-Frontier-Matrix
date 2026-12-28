@@ -52,7 +52,7 @@ function ComparisonChart({ bins, periods, interval, onSelect }) {
     </div>
     <p className={styles.axisTitle}>Samples per range</p>
     <div className={styles.plotScroll}>
-      <div className={styles.plot} role="group" aria-label="Nitrate distributions on matching concentration ranges">
+      <div className={`kfm-own ${styles.plot}`} role="group" aria-label="Nitrate distributions on matching concentration ranges">
         {bins.map((bin, index) => <button
           type="button"
           key={bin.lower}

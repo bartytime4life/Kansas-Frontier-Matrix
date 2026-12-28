@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function WheatTradePage() {
   return (
-    <main className={styles.page}>
+    <main className={`kfm-look ${styles.page}`}>
       <div className={styles.frame}>
         <header className={styles.header}>
           <h1>Kansas grain markets and freight</h1>

@@ -17,7 +17,7 @@ const RIVERS: readonly KeepableRiver[] = COUNTY_PAGES.flatMap(({ fips }) => (cou
   .map(gauge => ({ site: gauge.site, name: readableStation(gauge.name), fips })).sort((a, b) => a.name.localeCompare(b.name)));
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <PlacesBoard counties={COUNTIES} rivers={RIVERS} map={{ width: KANSAS_MAP.width, height: KANSAS_MAP.height }} />
     <article className={explore.article}>
       <h2>About this page</h2>

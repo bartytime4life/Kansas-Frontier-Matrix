@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`,
 export default function Page() {
   const paths = new Map(COUNTY_PAGES.map(county => [county.fips, countyPath(county)])), named = TOWNS.filter(town => town.evidence === "called-paper-town").length;
   const office = (check: string) => TOWNS.filter(town => officeCheck(town) === check).length;
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Lost town sites</p>
       <h1>{title}</h1>
@@ -37,7 +37,7 @@ export default function Page() {
         <li>“None found” does not prove a town had no post office. It may have used another name.</li>
       </ul>
       <h2>Where this comes from</h2>
-      <p>“Extinct Geographical Locations”, <a href="https://archive.org/details/collectionsofkan12inkans">Collections of the Kansas State Historical Society, volume XII</a> (1912), pages 471–490. The Society said its list “does not assume to be infallible”. The entries were chosen from about 2,200 and checked against the page scans by Claude, an AI model. Place names come from the USGS <a href="https://www.usgs.gov/tools/geographic-names-information-system-gnis">Geographic Names Information System</a>. Post offices come from Cameron Blevins and Richard W. Helbock, <a href="https://doi.org/10.7910/DVN/NUKCNA">US Post Offices</a> (2021, CC0), and were matched by name and county, also by Claude.</p>
+      <p>“Extinct Geographical Locations”, <a href="https://archive.org/details/collectionsofkan12inkans">Collections of the Kansas State Historical Society, volume XII</a> (1912), pages 471–490. The Society said its list “does not assume to be infallible”. The entries were chosen from about 2,200 and checked against the page scans by an AI model. Place names come from the USGS <a href="https://www.usgs.gov/tools/geographic-names-information-system-gnis">Geographic Names Information System</a>. Post offices come from Cameron Blevins and Richard W. Helbock, <a href="https://doi.org/10.7910/DVN/NUKCNA">US Post Offices</a> (2021, CC0), and were matched by name and county, also by an AI model.</p>
       <p><a href={DOWNLOAD} download>Download the list (CSV)</a></p>
     </article>
   </main>;

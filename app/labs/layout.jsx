@@ -4,5 +4,5 @@ import styles from './layout.module.css';
 export const metadata = { title: 'Research atlas · Kansas Frontier Matrix' };
 
 export default function LabsLayout({ children }) {
-  return <div className={styles.scope} data-labs-layout>{children}</div>;
+  return <div className={`kfm-look ${styles.scope}`} data-labs-layout>{children}</div>;
 }

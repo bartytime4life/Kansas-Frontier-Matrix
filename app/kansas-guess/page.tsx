@@ -36,7 +36,7 @@ const COUNTIES: readonly GuessCounty[] = COUNTY_PAGES.flatMap(({ fips, name, slu
 export default function Page() {
   const { boundaries, population } = COUNTY_HISTORY_SOURCE;
   const today = puzzleNumber(kansasDay(new Date().getTime()));
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <GuessGame counties={COUNTIES} today={today} map={{ width: KANSAS_MAP.width, height: KANSAS_MAP.height }} url={url} />
     <article className={explore.article}>
       <h2>How it works</h2>

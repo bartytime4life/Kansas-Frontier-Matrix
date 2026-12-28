@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default function ScienceComparisonPage() {
-  return <main className={styles.page}><div className={styles.frame}>
+  return <main className={`kfm-look ${styles.page}`}><div className={styles.frame}>
 
     <ScienceComparison><header className={styles.hero}>
       <h1>Compare years</h1>

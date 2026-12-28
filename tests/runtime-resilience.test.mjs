@@ -293,8 +293,8 @@ test("route and global error surfaces keep client failures visible", async () =>
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/snapshot-map.tsx", import.meta.url), "utf8"),
   ]);
-  assert.match(routeError, /Retry in battery saver/);
-  assert.match(globalError, /The Explorer could not finish loading/);
+  assert.match(routeError, /Try again with simpler drawing/);
+  assert.match(globalError, /The site could not finish loading/);
   assert.match(routeError, /window\.location\.reload/);
   assert.match(globalError, /window\.location\.reload/);
   assert.doesNotMatch(page, /\.loseContext\(/);

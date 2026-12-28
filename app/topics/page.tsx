@@ -12,7 +12,7 @@ export const metadata: Metadata = { alternates: { canonical: "https://kansasfron
 };
 
 export default function TopicsPage() {
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <div className={styles.intro}><p>KANSAS FRONTIER MATRIX</p><h1>Browse by topic</h1>
       <p>Start with engineering, science, weather, history, land, people, fauna or crime, justice and public safety, then follow related layers and tools. A layer can belong to several subjects while keeping one source identity.</p>
       <p className={styles.boundary}>Coverage below describes configured source context and catalogue entries. Connections, reviewed imagery installation and released evidence are checked in their own views.</p>

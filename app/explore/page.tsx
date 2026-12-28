@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function ExploreIndex() {
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <section className={styles.index}>
       <p className={styles.kicker}>KANSAS FRONTIER MATRIX</p>
       <h1>Map guides</h1>

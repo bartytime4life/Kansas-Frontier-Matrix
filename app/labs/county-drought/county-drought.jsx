@@ -207,7 +207,7 @@ function ThresholdForm({ threshold, onApply }) {
 }
 
 export function DroughtLoadState({ error, onRetry }) {
-  return <div className={styles.loadState} role={error ? "alert" : "status"}><span className={styles.statusMark}>{error ? "!" : "…"}</span><div><h3>{error ? "The county assessments could not be loaded." : "Reading Kansas county assessments"}</h3><p>{error || "Loading and verifying the captured U.S. Drought Monitor record."}</p>{error && <button type="button" onClick={onRetry}>Retry drought snapshot</button>}</div></div>;
+  return <div className={styles.loadState} role={error ? "alert" : "status"}><span className={styles.statusMark}>{error ? "!" : "…"}</span><div><h3>{error ? "The county assessments could not be loaded." : "Loading the county figures"}</h3><p>{error || "Loading and verifying the captured U.S. Drought Monitor record."}</p>{error && <button type="button" onClick={onRetry}>Retry drought snapshot</button>}</div></div>;
 }
 
 export function WinterWheatNassTable({ county, years, entries }) {
@@ -297,7 +297,7 @@ export function WinterWheatNassComparison({ county, firstYear, secondYear }) {
     <p className={styles.metricNote}>Compare reported yield and acres for the same county and harvest years. Each value keeps its USDA reporting status.</p>
     <WinterWheatNassTable county={county} years={years} entries={entries} />
     <div className={styles.wheatReadStatus} role="status" aria-live="polite">
-      {loading && <p>Reading USDA county estimates…</p>}
+      {loading && <p>Loading USDA county estimates…</p>}
       {unavailable.length > 0 && <p>USDA estimates for {unavailable.join(" and ")} could not be read. Availability for {county.name} is unknown until a read succeeds.</p>}
       {stale.length > 0 && <p>Showing earlier saved USDA responses for {stale.join(" and ")}; a fresh read was unavailable.</p>}
       {mixed.length > 0 && <p>The {mixed.join(" and ")} measures come from different USDA source captures. Compare their source dates below.</p>}

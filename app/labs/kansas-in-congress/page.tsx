@@ -9,7 +9,7 @@ const title = "Kansans in Congress", description = `Every seat Kansas has held i
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/kansas-in-congress` } };
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Seat timeline</p>
       <h1>{title}</h1>

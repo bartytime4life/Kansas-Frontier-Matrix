@@ -24,7 +24,7 @@ function YearLine({ values, from, unit, label, year, range, onYear }: { values: 
     <figcaption className={styles.status}>{label}. <strong>{shown}</strong>: {value === null ? "no figure" : `${whole.format(value)} ${unit}`}</figcaption>
     <svg className={styles.chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}, ${from} to ${end}, in ${unit}`}>
       {[0, max / 2, max].map(tick => <g key={tick}><line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} className={styles.grid} /><text x={left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{compact.format(tick)}</text></g>)}
-      {Array.from({ length: end - from + 1 }, (_, i) => from + i).filter(item => item % 5 === 0).map(item => <text key={item} x={x(item)} y={height - 8} textAnchor={item === end ? "end" : "middle"} className={styles.axis}>{item}</text>)}
+      {Array.from({ length: end - from + 1 }, (_, i) => from + i).filter(item => item % 5 === 0).map(item => <text key={item} x={x(item)} y={height - 8} textAnchor={item === end ? "end" : "middle"} className={`${styles.axis} ${(end - item) % 10 ? styles.odd : ""}`}>{item}</text>)}
       <path d={path} className={styles.line} />
       {values.map((item, i) => item !== null && (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null && <circle key={i} cx={x(from + i)} cy={y(item)} r={3} fill="#519ced" />)}
       <line x1={x(shown)} x2={x(shown)} y1={top} y2={height - bottom} className={styles.cursor} />

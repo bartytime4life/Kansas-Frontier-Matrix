@@ -127,7 +127,7 @@ export function PlacesBoard({ counties, rivers, map }: { counties: readonly Keep
   return <>
     <article className={explore.article}>
       <h1 ref={heading} tabIndex={-1} className={styles.title}>My places</h1>
-      <p>{known === undefined ? "Reading the list kept in this browser…" : anyCounty || anyRiver ? "The counties and rivers you keep, with their latest readings." : "Keep a few counties and rivers here to see their latest readings together. Pick a county on the map, or use the lists below."}</p>
+      <p>{known === undefined ? "Loading your places…" : anyCounty || anyRiver ? "The counties and rivers you keep, with their latest readings." : "Keep a few counties and rivers here to see their latest readings together. Pick a county on the map, or use the lists below."}</p>
       {unsaved && <p className={explore.caution}>This browser is not saving your list, so it lasts only until this page is closed or reloaded.</p>}
     </article>
     <div className={styles.status} data-shown={notice !== ""}><p role="status">{notice}</p>{removed && <button ref={undo} type="button" onClick={putBack}>Undo</button>}{notice && <button type="button" aria-label="Dismiss" onClick={dismiss}>×</button>}</div>

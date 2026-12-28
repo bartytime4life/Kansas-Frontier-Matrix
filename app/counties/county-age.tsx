@@ -32,7 +32,7 @@ export function AgePyramid({ name, groups, before, first, last }: { name: string
         return <g key={label}>
           <rect x={half - w(men)} y={y(i) + 2} width={w(men)} height={rowH - 2} rx={2} fill={MEN}><title>{`${label}, men, ${last}: ${NUMBER.format(m0)} (${men.toFixed(1)}%); ${first}: ${NUMBER.format(before[i][0])} (${then[i][0].toFixed(1)}%)`}</title></rect>
           <rect x={half + mid} y={y(i) + 2} width={w(women)} height={rowH - 2} rx={2} fill={WOMEN}><title>{`${label}, women, ${last}: ${NUMBER.format(f0)} (${women.toFixed(1)}%); ${first}: ${NUMBER.format(before[i][1])} (${then[i][1].toFixed(1)}%)`}</title></rect>
-          <text x={half + mid / 2} y={y(i) + rowH - 3} textAnchor="middle" className={styles.axis}>{label}</text>
+          <text x={half + mid / 2} y={y(i) + rowH - 3} textAnchor="middle" className={`${styles.axis} ${i % 2 ? styles.ageBetween : ""}`}>{label}</text>
         </g>;
       })}
       <path d={outline(0)} className={styles.pyramidThen} />

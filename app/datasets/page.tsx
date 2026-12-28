@@ -21,7 +21,7 @@ const files = datasets.flatMap(dataset => dataset.files);
 const references = datasets.flatMap(({ id, release, files }) => files.map(({ name, bytes, sha256 }) => ({ id, release, name, bytes, sha256 })));
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <div className={explore.index} style={{ maxWidth: 1112 }}>
       <h1>Data</h1>
       <p>All {datasets.length} datasets released on this site, in {files.length} files. They are free and need no account. CSV files open in Excel, Google Sheets or any spreadsheet. GeoJSON files are map shapes, for mapping software such as QGIS.</p>

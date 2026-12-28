@@ -53,7 +53,7 @@ export default function CivicAtlas() {
     catch { questionField.current?.focus(); questionField.current?.select(); setCopyState({ question, message: "Copy is unavailable in this browser. The question is selected for you to copy." }); }
   }
 
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <div className={styles.shell}>
       <div className={styles.hero}>
         <div><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · CIVIC ATLAS</p><h1>Civic atlas</h1>

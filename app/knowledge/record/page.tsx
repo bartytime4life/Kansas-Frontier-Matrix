@@ -7,7 +7,7 @@ import { readKnowledge, knowledgeUnavailable, type KnowledgeResult } from "../..
 import styles from "../knowledge.module.css";
 
 export default function KnowledgeRecordPage() {
-  return <Suspense fallback={<main className={styles.page}><p role="status">Checking reviewed record…</p></main>}><SelectedRecord /></Suspense>;
+  return <Suspense fallback={<main className={`kfm-look ${styles.page}`}><p role="status">Loading the record…</p></main>}><SelectedRecord /></Suspense>;
 }
 
 function SelectedRecord() {
@@ -30,12 +30,12 @@ function KnowledgeRecordContent({ id }: { id: string }) {
   }, [id, retry]);
 
   const record = result?.data?.records?.[0];
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <header className={styles.header}><Link href="/knowledge">← Knowledge search</Link><span>REVIEWED RECORD</span></header>
     <div className={styles.intro}><p>KANSAS KNOWLEDGE</p><h1>{record?.title ?? "Record status"}</h1>
       <p>Only the active, reviewed release can supply this page. Named locations are source labels, not inferred boundaries or exact sites.</p></div>
     <section ref={status} className={styles.results} aria-label="Reviewed record status" aria-live="polite" aria-busy={busy} tabIndex={-1}>
-      {busy && <p>Checking reviewed record…</p>}
+      {busy && <p>Loading the record…</p>}
       {!busy && result?.envelope.reason_code === "NO_APPROVED_KNOWLEDGE" && <p>No knowledge release is active yet.</p>}
       {!busy && result?.envelope.reason_code === "RECORD_NOT_FOUND" && <p>No released record matches this identifier. A source record may still exist outside the released collection.</p>}
       {!busy && result?.envelope.reason_code === "RELEASE_HELD" && <p>The current knowledge release is held or withdrawn.</p>}

@@ -47,13 +47,18 @@ the map, and pages added in December could be reached from only one or two place
   stay with the chart.
 - **Helpers:** `kfm-card`, `kfm-button`, `kfm-main` (the one main button), `kfm-over` (a small line above a heading), `kfm-small` (notes),
   `kfm-links` (a row of links with room to tap).
+- **Every lab has it already:** `app/labs/layout.jsx` puts `kfm-look` around them all, so a new lab only adds `kfm-start` and its own layout.
+- **Buttons that are part of a picture**, such as the days of a calendar or the marks of a chart, keep their own shape inside `kfm-own`.
+- **Wide charts on a phone** slide sideways inside a box that takes the keyboard; they do not shrink until the numbers are unreadable.
 - **Sizes:** no text under 12 pixels, reading text 16, and anything to tap at least 44 pixels tall on a phone.
 - **Loading, nothing found, failed:** use `<Notice>` (`app/notice.tsx`). The title says what happened, the text what it means, and the
   buttons what to do next. A status line that updates while you work stays a plain line.
+  Say "Loading …" and "… could not be loaded", and offer "Try again". `app/look.css` gives older messages of a page's own the same box.
+  `app/error.tsx` and `app/global-error.tsx` are what a visitor sees when a page stops working.
 - **Ask KFM is in the shared menu bar**, also on a phone. Nothing floats over a page.
 - **Full-screen pictures keep their own look:** the opening, county arrivals, the Light Table, the journey, Kansas through time.
 
-`tests/one-look.browser.mjs` checks this on a phone and a desktop.
+`tests/one-look.browser.mjs` checks this on every page, on two phones and a desktop. Add a new page to its list.
 
 ## Adding a page
 

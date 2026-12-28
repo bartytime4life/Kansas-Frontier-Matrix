@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function Page() {
   const { counties, metrics } = countyAtlas();
   const map = { width: KANSAS_MAP.width, height: KANSAS_MAP.height, counties: KANSAS_MAP.counties };
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <h1>Counties</h1>
       <p>Pick your county on the map or from the list to see its people, water, weather, farms and history.</p>

@@ -8,17 +8,31 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const origin = new URL(process.env.KFM_NODE_TEST_ORIGIN ?? 'http://127.0.0.1:5182');
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'never aimed at a hosted site');
 const SCREENS = { desktop: { viewport: { width: 1280, height: 800 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 'small phone': { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };
-const PAGES = ['/labs/harvest-history', '/counties/sedgwick', '/data-library', '/satellites', '/science', '/about', '/privacy'];
+/** Every page but the full-screen ones, which keep their own look, and the poster page, whose small print is a picture of a poster. */
+const PAGES = [
+  '/counties/sedgwick', '/topics', '/explore', '/explore/drought-and-water', '/explore/frontier-trails', '/explore/historic-places',
+  '/explore/hunting-and-wildlife-areas', '/explore/kansas-bridges', '/satellites', '/terrain', '/counties', '/today', '/my-places', '/records',
+  '/county-family-tree', '/labs/observatory', '/labs/county-coverage', '/labs/treaty-lands', '/labs/kansas-in-congress', '/field-notes',
+  '/labs/black-gold', '/labs/ghost-towns', '/labs/paper-towns', '/labs/where-from-1875', '/labs/newspaper-pulse', '/labs/fort-larned',
+  '/labs/then-now', '/history/people-events', '/history/prentis-1909', '/civic', '/kansas-guess', '/older-map', '/sanborn', '/science',
+  '/labs/heat-and-rain', '/labs/weather-twin', '/labs/tornado-season', '/labs/county-drought', '/labs/drought-replay', '/labs/river-flow',
+  '/labs/water-chemistry', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky', '/labs/earthquakes', '/labs/terrain',
+  '/labs/pollen-core', '/labs/flint-hills-fires', '/labs/harvest-since-1866', '/labs/harvest-history', '/farm-season', '/science/wheat-trade',
+  '/labs', '/research', '/science/compare', '/labs/signals', '/labs/reports', '/labs/notebook', '/datasets', '/knowledge', '/latest',
+  '/data-library', '/data-lab', '/labs/source-records', '/labs/source-records?study=shifting-lines', '/earth-engine', '/about', '/observatory/sources', '/acquisition', '/science/services',
+  '/privacy', '/curated', '/all-pages', '/nope'
+];
 
 /** Measured in the page: the look's root, text and things to tap that are too small, and anything wider than the screen. */
 function measure(phone) {
   const root = document.querySelector('.kfm-look'), title = root.querySelector('h1'), small = [], short = [];
+  const turned = matrix => matrix ? Math.hypot(matrix.c, matrix.d) : 1; // A label on its side counts at its own height.
   const seen = element => element.checkVisibility() && element.getBoundingClientRect().width > 1 && getComputedStyle(element).clipPath === 'none';
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const element = walk.currentNode.parentElement;
     if (!walk.currentNode.data.trim() || element.closest('script, style, title, .maplibregl-map') || !seen(element)) continue;
-    const scale = element.closest('svg') ? Math.abs(element.getScreenCTM?.()?.d ?? 1) : 1, size = parseFloat(getComputedStyle(element).fontSize) * scale;
+    const scale = element.closest('svg') ? turned(element.getScreenCTM?.()) : 1, size = parseFloat(getComputedStyle(element).fontSize) * scale;
     if (size < 11.9) small.push(`${size.toFixed(1)} ${walk.currentNode.data.trim().slice(0, 40)}`);
   }
   if (phone) for (const element of root.querySelectorAll('a[href], button, select, input:not([type=hidden]), summary')) {
@@ -31,22 +45,24 @@ function measure(phone) {
     weight: title && getComputedStyle(title).fontWeight, wide: document.documentElement.scrollWidth - innerWidth, small, short };
 }
 
-for (const [screen, options] of Object.entries(SCREENS)) test(`${screen}: the pages share one look`, { timeout: 120000 }, async t => {
+for (const [screen, options] of Object.entries(SCREENS)) test(`${screen}: the pages share one look`, { timeout: 300000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {});
   t.after(() => browser.close());
   const context = await browser.newContext(options), titles = new Set(), faults = [];
-  for (const path of PAGES) {
+  const waiting = [...PAGES];
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let path; (path = waiting.shift());) {
     const page = await context.newPage();
     await page.route(url => url.origin !== origin.origin, route => route.abort());
     await page.goto(new URL(path, origin).href, { waitUntil: 'load' });
     await page.waitForFunction(() => !document.querySelector('.kfm-look [aria-busy="true"]'), null, { timeout: 20000 });
+    await page.waitForTimeout(1200); // Some charts fit themselves to the screen once the page is running.
     const found = await page.evaluate(measure, screen !== 'desktop');
     assert.equal(found.background, 'rgb(16, 25, 35)', path);
     if (found.size) titles.add(`${found.font} ${found.size} ${found.weight}`); // A county page's name is in its picture.
     faults.push(...found.small.map(text => `${path}: text under 12 pixels, ${text}`), ...found.short.map(text => `${path}: too short to tap, ${text}`));
     if (found.wide > 0) faults.push(`${path}: ${found.wide} pixels wider than the screen`);
     await page.close();
-  }
+  } }));
   assert.deepEqual(faults, []);
   assert.equal(titles.size, 1, [...titles].join(' / '));
 });
@@ -70,4 +86,17 @@ for (const [screen, options] of Object.entries(SCREENS)) test(`${screen}: Ask KF
   await page.locator('[data-site-header] a[href="/assistant"]').click();
   await page.locator('dialog[open]').waitFor();
   assert.equal(new URL(page.url()).pathname, '/about', 'help opens on the page');
+});
+
+test('tablet: the whole bar fits, Menu included', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {});
+  t.after(() => browser.close());
+  for (const width of [761, 768, 820, 901, 1024]) {
+    const page = await browser.newPage({ viewport: { width, height: 1024 } });
+    await page.route(url => url.origin !== origin.origin, route => route.abort());
+    await page.goto(new URL('/about', origin).href, { waitUntil: 'load' });
+    assert.ok(await page.locator('[data-site-menu]').evaluate(element => element.getBoundingClientRect().right) <= width, `${width}: Menu is on the screen`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}: nothing sticks out`);
+    await page.close();
+  }
 });

@@ -112,7 +112,7 @@ export default function CuratedWorkspace() {
     : !publishedCollection ? 'Source records are unavailable. Refresh to check again.'
     : product.state === 'partial' ? 'This partial snapshot supplies no records; coverage may be incomplete.'
     : 'No records in this snapshot.';
-  return <main className="curated-workspace">
+  return <main className="kfm-look curated-workspace">
     <h1>Curated snapshots</h1>
     <p>Dated provider context prepared by KFM. These snapshots are not admitted evidence or an emergency notification service.</p>
     <div className="curated-toolbar"><label>Source <select value={source} onChange={e => { setSource(e.target.value); setRelease(''); setHistory([]); setRecordQuery(''); setRecordPage(0); }}><option value="usgs-streamflow">USGS streamflow</option><option value="nws-alerts">NWS Kansas alerts</option></select></label>

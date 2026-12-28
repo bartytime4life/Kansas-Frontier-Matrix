@@ -181,7 +181,7 @@ test("the Topeka blizzard-day PRCP is displayed as precipitation rather than rai
 
 test("initial page is a truthful loading state and keeps analytical exports disabled", () => {
   const html = render(ui.default, { manifest });
-  assert.match(html, /Reading WICHITA observations/);
+  assert.match(html, /Loading WICHITA/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);

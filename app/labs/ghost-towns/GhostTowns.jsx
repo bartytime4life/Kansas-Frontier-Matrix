@@ -52,7 +52,7 @@ function OfficeMap({ visibleRecords, selected, year, view, onPick }) {
       <h2>Matched locations</h2>
       <span aria-hidden="true">N ↑</span>
     </div>
-    <div className={styles.mapArea} role="group" aria-label="Approximate locations of the visible postal records">
+    <div className={`kfm-own ${styles.mapArea}`} role="group" aria-label="Approximate locations of the visible postal records">
       <div className={styles.countyShape} style={{ clipPath: projection.boundaryClip }} aria-hidden="true"/>
       {groups.map(group => {
         const isSelected = group.records.some(record => record.id === selected?.id);

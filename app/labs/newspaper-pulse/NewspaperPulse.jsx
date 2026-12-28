@@ -122,7 +122,7 @@ export default function NewspaperPulse() {
               setTerms(next);
             }} />
           </label>)}
-          <button type="submit">Compare words</button>
+          <button type="submit" className="kfm-main">Compare words</button>
         </form>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <p className={styles.srOnly} role="status">{announcement}</p>

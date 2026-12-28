@@ -1,9 +1,9 @@
 .page {
-  --ink: #081f2a;
-  --panel: #0f303d;
-  --paper: #f3eee2;
-  --muted: #bbd1d2;
-  --line: #426773;
+  --ink: var(--kfm-bg);
+  --panel: var(--kfm-panel);
+  --paper: var(--kfm-ink);
+  --muted: var(--kfm-quiet);
+  --line: var(--kfm-line);
   --early: #8bdec7;
   --late: #efc576;
   height: 100%;
@@ -11,7 +11,7 @@
   overflow: auto;
   color: var(--paper);
   background: var(--ink);
-  font: 15px/1.55 system-ui, sans-serif;
+  font: 15px/1.55 var(--kfm-font);
 }
 
 .page *,
@@ -57,7 +57,7 @@
 
 .hero h1 {
   margin: 12px 0 16px;
-  font: clamp(35px, 5.5vw, 67px)/1.02 Georgia, serif;
+  font: clamp(35px, 5.5vw, 67px)/1.02 var(--kfm-font);
   letter-spacing: -.035em;
 }
 
@@ -70,7 +70,7 @@
 }
 
 .station { padding: 18px; }
-.station h2 { margin: 6px 0 10px; font: 24px/1.2 Georgia, serif; }
+.station h2 { margin: 6px 0 10px; font: 24px/1.2 var(--kfm-font); }
 .station a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
 .comparison, .records, .sources { margin-block: 25px; scroll-margin: 16px; }
 .sectionHead {
@@ -82,7 +82,7 @@
   margin-bottom: 15px;
 }
 
-.sectionHead h2 { margin: 0; font: clamp(24px, 3vw, 34px)/1.1 Georgia, serif; }
+.sectionHead h2 { margin: 0; font: clamp(24px, 3vw, 34px)/1.1 var(--kfm-font); }
 .sectionHead p { margin: 0; color: var(--muted); font-size: 13px; }
 .periods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .period, .chart, .recordDetail { padding: clamp(13px, 2.1vw, 22px); min-width: 0; }
@@ -90,7 +90,7 @@
 .page [data-period="later"] { --period: var(--late); }
 .period h3 { margin: 0; color: var(--period); font-size: 16px; }
 .median { margin: 4px 0 0; color: var(--period); }
-.median strong { font: clamp(27px, 4vw, 45px)/1.2 Georgia, serif; font-variant-numeric: tabular-nums; }
+.median strong { font: clamp(27px, 4vw, 45px)/1.2 var(--kfm-font); font-variant-numeric: tabular-nums; }
 .median span { white-space: nowrap; }
 .medianNote { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 .period dl { display: flex; flex-wrap: wrap; gap: 3px 14px; margin: 0; }
@@ -111,7 +111,7 @@
   min-width: 279px;
   gap: 3px;
   height: clamp(106px, 18vw, 150px);
-  border-bottom: 1px solid #7196a0;
+  border-bottom: 1px solid var(--kfm-edge);
   background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%);
 }
 
@@ -129,7 +129,7 @@
   cursor: pointer;
 }
 
-.bin[aria-pressed="true"], .bin:hover { background: #214959; }
+.bin[aria-pressed="true"], .bin:hover { background: var(--kfm-raised); }
 .bin[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--late); }
 .page .bin:focus-visible { outline-offset: -3px; }
 .bar {
@@ -158,8 +158,8 @@
   min-height: 44px;
   padding: 8px 12px;
   color: var(--paper);
-  background: #183c49;
-  border: 1px solid #70909a;
+  background: var(--kfm-raised);
+  border: 1px solid var(--kfm-edge);
   border-radius: 6px;
 }
 
@@ -169,10 +169,10 @@
 .tableScroll { max-height: 24rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .tableScroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tableScroll th, .tableScroll td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
-.tableScroll thead th { position: sticky; inset-block-start: 0; z-index: 1; background: #194555; }
+.tableScroll thead th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--kfm-raised); }
 .tableScroll tbody th { font-weight: 500; }
 .tableScroll button { font-size: 13px; }
-.tableScroll tr[data-selected="true"] { background: #204b59; }
+.tableScroll tr[data-selected="true"] { background: var(--kfm-raised); }
 .recordDetail { margin-block: 14px; }
 .recordDetail h3 { margin: 0 0 10px; width: fit-content; }
 .recordDetail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
@@ -192,7 +192,7 @@
 @media (max-width: 470px) {
   .median strong { font-size: 24px; }
   .tableScroll th, .tableScroll td { padding-inline: 6px; font-size: 12px; }
-  .tableScroll button { font-size: 11px; padding-inline: 6px; white-space: nowrap; }
+  .tableScroll button { font-size: 12px; padding-inline: 6px; white-space: nowrap; }
   .filters label { min-width: 0; flex: 1 1 141px; }
   .filters select { min-width: 0; width: 100%; }
   .period dl div { display: block; }
