@@ -223,7 +223,7 @@ test('the index knows which pairs can be woven, and things that share a record n
 });
 test('the first test on the Loom reads the same every time, and more tests raise the line luck can reach', () => {
   const place = bench[loomFile.first.id], a = loom.thingOf('heat-summer'), b = loom.thingOf('corn'), woven = loom.weave(place, a.id, b.id), wrong = loom.wrongWeaves(woven, 'year'), reach = loom.reachFor(wrong, 1), found = loom.findingOf(woven, a, b, reach);
-  near(woven.match, -0.68, 0.005); near(reach, 0.25, 0.03); assert.equal(found.answer, 'opposite'); assert.equal(found.words, 'Of the 22 years with the most summer heat, corn was above its usual in only 3.'); assert.ok(loom.reachFor(wrong, 20) > reach + 0.05); assert.equal(wrong.filter(value => value >= 0.68).length, 0);
+  near(woven.match, -0.68, 0.005); near(reach, 0.25, 0.03); assert.equal(found.answer, 'opposite'); assert.equal(found.words, 'Of the 22 years with the most summer heat for their time, corn was above its own trend in only 3.'); assert.ok(loom.reachFor(wrong, 20) > reach + 0.05); assert.equal(wrong.filter(value => value >= 0.68).length, 0);
 });
 test('luck is not fooled: with one record turned back to front, about 1 test in 20 passes', () => {
   // Turning the years around keeps every slow swing and breaks any real link, so whatever still passes is luck.

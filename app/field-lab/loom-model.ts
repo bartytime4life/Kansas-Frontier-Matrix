@@ -53,9 +53,10 @@ export const when = (clock: Thing["clock"], at: number) => clock === "year" ? St
 /** A recorded value in words. Wells and drought are kept turned over so that higher always means more; here a well reads as its depth. */
 export function told(thing: Thing, value: number) { const unit = value === 1 && thing.unit === "inches" ? "inch" : thing.unit; return `${(thing.id === "well" ? 0 - value : value).toLocaleString("en-US", { minimumFractionDigits: thing.digits, maximumFractionDigits: thing.digits })}${/^(percent|°)/.test(unit) ? unit.replace("percent", "%").replace(/^%.*/, "%") : ` ${unit}`}`; }
 export type Finding = Readonly<{ title: string; words: string; answer: Guess; clear: boolean; top: number; above: number }>;
-/** The answer in whole years: of the third with the most of one thing, how many had the other above its usual? */
+/** The answer in whole years: of the third that stood highest above one thing's own trend (or season), how many had the other
+ * above its own? The words say "for their time" because these are not the highest raw figures. */
 export function findingOf({ threads, match }: Weave, a: Thing, b: Thing, reach: number): Finding {
-  const top = Math.round(threads.length / 3), above = [...threads].sort((x, y) => y.aPlace - x.aPlace).slice(0, top).filter(thread => thread.bPlace > 0.5).length, clear = Math.abs(match) > reach, answer: Guess = !clear ? "none" : match > 0 ? "together" : "opposite";
+  const top = Math.round(threads.length / 3), above = [...threads].sort((x, y) => y.aPlace - x.aPlace).slice(0, top).filter(thread => thread.bLeft > 0).length, clear = Math.abs(match) > reach, answer: Guess = !clear ? "none" : match > 0 ? "together" : "opposite";
   const title = !clear ? "No clear link" : `${match > 0 ? "They rise together" : "One up, the other down"}${Math.abs(match) < LOOSE ? ", loosely" : ""}`;
-  return { title, answer, clear, top, above, words: `Of the ${top} ${a.clock}s with the most ${a.short}${a.clock === "month" ? " for the season" : ""}, ${b.short} ${b.many ? "were above their" : "was above its"} usual in ${above === 0 ? "none" : above === top ? "every one" : `${above / top < 0.35 ? "only " : ""}${above}`}.` };
+  return { title, answer, clear, top, above, words: `Of the ${top} ${a.clock}s with the most ${a.short} for ${a.clock === "month" ? "the season" : "their time"}, ${b.short} ${b.many ? "were above their" : "was above its"} ${a.clock === "month" ? "usual for the season" : "own trend"} in ${above === 0 ? "none" : above === top ? "every one" : `${above / top < 0.35 ? "only " : ""}${above}`}.` };
 }

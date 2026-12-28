@@ -4,7 +4,7 @@ import { table, words, type Fact } from "./take-table";
 import data from "./loom.generated.json";
 
 export function loomFact(place: Place, a: Thing, b: Thing, { threads, match }: Weave, found: Finding, reach: number, tried: number): Fact {
-  const span = a.clock === "year" ? `${threads[0].at}–${threads.at(-1)!.at}` : "2020–2025", start = `${place.name}, ${span}:`, share = `${start} of ${found.top} ${a.clock}s with the most ${a.short}, ${b.short} beat ${b.many ? "their" : "its"} usual in ${found.above}.`;
+  const span = a.clock === "year" ? `${threads[0].at}–${threads.at(-1)!.at}` : "2020–2025", start = `${place.name}, ${span}:`, share = `${start} in ${found.top} ${a.clock}s of unusually high ${a.short}, ${b.short} beat ${b.many ? "their" : "its"} ${a.clock === "month" ? "usual" : "trend"} in ${found.above}.`;
   const plain = `${start} ${a.short} and ${b.short} ${!found.clear ? "show no clear link" : match > 0 ? "rose together" : "went opposite ways"}.`;
   return { sentence: found.clear && words(share) < 20 ? share : plain, sure: `Match ${match.toFixed(2).replace("-", "−")}, where 0 is no link and 1 or −1 is perfect. Luck alone can reach ${reach.toFixed(2)} after ${tried} ${tried === 1 ? "test" : "tests"}. A link isn’t a cause.`, source: `${a.source}${a.source === b.source ? "" : `; ${b.source}`}. ${a.clock === "year" ? "Slow change taken out of both." : "The usual season taken out of both."}` };
 }
