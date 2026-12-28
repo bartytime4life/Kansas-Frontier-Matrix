@@ -1,0 +1,163 @@
+{
+  "receipt_id": "genrec:live-motion-and-sample-brief:20261228",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "CHANGELOG.md",
+    "README.md",
+    "docs/brand/readme/README.md",
+    "docs/gallery/README.md",
+    "docs/gallery/motion/README.md",
+    "docs/gallery/motion/county-arrival.jpg",
+    "docs/gallery/motion/county-arrival.webp",
+    "docs/gallery/motion/journey.jpg",
+    "docs/gallery/motion/journey.webp",
+    "docs/gallery/motion/light-table.jpg",
+    "docs/gallery/motion/light-table.webp",
+    "docs/gallery/motion/opening.jpg",
+    "docs/gallery/motion/opening.webp",
+    "docs/gallery/motion/through-time.jpg",
+    "docs/gallery/motion/through-time.webp",
+    "docs/help/README.md",
+    "docs/help/samples/sumner-county-wheat.csv",
+    "docs/help/samples/sumner-county-wheat.html",
+    "docs/help/samples/sumner-county-wheat.pdf",
+    "docs/help/samples/sumner-county-wheat.webp",
+    "docs/help/website.md",
+    "docs/help/work-with-kfm.md",
+    "docs/wiki/Home.md",
+    "docs/wiki/kansas-in-charts.md",
+    "docs/wiki/visual-tour.md",
+    "docs/wiki/website-tour.md",
+    "docs/wiki/work-with-kfm.md",
+    "tests/docs/test_motion_pictures.py",
+    "tests/docs/test_wheat_brief.py",
+    "tools/docs/motion/README.md",
+    "tools/docs/motion/encode.py",
+    "tools/docs/motion/record.mjs",
+    "tools/docs/samples/README.md",
+    "tools/docs/samples/build_wheat_brief.py"
+  ],
+  "artifact_hashes": {
+    "CHANGELOG.md": "sha256:6bec09e99c14b035a37cd4c52ac9e75a1495233764479fa0fdedc372abd78c67",
+    "README.md": "sha256:8d5face8a1ddf3c421b75fac50533286df4e9841ca4207c1571865c0fc9a9fa9",
+    "docs/brand/readme/README.md": "sha256:8ed8e11c7cfb361812daf142acd90dfca476b57ee834355012fc88fbd11b8c63",
+    "docs/gallery/README.md": "sha256:e83399dc02aa5752b3b859acab5282b56ecde8fd4759c7e39fdbb06adfa6aba1",
+    "docs/gallery/motion/README.md": "sha256:247e70e0c08c8e607a0b161eae792e6d5d004829b3fb1edbe77738b8a7570da6",
+    "docs/gallery/motion/county-arrival.jpg": "sha256:a8dcdca6c8314acd921c0cdf13a24b38d9cdec4394d0d516e6fa6de4e7b085d6",
+    "docs/gallery/motion/county-arrival.webp": "sha256:6fac83c8735efe2e651d2ff4e7747abac56e2923b96a1b5eaf2deebae5a4fc5d",
+    "docs/gallery/motion/journey.jpg": "sha256:6d196e31b67aea8bcfd13f99e18e15cc796a8ffceed88a81c93c8c8ff7788a32",
+    "docs/gallery/motion/journey.webp": "sha256:6ee0db1f57cc036c26c8f60945e18ac7129e056ee186226235bae6445e7fa215",
+    "docs/gallery/motion/light-table.jpg": "sha256:db6f79abfb9d9c69b13db9b840c8ec048e49d16a2cbbf69e1f659492ec0aa5d1",
+    "docs/gallery/motion/light-table.webp": "sha256:9011f764c734bbee2e7d89e70f956593f9690b22b0509230c830ce6de66da87f",
+    "docs/gallery/motion/opening.jpg": "sha256:e47d8c8ea648c439a13cb7da5e103e514139c1d9d6df78af834186cb76ca70c3",
+    "docs/gallery/motion/opening.webp": "sha256:a702aab6ed61fbc598b9b55e3d83375593add9f5e8b8647dec183c23caeae39c",
+    "docs/gallery/motion/through-time.jpg": "sha256:30e54821c81d2ac84be88c1e5bf9b353952374eb56c4269cd161ce09b5e9dba4",
+    "docs/gallery/motion/through-time.webp": "sha256:2c41232b43d4fce43db9412b175f124703ff951644ed14f5a36d5e0ecb2fda11",
+    "docs/help/README.md": "sha256:1e52ea4c617ede88d44e3943b8809aeacf80cfd3246ae1a390990ee41bf85ce4",
+    "docs/help/samples/sumner-county-wheat.csv": "sha256:f07e585596f90b62a0301c9bbce1d35b0e9d1659e977510a29d51a4706dcdc4c",
+    "docs/help/samples/sumner-county-wheat.html": "sha256:0a91e906e002ac90d9c2a24877d3e234a1d5fc29ad0bce8e96b9ca7fe21b5d6f",
+    "docs/help/samples/sumner-county-wheat.pdf": "sha256:d4a1b9cfe46174b582fb77582a1bb8f5e714414c4e32059bf0b553240be280bf",
+    "docs/help/samples/sumner-county-wheat.webp": "sha256:a0fc2e093723c8e11f1a698779e4eedf462ca9b881d70b530bafe3b2aa28d16d",
+    "docs/help/website.md": "sha256:e20176dc1ec2aca3a3caf6ee8dce16c5a8c3bb08ef92c8d1c66abeffd5e9467c",
+    "docs/help/work-with-kfm.md": "sha256:7a797edd6726c536f6d51ca0c30be98b52fb45a76079d291a1d94303be03cb06",
+    "docs/wiki/Home.md": "sha256:151e27b3c30ad9d9e95a6aa5aad777f98989c64f2c89a0b26ca44ca93d9746c6",
+    "docs/wiki/kansas-in-charts.md": "sha256:9c85339b78afada4bd8c5c0ca822912e0ae624a49a9a7d59d91edcba604b9500",
+    "docs/wiki/visual-tour.md": "sha256:ccc823a6f499f795104a2e47bf832f1ad0d96c2b9ec4a3a7f8483299fa738c70",
+    "docs/wiki/website-tour.md": "sha256:a40d1e0e2c7c280759cace481ef8bc4e1dfa05317b0c270b7327b3a06d4f3ec0",
+    "docs/wiki/work-with-kfm.md": "sha256:516846ea72ff8e5ccca83cbbbad72f1471a67f37ac3abe84824debf64b44feb8",
+    "tests/docs/test_motion_pictures.py": "sha256:64403617941bf3801c3fabd6de2b0f9f7991af144493293fd2b6228134290261",
+    "tests/docs/test_wheat_brief.py": "sha256:5d8e7989a7a23dd0abe7dddc27bdc1176d94faec950d953f19e38ffb1cac8ed7",
+    "tools/docs/motion/README.md": "sha256:c77a74015d02ac3fe9e04c3e60668db1132d66d0724e1dad9c108342ccfc4964",
+    "tools/docs/motion/encode.py": "sha256:6427c7b4aa378ebe25946b53fb572dbd8f0775e8f8379794a96c89fe04ab210f",
+    "tools/docs/motion/record.mjs": "sha256:25e250e43955978a9bcf9cfddffa8313928abd9d882edcb55e895f24cb961468",
+    "tools/docs/samples/README.md": "sha256:e11824f5115183f5490bf6d7205b46ed0c1bf52a791c779eb03740623d07332e",
+    "tools/docs/samples/build_wheat_brief.py": "sha256:15fa23d7fd5ca297b1b637c35364a0343697c263276abd600692a914d365a83c"
+  },
+  "model_identity": {
+    "provider": "Anthropic",
+    "model": "Claude Opus 5.6",
+    "version": "claude-opus-5-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md"
+    ],
+    "evidence_hashes": [
+      "sha256:15dcd1c90306b2292677930674d94b540c13b3431d61c7bacc5b0fcf82f5eb04"
+    ],
+    "evidence_refs": [
+      "git:8a4b72d06f050fe58edbb1266df1fb10bcbdf76d",
+      "https://kansasfrontiermatrix.com (public website, recorded December 27, 2026, Central time)",
+      "data/published/agriculture/kansas-county-crops/v1/county_crop_years.csv"
+    ]
+  },
+  "truth_labels": {
+    "CHANGELOG.md": "PROPOSED",
+    "README.md": "PROPOSED",
+    "docs/brand/readme/README.md": "PROPOSED",
+    "docs/gallery/README.md": "PROPOSED",
+    "docs/gallery/motion/README.md": "PROPOSED",
+    "docs/gallery/motion/county-arrival.jpg": "CONFIRMED",
+    "docs/gallery/motion/county-arrival.webp": "CONFIRMED",
+    "docs/gallery/motion/journey.jpg": "CONFIRMED",
+    "docs/gallery/motion/journey.webp": "CONFIRMED",
+    "docs/gallery/motion/light-table.jpg": "CONFIRMED",
+    "docs/gallery/motion/light-table.webp": "CONFIRMED",
+    "docs/gallery/motion/opening.jpg": "CONFIRMED",
+    "docs/gallery/motion/opening.webp": "CONFIRMED",
+    "docs/gallery/motion/through-time.jpg": "CONFIRMED",
+    "docs/gallery/motion/through-time.webp": "CONFIRMED",
+    "docs/help/README.md": "PROPOSED",
+    "docs/help/samples/sumner-county-wheat.csv": "CONFIRMED",
+    "docs/help/samples/sumner-county-wheat.html": "CONFIRMED",
+    "docs/help/samples/sumner-county-wheat.pdf": "CONFIRMED",
+    "docs/help/samples/sumner-county-wheat.webp": "CONFIRMED",
+    "docs/help/website.md": "PROPOSED",
+    "docs/help/work-with-kfm.md": "PROPOSED",
+    "docs/wiki/Home.md": "PROPOSED",
+    "docs/wiki/kansas-in-charts.md": "PROPOSED",
+    "docs/wiki/visual-tour.md": "PROPOSED",
+    "docs/wiki/website-tour.md": "PROPOSED",
+    "docs/wiki/work-with-kfm.md": "PROPOSED",
+    "tests/docs/test_motion_pictures.py": "CONFIRMED",
+    "tests/docs/test_wheat_brief.py": "CONFIRMED",
+    "tools/docs/motion/README.md": "PROPOSED",
+    "tools/docs/motion/encode.py": "CONFIRMED",
+    "tools/docs/motion/record.mjs": "CONFIRMED",
+    "tools/docs/samples/README.md": "PROPOSED",
+    "tools/docs/samples/build_wheat_brief.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "documentation tests",
+      "outcome": "PASS",
+      "reason": "tests/docs: 141 passed. Gallery, wiki copies and the sample brief match their sources."
+    },
+    {
+      "gate": "changed Markdown",
+      "outcome": "PASS",
+      "reason": "Local links, metadata, freshness, document graph and the personal-context guard exited without a blocking finding."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "directory-rules-placement",
+      "validated": true,
+      "evidence_ref": "git:8a4b72d06f050fe58edbb1266df1fb10bcbdf76d:docs/doctrine/directory-rules.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-12-28T13:56:06Z",
+  "emitter": "Claude Code",
+  "notes": "Adds five recordings of the live website with stills, the tool that makes them, and a sample evidence brief drawn from the released crops table. No released data, schema, policy, workflow or website file changed. The owner approved the look of the README top and the sample; review of the whole change is still pending. Revert the commits to undo it."
+}
