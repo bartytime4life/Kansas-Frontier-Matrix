@@ -242,10 +242,31 @@ class BuildTests(SpatialCase):
         db.executemany("INSERT INTO kfm_demo_sites VALUES (?,?,NULL,NULL)", [(f, n) for f in (4, 7, 900) for n in range(5000)])
         db.execute("COMMIT")
         steps = []
-        db.set_progress_handler(lambda: steps.append(1) and None, 100)
+        db.set_progress_handler(lambda: steps.append(1), 100)
         self.assertEqual(spatial._file_ids(db, "kfm_demo_sites"), [4, 7, 900])
         db.set_progress_handler(None, 0)
         self.assertLess(len(steps), 10, "about 15,000 rows, so one look per row takes hundreds of these")
+
+    def test_a_small_change_does_not_walk_the_whole_sidecar(self):
+        db = self.connect()
+        db.execute("BEGIN")
+        db.executemany("INSERT INTO kfm_demo_sites VALUES (?,?,NULL,?)",
+                       [(f, n, POINT) for f in (4, 7) for n in range(5000)] + [(5, n, POINT) for n in range(3)])
+        db.execute("COMMIT")
+        spatial.refresh(self.ctx, db)
+        db.execute("DELETE FROM kfm_demo_sites WHERE file_id=5")
+        db.execute("INSERT INTO kfm_demo_sites VALUES (9,1,'New',?)", (POINT,))
+        steps = []
+        db.set_progress_handler(lambda: steps.append(1), 100)
+        [result] = spatial.refresh(self.ctx, db, ["kfm_demo_sites"])
+        db.set_progress_handler(None, 0)
+        self.assertLess(len(steps), 50, "about 10,000 entries, so a walk through all of them takes hundreds of these")
+        self.assertEqual((result["added"], result["removed"], result["new_entries"]), (1, 1, 1))
+        # The count comes from the record, so it must equal what the sidecar really holds.
+        self.assertEqual(result["entries"], db.execute("SELECT COUNT(*) FROM kfm_demo_sites_rtree").fetchone()[0])
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM kfm_demo_sites_rtree WHERE id>=? AND id<?",
+                                    (spatial.key(5, 0), spatial.key(6, 0))).fetchone()[0], 0)
+        self.assertEqual(db.execute("SELECT rtreecheck('kfm_demo_sites_rtree')").fetchone()[0], "ok")
 
     def test_the_key_of_every_real_geometry_table_starts_with_its_file(self):
         db = sqlite3.connect(":memory:")

@@ -169,17 +169,22 @@ def reconcile(db: sqlite3.Connection, ctx: Context, table: str, info: dict) -> d
             # No record of what the sidecar covers: start it clean.
             db.execute(f"DELETE FROM {rt}")
             known: list[int] = []
+            total = 0
         else:
             known = [int(f) for f in recorded["file_ids"]]
+            total = recorded["entries"]
         removed = [f for f in known if f not in set(current)]
         added = [f for f in current if f not in set(known)]
+        # An R-tree looks up a single id quickly but walks the whole tree for a range of ids or a count, and the lock is
+        # held meanwhile. So a file's ids come from the R-tree's own list of them, and the total follows from the record.
         for file_id in removed:
-            db.execute(f"DELETE FROM {rt} WHERE id >= ? AND id < ?", (key(file_id, 0), key(file_id + 1, 0)))
+            total -= db.execute(f"DELETE FROM {rt} WHERE id IN (SELECT rowid FROM {_q(sidecar(table) + '_rowid')} WHERE rowid >= ? AND rowid < ?)",
+                                (key(file_id, 0), key(file_id + 1, 0))).rowcount
         entries = skipped = 0
         for file_id in added:
             e, s = _add_file(db, table, info, file_id)
             entries, skipped = entries + e, skipped + s
-        total = db.execute(f"SELECT COUNT(*) FROM {rt}").fetchone()[0]
+        total += entries
         db.execute(f"INSERT OR REPLACE INTO {STATE_TABLE} VALUES (?,?,?,?,?)",
                    (table, canonical(current), max(current) if current else None, total, ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ")))
         db.execute("COMMIT")
