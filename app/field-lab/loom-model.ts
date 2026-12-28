@@ -27,7 +27,8 @@ export function outOfSeason(months: readonly number[], values: readonly number[]
 export function weave(place: Place, a: string, b: string): Weave | null {
   const x = place.things[a], y = place.things[b], clock = thingOf(a)?.clock; if (!x || !y || clock !== thingOf(b)?.clock) return null;
   const at: number[] = [], as: number[] = [], bs: number[] = []; x.values.forEach((value, i) => { const other = y.values[x.from + i - y.from]; if (value === null || other === null || other === undefined) return; at.push(x.from + i); as.push(value); bs.push(other); }); if (at.length < ENOUGH) return null;
-  const flat = clock === "month" ? outOfSeason : steady, aLeft = flat(at, as), bLeft = flat(at, bs), aRank = ranks(aLeft), bRank = ranks(bLeft), top = at.length - 1;
+  // Tidied so that two equal years stay equal after the arithmetic, and share a place.
+  const flat = clock === "month" ? outOfSeason : steady, tidy = (value: number) => Math.round(value * 1e8) / 1e8, aLeft = flat(at, as).map(tidy), bLeft = flat(at, bs).map(tidy), aRank = ranks(aLeft), bRank = ranks(bLeft), top = at.length - 1;
   const mean = top / 2; let both = 0, one = 0, two = 0; aRank.forEach((rank, i) => { both += (rank - mean) * (bRank[i] - mean); one += (rank - mean) ** 2; two += (bRank[i] - mean) ** 2; });
   return { threads: at.map((when, i) => ({ at: when, a: as[i], b: bs[i], aLeft: aLeft[i], bLeft: bLeft[i], aPlace: aRank[i] / top, bPlace: bRank[i] / top })), match: one && two ? both / Math.sqrt(one * two) : 0 };
 }

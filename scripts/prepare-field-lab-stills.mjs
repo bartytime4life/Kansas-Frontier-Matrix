@@ -1,5 +1,5 @@
 // Draws public/field-lab/<tool>.webp, the finished pictures on the Field Lab's front screen, from the instruments themselves:
-// a real log near Scott City on its way down, 76 harvests under their January to December rain, and the other four at work.
+// a real log near Scott City on its way down, 76 harvests under their January to December rain, the next four at work, and a finished weave.
 // Needs a running site, Playwright and Pillow: node scripts/prepare-field-lab-stills.mjs http://127.0.0.1:5182 [tool]
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -18,7 +18,7 @@ const press = (page, name) => page.getByRole('button', { name }).click(), waitFo
 const take = async (page, name, clip) => {
   await page.addStyleTag({ content: 'nav, header, [data-phase] > :not(:first-of-type), :is([data-ran], [data-seen]) > :not(canvas), footer { visibility: hidden !important }' });
   const file = join(folder, `${name}.png`); await page.screenshot({ path: file, clip });
-  for (const [suffix, size, quality] of [['', 1000, 60], ['-small', 640, 52]]) execFileSync('python3', ['-I', '-c', 'import sys; from PIL import Image; n = int(sys.argv[3]); Image.open(sys.argv[1]).convert("RGB").resize((n, n), Image.LANCZOS).save(sys.argv[2], quality=int(sys.argv[4]), method=6)', file, `public/field-lab/${name}${suffix}.webp`, String(size), String(quality)]);
+  for (const [suffix, size, quality] of [['', 1000, 60], ['-small', 640, 52]]) execFileSync('python3', ['-I', '-c', 'import sys; from PIL import Image; n = int(sys.argv[3]); Image.open(sys.argv[1]).convert("RGB").resize((n, n * int(sys.argv[6]) // int(sys.argv[5])), Image.LANCZOS).save(sys.argv[2], quality=int(sys.argv[4]), method=6)', file, `public/field-lab/${name}${suffix}.webp`, String(size), String(quality), String(Math.round(clip?.width ?? 1)), String(Math.round(clip?.height ?? 1))]);
   await page.close(); console.info(name);
 };
 const TOOLS = {
@@ -34,6 +34,7 @@ const TOOLS = {
   async seismograph() { const page = await open('?tool=seismograph', 800); await waitFor(page, 'Shake the sieve'); await page.clock.runFor(600); await press(page, 'Shake the sieve'); for (let i = 0; i < 27; i++) await page.clock.runFor(50); await take(page, 'seismograph', { x: 110, y: 385, width: 415, height: 415 }); },
   async river() { const page = await open('?tool=river', 900); await waitFor(page, 'Let the water in'); await press(page, 'Let the water in'); await waitFor(page, /near you/); await page.clock.runFor(200); await take(page, 'river', { x: 24, y: 128, width: 620, height: 620 }); },
   async storms() { const page = await open('?tool=storms', 900); await waitFor(page, 'Count them'); await press(page, 'Count them'); await waitFor(page, /Leave out/); await page.clock.runFor(900); await take(page, 'storms', { x: 330, y: 70, width: 560, height: 560 }); },
+  async loom() { const page = await open('?tool=loom', 1100); await page.getByRole('button', { name: 'One up, one down' }).click(); await press(page, 'Weave it'); await waitFor(page, 'Could it be luck?'); await page.addStyleTag({ content: '[role=slider] { outline: 0 !important }' }); await page.clock.runFor(200); const box = await page.getByRole('slider').boundingBox(), wide = box.width + 60; await take(page, 'loom', { x: box.x - 30, y: box.y + box.height / 2 - wide / 4, width: wide, height: wide / 2 }); },
 };
 async function lensBox(page) { const box = await page.locator('[data-seen] > button').boundingBox(), more = box.width * 0.13; return { x: box.x - more, y: box.y - more, width: box.width + more * 2, height: box.height + more * 2 }; }
 for (const [name, draw] of Object.entries(TOOLS)) if (!only || only.split(',').includes(name)) await draw();

@@ -65,6 +65,20 @@ Every recorded tornado since 1950 hangs from the cloud under its decade. Guess t
 - This can't say whether Kansas has more tornadoes. NOAA's [tornado questions page](https://www.spc.noaa.gov/faq/tornado/) says weak ones are found more often now, and old ratings often came from [newspaper accounts](https://www.spc.noaa.gov/publications/mccarthy/tor30yrs.pdf).
 - No deaths, injuries, damage or sound.
 
+## The Loom
+
+The open bench. Choose a place and two kinds of record, guess whether they move together, and weave. Each year (or month) is one thread, from its place among one thing's highs and lows to its place among the other's. Threads side by side rise together, an hourglass means one goes up as the other goes down, and a tangle means no link. It opens on summer heat and corn in Osage County.
+
+- **Records:** 27 kinds, for Kansas and its 105 counties, from files the site already publishes (`scripts/field-lab-bench.mjs`). Each place is one file of about 8 KB, fetched only when it is chosen.
+- **Fair tests.** The slow change (a quadratic curve) comes out of yearly records first, and the usual season out of monthly ones. A pair needs 20 years or months in common. Counts that only drift, such as people and jobs, are used as the change from the year before.
+- **Not allowed together:** two things worked out from the same measurements, such as drought and rain. The menu says why.
+- **Luck.** The second thing's years are dealt out wrong 2,000 times, in runs of 5 years or 12 months. The line to beat is what luck passes one time in 20, and it rises with every test a visitor runs. We checked this by turning one record back to front, which breaks any real link: about 6 pairs in 100 still pass.
+- **Left off after that check:** monthly drought (it changes too slowly for six years of months), earthquakes (nearly all came in one burst) and energy totals (used as yearly change instead).
+- Below a match of 0.45 the page adds "loosely". It always says that a link isn't a cause, and "No clear link" gets the same page as any other answer.
+- **The town counts** in the first menu won't weave. They open a question of their own: of 7,312 census counts of Kansas towns, 30 in 100 start with 1 and 4 in 100 with 9 (Benford's law).
+
+[Every dataset, and what tests it](field-lab-datasets.md) lists each dataset and lab on the site, with the tool that uses it or the reason none does. "Show the work" on the Loom opens the same list.
+
 ## Could it be luck?
 
 The River Gauge and the Storm Counter deal the years to the wrong places 2,000 times (`luck.ts`). Years move in runs of five, because wet years come together and single years would make luck look too weak. The climb in all tornadoes is within luck's reach (215 of 2,000 did as well). The fall in those rated 2 or stronger is not (13 of 2,000).
@@ -73,7 +87,7 @@ The River Gauge and the Storm Counter deal the years to the wrong places 2,000 t
 
 - **Fact card:** one sentence under 20 words with its source. It can be saved as a picture, copied, or kept in the notebook on the device.
 - **Take the data:** a CSV of exactly the rows used, with the source and method in each row.
-- **A link** reopens the same place or months with the answer hidden until someone guesses: `?tool=drill&at=-100.9413,38.453` or `?tool=rain&crop=wheat&months=2-10`. Month 0 is the July before harvest. The others are `?tool=microscope&depth=1540&deal=1`, `?tool=seismograph&size=3.5`, `?tool=river&gauge=07139000` and `?tool=storms`.
+- **A link** reopens the same place or months with the answer hidden until someone guesses: `?tool=drill&at=-100.9413,38.453` or `?tool=rain&crop=wheat&months=2-10`. Month 0 is the July before harvest. The others are `?tool=microscope&depth=1540&deal=1`, `?tool=seismograph&size=3.5`, `?tool=river&gauge=07139000`, `?tool=storms`, `?tool=loom&place=20139&with=heat-summer.corn` and `?tool=loom&spool=towns`.
 
 ## Without 3D, with less motion, with a keyboard
 
@@ -83,5 +97,6 @@ Only the Drill uses 3D. Without it the Drill runs the same steps on a flat drawi
 
 - `app/field-lab/`: `front.tsx` is the first screen, `drill.tsx` and `rain.tsx` the instruments, `drill-model.ts` and `rain-model.ts` their arithmetic, `lab-facts.ts` the facts and tables, `lab-state.mjs` the links.
 - The other four each have an instrument (`microscope.tsx`), its arithmetic (`-model.ts`), its drawing (`-paint.ts`) and its packed records (`.generated.json`). They share `stage.ts` (the canvas), `luck.ts` and `tool-facts.ts`.
+- The Loom is `loom.tsx`, `loom-model.ts` (the arithmetic), `loom-paint.ts`, `loom-things.mjs` (every kind of record), `loom-map.tsx`, `loom-towns.tsx` and `loom-list.tsx`. The list of datasets is `every-dataset.mjs`; after a change run `node scripts/prepare-field-lab-list.mjs`.
 - `node scripts/prepare-field-lab.mjs` packs the records. `node scripts/prepare-field-lab-stills.mjs <address>` redraws the front pictures from a running site.
 - `tests/field-lab.test.mjs` checks the packed files and shown numbers against their sources, and all 171 windows against a second calculation.

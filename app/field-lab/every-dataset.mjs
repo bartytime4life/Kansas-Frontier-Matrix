@@ -36,9 +36,9 @@ export const EVERY_DATASET = [
     { name: 'The 2012 drought in one county', page: '/labs/drought-replay', covers: 'lab:/labs/drought-replay record:drought-replay-2012', tools: '', note: 'One county for one year. It is a story to watch.' },
     { name: 'One harvest against another', page: '/labs/harvest-history', covers: 'lab:/labs/harvest-history', tools: '', note: 'Explains single harvests. The yields themselves are on the Loom.' },
     { name: 'County conditions', page: '/labs', covers: 'record:county-conditions', tools: '', note: 'Five-year averages that overlap, with poverty among them.' },
-    { name: 'Water chemistry', page: '/labs/water-chemistry', covers: 'lab:/labs/water-chemistry record:water-chemistry', tools: '', note: 'Samples taken now and then at a few places near Wichita.' },
+    { name: 'Water chemistry', page: '/labs/water-chemistry', covers: 'lab:/labs/water-chemistry record:water-chemistry', tools: '', note: 'Only 28 samples, from one gauge near Wichita.' },
     { name: 'Post offices and ghost towns', page: '/labs/ghost-towns', covers: 'lab:/labs/ghost-towns record:boom-and-ghost-towns', tools: '', note: 'Opening and closing dates in one county.' },
-    { name: 'Newspaper words', page: '/labs/newspaper-pulse', covers: 'lab:/labs/newspaper-pulse record:newspaper-pulse', tools: '', note: 'One newspaper, and old print that computers misread.' },
+    { name: 'Newspaper words', page: '/labs/newspaper-pulse', covers: 'lab:/labs/newspaper-pulse record:newspaper-pulse', tools: '', note: 'Two editions of one newspaper.' },
     { name: 'Where Kansans came from, 1875 and 1880', page: '/labs/where-from-1875', covers: 'data:kansas-where-from-1875 data:kansas-where-born-1880 lab:/labs/where-from-1875', tools: '', note: 'Two single counts, asked in different ways.' },
   ]],
   ['Records of places, not of change', [

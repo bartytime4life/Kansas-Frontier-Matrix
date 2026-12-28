@@ -41,9 +41,9 @@ This file is printed from `app/field-lab/every-dataset.mjs`. Change that file, t
 | [The 2012 drought in one county](https://kansasfrontiermatrix.com/labs/drought-replay) | Not used | One county for one year. It is a story to watch. | `/labs/drought-replay`, atlas record `drought-replay-2012` |
 | [One harvest against another](https://kansasfrontiermatrix.com/labs/harvest-history) | Not used | Explains single harvests. The yields themselves are on the Loom. | `/labs/harvest-history` |
 | [County conditions](https://kansasfrontiermatrix.com/labs) | Not used | Five-year averages that overlap, with poverty among them. | atlas record `county-conditions` |
-| [Water chemistry](https://kansasfrontiermatrix.com/labs/water-chemistry) | Not used | Samples taken now and then at a few places near Wichita. | `/labs/water-chemistry`, atlas record `water-chemistry` |
+| [Water chemistry](https://kansasfrontiermatrix.com/labs/water-chemistry) | Not used | Only 28 samples, from one gauge near Wichita. | `/labs/water-chemistry`, atlas record `water-chemistry` |
 | [Post offices and ghost towns](https://kansasfrontiermatrix.com/labs/ghost-towns) | Not used | Opening and closing dates in one county. | `/labs/ghost-towns`, atlas record `boom-and-ghost-towns` |
-| [Newspaper words](https://kansasfrontiermatrix.com/labs/newspaper-pulse) | Not used | One newspaper, and old print that computers misread. | `/labs/newspaper-pulse`, atlas record `newspaper-pulse` |
+| [Newspaper words](https://kansasfrontiermatrix.com/labs/newspaper-pulse) | Not used | Two editions of one newspaper. | `/labs/newspaper-pulse`, atlas record `newspaper-pulse` |
 | [Where Kansans came from, 1875 and 1880](https://kansasfrontiermatrix.com/labs/where-from-1875) | Not used | Two single counts, asked in different ways. | `public/data/kansas-where-from-1875`, `public/data/kansas-where-born-1880`, `/labs/where-from-1875` |
 
 ## Records of places, not of change

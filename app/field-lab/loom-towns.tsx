@@ -35,7 +35,7 @@ export function LoomTowns({ onBack }: { onBack: () => void }) {
   useEffect(() => { history.replaceState(null, "", `${location.pathname}?tool=loom&spool=towns`); }, []);
   const drag = (event: React.PointerEvent) => { if (phase !== "guess" || (event.type === "pointermove" && !event.buttons)) return; if (event.type === "pointerdown") event.currentTarget.setPointerCapture(event.pointerId); setGuess(Math.max(0, Math.min(MOST, Math.round((event.clientY - event.currentTarget.getBoundingClientRect().top) / hand.current.box.height * MOST)))); };
   const keys = (event: React.KeyboardEvent) => { const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[event.key]; if (!by || phase !== "guess") return; event.preventDefault(); setGuess(Math.max(0, Math.min(MOST, guess + by))); };
-  const heading = phase === "guess" ? "How many towns start with 1?" : phase === "drop" ? "Sorting by first digit" : `${ones} in 100 start with 1`;
+  const heading = phase === "guess" ? "How many start with 1?" : phase === "drop" ? "Sorting by first digit" : `${ones} in 100 start with 1`;
   const caption = phase === "guess" ? `Take ${ALL.toLocaleString("en-US")} census counts of Kansas towns and look at the first digit of each. Drag the chalk to how many in 100 are a 1.` : phase === "drop" ? "One skein for each digit." : `Only ${nines} in 100 start with 9. You guessed ${guess} for the 1s.`;
   return <div className={`${styles.tool} ${own.loom}`} data-seen={phase}>
     <canvas ref={board} className={styles.picture} aria-hidden="true" />
