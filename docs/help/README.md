@@ -6,7 +6,7 @@ version: v1.0
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Send each reader to the one page that answers their question."
@@ -17,6 +17,12 @@ related:
   - docs/gallery/README.md
   - docs/wiki/README.md
 [/KFM_META_BLOCK_V2] -->
+
+<!-- gallery:start picture hero -->
+
+<img src="../gallery/pictures/hero.svg" width="100%" alt="Kansas Frontier Matrix. Kansas on one map, with the source behind every number. Beside the name is a map of Kansas made of 2,057 watersheds, each joined to the one it drains into: blue for water bound for the Missouri River, brown for the Arkansas River.">
+
+<!-- gallery:end -->
 
 # Help
 
@@ -34,6 +40,7 @@ Pick what you want to do.
 | Fix a problem | [Troubleshooting](troubleshooting.md) |
 | Get a quick answer | [Questions and answers](faq.md) |
 | Reuse KFM in a business, or ask for custom work | [Use KFM for a project](work-with-kfm.md) |
+| See a finished piece of custom work | [A two-page sample](samples/sumner-county-wheat.pdf) |
 | Change the code | [Contributing](../../CONTRIBUTING.md) |
 
 The commands to install, run, update, check and remove KFM were run from a clean copy on December 23, 2026, on Linux with

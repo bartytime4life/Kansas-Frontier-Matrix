@@ -2,29 +2,63 @@
 doc_id: kfm://doc/help/website
 title: A tour of the KFM website
 type: guide
-version: v1.0
+version: v1.1
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Show what a visitor can do on kansasfrontiermatrix.com, with real pictures of it."
-truth_posture: "CONFIRMED: page addresses were opened on the public site on 2026-12-23. Pictures are real recordings and screenshots, dated beside each group."
+truth_posture: "CONFIRMED: page addresses were opened on the public site. The moving pictures were recorded from it on 2026-12-27 and the screenshots taken on 2026-12-23."
 related:
   - docs/help/README.md
-  - docs/brand/readme/README.md
+  - docs/gallery/motion/README.md
   - docs/gallery/README.md
 [/KFM_META_BLOCK_V2] -->
 
 # A tour of the website
 
 [kansasfrontiermatrix.com](https://kansasfrontiermatrix.com) works on a phone or a computer. There is nothing to install
-and no account to make. Unless a caption gives another date, the pictures below are from December 23, 2026.
+and no account to make.
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../brand/readme/kfm-tour-terrain.jpg"><img src="../brand/readme/kfm-tour-terrain.webp" width="100%" alt="Recording of the KFM map moving over the Flint Hills with real elevation. Credits for the imagery and elevation are along the bottom."></picture>
+The five moving pictures were recorded from the live website on December 27, 2026. Each plays once: reload the page to see
+it again. If your device asks for less motion, you get a still picture instead. The other pictures are from December 23, 2026.
 
-<sub>The Flint Hills in 3D, recorded from the map on October 20, 2026. Heights are not exaggerated.</sub>
+## Drag time
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../gallery/motion/through-time.jpg"><img src="../gallery/motion/through-time.webp" width="100%" alt="A hand drags the year back from 2012, the warmest on record, to 1912, the coldest. A solid model of Kansas sinks and turns from orange to blue as it goes, and each county stands at its own temperature."></picture>
+
+[Kansas through time](https://kansasfrontiermatrix.com/kansas-through-time) puts 170 years under your hand. Pull the year and all 105 counties rise and
+sink to their own figures. Switch from heat to rain, people or wheat. A county with no figure lies flat and gray.
+
+## The opening
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../gallery/motion/opening.jpg"><img src="../gallery/motion/opening.webp" width="100%" alt="Light crosses a dark Kansas from east to west and the towns come on. Someone types Manhattan, and the view flies down to Riley County and traces its border."></picture>
+
+[The first page](https://kansasfrontiermatrix.com/arrive) shows Kansas as it is this minute: where the sun or moon stands, the temperature at airports
+and the rivers that are running. Then it asks which county is yours.
+
+## A county arrives
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../gallery/motion/county-arrival.jpg"><img src="../gallery/motion/county-arrival.webp" width="100%" alt="Counties rise as solid columns, taller for more cattle. Haskell County rises last and highest, at 395,000, and then its land lifts out in one piece with its towns, river and heights named."></picture>
+
+Every county page opens with one fact and shows where it comes from. [Haskell County](https://kansasfrontiermatrix.com/counties/haskell) has more cattle
+than any other in Kansas. [Find yours](https://kansasfrontiermatrix.com/counties).
+
+## The Light Table
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../gallery/motion/light-table.jpg"><img src="../gallery/motion/light-table.webp" width="100%" alt="A hand pulls a handle up. The land of Kansas lifts away to show measured wells as blue threads and earthquakes as red lights below."></picture>
+
+[The Light Table](https://kansasfrontiermatrix.com/light-table) comes apart in layers. Every light is a record: gold for people, blue for a measured
+well, red for an earthquake. Heights and depths are stretched so you can see them, and the page says by how much.
+
+## The Kansas journey
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../gallery/motion/journey.jpg"><img src="../gallery/motion/journey.webp" width="100%" alt="A 3D map of Kansas from 1980 to 2025. Counties that gained people rise in green and those that lost people sink in orange, while Ford County is followed with its own figure."></picture>
+
+[The Kansas journey](https://kansasfrontiermatrix.com/journey) tells the state's story in eleven chapters. Pick a county and it is followed through
+all of them. This part shows who gained and lost people after 1980.
 
 ## Where to start
 
@@ -44,22 +78,12 @@ and no account to make. Unless a caption gives another date, the pictures below 
 Turn on layers, move through time and click anything to see where it came from. Layers come from the agencies that keep
 them, such as the state highway department and the National Park Service. The search knows 797 Kansas towns by name.
 
-<table>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/explore/kansas-bridges"><img src="../brand/readme/live-20261123/kfm-live-bridges.jpg" width="100%" alt="The map around Wichita with numbered circles for bridges and a count of the bridges in view."></a><br><strong>Every bridge in view</strong><br>State and local bridges, counted as you move.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/explore/frontier-trails"><img src="../brand/readme/live-20261123/kfm-live-trails.jpg" width="100%" alt="The map of Kansas with historic trail routes and numbered trail sites."></a><br><strong>Frontier trails</strong><br>National Park Service routes and trail sites.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/explore/drought-and-water"><img src="../brand/readme/live-20261123/kfm-live-drought.jpg" width="100%" alt="The map of Kansas counties shaded by drought level."></a><br><strong>Drought, week by week</strong><br>The U.S. Drought Monitor over county lines.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/observatory"><img src="../brand/readme/live-20261123/kfm-live-observatory.jpg" width="100%" alt="The Event Observatory with radar over Kansas and a clock along the bottom."></a><br><strong>Replay a day of weather</strong><br>Radar, storm cells and rivers on one clock.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="../brand/readme/kfm-tour-water.webp"><img src="../brand/readme/kfm-tour-water.jpg" width="100%" alt="Tuttle Creek Lake in 3D with every mapped stream around it."></a><br><strong>Tuttle Creek in 3D</strong><br>Mapped streams over real terrain. Click to play.</td>
-<td width="50%" valign="top"><a href="../brand/readme/kfm-tour-groundwater.webp"><img src="../brand/readme/kfm-tour-groundwater.jpg" width="100%" alt="The High Plains aquifer shaded by thickness, with monitoring wells."></a><br><strong>Under the High Plains</strong><br>How thick the aquifer is, from the Kansas Geological Survey. Click to play.</td>
-</tr>
-</table>
-
-<sub>Screenshots from November 23, 2026 and recordings from October 20, 2026.</sub>
+| On the map | What you see |
+|---|---|
+| [Kansas bridges](https://kansasfrontiermatrix.com/explore/kansas-bridges) | State and local bridges, counted as you move |
+| [Frontier trails](https://kansasfrontiermatrix.com/explore/frontier-trails) | National Park Service routes and trail sites |
+| [Drought and water](https://kansasfrontiermatrix.com/explore/drought-and-water) | The U.S. Drought Monitor, week by week, over county lines |
+| [Event Observatory](https://kansasfrontiermatrix.com/observatory) | Radar, storm cells and rivers from one day on one clock |
 
 **Share current view** copies a link that keeps the place, layers and time you chose.
 
@@ -78,7 +102,7 @@ stays in your browser and is not sent anywhere.
 <table>
 <tr>
 <td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/county-poster"><img src="../gallery/screens/county-poster.webp" width="100%" alt="The county poster maker with a Riley County poster of climate stripes from 1895 to 2025."></a><br><strong>County posters and postcards</strong><br>Print or save a picture of any county, with its source.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/datasets"><img src="../gallery/screens/dataset-downloads.webp" width="100%" alt="The dataset downloads page, which offers all 17 released datasets in 37 files."></a><br><strong>Dataset downloads</strong><br>All 17 released datasets, free and ready for a spreadsheet.</td>
+<td width="50%" valign="top"><strong>Dataset downloads</strong><br>All 17 released datasets, in 37 free files that open in a spreadsheet. <a href="https://kansasfrontiermatrix.com/datasets">Open the downloads</a></td>
 </tr>
 </table>
 
@@ -93,10 +117,6 @@ stays in your browser and is not sent anywhere.
 <td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/weather-twin"><img src="../gallery/screens/weather-twin.webp" width="100%" alt="The weather twin page: the closest match to 2026 is 1921, with the five closest years and a chart of both."></a><br><strong>Weather twin</strong><br>The past year whose weather was most like another.</td>
 <td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/flint-hills-fires"><img src="../gallery/screens/flint-hills-fires.webp" width="100%" alt="A map of the Flint Hills from Manhattan to El Dorado, colored by how many of 17 springs each piece of ground burned, beside a chart of acres burned each year."></a><br><strong>Flint Hills fires</strong><br>Where the prairie burned each spring, seen from space.</td>
 </tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/harvest-since-1866"><img src="../gallery/screens/crops-since-1866.webp" width="100%" alt="The crops page with acres of wheat, corn, sorghum and soybeans harvested from 1866 to 2025."></a><br><strong>Crops since 1866</strong><br>Wheat, corn, sorghum and soybeans over 160 years.</td>
-<td width="50%" valign="top"><a href="../brand/readme/kfm-tour-wind.webp"><img src="../brand/readme/kfm-tour-wind.jpg" width="100%" alt="Trails showing forecast wind direction across Kansas."></a><br><strong>Forecast wind</strong><br>Drawn from a national weather model on October 20, 2026. Click to play.</td>
-</tr>
 </table>
 
 More to try: [tornado season](https://kansasfrontiermatrix.com/labs/tornado-season),
@@ -110,12 +130,11 @@ More to try: [tornado season](https://kansasfrontiermatrix.com/labs/tornado-seas
 <table>
 <tr>
 <td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/older-map"><img src="../gallery/screens/which-map-is-older.webp" width="100%" alt="Which map is older? Two old survey maps of the same Kansas place side by side."></a><br><strong>Which map is older?</strong><br>Two old survey maps, one question.</td>
-<td width="50%" valign="top"><a href="../brand/readme/kfm-tour-history.webp"><img src="../brand/readme/kfm-tour-history.jpg" width="100%" alt="Dashed lines tracing Kansas roads from 1918 over a modern picture from above."></a><br><strong>Roads of 1918</strong><br>Named routes traced over today's land. Click to play.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/harvest-since-1866"><img src="../gallery/screens/crops-since-1866.webp" width="100%" alt="The crops page with acres of wheat, corn, sorghum and soybeans harvested from 1866 to 2025."></a><br><strong>Crops since 1866</strong><br>Wheat, corn, sorghum and soybeans over 160 years.</td>
 </tr>
 </table>
 
-More to try: [Kansas through time](https://kansasfrontiermatrix.com/kansas-through-time),
-[the county family tree](https://kansasfrontiermatrix.com/county-family-tree),
+More to try: [the county family tree](https://kansasfrontiermatrix.com/county-family-tree),
 [boom and ghost towns](https://kansasfrontiermatrix.com/labs/ghost-towns),
 [towns that were planned but never counted](https://kansasfrontiermatrix.com/labs/paper-towns),
 [where Kansans came from in 1875](https://kansasfrontiermatrix.com/labs/where-from-1875),

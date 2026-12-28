@@ -2,11 +2,11 @@
 doc_id: kfm://doc/brand/readme-artwork
 title: docs/brand/readme — README artwork
 type: readme
-version: v1.8
+version: v1.9
 status: draft
 owners: ["@bartytime4life"]
 created: 2026-10-08
-updated: 2026-12-24
+updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Human-facing inventory of illustrative SVG artwork and separately attributed recorded map-tour derivatives; not map product, evidence, policy, review, release, or publication authority."
@@ -59,8 +59,9 @@ for KFM code does not relicense provider pixels. These documentation excerpts re
 the existing attributed project tours; broader reuse or rights clearance is not certified.
 
 Each preview is 960×540, sampled at 8 fps, seven seconds and **one play**. No frame
-interpolation or new map values are added. Root and wiki pages use one motion hero,
-JPEG gallery links and a `prefers-reduced-motion` still source. GitHub controls image
+interpolation or new map values are added. Pages that show them use one motion hero,
+JPEG gallery links and a `prefers-reduced-motion` still source. Since December 28, 2026 the root README, the website
+tour and the wiki show the [newer recordings](../../gallery/motion/README.md) instead. GitHub controls image
 caching and sanitization; a still link is always available. Inline image behavior is
 not a measured page-load or application performance improvement.
 
@@ -79,7 +80,7 @@ byte-identical output across different versions is not claimed.
 
 ## Live site screenshots · November 23, 2026
 
-Six JPEG captures of the public site, used in the [website tour](../../help/website.md), the root README and the
+Six JPEG captures of the public site, used in the
 [earlier project home](../../reports/project-home-autumn-2026.md#new-on-the-public-site--november-2026). They live in
 [`live-20261123/`](live-20261123/).
 
