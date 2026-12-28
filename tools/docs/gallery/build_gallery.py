@@ -114,7 +114,7 @@ def anchor(heading: str) -> str:
 def use(dataset: Dataset) -> str:
     if dataset.commercial:
         return "Yes, name the source"
-    return "Counts yes, boundary files no"
+    raise ValueError(f"Say what {dataset.note.dataset} may be used for: its terms are non-commercial")
 
 
 def dataset_table(_: str, page: Path) -> str:

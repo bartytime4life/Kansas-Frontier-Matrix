@@ -62,11 +62,11 @@ prints `OK` beside every file that is unchanged. On a Mac, use `shasum -a 256 -c
 **Blank means blank.** An empty cell means there is no figure, most often because the agency did not publish one. It
 never means zero.
 
-> [!IMPORTANT]
-> **Two files are not for commercial use.** `county_boundaries.geojson` and `county_versions.csv` in
-> [County boundaries and census counts](#kansas-county-history) come from the Newberry Library's Atlas of Historical County
-> Boundaries. Their license is [CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/): credit the Newberry
-> Library, no commercial use, and share changes under the same license. The census counts in the same release are free to use.
+> [!TIP]
+> **You may use every file in paid work.** Name the source shown with it. The old county lines in
+> [County boundaries and census counts](#kansas-county-history) come from the Newberry Library, which
+> [allows any lawful use, commercial or not](https://publications.newberry.org/ahcb/downloads/states.html). Version 1 of
+> those files carries an older, stricter license. Version 2 corrects it, and its lines and numbers are the same.
 
 <!-- gallery:start catalog -->
 

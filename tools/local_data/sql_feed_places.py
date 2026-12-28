@@ -56,8 +56,10 @@ random-coords file is not loaded (it invents a point inside the county for ungeo
 other than CC0 stops the run with ``POST_OFFICES_LICENSE_CHANGED``.
 
 ``county-boundaries``: Newberry Library, Atlas of Historical County Boundaries, Kansas,
-https://digital.newberry.org/ahcb/downloads/gis/KS_AtlasHCB.zip (CC BY-NC-SA 2.5, read from the deed in the
-zip; the preferred citation from KS_Metadata1.htm; terms https://digital.newberry.org/ahcb/download). After
+https://digital.newberry.org/ahcb/downloads/gis/KS_AtlasHCB.zip (free for any lawful purpose, commercial or
+not, by the library's notice at https://publications.newberry.org/ahcb/downloads/states.html, which says to ignore the old
+CC BY-NC-SA deed in the zip; a missing or different deed stops the run with ``AHCB_LICENSE_CHANGED``; the preferred
+citation from KS_Metadata1.htm). After
 28 days the zip (2.1 MB) is downloaded again and compared by SHA-256. A new version is kept whole (key
 ``ks-historical-counties``) and loads the 341 dated county versions with geometry, bbox and ``in_kansas``
 (the Kansas test; the Kansas Territory counties now in Colorado get 0) into ``kfm_ahcb_county_versions``;
@@ -899,7 +901,9 @@ def _download_record(fetched, path: Path, url: str, digest: str) -> dict:
 # --- County boundaries: Newberry's Atlas of Historical County Boundaries, Kansas -----------------
 
 AHCB_URL = "https://digital.newberry.org/ahcb/downloads/gis/KS_AtlasHCB.zip"
-AHCB_TERMS = "https://digital.newberry.org/ahcb/download"
+AHCB_TERMS = "https://publications.newberry.org/ahcb/downloads/states.html"
+AHCB_LICENSE = "CC0 1.0: free for any lawful purpose, commercial or non-commercial; please credit the Newberry Library"
+AHCB_LICENSE_URL = "https://www.loc.gov/item/2018487899/"  # the Library of Congress record that lists the atlas as CC0
 AHCB_CITATION = ("Sinko, Peggy Tuck. Kansas Historical Counties. Data Set. Laura Rico-Beck, digital comp. Atlas of Historical County "
                  "Boundaries, ed. by John H. Long. Chicago: The Newberry Library, 2010. Available online from http://www.newberry.org/ahcbp.")
 AHCB_STEM = "KS_AtlasHCB/KS_Historical_Counties/KS_Historical_Counties"
@@ -1027,13 +1031,13 @@ def _ahcb_chronology_rows(path: Path, which: str):
 
 
 def _ahcb_license(members: dict) -> tuple:
+    """The current terms. The deed inside the zip is out of date, but a change to it means the terms need another look."""
     deed = _page_text(members.get(AHCB_DEED, b""))
-    found = re.search(r'href="(https?://creativecommons\.org/licenses/by-nc-sa/(\d+\.\d+)/legalcode)"', deed)
-    if not found:
+    if not re.search(r'href="https?://creativecommons\.org/licenses/by-nc-sa/\d+\.\d+/legalcode"', deed):
         raise FeedError("AHCB_LICENSE_CHANGED")
     metadata = _plain(_page_text(members.get(AHCB_METADATA, b"")))
     citation = re.search(r"Citation\.PreferredStyle (Sinko, Peggy Tuck\..*?ahcbp\.)", metadata)
-    return f"CC BY-NC-SA {found.group(2)}", found.group(1), re.sub(r"\s+\.", ".", citation.group(1)) if citation else AHCB_CITATION
+    return AHCB_LICENSE, AHCB_LICENSE_URL, re.sub(r"\s+\.", ".", citation.group(1)) if citation else AHCB_CITATION
 
 
 def county_boundaries(ctx) -> dict:

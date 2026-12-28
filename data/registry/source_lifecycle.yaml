@@ -184,6 +184,8 @@ sources:
     used_by:
       - dataset: kansas-county-history
         manifest: data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json
+      - dataset: kansas-county-history
+        manifest: data/raw/settlements-infrastructure/kansas-county-history/capture-manifest-v2.json
       - dataset: kansas-county-farms
         manifest: data/raw/agriculture/kansas-county-farms/capture-manifest.json
       - dataset: kansas-places
@@ -199,9 +201,11 @@ sources:
     used_by:
       - dataset: kansas-county-history
         manifest: data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json
-    action: Files are CC BY-NC-SA 2.5 (non-commercial); keep that visible wherever they are shown.
+      - dataset: kansas-county-history
+        manifest: data/raw/settlements-infrastructure/kansas-county-history/capture-manifest-v2.json
+    action: Free for any lawful use, commercial too; the old license inside the archive is out of date. Keep the credit to the library wherever the lines are shown.
     action_status: none
-    checked_on: "2026-12-23"
+    checked_on: "2026-12-28"
 
   - id: usgs-tnm-staged-products
     title: USGS National Map staged products (WBD hydrography, GNIS names)

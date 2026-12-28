@@ -69,9 +69,9 @@ fills it with a guess.
 
 ### Can I use the data in my report, class or business?
 
-Yes, for all but two files. Name the source, as the catalog shows. The exceptions are `county_boundaries.geojson` and
-`county_versions.csv`, which are for non-commercial use only. Most flat county maps on the website are drawn from the same
-outlines, so the same limit covers them. See [what you may reuse](work-with-kfm.md#what-you-may-reuse).
+Yes, paid work included. Name the source, as the catalog shows. For the county lines, and for the flat county maps drawn
+from them, credit the Newberry Library. Pictures of the live map are different, because the imagery and map tiles belong to
+other services. See [what you may reuse](work-with-kfm.md#what-you-may-reuse).
 
 ### How should I cite it?
 

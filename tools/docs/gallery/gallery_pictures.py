@@ -21,7 +21,6 @@ from gallery_charts import DATA, ROOT, commas, kansas
 from gallery_svg import DARK, LIGHT, Chart, MapFrame, Theme, bar_path, bucket, num, polyline, wrap
 
 SERIF = "Georgia,'Times New Roman',serif"
-MANIFESTS = ROOT / "release" / "manifests"
 PAGE = 960  # close to the width GitHub gives a page, so 14-unit text stays readable there
 
 # The hero sits on the navy of the KFM mark in both page themes.
@@ -77,8 +76,8 @@ class Picture:
 
 @lru_cache(maxsize=1)
 def releases() -> tuple[dict, ...]:
-    """Every release record with a published dataset, in folder order."""
-    return tuple(json.loads(path.read_text(encoding="utf-8")) for path in sorted(MANIFESTS.glob("*/*.published.json")))
+    """The newest release record of every dataset, in folder order."""
+    return tuple(record for _, record in charts.current_releases())
 
 
 @lru_cache(maxsize=1)
@@ -160,7 +159,7 @@ def social_card(_: Theme) -> Chart:
 
 def numbers(theme: Theme) -> Chart:
     facts = totals()
-    first = min(charts.rows(f"{charts.SETTLEMENTS}/kansas-county-history/v1/county_versions.csv"), key=lambda row: row["start_date"])
+    first = min(charts.rows(f"{charts.SETTLEMENTS}/kansas-county-history/v2/county_versions.csv"), key=lambda row: row["start_date"])
     tiles = (
         (str(facts["datasets"]), "released datasets", "free to download"),
         (commas(facts["rows"]), "rows of data", f"in {facts['files']} files, {facts['bytes'] / 1e6:.0f} MB in all"),

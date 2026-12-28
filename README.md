@@ -209,9 +209,9 @@ begins.
 
 [See what KFM can answer today](docs/help/work-with-kfm.md) · [Start a conversation](https://kansasfrontiermatrix.com/science/services)
 
-> [!IMPORTANT]
-> **Two data files are not for commercial use.** The old county boundaries come from the Newberry Library under a
-> non-commercial license. Everything else in the released data may be used if you name the source.
+> [!TIP]
+> **You may use the released data and the charts in paid work.** Name the source shown with each one. The county lines may be
+> used too, with credit to the Newberry Library. A few things on the live map belong to other services.
 > [What you may reuse](docs/help/work-with-kfm.md#what-you-may-reuse) has the full list.
 
 ## What works today
