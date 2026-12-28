@@ -22,6 +22,18 @@ const timestamp = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}
 const PUBLIC_ORIGINS = ['https://kansasfrontiermatrix.com', 'https://www.kansasfrontiermatrix.com'];
 // The one source outside the KGS that a reply may link: the map behind the server's county seat list.
 const COUNTY_SEATS_MAP = 'https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pdf';
+// The website's own pages that a looked-up answer or a card of checked facts links.
+const sitePage = (value: unknown) => typeof value === 'string' && value.length <= 200
+  && /^\/(?:(?:counties(?:\/[a-z]+)?|records|datasets)(?:\?by=[a-zA-Z]+)?(?:#[a-z0-9-]+)?|today(?:\?county=[a-z]+)?)$/.test(value);
+const REFERENCE_ROLES = ['SOURCE_CONTEXT', 'RELEASED_RECORD', 'SITE_PAGE'];
+// Looked up or fixed by the server, never written by the model.
+const SUMMARY_REASONS = ['SOURCE_CONTEXT_ONLY', 'CHECKED_LIST_ONLY', 'SITE_NOTE'];
+// Checked facts stand under a reply from the model, and also where that reply was held back.
+const factsBelong = (source: Record<string, unknown>) => source.outcome === 'ABSTAIN'
+  && (source.reasonCode === 'UNVERIFIED_AI_DISCUSSION' || String(source.reasonCode).startsWith('MODEL_'));
+const isCard = (card: unknown) => object(card) && Boolean(card.title) && text(card.title, 240) && Boolean(card.label) && text(card.label, 240) && sitePage(card.url)
+  && Array.isArray(card.rows) && card.rows.length > 0 && card.rows.length <= 12
+  && card.rows.every(row => Array.isArray(row) && row.length === 2 && row.every(cell => Boolean(cell) && text(cell, 480)));
 function referenceUrl(value: unknown, released: boolean, limit: number, origin: string) {
   if (!text(value, limit) || typeof value !== 'string' || /[\x00-\x20\x7f\\]/.test(value) || value.startsWith('//')) return false;
   try {
@@ -79,7 +91,9 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
       if (source[key] !== undefined && source[key] !== null && !text(source[key], max)) return fail();
     }
     if (source.interpretation && (source.outcome !== 'ABSTAIN' || source.reasonCode !== 'UNVERIFIED_AI_DISCUSSION')
-      || source.sourceSummary && (source.outcome !== 'ABSTAIN' || !['SOURCE_CONTEXT_ONLY', 'CHECKED_LIST_ONLY'].includes(String(source.reasonCode)))) return fail();
+      || source.sourceSummary && (source.outcome !== 'ABSTAIN' || !SUMMARY_REASONS.includes(String(source.reasonCode)))) return fail();
+    if (source.checkedFacts !== undefined && (!factsBelong(source) || !Array.isArray(source.checkedFacts) || source.checkedFacts.length > 16
+      || !source.checkedFacts.every(isCard))) return fail();
     if (source.citations !== undefined && (!Array.isArray(source.citations) || source.citations.length > 4 || source.citations.some(ref =>
       !object(ref) || !text(ref.evidenceRef, 240) || !text(ref.title, 200) || !referenceUrl(ref.url, true, 24000, origin)))) return fail();
     const evidenceRelease = value.evidenceReleaseId === undefined ? value.releaseId : value.evidenceReleaseId;
@@ -89,6 +103,7 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
       ...(typeof source.followUpQuestion === 'string' ? { followUpQuestion: source.followUpQuestion } : {}),
       ...(typeof source.sourceSummary === 'string' ? { sourceSummary: source.sourceSummary } : {}),
       ...(Array.isArray(source.citations) ? { citations: source.citations.map(ref => project(ref, ['evidenceRef', 'title', 'url'])) } : {}),
+      ...(Array.isArray(source.checkedFacts) ? { checkedFacts: source.checkedFacts.map(card => project(card, ['title', 'url', 'label', 'rows'])) } : {}),
     } as ChatJob['result'];
   }
   let context: ChatJob['context'] = value.context === null ? null : undefined;
@@ -96,8 +111,8 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
     const source = value.context;
     if (!object(source) || !text(source.label, 240) || !text(source.boundary, 240)
       || source.references !== undefined && (!Array.isArray(source.references) || source.references.length > 4 || source.references.some(ref =>
-        !object(ref) || !text(ref.label, 240) || typeof ref.role !== 'string' || !['SOURCE_CONTEXT', 'RELEASED_RECORD'].includes(ref.role)
-        || !referenceUrl(ref.url, ref.role === 'RELEASED_RECORD', 1500, origin)))) return fail();
+        !object(ref) || !text(ref.label, 240) || typeof ref.role !== 'string' || !REFERENCE_ROLES.includes(ref.role)
+        || !(ref.role === 'SITE_PAGE' ? sitePage(ref.url) : referenceUrl(ref.url, ref.role === 'RELEASED_RECORD', 1500, origin))))) return fail();
     const contextRelease = value.contextReleaseId === undefined ? value.releaseId : value.contextReleaseId;
     if (completed && result?.outcome === 'ABSTAIN' && Array.isArray(source.references) && source.references.some(ref => ref.role === 'RELEASED_RECORD') && !digest(contextRelease)) return fail();
     context = { ...project(source, ['label', 'boundary']), ...(Array.isArray(source.references) ? { references: source.references.map(ref => project(ref, ['label', 'url', 'role'])) } : {}) } as ChatJob['context'];

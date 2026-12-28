@@ -10,8 +10,8 @@ import {validAssistantContext} from './assistant-context.mjs';
 import {createAiReadBuffer,isAiReadPressure} from './ai-read-buffer.mjs';
 import {HOME_PROVIDER,homeInferenceConfig,getHomeInferenceModel} from './home-inference.mjs';
 import {CLIENT_ADDRESS_HEADER,clientAddressKey} from './client-address.mjs';
-import {COUNTY_SEATS,COUNTY_SEATS_SOURCE,countySeatAnswer,selectedCounty} from './kansas-county-seats.mjs';
-import {countyFacts} from './kansas-county-facts.mjs';
+import {selectedCounty} from './kansas-county-seats.mjs';
+import {countyReply,countyFactsFor} from './kansas-county-chat.mjs';
 // Hourly accepted jobs: per visitor address (from the edge), per guest cookie, and site-wide.
 export const PUBLIC_AI_ADDRESS_LIMIT=10,PUBLIC_AI_GUEST_LIMIT=10,PUBLIC_AI_GLOBAL_LIMIT=30;
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Cross-Origin-Resource-Policy':'same-origin'};
@@ -21,10 +21,6 @@ const token=()=>randomBytes(32).toString('base64url');
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const text=(x,max)=>typeof x==='string'&&x.length>0&&Buffer.byteLength(x)<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(x);
 const investigationId=x=>typeof x==='string'&&x.length===36&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
-// What a reply from the county seat list stands on, instead of the map context that it does not use.
-const SEAT_LIST=Object.freeze({key:'kansas-county-seats',label:'Kansas county seats',boundary:'Checked reference list; not admitted evidence',
- references:Object.freeze([Object.freeze({label:COUNTY_SEATS_SOURCE.label,url:COUNTY_SEATS_SOURCE.url,role:'SOURCE_CONTEXT'})])});
-const SEAT_LIST_FINGERPRINT=digest([COUNTY_SEATS_SOURCE,COUNTY_SEATS]);
 const date=x=>x===''||/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
 const sensitiveScope=value=>isSensitiveQwenQuestion(value)||/\b(?:dna|living person|rare species|archaeological site|critical infrastructure)\b/i.test(value);
 // Context is data, not a question. A source's "not safety guidance" warning
@@ -85,7 +81,8 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
  };
  // A resolved catalog record can change or be denied without having a link or
  // release ID. Recheck every resolved context, not just citation-bearing ones.
- const freshContext=async job=>{if(!job.context||job.context===SEAT_LIST)return true;try{return contextFingerprint(await readContext(job.contextSelector,job.created))===job.contextFingerprint;}catch(error){if(isAiReadPressure(error))throw error;return false;}};
+ // A reply from the website's own tables stands on them and not on the map, and they change only when the site does.
+ const freshContext=async job=>{if(!job.context||job.lookedUp)return true;try{return contextFingerprint(await readContext(job.contextSelector,job.created))===job.contextFingerprint;}catch(error){if(isAiReadPressure(error))throw error;return false;}};
  const fresh=async job=>{const value=await packet(job.query);return Boolean(value&&digest(value)===job.evidenceDigest);};
  const recheckResult=job=>{
   // Share only overlapping checks, never reuse a previously successful snapshot.
@@ -135,8 +132,10 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      const turns=(session?.history??[]).filter(item=>item.contextKey===job.contextKey),previous=turns.at(-1),continuing=job.question===CONTINUE_REPLY;
      if(continuing&&!previous?.outputLimited){job.result=envelope('ABSTAIN','MODEL_CONTINUATION_UNAVAILABLE');continue;}
      const history=turns.map(({question,reply})=>({question,reply}));
-     // The model's memory of Kansas counties is poor, so checked facts travel with a question that names one.
-     const facts=continuing?previous.facts:countyFacts(job.question,{selected:selectedCounty(job.contextSelector),earlier:previous?.facts});
+     // The model's memory of Kansas counties is poor, so checked facts travel with a question about one. The visitor sees
+     // the same facts under the reply, also when the reply itself is held back.
+     const facts=continuing?previous.facts:countyFactsFor(job.question,{selected:selectedCounty(job.contextSelector),earlier:previous?.facts,before:turns.at(-2)?.facts,now:clock()});
+     job.facts=facts.cards;
      const repeats=value=>hasRepeatedPhrase(value,continuing?previous.question:job.question,facts.counties.length+facts.towns.length);
      const discussion=await model.discuss(job.question,{style:job.style,depth:job.depth,context:job.context?.prompt??'',facts:facts.text,history},job.abort.signal);
      if(job.state!=='running'||job.abort.signal.aborted)continue;
@@ -152,11 +151,11 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
       if(!text(joined,16384)){job.result=envelope('ABSTAIN','MODEL_CONTEXT_LIMIT');continue;}
       if(repeats(joined)||/https?:\/\/|www\.|\bkfm:/i.test(joined)||localQwenAnswerHasOverPreciseLocation(joined)){job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');continue;}
       job.result={...envelope('ABSTAIN','UNVERIFIED_AI_DISCUSSION'),interpretation:output,followUpQuestion:'Would you like a deeper explanation, a practical example, or help exploring the relevant map layers?',contextLimited:Boolean(discussion.contextTrimmed),outputLimited:Boolean(discussion.outputLimited)};
-      if(session)session.history=[...(continuing?turns.slice(0,-1):turns),{question:continuing?previous.question:job.question,reply:joined,facts,outputLimited:Boolean(discussion.outputLimited),contextKey:job.contextKey,at:clock()}].slice(-2);
+      if(session)session.history=[...(continuing?turns.slice(0,-1):turns),{question:continuing?previous.question:job.question,reply:joined,facts,comparison:null,outputLimited:Boolean(discussion.outputLimited),contextKey:job.contextKey,at:clock()}].slice(-2);
      }
     }
    }catch(error){if(job.state==='running')job.result=envelope(error.code==='MODEL_CONTEXT_LIMIT'?'ABSTAIN':'ERROR',isAiReadPressure(error)?'AI_READ_BUSY':error.code==='MODEL_CONTEXT_LIMIT'?'MODEL_CONTEXT_LIMIT':'MODEL_UNAVAILABLE');}
-   finally{clearTimeout(timer);if(job.state==='running'){job.state=job.abort.signal.aborted?'expired':'completed';job.finished=clock();if(job.state==='expired')job.result=null;}job.abort=null;job.question='';if(!job.result?.citations?.length){job.packet=null;job.query=null;}}
+   finally{clearTimeout(timer);if(job.facts?.length&&job.result?.outcome==='ABSTAIN'&&/^(?:UNVERIFIED_AI_DISCUSSION$|MODEL_)/.test(job.result.reasonCode))job.result.checkedFacts=job.facts;job.facts=null;if(job.state==='running'){job.state=job.abort.signal.aborted?'expired':'completed';job.finished=clock();if(job.state==='expired')job.result=null;}job.abort=null;job.question='';if(!job.result?.citations?.length){job.packet=null;job.query=null;}}
   }}finally{draining=false;}
  };
  return async request=>{
@@ -224,14 +223,13 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      job.contextKey=value.investigationId===undefined?contextKey:digest({investigationId:value.investigationId.toLowerCase(),context:contextKey});
      const evidence=sensitive||mode==='explore'?null:await packet(query);
      if(job.state!=='preparing'||clock()>=job.deadline){if(job.state==='preparing')job.state='expired';job.finished=clock();job.context=null;job.question='';job.query=null;return;}
-     const listed=!sensitive&&mode==='explore'?countySeatAnswer(value.question,selectedCounty(contextSelector)):null;
-     if(listed){
-      // Looked up, never generated. The conversation keeps it, so the model can follow up on it.
-      const owner=sessions.get(job.owner),turns=(owner?.history??[]).filter(item=>item.contextKey===job.contextKey);
-      const facts=countyFacts(value.question,{selected:selectedCounty(contextSelector),earlier:turns.at(-1)?.facts});
-      if(owner)owner.history=[...turns,{question:value.question,reply:listed,facts,outputLimited:false,contextKey:job.contextKey,at:clock()}].slice(-2);
-      job.context=SEAT_LIST;job.contextFingerprint=SEAT_LIST_FINGERPRINT;
-      job.state='completed';job.finished=clock();job.result={...envelope('ABSTAIN','CHECKED_LIST_ONLY'),sourceSummary:listed,followUpQuestion:'Would you like to ask about the history of this county, or about another county seat?'};job.question='';job.query=null;
+     const owner=sessions.get(job.owner),turns=(owner?.history??[]).filter(item=>item.contextKey===job.contextKey);
+     const found=!sensitive&&mode==='explore'?countyReply(value.question,{selected:selectedCounty(contextSelector),earlier:turns.at(-1),before:turns.at(-2)?.facts,now:clock()}):null;
+     if(found){
+      // Looked up, never generated. The conversation keeps it, so that the next question can go on from it.
+      if(owner)owner.history=[...turns,{question:value.question,reply:found.text,facts:found.facts,comparison:found.comparison,outputLimited:false,contextKey:job.contextKey,at:clock()}].slice(-2);
+      job.context=found.context;job.lookedUp=true;job.contextFingerprint=digest([found.context,found.text]);
+      job.state='completed';job.finished=clock();job.result={...envelope('ABSTAIN',found.reason),sourceSummary:found.text,followUpQuestion:found.followUp};job.question='';job.query=null;
       return;
      }
      if(!sensitive&&mode==='explore'&&contextSelector?.selection?.kind==='subsurface'){

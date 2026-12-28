@@ -1,5 +1,6 @@
-// Builds app/kansas-county-crops.generated.json, the table behind the Crops section of the county pages and the Wheat
-// and Corn layers of /kansas-through-time, and the public download copies in public/data/kansas-county-crops/v1/.
+// Builds app/kansas-county-crops.generated.json, the table behind the Crops section of the county pages, the Wheat and
+// Corn layers of /kansas-through-time, the crop measures on /counties and the chat's county comparisons, and the public
+// download copies in public/data/kansas-county-crops/v1/.
 // Input: data/kansas-county-crops-v1/, a copy of Kansas Frontier Matrix's county crops release (monorepo
 // data/processed/agriculture/kansas-county-crops/v1, built by pipelines/domains/agriculture/kansas_county_crops.py).
 // Its checksums are checked first. No network. Run after the dataset changes: node scripts/prepare-kansas-county-crops.mjs
@@ -89,7 +90,7 @@ export function buildKansasCrops(inputs) {
       const irrigatedYears = series.irrigated.map((value, i) => value === null || series.harvested[i] === null ? null : first + i).filter(year => year !== null);
       const lastIrrigated = irrigatedYears.at(-1);
       crops[crop] = {
-        harvested: series.harvested, yield: series.yield, irrigated: series.irrigated,
+        harvested: series.harvested, production: series.production, yield: series.yield, irrigated: series.irrigated,
         years: published.length, lastYear: published.at(-1) ?? null,
         early: spanYield(series, first, first, first + SPAN - 1),
         late: spanYield(series, first, last - SPAN + 1, last),

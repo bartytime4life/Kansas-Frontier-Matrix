@@ -3,7 +3,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import styles from './workspace.module.css';
 import type {AssistantContext,AssistantFocus} from '../assistant-context';
 import {assistantSurface} from '../assistant-surfaces.mjs';
-import {buildInvestigationDraft,investigationMarkdown} from '../assistant-investigation';
+import {buildInvestigationDraft,investigationMarkdown,type CheckedFacts} from '../assistant-investigation';
 import {readBoundedJson} from '../bounded-json';
 import {AI_RESPONSE_BYTES,validateAIResponse,type AIResponse,type ChatStatus,type ChatJob as Job} from './response-contract';
 type ChatFailureDetails={code:string;httpStatus?:number};
@@ -23,11 +23,18 @@ async function chatApi<Path extends string>(path:Path,body?:object,signal?:Abort
 }
 const guidance:Record<string,string>={MODEL_CONTINUATION_UNAVAILABLE:'There is no unfinished reply available for this guest and source context. Ask a new question.',CONTEXT_UNAVAILABLE:'The selected source could not be resolved. Select the record again or ask about the map without it.',CONTEXT_TIME_MISMATCH:'This record does not support the active map year. Choose its source time and try again.',EVIDENCE_MODEL_UNQUALIFIED:'The small model is not qualified to choose a factual answer. You can inspect the released records below.',UNVERIFIED_AI_DISCUSSION:'Generated discussion is unverified and does not establish KFM facts.',GLOBAL_RATE_LIMIT:'The shared AI allowance is used for this hour. Please try again later.',MODEL_UNAVAILABLE:'The hosted model is unavailable. Please try again later.',MODEL_FOLLOWUP_REPEATED:'The model repeated its earlier reply instead of answering the follow-up, so the duplicate was withheld. Ask a narrower question or inspect the original records.',MODEL_CONTINUATION_REPEATED:'The model repeated its earlier explanation instead of continuing, so the duplicate was withheld. Ask a narrower question or inspect the original records.',MODEL_CONTEXT_LIMIT:'This question and its evidence exceed the small model’s context limit. Try a shorter question or narrower search.',MODEL_OUTPUT_UNQUALIFIED:'The generated reply did not pass the public output checks. Try a general explanation or inspect the source records.',EVIDENCE_WITHHELD:'Eligible evidence could not be verified. No answer was generated.',SESSION_REQUIRED:'This temporary question session expired. Send a new question.',USER_BUSY:'You already have a question in progress.',QUEUE_FULL:'The research queue is full. Try again shortly.',USER_RATE_LIMIT:'You have reached the hourly question limit.',ADDRESS_RATE_LIMIT:'Questions from this network have reached the hourly limit. Please try again later.',NO_RELEASED_EVIDENCE:'I could not find eligible released evidence for this question. I cannot provide a supported answer yet.',RELEASE_CHANGED:'The evidence changed or became unavailable, so the answer was withheld.',POLICY_WITHHELD:'This request or its attached source includes protected information or host access. I can still help with general questions, explanations and fictional stories.',INFERENCE_FAILED:'The model could not complete this question.',EVIDENCE_NOT_SUPPORTIVE:'The available evidence does not support an answer.'};
 Object.assign(guidance,{EVIDENCE_SEARCH_INCOMPLETE:'The search reached its limit before it could establish whether a released record matches. Narrow the search term, place, or dates and try again.',AI_READ_BUSY:'AI source checks are busy. Please try again shortly; your question has not changed.',AI_READ_RATE_LIMIT:'Status checks are temporarily limited. Please wait before checking the same question again.'});
+const REPLY_LABELS:Record<string,string>={CHECKED_LIST_ONLY:'CHECKED LIST · NOT WRITTEN BY AI',SITE_NOTE:'SITE NOTE · NOT WRITTEN BY AI',SOURCE_CONTEXT_ONLY:'SOURCE CONTEXT',UNVERIFIED_AI_DISCUSSION:'AI DISCUSSION · UNVERIFIED'};
+// Looked up or fixed by this website. These replies stand on its own pages and not on the map context.
+const isFromSite=(job:Job)=>['CHECKED_LIST_ONLY','SITE_NOTE'].includes(job.result?.reasonCode??'');
+type Reference=NonNullable<NonNullable<Job['context']>['references']>[number];
+const isSitePage=(ref:Reference)=>ref.role==='SITE_PAGE',sitePages=(job:Job)=>job.context?.references?.filter(isSitePage)??[],sourceReferences=(job:Job)=>job.context?.references?.filter(ref=>!isSitePage(ref))??[];
 const running=(job?:Job)=>Boolean(job&&['preparing','queued','running'].includes(job.state));
 type TurnSnapshot={id:string;state:string;hasResult:boolean}|null;
 // New questions always scroll into view. Status or result changes on the latest turn scroll only a visitor who was
 // already reading the end of the conversation; polls, rechecks and exports that change nothing visible never scroll.
 export function shouldAutoscroll(previous:TurnSnapshot,next:TurnSnapshot,nearBottom:boolean){if(!next)return false;if(!previous||previous.id!==next.id)return true;if(previous.state===next.state&&previous.hasResult===next.hasResult)return false;return nearBottom;}
+// The space above a long reply that is shown from its start, in pixels.
+const REPLY_GAP=8;
 // Only an error from the visitor's own action is brought into view; background status-poll messages stay where they are.
 export function revealsAlert(error:string,backgroundMessage:string){return Boolean(error)&&error!==backgroundMessage;}
 export function DiscussionText({value}:{value:string}){
@@ -38,6 +45,23 @@ export function DiscussionText({value}:{value:string}){
   if(lines.length===1&&/^#{1,3}\s+/.test(block))return <h4 key={index}>{block.replace(/^#{1,3}\s+/, '')}</h4>;
   return <p key={index}>{block}</p>;
  })}</div>;
+}
+// The pages open in a new tab, because the conversation is held in this one.
+const PageLink=({url,label}:{url:string;label:string})=><a href={url} target='_blank' rel='noreferrer'>{label}<span className={styles.srOnly}> (opens in a new tab)</span></a>;
+/** The website's own pages with the figures of a looked-up answer. */
+export function SitePages({pages}:{pages:Reference[]}){
+ return <div className={styles.sitePages}><strong>See it on this website</strong><ul>{pages.map(page=><li key={page.url}>{PageLink(page)}</li>)}</ul></div>;
+}
+// With more cards than this, the rest start closed, so the conversation stays readable.
+const OPEN_CARDS=2;
+/** The figures from the website's own tables under a reply that the AI wrote. */
+export function CheckedFactsPanel({cards}:{cards:CheckedFacts[]}){
+ return <section className={styles.checkedFacts} aria-label='Checked facts'>
+  <strong>Checked facts · not written by AI</strong><p>From the tables on this website. Where the AI says something else, go by these.</p>
+  {cards.map((card,index)=><details key={card.title} open={index<OPEN_CARDS}><summary>{card.title}</summary>
+   <dl>{card.rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{PageLink(card)}
+  </details>)}
+ </section>;
 }
 function searchTerm(question:string){let term='';for(const char of question.trim()){if(new TextEncoder().encode(term+char).length>120)break;term+=char;}return term;}
 const newInvestigationId=()=>globalThis.crypto?.randomUUID?.()??null;
@@ -72,7 +96,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
  // Apply a requested draft before paint: a passive opening effect can otherwise
  // replace text the visitor has already entered into the newly visible input.
  useLayoutEffect(()=>{if(!draftRequest||draftSeenRef.current===draftRequest.id)return;draftSeenRef.current=draftRequest.id;setQuestion(draftRequest.value);setMode(draftRequest.intent??(queryChanged?'find':'explore'));},[draftRequest,queryChanged]);
- const logRef=useRef<HTMLDivElement>(null),bodyRef=useRef<HTMLDivElement>(null),nearBottomRef=useRef(true),lastTurnRef=useRef<TurnSnapshot>(null),backgroundErrorRef=useRef(''),programmaticScrollRef=useRef(false);
+ const logRef=useRef<HTMLDivElement>(null),bodyRef=useRef<HTMLDivElement>(null),replyRef=useRef<HTMLElement>(null),nearBottomRef=useRef(true),lastTurnRef=useRef<TurnSnapshot>(null),backgroundErrorRef=useRef(''),programmaticScrollRef=useRef(false);
  const exportController=useRef<AbortController|null>(null),requestRef=useRef<RequestRun|null>(null);
  const [requestNotice,setRequestNotice]=useState(''),[requestPhase,setRequestPhase]=useState('idle'),[scopeGeneration,setScopeGeneration]=useState(0);
  const contextKey=JSON.stringify(focus?.context??null);
@@ -136,6 +160,8 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',resume);controller.abort();};
  },[refresh,active,mode]);
  // The scroll region, not the log, scrolls; bring the end of the latest turn into view above the pinned question bar.
+ // A reply that is taller than the view is shown from its start, because the answer comes first and the sources last. That
+ // scroll does not count as the visitor leaving the end.
  // Decide before paint: a reply can arrive at once, and the scroll event of its own question, handled after the thread
  // has grown, would otherwise read as the visitor having scrolled away.
  const conversationEnd=()=>{const body=bodyRef.current,log=logRef.current;return body&&log?log.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom:0;};
@@ -143,7 +169,9 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   if(mode==='find')return;
   const latest=turns[turns.length-1],next:TurnSnapshot=latest?{id:latest.job.id,state:latest.job.state,hasResult:Boolean(latest.job.result)}:null,previous=lastTurnRef.current;lastTurnRef.current=next;
   const body=bodyRef.current;if(!body||!shouldAutoscroll(previous,next,nearBottomRef.current))return;
-  body.scrollTo({top:body.scrollTop+conversationEnd(),behavior:'auto'});nearBottomRef.current=true;setAwayFromLatest(false);
+  const from=body.scrollTop,end=conversationEnd(),reply=next?.hasResult?replyRef.current:null,start=reply?reply.getBoundingClientRect().top-body.getBoundingClientRect().top-REPLY_GAP:end;
+  body.scrollTo({top:from+Math.min(start,end),behavior:'auto'});if(start<end&&body.scrollTop!==from)programmaticScrollRef.current=true;
+  nearBottomRef.current=true;setAwayFromLatest(false);
  },[turns,mode]);
  // Alerts lead the scroll region (before standing notices). An error from the visitor's own action is brought into view; that
  // programmatic scroll does not count as the reader leaving the conversation end. Background alerts and success notices never scroll.
@@ -247,19 +275,21 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
    {turns.length===0&&<section className={styles.emptyState} aria-label='Start an investigation'><span className={styles.eyebrow}>EXPLORE WITH AI</span><h3>Where shall we explore?</h3><p>Ask KFM AI about this map or follow an idea. Your map context travels with each question.</p></section>}
    {turns.map(turn=><div key={turn.job.id} className={styles.turn}>
     <article className={styles.user}><small className={styles.turnLabel}>YOU</small><p>{turn.question}</p>{turn.job.context&&<small>About: {turn.job.context.label} · {turn.job.context.boundary}</small>}</article>
-    <article className={styles.assistant} data-state={turn.job.state}>
-     <small className={styles.turnLabel}>KFM · {turn.job.result?.reasonCode==='CHECKED_LIST_ONLY'?'CHECKED LIST · NOT WRITTEN BY AI':turn.job.result?.reasonCode==='SOURCE_CONTEXT_ONLY'?'SOURCE CONTEXT':turn.job.result?.reasonCode==='UNVERIFIED_AI_DISCUSSION'?'AI DISCUSSION · UNVERIFIED':turn.job.result?.outcome??turn.job.state.toUpperCase()}</small>
+    <article ref={turn===turns.at(-1)?replyRef:undefined} className={styles.assistant} data-state={turn.job.state}>
+     <small className={styles.turnLabel}>KFM · {REPLY_LABELS[turn.job.result?.reasonCode??'']??turn.job.result?.outcome??turn.job.state.toUpperCase()}</small>
      {turn.job.result?.answer&&<p>{turn.job.result.answer}</p>}
-     {turn.job.result?.sourceSummary&&(turn.job.result.reasonCode==='CHECKED_LIST_ONLY'?DiscussionText({value:turn.job.result.sourceSummary}):<><strong>Source summary · not admitted evidence</strong><p>{turn.job.result.sourceSummary.length>240?turn.job.result.sourceSummary.slice(0,240)+'…':turn.job.result.sourceSummary}</p>{turn.job.result.sourceSummary.length>240&&<details><summary>Read full source summary</summary><p>{turn.job.result.sourceSummary}</p></details>}</>)}
+     {turn.job.result?.sourceSummary&&(isFromSite(turn.job)?DiscussionText({value:turn.job.result.sourceSummary}):<><strong>Source summary · not admitted evidence</strong><p>{turn.job.result.sourceSummary.length>240?turn.job.result.sourceSummary.slice(0,240)+'…':turn.job.result.sourceSummary}</p>{turn.job.result.sourceSummary.length>240&&<details><summary>Read full source summary</summary><p>{turn.job.result.sourceSummary}</p></details>}</>)}
      {turn.job.result?.interpretation&&<>{DiscussionText({value:turn.job.result.interpretation})}</>}
      {turn.job.result&&!turn.job.result.answer&&!turn.job.result.interpretation&&!turn.job.result.sourceSummary&&<p>{guidance[turn.job.result.reasonCode]??'KFM withheld an unsupported result.'}</p>}
+     {turn.job.result&&sitePages(turn.job).length>0&&SitePages({pages:sitePages(turn.job)})}
+     {!!turn.job.result?.checkedFacts?.length&&CheckedFactsPanel({cards:turn.job.result.checkedFacts})}
      {!turn.job.result&&<p className={styles.progress} data-state={turn.job.state}>{running(turn.job)&&<span className={styles.progressDot} aria-hidden='true'/>}{running(turn.job)?(turn.job.state==='queued'?'Waiting in the AI queue. Your accepted question will run without resubmitting.':turn.job.state==='preparing'?'Checking the question context…':'Generating your reply…'):turn.job.state==='cancelled'?'Question cancelled.':turn.job.state==='cancel-requested'?'Cancellation requested; server confirmation is pending.':turn.job.state==='cancel-unconfirmed'?'Cancellation could not be confirmed; the earlier reply remains hidden.':turn.job.state==='superseded'?'The earlier request ended; its reply remains hidden.':'The question ended without an answer.'}</p>}
      {turn.job.result?.truncated&&<p>This bounded search may omit additional records.</p>}
-     {(!!turn.job.result?.citations?.length||!!turn.job.context?.references?.length)&&<details className={styles.evidencePanel}>
-      <summary className={styles.evidenceButton}>Sources & citations · {(turn.job.context?.references?.length??0)+(turn.job.result?.citations?.length??0)}</summary>
+     {(!!turn.job.result?.citations?.length||sourceReferences(turn.job).length>0)&&<details className={styles.evidencePanel}>
+      <summary className={styles.evidenceButton}>Sources & citations · {sourceReferences(turn.job).length+(turn.job.result?.citations?.length??0)}</summary>
       <section aria-label='Supporting source references'><div className={styles.evidenceHeader}><strong>Sources to inspect</strong><button type='button' disabled={busy} onClick={()=>void recheck(turn)}>Recheck sources</button></div><p>Bound to this reply. Sources were checked for this response; recheck before reuse.</p>
-       <ul className={styles.evidenceList}>{turn.job.result?.citations?.map((citation,index)=><li key={citation.evidenceRef+index} className={styles.evidenceItem}><a href={citation.url}>{citation.title}</a><small className={styles.evidenceMeta}>{citation.evidenceRef} · released-record reference; interpretation unverified</small></li>)}{turn.job.context?.references?.map((ref,index)=><li key={ref.url+index} className={styles.evidenceItem}><a href={ref.url} target='_blank' rel='noreferrer'>{ref.label}</a><small className={styles.evidenceMeta}>{ref.role==='RELEASED_RECORD'?'Released record; interpretation unverified':'External source context; not admitted evidence'}</small></li>)}</ul>
-       {onInspectSources&&turn.contextKey!=='null'&&turn.job.result?.reasonCode!=='CHECKED_LIST_ONLY'&&<button type='button' className={styles.evidenceButton} disabled={busy} onClick={event=>void recheck(turn,true,event.currentTarget)}>Inspect source in Evidence</button>}
+       <ul className={styles.evidenceList}>{turn.job.result?.citations?.map((citation,index)=><li key={citation.evidenceRef+index} className={styles.evidenceItem}><a href={citation.url}>{citation.title}</a><small className={styles.evidenceMeta}>{citation.evidenceRef} · released-record reference; interpretation unverified</small></li>)}{sourceReferences(turn.job).map((ref,index)=><li key={ref.url+index} className={styles.evidenceItem}><a href={ref.url} target='_blank' rel='noreferrer'>{ref.label}</a><small className={styles.evidenceMeta}>{ref.role==='RELEASED_RECORD'?'Released record; interpretation unverified':'External source context; not admitted evidence'}</small></li>)}</ul>
+       {onInspectSources&&turn.contextKey!=='null'&&!isFromSite(turn.job)&&<button type='button' className={styles.evidenceButton} disabled={busy} onClick={event=>void recheck(turn,true,event.currentTarget)}>Inspect source in Evidence</button>}
       </section>
      </details>}
      {turn.job.result&&<div className={styles.replyActions}>

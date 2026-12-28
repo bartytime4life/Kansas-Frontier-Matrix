@@ -152,6 +152,17 @@ export function readQuestion(question){
   asksCounty:/\b(?:what|which) county\b/.test(words.join(' ')),
   aboutSeats:items.some((item,n)=>/^seats?$/.test(item.word??'')&&/^count(?:y|ies)$/.test(word(n-1)))||has('seat')&&names.some(name=>name.as==='county')};
 }
+// "Barton County, Missouri", "Colorado's Kiowa County", "the largest county in Missouri" and "Missouri counties" are about
+// counties in another state. "What was Ellis County like when people from Missouri came?" is not.
+const COUNTY_THERE=new RegExp(`\\bcount(?:y|ies) (?:[^ ]+ ){0,8}?(?:in |of )?(?:the )?(?:state of )?(?:(?:north|south|east|west|central)\\w* )?${STATES}$|\\bcount(?:y|ies) (?:in )?(?:the )?(?:state of )?(?:(?:north|south|east|west|central)\\w* )?${STATES}|\\b${STATES} (?:state )?(?:# |[^ ]+ )?count(?:y|ies)\\b|^(?:in )?(?:what|which) county (?:is|was) .*${STATES}(?: in)?$`);
+/**
+ * Whether a question is about a county in another state and about none in Kansas. `namesakes` are the Kansas counties
+ * with the same name, for "Kansas has a Barton County too".
+ */
+export function countyElsewhere(asked){
+ if(!asked.elsewhere||asked.has('kansas','ks')||!COUNTY_THERE.test(asked.shape))return null;
+ return {namesakes:[...new Set(asked.names.filter(name=>name.county&&name.as!=='town').map(name=>name.county))]};
+}
 /** The list's rows for the names in a question: counties named as such first, then the rest in the order asked. */
 export function rowsFor(names,plural){
  const rows=new Set(names.filter(name=>name.as==='county').map(name=>name.county));

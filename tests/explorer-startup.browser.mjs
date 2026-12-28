@@ -3965,7 +3965,10 @@ test('responsive layer sheet retains map focus and a foreground share keeps its 
  await p.open('/?topic=all&motion=off','1');await p.wait(`!document.querySelector('.explorer-guide')`,'map entry completes');
  await p.evaluate(`[...document.querySelectorAll('.map-dock-actions button')].find(node=>node.querySelector('strong')?.textContent==='Layers').focus()`);await p.key('Enter','Enter',13);
  await p.wait(`document.querySelector('.layer-panel').contains(document.activeElement)`,'Layers entry focus completes');
- await p.evaluate(`document.querySelector('#map-canvas').focus();window.__mapResizeFocus=document.activeElement`);
+ // The map passes the focus on to its own canvas, which arrives after the page. Before that the focus stays on the page's
+ // map element, and handing that element back as the result failed with "Object reference chain is too long".
+ await p.wait(`!!document.querySelector('#map-canvas .maplibregl-canvas')`,'the map canvas arrives');
+ await p.evaluate(`document.querySelector('#map-canvas').focus();window.__mapResizeFocus=document.activeElement;true`);
  await p.call('Emulation.setDeviceMetricsOverride',{width:768,height:1024,deviceScaleFactor:1,mobile:false});
  await p.wait(`document.querySelector('.layer-panel').getAttribute('aria-modal')==='false'`,'Layers remains nonmodal');
  assert.equal(await p.evaluate(`document.activeElement===window.__mapResizeFocus&&document.querySelector('#map-canvas').contains(document.activeElement)`),true);assert.equal(await p.evaluate(`document.querySelector('.topbar').inert`),false);

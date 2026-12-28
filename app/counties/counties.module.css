@@ -119,7 +119,10 @@
 .segmented { display: inline-flex; padding: 3px; border-radius: 999px; background: #172330; border: 1px solid #2c3b4c; }
 .segmented button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #c8d4df; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .segmented button[aria-pressed="true"] { background: #e5c887; color: #101923; font-weight: 700; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 10px; }
+.chipRows { display: grid; gap: 8px; margin: 14px 0 12px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chips > span { flex: none; width: 164px; color: #9caebf; font-size: 0.82rem; }
+@media (max-width: 860px) { .chips > span { width: 100%; } }
 .chips button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #33475c; background: #131e2a; color: #c8d4df; font: inherit; font-size: 0.86rem; cursor: pointer; }
 .chips button:hover { border-color: #6b829a; }
 .chips button[aria-pressed="true"] { border-color: #84b9f3; background: #183252; color: #e6edf5; }
@@ -129,6 +132,8 @@
 .atlasMap { display: block; width: 100%; height: auto; }
 .atlasCounty, .atlasCountyActive { stroke: #101923; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 260ms ease; }
 .atlasCountyActive { stroke: #fff3d4; stroke-width: 2; }
+/* A county the source has no figure for stays a solid shape, so the gap can't be read as zero. */
+.atlasCountyNone { fill: #26313d; stroke: #4b5d70; stroke-dasharray: 4 3; }
 .atlasMap a:focus-visible path { stroke: #e5c887; stroke-width: 2.5; }
 .atlasMap a { outline: none; }
 .mapTip {
@@ -150,6 +155,8 @@
 .rankBars b { color: #e6edf5; font-variant-numeric: tabular-nums; font-weight: 600; }
 .rankTrack { height: 6px; border-radius: 3px; background: #1d2b3a; overflow: hidden; }
 .rankTrack span { display: block; height: 100%; border-radius: 3px; background: #519ced; transition: width 300ms ease; }
+.tied { margin: 8px 0 0; font-size: 0.84rem; color: #9caebf; }
+.atlasSide .source { margin: 12px 0 0; }
 .atlasTable { margin-top: 12px; }
 .player { margin-top: 14px; }
 .player .atlasMapWrap { max-width: 980px; }

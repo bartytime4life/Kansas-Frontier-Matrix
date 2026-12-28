@@ -571,6 +571,34 @@ test('a reply from the county seat list is shown in full, says that no AI wrote 
   }finally{h.dispose();}
  }
 });
+/** The panel after one question that got this result. */
+async function answered(result,context,check){
+ const {h,render}=await workspace(async(url,options)=>url.endsWith('/status')?ready():Response.json(options.method==='POST'?{id:'synthetic-county'}
+  :{id:'synthetic-county',state:'completed',deadline:0,result:{outcome:'ABSTAIN',answer:null,interpretation:null,...result},context}),{focus:exportFocus,onInspectSources:()=>true});
+ try{check(await submitExportQuestion(render));}finally{h.dispose();}
+}
+const count=(tree,match)=>{let found=0;findNode(tree,node=>{if(match(node))found++;return false;});return found;};
+test('a comparison and a fixed note say that no AI wrote them, and link the pages with the figures',async()=>{
+ const references=[{label:'Map and ranking: winter wheat',url:'/counties?by=wheat#county-atlas',role:'SITE_PAGE'},{label:'Sumner County’s crops',url:'/counties/sumner#county-crops',role:'SITE_PAGE'}];
+ for(const [reasonCode,label] of [['CHECKED_LIST_ONLY','CHECKED LIST · NOT WRITTEN BY AI'],['SITE_NOTE','SITE NOTE · NOT WRITTEN BY AI']])
+  await answered({reasonCode,sourceSummary:'Sumner County grew the most winter wheat in 2025: 12,358,000 bushels.\n\n- 71 of the 105 counties have a figure.'},{label:'Kansas counties compared',boundary:'Not admitted evidence',references},tree=>{
+   const words=text(tree);assert.ok(words.includes(label),words);assert.match(words,/12,358,000 bushels/);assert.match(words,/See it on this website/);assert.doesNotMatch(words,/AI DISCUSSION|Sources & citations|Checked facts/);
+   for(const {label:name,url} of references){const link=findNode(tree,node=>node.type==='a'&&node.props.href===url);assert.ok(text(link).startsWith(name));assert.match(text(link),/opens in a new tab/);assert.equal(link.props.target,'_blank');}
+   assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children==='Inspect source in Evidence'),undefined);
+  });
+});
+test('checked facts stand under a reply from the AI, also where the reply is held back, and link the county’s page',async()=>{
+ const cards=['Finney','Ford','Gray'].map(name=>({title:name+' County',url:'/counties/'+name.toLowerCase(),label:`Open ${name} County’s page`,rows:[['County seat','A town in '+name],['Cattle on January 1, 2026','260,000, 4th of 105 counties']]}));
+ for(const result of [{reasonCode:'UNVERIFIED_AI_DISCUSSION',interpretation:'A reply that the AI wrote.'},{reasonCode:'MODEL_OUTPUT_UNQUALIFIED'}])
+  await answered({...result,checkedFacts:cards},null,tree=>{
+   const panel=findNode(tree,node=>node.type==='section'&&node.props['aria-label']==='Checked facts'),words=text(panel);
+   assert.match(words,/Checked facts · not written by AI/);assert.match(words,/Where the AI says something else, go by these/);assert.match(words,/A town in Gray/);
+   assert.equal(count(panel,node=>node.type==='details'&&node.props.open===true),2,'the first two are open');assert.equal(count(panel,node=>node.type==='details'),3);
+   assert.equal(count(panel,node=>node.type==='dt'),6);for(const {url} of cards)assert.equal(findNode(panel,node=>node.type==='a'&&node.props.href===url)?.props.target,'_blank');
+   assert.equal(/AI DISCUSSION · UNVERIFIED/.test(text(tree)),result.reasonCode==='UNVERIFIED_AI_DISCUSSION');
+  });
+ await answered({reasonCode:'UNVERIFIED_AI_DISCUSSION',interpretation:'A reply about no county.'},null,tree=>assert.equal(findNode(tree,node=>node.props?.['aria-label']==='Checked facts'),undefined));
+});
 test('copy rechecks the existing job, uses its submitted selection after focus changes, and omits unrelated history',async()=>{
  let reads=0,posts=0,copied='';
  const {h,render}=await workspace(async(url,options)=>{

@@ -21,6 +21,18 @@ test('a reply from the county seat list is saved under its own heading, with its
  assert.throws(()=>api.buildInvestigationDraft('Question',null,{...listed,sourceRevision:null}),/INVESTIGATION_NOT_CHECKED/);
  assert.deepEqual(api.buildInvestigationDraft('Question',null,{...listed,context:{...listed.context,references:[{label:'Another file',url:'https://ksdata.ku.edu/other.pdf',role:'SOURCE_CONTEXT'}]}}).references,[]);
 });
+test('looked-up answers, fixed notes and checked facts are saved under their own headings, with full addresses',()=>{
+ const refer=(...urls)=>({label:'Kansas counties compared',boundary:'Not admitted evidence',references:urls.map(url=>({label:'A page',url,role:'SITE_PAGE'}))});
+ const compared=api.buildInvestigationDraft('Which county grows the most wheat?',null,{...job,context:refer('/counties?by=wheat#county-atlas','/today?county=reno','/private','https://evil.example/counties'),result:{...job.result,reasonCode:'CHECKED_LIST_ONLY',sourceSummary:'Sumner County grew the most winter wheat in 2025.'}});
+ assert.deepEqual(compared.references.map(ref=>ref.url),['https://kansasfrontiermatrix.com/counties?by=wheat#county-atlas','https://kansasfrontiermatrix.com/today?county=reno']);
+ const note=api.investigationMarkdown(api.buildInvestigationDraft('Tell me about Barton County, Missouri.',null,{...job,context:refer('/records'),result:{...job.result,reasonCode:'SITE_NOTE',sourceSummary:'KFM covers Kansas only.'}}));
+ assert.match(note,/### Fixed note from this website · not written by AI\n\nKFM covers Kansas only\./);assert.doesNotMatch(note,/### Source summary|### Generated discussion|### Checked facts/);
+ const checkedFacts=[{title:'Finney County',url:'/counties/finney',label:'Open Finney County’s page',rows:[['County seat','Garden City <b>']]},{title:'Elsewhere',url:'https://evil.example/',label:'x',rows:[['a','b']]}];
+ const discussed={...job,result:{...job.result,reasonCode:'UNVERIFIED_AI_DISCUSSION',sourceSummary:undefined,interpretation:'A reply.',checkedFacts}},draft=api.buildInvestigationDraft('Tell me about Finney County.',null,discussed),markdown=api.investigationMarkdown(draft);
+ assert.deepEqual(draft.result.checkedFacts,[{title:'Finney County',url:'https://kansasfrontiermatrix.com/counties/finney',rows:[{label:'County seat',value:'Garden City <b>'}]}]);
+ assert.match(markdown,/### Generated discussion · unverified\n\nA reply\.\n\n### Checked facts from this website · not written by AI\n\nFinney County — https:\/\/kansasfrontiermatrix\.com\/counties\/finney\n\n- County seat: Garden City/);assert.doesNotMatch(markdown,/<b>/);
+ assert.deepEqual(api.buildInvestigationDraft('Question',null,{...discussed,result:{...discussed.result,outcome:'DENY',reasonCode:'POLICY_WITHHELD'}}).result.checkedFacts,[],'a withheld reply keeps nothing');
+});
 test('withdrawn, denied and failed checks export only the withholding outcome, with no earlier content or sensitive question',()=>{
  for(const result of [{...job.result,reasonCode:'RELEASE_CHANGED'},{...job.result,outcome:'DENY',reasonCode:'POLICY_WITHHELD'},{...job.result,outcome:'ERROR',reasonCode:'AI_READ_BUSY'}]){
   const draft=api.buildInvestigationDraft('DO_NOT_EXPORT',context,{...job,result});
