@@ -62,6 +62,20 @@ export function skyAt(altitude: number) {
   return { top: kept(colors.top), middle: kept(colors.middle), horizon: kept(colors.horizon), below: kept(colors.below), sun: colors.sun.map(part => part * low) };
 }
 
+/** The opening's own sky and light by the sun's height: a morning and an evening of their own, one noon and one night. The colors are mood; the height and side of the sun are not. */
+type Hour = Readonly<{ altitude: number; top: Color; middle: Color; horizon: Color; floor: Color; /** Color and strength of the light from the sun or moon, and of the light from the whole sky. */ sun: Color; power: number; sky: Color; fill: number }>;
+const hour = (altitude: number, top: string, middle: string, horizon: string, floor: string, sun: string, power: number, sky: string, fill: number): Hour => ({ altitude, top: hex(top), middle: hex(middle), horizon: hex(horizon), floor: hex(floor), sun: hex(sun), power, sky: hex(sky), fill });
+const NIGHT = hour(-14, "#0b1534", "#182a5c", "#3a5796", "#0b1430", "#9fb8ff", 0.75, "#5b7ad0", 0.52), NOON = hour(32, "#1f5fa6", "#3879b2", "#c9e2ec", "#4a6a7c", "#fff0d2", 1.75, "#9cc4ee", 0.36);
+const MORNINGS = [NIGHT, hour(-6, "#17265a", "#4a4a85", "#e2948f", "#262b52", "#e6b4c4", 0.6, "#8088d0", 0.6), hour(0, "#1f4680", "#5f6d9c", "#f7b38c", "#33476a", "#ffbe8c", 1.15, "#8a9fdc", 0.42), hour(6, "#2a639f", "#45769f", "#f7cf9c", "#3f5a70", "#ffcf92", 1.55, "#86b0e0", 0.32), NOON];
+const EVENINGS = [NIGHT, hour(-6, "#1a1f55", "#54407e", "#d9707a", "#2a2450", "#d8a0c8", 0.6, "#8a7ccc", 0.6), hour(0, "#263f78", "#6d5c8c", "#ff9a5c", "#3d3a60", "#ff9c5a", 1.25, "#9088cc", 0.44), hour(6, "#2c5c96", "#5a789c", "#ffbd72", "#4a5468", "#ffb868", 1.6, "#8ea6d8", 0.33), NOON];
+export function openingSky(altitude: number, morning: boolean): Hour {
+  const rows = morning ? MORNINGS : EVENINGS, at = Math.max(rows[0].altitude, Math.min(rows.at(-1)!.altitude, altitude)), i = Math.min(rows.length - 2, rows.findLastIndex(row => row.altitude <= at)), a = rows[i], b = rows[i + 1], mix = (at - a.altitude) / (b.altitude - a.altitude);
+  const blend = (from: number, to: number) => from + (to - from) * mix, color = (key: "top" | "middle" | "horizon" | "floor" | "sun" | "sky") => a[key].map((value, channel) => blend(value, b[key][channel])) as unknown as Color;
+  return { altitude: at, top: color("top"), middle: color("middle"), horizon: color("horizon"), floor: color("floor"), sun: color("sun"), power: blend(a.power, b.power), sky: color("sky"), fill: blend(a.fill, b.fill) };
+}
+/** Where something in the sky stands on the opening's picture, which looks north: east is on the right, and overhead is at the top. From 0 to 1 across and down to the horizon. */
+export const onSky = (direction: Vec3): readonly [x: number, y: number] => [0.5 + 0.46 * direction[0], 1 - 0.92 * direction[2]];
+
 const between = (value: number, from: number, to: number) => { const t = Math.max(0, Math.min(1, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 /** 0 in daylight, 1 once the sun is well down at the town itself, so lights come on in the east first. */
 export const lightsOn = (altitude: number) => 1 - between(altitude, -6, 0.5);

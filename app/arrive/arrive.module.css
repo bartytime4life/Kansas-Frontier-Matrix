@@ -1,9 +1,14 @@
 /* The opening view: one screen, no scrolling, with the words in the sky and the land below them. */
-.arrive { position: relative; height: 100vh; height: 100svh; min-height: 320px; overflow: hidden; color: #fff; background: linear-gradient(180deg, var(--top), var(--middle) 34%, var(--horizon) 52%, var(--below)); isolation: isolate; }
+.arrive { position: relative; height: 100vh; height: 100svh; min-height: 320px; overflow: hidden; color: #fff; --line: 52; background: linear-gradient(180deg, var(--top), var(--middle) calc(var(--line) * .76%), var(--horizon) calc(var(--line) * 1%), var(--floor) calc(var(--line) * 1% + 20%), color-mix(in srgb, var(--floor) 72%, #000)); isolation: isolate; }
 .arrive :focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
-.stage, .stage canvas, .still, .still img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.still img { object-fit: cover; object-position: 50% 60%; }
-.stage canvas { display: block; animation: arrive 1.1s ease; touch-action: manipulation; }
+.stage, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The box Kansas fills. The finished picture and the 3D map are both fitted to it, so nothing jumps when one becomes the other. */
+.frame { position: absolute; z-index: 1; left: 50%; top: 65.5%; width: min(87vw, 49svh * var(--wide)); aspect-ratio: var(--wide); transform: translate(-50%, -50%); pointer-events: none; }
+.still img { position: absolute; max-width: none; left: calc(var(--over) * -100%); top: calc(var(--above) * -100%); width: calc(100% + var(--over) * 200%); height: calc(100% + var(--above) * 200%); }
+.stage canvas { display: block; animation: arrive .9s ease; touch-action: manipulation; }
+.stage canvas:last-of-type { z-index: 2; }
+/* The finished picture stays until the map has covered it, then goes, so the camera can leave. */
+.arrive[data-view="3d"] .still { opacity: 0; transition: opacity .2s linear .9s; } .arrive[data-picked=true] .still { transition: none; }
 @keyframes arrive { from { opacity: 0; } }
 /* Keeps white words readable over the land when a county is close. */
 .arrive::before { content: ""; position: absolute; inset: 0 0 auto; height: 58%; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgb(3 8 22 / .62), rgb(3 8 22 / .42) 62%, transparent); }
@@ -39,11 +44,11 @@
 .tags { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .tags span { position: absolute; left: 0; top: 0; }
 .tags [data-reading] { opacity: 0; transition: opacity .3s ease; }
-.tags b { position: absolute; transform: translate(-50%, -100%); font-size: 21px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 3px #10202f, 0 1px 10px #10202f, 0 0 18px #10202f; animation: arrive 1.2s ease; }
+.tags b { position: absolute; transform: translate(-50%, -100%); font-size: 21px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 3px #10202f, 0 0 6px #10202f, 0 1px 10px #10202f, 0 0 16px #10202f; animation: arrive 1.2s ease; }
 .tags b strong { display: block; font-size: 1.35em; line-height: 1; } .tags [data-reading] b { font-size: 15px; line-height: 1.2; text-align: center; letter-spacing: 0; }
 .tags .tip b { transform: translate(-50%, -170%); padding: 6px 12px; border-radius: 999px; background: #14202b; color: #ffe2a6; font-size: 15px; letter-spacing: 0; text-shadow: none; animation: none; }
 
-.foot { position: absolute; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: 1fr minmax(0, 520px) 1fr; align-items: end; gap: 16px; padding: 40px clamp(16px, 2.6vw, 36px) clamp(12px, 2.4vh, 24px); background: linear-gradient(180deg, transparent, rgb(6 14 30 / .62) 70%); }
+.foot { position: absolute; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: 1fr minmax(0, 640px) 1fr; align-items: end; gap: 16px; padding: 40px clamp(16px, 2.6vw, 36px) clamp(12px, 2.4vh, 24px); background: linear-gradient(180deg, transparent, rgb(6 14 30 / .62) 70%); }
 .clock { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: rgb(8 18 38 / .72); color: #fff; font: inherit; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
 .clock:hover { background: #0c1a34; }
 .clock i { width: 18px; height: 18px; border-radius: 50%; background: #ffd98a; }
@@ -55,7 +60,7 @@
 
 .flat { position: absolute; left: 50%; bottom: 12%; width: min(92vw, 112vh); max-height: 51%; transform: translateX(-50%); }
 .flat > path { stroke: rgb(255 214 140 / .16); stroke-width: 1; cursor: pointer; }
-.flat > .edge { fill: #1a120a; stroke: #1a120a; stroke-width: 3; }
+.flat > .edge { fill: #6b4426; stroke: #6b4426; stroke-width: 3; }
 .flat .marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .flat .water { fill: #7fd4ff; }
 .flat text { fill: #fff; font-size: 19px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgb(6 12 24 / .85); stroke-width: 5px; stroke-linejoin: round; }
@@ -63,8 +68,9 @@
 .flat > .own { fill: rgb(255 209 122 / .62); stroke: #fff0c9; stroke-width: 5; }
 
 @media (max-width: 760px) {
-  .name { font-size: 14px; }
-  .words h1 { font-size: clamp(40px, 12.4vw, 64px); }
+  .words { padding-top: clamp(12px, 3svh, 26px); }
+  .name { font-size: 14px; margin-bottom: clamp(8px, 3svh, 26px); }
+  .words h1 { font-size: clamp(38px, min(15vw, 6.7svh), 64px); }
   .words .county { font-size: clamp(44px, 15vw, 84px); }
   .words .time { font-size: 18.5vw; white-space: nowrap; }
   .line { font-size: 16px; }
@@ -74,8 +80,14 @@
   .flat text { font-size: 34px; }
   .note { grid-column: 1 / -1; grid-row: 1; font-size: 13.5px; }
 }
+/* The same shapes the finished pictures are drawn for. */
+@media (max-aspect-ratio: 4/5) { .arrive { --line: 58; } .frame { top: 63%; width: min(95vw, 32svh * var(--tall)); aspect-ratio: var(--tall); } }
+/* A tablet held upright has room for larger words, and the land comes up closer to them. */
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) { .arrive { --line: 50; } .frame { top: 56%; } .words h1 { font-size: 8vw; } }
 /* Short, wide windows: words on the left, land on the right. */
 @media (max-height: 560px) and (min-width: 600px) {
+  .arrive { --line: 40; } .frame { left: 76%; top: 50%; width: min(43vw, 62svh * var(--wide)); }
+  .arrive::before { opacity: .7; height: 100%; width: 60%; background: linear-gradient(90deg, rgb(3 8 22 / .7), rgb(3 8 22 / .5) 60%, transparent); }
   .words { justify-items: start; text-align: left; width: min(54%, 460px); padding-top: 14px; }
   .words h1 { font-size: clamp(30px, 5vw, 44px); }
   .words .county { font-size: clamp(36px, 6vw, 58px); }
@@ -86,4 +98,4 @@
   .foot { padding: 14px 14px 8px; } .note { font-size: 12.5px; }
   .flat { left: 73%; width: 48vw; bottom: 24%; max-height: 60%; }
 }
-@media (prefers-reduced-motion: reduce) { .stage canvas, .words .county, .tags b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .arrive[data-view="3d"] .still { transition: none; } .stage canvas, .words .county, .tags b { animation: none; } }

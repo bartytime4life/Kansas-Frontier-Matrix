@@ -90,7 +90,42 @@ test('only a direct browser visit to the bare address meets the opening', () => 
 });
 
 test('a finished picture for every light, each small enough to come first', async () => {
-  for (const scene of model.SCENES) for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/arrive/${scene}-${shape}.webp`); assert.ok(size > 1000 && size < 40_000, `${scene}-${shape} ${size}`); }
+  for (const scene of model.SCENES) for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/arrive/${scene}-${shape}.webp`); assert.ok(size > 1000 && size < 60_000, `${scene}-${shape} ${size}`); const first = (await stat(`public/arrive/${scene}-${shape}.avif`)).size; assert.ok(first > 1000 && first <= (shape === 'wide' ? 24_000 : 12_500), `${scene}-${shape} ${first}`); }
   const page = await readFile('app/arrive/arrive.tsx', 'utf8'), static3d = /^import (?!type)[^;]*from "(?:three|\.\/scene)"/m;
   assert.doesNotMatch(page, static3d, '3D code is loaded after the first picture');
+});
+
+test('the finished picture and the 3D land fill the same box, so nothing jumps', async () => {
+  const { COUNTY_STRETCH, FRAMES, OPENING_STRETCH, seenFrom } = await load('app/arrive/frame.ts'), ground = await load('app/light-table-ground.ts'), edge = JSON.parse(await readFile('app/arrive/edge.generated.json', 'utf8'));
+  assert.equal(COUNTY_STRETCH, ground.LAND_STRETCH, 'the county pages\' own height');
+  assert.ok(OPENING_STRETCH < COUNTY_STRETCH); assert.ok(edge.length > 200);
+  const xs = edge.map(point => point[0]), ys = edge.map(point => point[1]);
+  assert.ok(Math.min(...xs) >= -1 && Math.max(...xs) <= map.width + 1 && Math.min(...ys) >= -1 && Math.max(...ys) <= map.height + 1, 'the edge is the state drawn on the same map');
+  // The box on the page has the shape the camera sees. Heights at the edge move it a little, so this flat land comes close.
+  for (const { at, thick, ratio } of Object.values(FRAMES)) { const flat = seenFrom(at, edge.flatMap(([x, y]) => [[x - map.width / 2, map.height / 2 - y, 0], [x - map.width / 2, map.height / 2 - y, -thick]])).ratio; assert.ok(Math.abs(flat / ratio - 1) < 0.12, `${flat} ${ratio}`); }
+  // A picture's own pixels have the shape of the box and its margins.
+  const { MARGIN } = await load('app/arrive/frame.ts');
+  for (const scene of model.SCENES) for (const shape of ['wide', 'tall']) {
+    const file = await readFile(`public/arrive/${scene}-${shape}.webp`); assert.equal(file.toString('latin1', 12, 16), 'VP8X'); assert.ok(file[20] & 0x10, 'clear around the land');
+    const width = file.readUIntLE(24, 3) + 1, height = file.readUIntLE(27, 3) + 1, wanted = FRAMES[shape].ratio * (1 + MARGIN.x * 2) / (1 + MARGIN.y * 2);
+    assert.ok(Math.abs(width / height / wanted - 1) < 0.01, `${scene}-${shape} ${width}x${height}`);
+  }
+});
+
+test('white words can be read on the opening sky at every hour', () => {
+  const linear = value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  const against = color => 1.05 / (0.2126 * linear(color[0]) + 0.7152 * linear(color[1]) + 0.0722 * linear(color[2]) + 0.05);
+  for (const morning of [true, false]) for (let altitude = -90; altitude <= 90; altitude++) {
+    const sky = model.openingSky(altitude, morning);
+    for (const part of ['top', 'middle', 'horizon', 'floor', 'sun', 'sky']) assert.ok(sky[part].every(value => value >= 0 && value <= 1), `${part} ${altitude}`);
+    assert.ok(against(sky.top) >= 4.5, `top ${altitude} ${against(sky.top)}`); assert.ok(against(sky.middle) >= 4.5, `middle ${altitude} ${morning} ${against(sky.middle)}`);
+  }
+  // One light gives way to the next without a step.
+  for (const morning of [true, false]) for (let altitude = -30; altitude < 60; altitude += 0.25) { const a = model.openingSky(altitude, morning), b = model.openingSky(altitude + 0.25, morning); for (const part of ['top', 'middle', 'horizon']) a[part].forEach((value, i) => assert.ok(Math.abs(value - b[part][i]) < 0.05, `${part} ${altitude}`)); }
+});
+
+test('light, rivers, towns, then names, over in about four seconds', async () => {
+  const scene = await readFile('app/arrive/scene.ts', 'utf8'), beats = new Function(`return ${scene.match(/BEATS = (\{.*?\}) as const/)[1]}`)();
+  assert.ok(beats.light[0] === 0 && beats.light[0] < beats.rivers[0] && beats.rivers[0] < beats.towns[0] && beats.towns[0] < beats.names && beats.names < beats.end && beats.end <= 4);
+  assert.match(scene, /if \(!reduced\) riversFrom = /, 'with less motion the rivers appear at once');
 });
