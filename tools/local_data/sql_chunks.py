@@ -27,6 +27,11 @@ the check fails, and the next snapshot writes it again if the database still hol
 The nightly run does not run ``quick_check``: that walk is what takes hours on a spinning disk. Between weekly checks a copy
 is known to hold exactly the bytes read, not that those bytes form a healthy database.
 
+``verify`` is the light check: it reads every chunk of the newest copy and proves each chunk and the whole file still have their
+recorded SHA-256, without a scratch copy and without the snapshot lock, so it never holds up a backup. It records a receipt under
+``hashes/``. Pruning also keeps the newest copy with one of those. It says nothing about the database inside, which is what the
+slow ``check`` is for. ``cat`` streams a copy to standard output, so a restore test can be built without a second full-size file.
+
 ``restore`` rebuilds a named copy to a new file and runs ``integrity_check``. One snapshot, check or restore runs at a time
 per destination (``.snapshot.lock``). This module uses only the standard library and imports nothing else from the pipeline, so
 it can run from its own release.
@@ -53,6 +58,7 @@ import zlib
 
 FORMAT = "kfm-sql-chunk-manifest-v1"
 CHECK_FORMAT = "kfm-sql-chunk-check-v1"
+HASH_FORMAT = "kfm-sql-chunk-hash-v1"
 CHUNK = 4 << 20       # at 112 GB, 28,000 files instead of 112,000 to seek to on a spinning disk, for 1% more bytes (measured)
 LEVEL = 1             # zlib; measured on this database's pages: 149 MB/s and 5.6:1, against 111 MB/s and 5.5:1 at level 3
 WORKERS = 3           # threads hashing and compressing; both release the GIL on buffers this large
@@ -126,7 +132,8 @@ def _present(dest: Path) -> set[str]:
 
 def _sweep(dest: Path) -> dict:
     """Remove what no manifest names: an interrupted run's chunks and part files, and chunks a crash left unpruned."""
-    parts = [*(dest / "chunks").glob("*/*.part"), *(dest / "manifests").glob("*.part"), *(dest / "checks").glob("*.part")]
+    parts = [*(dest / "chunks").glob("*/*.part"), *(dest / "manifests").glob("*.part"), *(dest / "checks").glob("*.part"),
+             *(dest / "hashes").glob("*.part")]
     for path in parts:
         path.unlink()
     used = {d for _, m in _manifests(dest) for d in m["chunks"]}
@@ -156,7 +163,7 @@ def _destination(db_path: Path | None, dest: Path, device_check: bool) -> Path:
     # The parent must already exist, so an unmounted backup volume fails instead of filling the system disk.
     if not dest.parent.is_dir():
         raise ChunkError("SNAPSHOT_DESTINATION_MISSING")
-    for folder in (dest, dest / "chunks", dest / "manifests", dest / "checks"):
+    for folder in (dest, dest / "chunks", dest / "manifests", dest / "checks", dest / "hashes"):
         folder.mkdir(mode=0o700, exist_ok=True)
     if device_check and db_path is not None and os.stat(dest).st_dev == os.stat(db_path).st_dev:
         raise ChunkError("SNAPSHOT_SAME_DEVICE")
@@ -233,6 +240,13 @@ def _chunks(db: sqlite3.Connection, db_path: Path, counts: dict):
     return _read_file(db_path, counts["page_size"], counts["page_count"])
 
 
+def _space(dest: Path, needed: int, min_free: float) -> None:
+    """Stop before a write would leave the backup disk under the floor. The next run removes what this one wrote."""
+    disk = shutil.disk_usage(dest)
+    if disk.free - needed < disk.total * min_free / 100:
+        raise ChunkError("SNAPSHOT_SPACE_FLOOR")
+
+
 def _write_chunk(dest: Path, digest: str, body: bytes) -> None:
     """Not flushed here: _syncfs does that for the whole run, before a manifest names this chunk."""
     path = _chunk(dest, digest)
@@ -244,7 +258,7 @@ def _write_chunk(dest: Path, digest: str, body: bytes) -> None:
     os.replace(part, path)
 
 
-def _store(source, dest: Path, present: set[str]) -> dict:
+def _store(source, dest: Path, present: set[str], min_free: float = 0) -> dict:
     """Hash every chunk of source; compress and write those the store lacks. Stored chunks are not read."""
     whole, order, new, new_raw, new_body = hashlib.sha256(), [], 0, 0, 0
     have = set(present)
@@ -259,6 +273,7 @@ def _store(source, dest: Path, present: set[str]) -> dict:
         order.append(digest)
         if body is None or digest in have:
             return
+        _space(dest, len(body), min_free)
         _write_chunk(dest, digest, body)
         have.add(digest)
         new, new_raw, new_body = new + 1, new_raw + size, new_body + len(body)
@@ -278,21 +293,26 @@ def _store(source, dest: Path, present: set[str]) -> dict:
 
 def _verified(dest: Path, manifests: list[tuple[Path, dict]]) -> Path | None:
     """The newest manifest with a check receipt."""
+    return _receipted(dest, manifests, "checks")
+
+
+def _receipted(dest: Path, manifests: list[tuple[Path, dict]], kind: str) -> Path | None:
     for path, _ in reversed(manifests):
-        if (dest / "checks" / path.name).is_file():
+        if (dest / kind / path.name).is_file():
             return path
     return None
 
 
 def _prune(dest: Path, stem: str, keep: int) -> list[str]:
-    """Remove manifests past the newest ``keep`` (never the newest checked one), then the chunks nothing uses any more."""
+    """Remove manifests past the newest ``keep`` (never the newest checked or hash-verified one), then the chunks nothing uses any more."""
     manifests = _manifests(dest, stem)
-    protected = {p for p, _ in manifests[-keep:]} | {_verified(dest, manifests)}
+    protected = {p for p, _ in manifests[-keep:]} | {_verified(dest, manifests), _receipted(dest, manifests, "hashes")}
     pruned = []
     for path, _ in manifests:
         if path not in protected:
             path.unlink()
             (dest / "checks" / path.name).unlink(missing_ok=True)
+            (dest / "hashes" / path.name).unlink(missing_ok=True)
             pruned.append(path.name)
     if pruned:
         _fsync(dest / "manifests")
@@ -302,7 +322,7 @@ def _prune(dest: Path, stem: str, keep: int) -> list[str]:
     return pruned
 
 
-def snapshot(db_path: Path, dest: Path, *, keep: int = 2, device_check: bool = True, now=_now) -> dict:
+def snapshot(db_path: Path, dest: Path, *, keep: int = 2, device_check: bool = True, min_free: float = 0, now=_now) -> dict:
     """Store a consistent copy of db_path as chunks, keeping the newest ``keep`` copies."""
     if keep < 1:
         raise ChunkError("SNAPSHOT_KEEP_INVALID")
@@ -311,10 +331,10 @@ def snapshot(db_path: Path, dest: Path, *, keep: int = 2, device_check: bool = T
         raise ChunkError("DATABASE_MISSING")
     dest = _destination(db_path, dest, device_check)
     with _exclusive(dest):
-        return _snapshot(db_path, dest, keep, now)
+        return _snapshot(db_path, dest, keep, now, min_free)
 
 
-def _snapshot(db_path: Path, dest: Path, keep: int, now) -> dict:
+def _snapshot(db_path: Path, dest: Path, keep: int, now, min_free: float = 0) -> dict:
     started = time.monotonic()
     stem = db_path.stem
     swept = _sweep(dest)
@@ -330,7 +350,7 @@ def _snapshot(db_path: Path, dest: Path, keep: int, now) -> dict:
         source.execute("BEGIN")
         counts = _counts(source)   # the first read fixes the snapshot this transaction sees
         mode = source.execute("PRAGMA journal_mode").fetchone()[0]
-        stored = _store(_chunks(source, db_path, counts), dest, present)
+        stored = _store(_chunks(source, db_path, counts), dest, present, min_free)
         source.execute("COMMIT")
     if stored["bytes"] != counts["page_size"] * counts["page_count"]:
         raise ChunkError("SNAPSHOT_SOURCE_SHORT")
@@ -444,6 +464,70 @@ def check(dest: Path, *, stem: str | None = None, level: str = "quick", now=_now
         return {"state": "verified", **receipt, "kept": [p.name for p, _ in manifests]}
 
 
+def stream(dest: Path, manifest: dict, out=None) -> list[str]:
+    """Read a copy in order, writing it to out when given. Returns the damaged chunks; stops at the first one when writing."""
+    whole, size, damaged = hashlib.sha256(), 0, []
+    with ThreadPoolExecutor(max_workers=1) as pool:   # read and unpack one chunk ahead while this thread hashes the last
+        pending, order = deque(), iter(manifest["chunks"])
+        while True:
+            while len(pending) < 2 and (digest := next(order, None)) is not None:
+                pending.append((digest, pool.submit(_read_chunk, dest, digest)))
+            if not pending:
+                break
+            digest, future = pending.popleft()
+            data = future.result()
+            if data is None:
+                damaged.append(digest)
+                if out is not None:
+                    return damaged
+                continue
+            size += len(data)
+            whole.update(data)
+            if out is not None:
+                out.write(data)
+    if not damaged and (size != manifest["bytes"] or whole.hexdigest() != manifest["sha256"]):
+        raise ChunkError("SNAPSHOT_DIGEST_MISMATCH")
+    return damaged
+
+
+def _newest(dest: Path, stem: str | None) -> tuple[Path, dict]:
+    manifests = _manifests(dest, stem)
+    if not manifests:
+        raise ChunkError("SNAPSHOT_MISSING")
+    return manifests[-1]
+
+
+def verify(dest: Path, *, stem: str | None = None, now=_now) -> dict:
+    """The light check. It takes no lock while reading: chunks never change once written, and a backup that finishes meanwhile
+    can only remove a copy that is no longer the newest, in which case the newest is read instead."""
+    dest = dest.absolute()
+    if not (dest / "manifests").is_dir():
+        raise ChunkError("SNAPSHOT_MISSING")
+    (dest / "hashes").mkdir(mode=0o700, exist_ok=True)
+    started = time.monotonic()
+    path, manifest = _newest(dest, stem)
+    damaged = stream(dest, manifest)
+    if damaged and not path.is_file():
+        path, manifest = _newest(dest, stem)
+        damaged = stream(dest, manifest)
+    if damaged:
+        moved = 0
+        try:
+            with _exclusive(dest):
+                for digest in set(damaged):
+                    if _read_chunk(dest, digest) is None:   # still bad now that nothing else is writing
+                        _quarantine(dest, digest)
+                        moved += 1
+        except ChunkError:
+            pass   # a backup is running; the next light check moves them aside
+        raise ChunkError(f"SNAPSHOT_CHUNK_DAMAGED {len(set(damaged))} first {damaged[0]} quarantined {moved}")
+    receipt = {"format": HASH_FORMAT, "snapshot": path.name, "sha256": manifest["sha256"], "bytes": manifest["bytes"], "level": "hash",
+               "result": "ok", "checked_at": now().strftime("%Y%m%dT%H%M%SZ"), "seconds": round(time.monotonic() - started, 1)}
+    if path.is_file():
+        _write_json(dest / "hashes" / path.name, receipt)
+    return {"state": "verified", **receipt}
+
+
 def restore(dest: Path, name: str, target: Path, *, level: str = "integrity") -> dict:
     """Rebuild the copy ``name`` (a manifest file name) to target, a new file, and check it before giving it that name."""
     if level not in LEVELS:
@@ -479,6 +563,13 @@ def main(argv=None) -> int:
     snap.add_argument("--dest", type=Path, required=True)
     snap.add_argument("--keep", type=int, default=2)
     snap.add_argument("--allow-same-device", action="store_true", help="For tests: the copy would die with the disk")
+    snap.add_argument("--min-free-percent", type=float, default=0, help="Stop before leaving the backup disk with less free space")
+    light = sub.add_parser("verify", help="Re-hash the newest copy without a scratch file or the snapshot lock")
+    light.add_argument("--dest", type=Path, required=True)
+    light.add_argument("--stem", help="Only this database's copies")
+    pipe = sub.add_parser("cat", help="Stream a kept copy to standard output; a damaged copy ends early with exit 1")
+    pipe.add_argument("--dest", type=Path, required=True)
+    pipe.add_argument("--manifest", required=True)
     test = sub.add_parser("check", help="Rebuild and verify the newest copy, the weekly restore test")
     test.add_argument("--dest", type=Path, required=True)
     test.add_argument("--stem", help="Only this database's copies")
@@ -492,13 +583,26 @@ def main(argv=None) -> int:
     os.umask(0o077)
     try:
         if args.command == "snapshot":
-            result = snapshot(args.db, args.dest, keep=args.keep, device_check=not args.allow_same_device)
+            result = snapshot(args.db, args.dest, keep=args.keep, device_check=not args.allow_same_device,
+                              min_free=args.min_free_percent)
+        elif args.command == "verify":
+            result = verify(args.dest, stem=args.stem)
+        elif args.command == "cat":
+            path = args.dest.absolute() / "manifests" / args.manifest
+            found = [m for p, m in _manifests(args.dest.absolute()) if p == path]
+            if not found:
+                raise ChunkError("SNAPSHOT_MISSING")
+            if stream(args.dest.absolute(), found[0], sys.stdout.buffer):
+                raise ChunkError("SNAPSHOT_CHUNK_DAMAGED")
+            sys.stdout.buffer.flush()
+            return 0
         elif args.command == "check":
             result = check(args.dest, stem=args.stem, level=args.level)
         else:
             result = restore(args.dest, args.manifest, args.to, level=args.level)
     except (ChunkError, OSError, sqlite3.Error) as error:
-        print(json.dumps({"state": "failed", "command": args.command, "reason": str(error)}, sort_keys=True))
+        print(json.dumps({"state": "failed", "command": args.command, "reason": str(error)}, sort_keys=True),
+              file=sys.stderr if args.command == "cat" else sys.stdout)
         return 1
     print(json.dumps(result, sort_keys=True))
     return 0
