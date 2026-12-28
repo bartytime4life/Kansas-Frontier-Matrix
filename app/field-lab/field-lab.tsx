@@ -8,11 +8,12 @@ import { labSearch, readLab } from "./lab-state.mjs";
 import styles from "./field-lab.module.css";
 import { SiteMenu } from "../site-menu";
 
-const TOOLS = { drill: "The Drill", rain: "The Rain Window", microscope: "The Microscope", seismograph: "The Seismograph", river: "The River Gauge", storms: "The Storm Counter" } as const;
+const TOOLS = { drill: "The Drill", rain: "The Rain Window", microscope: "The Microscope", seismograph: "The Seismograph", river: "The River Gauge", storms: "The Storm Counter", loom: "The Loom" } as const;
 type Held = ReturnType<typeof readLab>;
 const Drill = lazy(() => import("./drill").then(module => ({ default: module.Drill }))), RainWindow = lazy(() => import("./rain").then(module => ({ default: module.RainWindow })));
 const Microscope = lazy(() => import("./microscope").then(module => ({ default: module.Microscope }))), Seismograph = lazy(() => import("./seismograph").then(module => ({ default: module.Seismograph })));
 const RiverGauge = lazy(() => import("./river").then(module => ({ default: module.RiverGauge }))), StormCounter = lazy(() => import("./storms").then(module => ({ default: module.StormCounter })));
+const Loom = lazy(() => import("./loom").then(module => ({ default: module.Loom })));
 
 export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
   const [held, setHeld] = useState(first), [turn, setTurn] = useState(0), [live, setLive] = useState(false), [note, setNote] = useState(""), { tool } = held;
@@ -39,7 +40,8 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
       case "microscope": return <Microscope key={turn} start={state?.tool === "microscope" ? state : null} onNext={() => take("seismograph")} />;
       case "seismograph": return <Seismograph key={turn} start={state?.tool === "seismograph" ? state.size : null} onNext={() => take("river")} />;
       case "river": return <RiverGauge key={turn} start={state?.tool === "river" ? state.gauge : null} onNext={() => take("storms")} />;
-      default: return <StormCounter key={turn} onNext={() => take("drill")} />;
+      case "storms": return <StormCounter key={turn} onNext={() => take("loom")} />;
+      default: return <Loom key={turn} start={state?.tool === "loom" ? "spool" in state ? "towns" : state : null} onNext={() => take("drill")} />;
     }
   };
   return <div className={styles.lab}>

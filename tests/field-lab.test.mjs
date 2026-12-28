@@ -6,7 +6,11 @@ import { gunzipSync } from 'node:zlib';
 import ts from 'typescript';
 import * as lab from '../app/field-lab/lab-state.mjs';
 import { currentSourceBindings, validateInvestigationState } from '../app/labs/investigation-state.mjs';
-import { buildFieldLab } from '../scripts/prepare-field-lab.mjs';
+import { buildFieldLab, buildLoom } from '../scripts/prepare-field-lab.mjs';
+import { printList } from '../scripts/prepare-field-lab-list.mjs';
+import { EVERY_DATASET } from '../app/field-lab/every-dataset.mjs';
+import { apart, ENOUGH, THINGS } from '../app/field-lab/loom-things.mjs';
+import { RECORD_FAMILIES } from '../app/labs/record-catalog.mjs';
 import { buildTools, plainGauge, readCsv } from '../scripts/field-lab-tools.mjs';
 
 const load = async path => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 } }).outputText)(exports, name => assert.fail(name)); return exports; };
@@ -51,7 +55,7 @@ const cache = new Map();
 async function deep(path) {
   if (cache.has(path)) return cache.get(path); const exports = {}, modules = {}; cache.set(path, exports);
   const code = ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, esModuleInterop: true } }).outputText;
-  for (const [, name] of code.matchAll(/require\("(\.[^"]+)"\)/g)) modules[name] = await deep(`${new URL(name, new URL(path, 'file:///')).pathname.slice(1)}.ts`);
+  for (const [, name] of code.matchAll(/require\("(\.[^"]+)"\)/g)) { const at = new URL(name, new URL(path, 'file:///')).pathname.slice(1); modules[name] = at.endsWith('.mjs') ? await import(`../${at}`) : at.endsWith('.json') ? { default: JSON.parse(await readFile(at, 'utf8')) } : await deep(`${at}.ts`); }
   new Function('exports', 'require', code)(exports, name => modules[name] ?? assert.fail(name)); return exports;
 }
 const drill = await deep('app/field-lab/drill-model.ts'), facts = await deep('app/field-lab/lab-facts.ts'), json = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -165,4 +169,83 @@ test('the four tools\' facts fit in under 20 words, and "Take the data" holds ev
   for (const level of packed.microscope.levels) short(toolFacts.microscopeFact(level, { grains: 10, runs: [] })); for (const size of quakes.SIZES) short(toolFacts.quakeFact(packed.seismograph, size, quakes.reaching(packed.seismograph, size))); for (const least of storms.LEVELS) short(toolFacts.stormFact(packed.storms, least)); for (const gauge of packed.river.gauges) short(toolFacts.riverFact(gauge, rivers.readRiver(flows[gauge.id]), true, 0.4));
   const level = scope.levelAt(packed.microscope, 1540); assert.equal(rows(toolFacts.microscopeTable(packed.microscope, level, scope.deal(level, 1))).length, 501); const shaken = rows(toolFacts.quakeTable(packed.seismograph, 3.5)); assert.equal(shaken.length, 984); assert.equal(shaken.filter(row => row[3] === 'yes').length, 75);
   const gauge = packed.river.gauges.find(item => item.id === '07139000'), flow = rows(toolFacts.riverTable(packed.river, gauge, packed.river.first.years, rivers.readRiver(packed.river.first.years))); assert.equal(flow.length, 87); assert.equal(flow.some(row => row[2] === '1975'), false); const counted = rows(toolFacts.stormTable(packed.storms, 2)); assert.equal(counted.length, 77); assert.equal(counted.slice(1).reduce((sum, row) => sum + Number(row[8]), 0), 714);
+});
+
+// ---- The Loom ----
+const loom = await deep('app/field-lab/loom-model.ts'), loomFacts = await deep('app/field-lab/loom-facts.ts'), loomFile = await json('app/field-lab/loom.generated.json'), bench = Object.fromEntries(await Promise.all(loomFile.places.map(async ([id]) => [id, await json(`public${loomFile.folder}/${id}.json`)])));
+
+const everyPair = function* () { for (const [id, place] of Object.entries(bench)) for (const [i, a] of THINGS.entries()) for (const b of THINGS.slice(i + 1)) if (apart(a, b)) { const woven = loom.weave(place, a.id, b.id); if (woven) yield { id, place, a, b, woven }; } };
+
+test('the Loom holds what the published files give, for Kansas and all 105 counties', async () => {
+  const { files, index } = await buildLoom(); assert.deepEqual(loomFile, index); assert.equal(files.length, 106); for (const [id, text] of files) assert.equal(await readFile(`public${index.folder}/${id}.json`, 'utf8'), text); assert.equal((await readdir(`public${index.folder}`)).length, 106);
+  for (const place of Object.values(bench)) for (const { values } of Object.values(place.things)) { assert.ok(values.filter(value => value !== null).length >= ENOUGH); assert.ok(values.every(value => value === null || Number.isFinite(value))); }
+});
+test('every value on the Loom matches its source, read a second way', async () => {
+  // Each check walks what is on the Loom and looks the source up again; nothing here comes from the script that packed it.
+  const look = async (path, key, value) => new Map((await csv(`public/data/${path}`)).map(row => [key(row), value(row) === '' ? null : Number(value(row))])), seen = new Set();
+  const check = (thing, skip, wanted, by) => { let count = 0; for (const [id, place] of Object.entries(bench)) { const record = place.things[thing]; if (!record || skip(id)) continue; record.values.forEach((value, i) => { const real = wanted(id, record.from + i); if (value === null) assert.ok(real === null || real === undefined || Number.isNaN(real), `${thing} ${id} ${record.from + i} is missing here but not in the source`); else { near(value, real, by); count++; } }); } assert.ok(count > 0, thing); seen.add(thing); };
+  const state = id => id === '20', county = id => id !== '20', never = () => false, key = row => `${row.fips ?? row.county_fips} ${row.year}`;
+  for (const [thing, field, sign, by] of [['rain-year', 'precip_in', 1, 0.051], ['heat-summer', 'temp_summer_mean_f', 1, 0.051], ['drought', 'pdsi_mean', -1, 0.0051]]) { const source = await look('kansas-county-climate/v1/county_climate_annual.csv', key, row => row[field]); check(thing, state, (id, year) => { const value = source.get(`${id} ${year}`); return value === null || value === undefined ? null : sign * value; }, by); }
+  const area = new Map((await csv('public/data/kansas-county-farms/v1/county_farms.csv')).map(row => [row.fips, row.district])), weather = new Map((await csv('public/data/kansas-weather-twin/v1/kansas_monthly_weather.csv')).map(row => [`${row.area} ${row.year}-${row.month}`, row])), month = (id, year, number, field) => { const row = weather.get(`${id === '20' ? 'Kansas' : area.get(id)} ${year}-${number}`); return row && row[field] !== '' ? Number(row[field]) : NaN; };
+  const add = (...list) => list.reduce((a, b) => a + b, 0), rain = (id, y, list) => add(...list.map(([back, m]) => month(id, y - back, m, 'precipitation_in'))), warm = (id, y, list) => add(...list.map(([back, m]) => month(id, y - back, m, 'mean_temperature_f'))) / list.length;
+  check('rain-winter', never, (id, y) => rain(id, y, [[1, 10], [1, 11], [1, 12], [0, 1], [0, 2], [0, 3], [0, 4]]), 0.051); check('rain-summer', never, (id, y) => rain(id, y, [[0, 6], [0, 7], [0, 8]]), 0.051); check('warm-winter', never, (id, y) => warm(id, y, [[1, 12], [0, 1], [0, 2]]), 0.051);
+  check('m-rain', never, (id, m) => month(id, 2020 + Math.floor(m / 12), m % 12 + 1, 'precipitation_in'), 0.0051); check('m-warmth', never, (id, m) => month(id, 2020 + Math.floor(m / 12), m % 12 + 1, 'mean_temperature_f'), 0.051);
+  const crops = await csv('public/data/kansas-county-crops/v1/county_crop_years.csv'); for (const [thing, names] of [['wheat', ['wheat', 'winter_wheat']], ['corn', ['corn']], ['sorghum', ['sorghum']], ['soybeans', ['soybeans']]]) { const source = new Map(crops.filter(row => names.includes(row.crop) && row.yield_bu_per_acre !== '').map(row => [`${row.county_fips} ${row.year}`, Number(row.yield_bu_per_acre)])); check(thing, state, (id, y) => source.get(`${id} ${y}`), 0.051); }
+  const statewide = new Map((await csv('public/data/kansas-statewide-crops/v1/kansas_crops_since_1866.csv')).map(row => [`${row.crop.replace('winter_', '')} ${row.year}`, row.yield_bushels_per_acre])); for (const crop of ['wheat', 'corn', 'sorghum', 'soybeans']) check(crop, county, (_, y) => Number(statewide.get(`${crop} ${y}`) || NaN), 0.051);
+  const cattle = await look('kansas-county-cattle/v1/county_cattle_years.csv', key, row => row.all_cattle_head); check('cattle', never, (id, y) => cattle.get(`${id} ${y}`), 0.5); const homes = await look('kansas-county-housing-permits/v1/county_permit_years.csv', key, row => row.units_total); check('homes', never, (id, y) => homes.get(`${id} ${y}`), 0.5);
+  const flow = await look('kansas-river-flow/v1/gauge_annual_flow.csv', row => `${row.site_no} ${row.water_year}`, row => row.mean_cfs); check('river', never, (id, y) => flow.get(`${/gauge (\d+)$/.exec(bench[id].things.river.at)[1]} ${y}`), 0.051);
+  const wells = new Map((await csv('public/data/kansas-groundwater-levels/v1/wells.csv')).map(row => [`well ${row.name || row.site_id} ${row.county_fips}`, row.site_id])), depth = await look('kansas-groundwater-levels/v1/winter_levels.csv', row => `${row.site_id} ${row.winter}`, row => row.depth_ft); check('well', never, (id, y) => { const value = depth.get(`${wells.get(`${bench[id].things.well.at} ${id}`)} ${y}`); return value === undefined || value === null ? null : -value; }, 0.051);
+  const growth = (source, id, y) => { const now = source.get(`${id} ${y}`), was = source.get(`${id} ${y - 1}`); return now === undefined || now === null || !was ? NaN : (now - was) / was * 100; };
+  for (const [thing, path, field, keep] of [['growth', 'kansas-county-population-estimates/v1/county_population_years.csv', 'population', () => true], ['older', 'kansas-county-age/v1/county_age_summary_years.csv', 'age_65_plus', () => true], ['income', 'kansas-county-income/v1/county_income_years.csv', 'median_household_income', () => true], ['jobs', 'kansas-county-jobs/v1/county_sector_years.csv', 'employees', row => row.naics === 'total']]) { const source = new Map((await csv(`public/data/${path}`)).filter(row => keep(row) && row[field] !== '').map(row => [`${row.county_fips} ${row.year}`, Number(row[field])])); check(thing, state, (id, y) => growth(source, id, y), 0.0051); }
+  const extension = (await readdir('public/labs-data-extension')).find(name => name.startsWith('energy-shift')), energy = (await json(`public/labs-data-extension/${extension}`)).data.records; for (const [thing, code] of [['home-energy', 'SEDS.TERCB.KS.A'], ['oil', 'SEDS.PAPRB.KS.A']]) { const source = new Map(energy.filter(row => row.seriesId === code).map(row => [`20 ${row.year}`, row.value === null ? null : Number(row.value)])); check(thing, never, (id, y) => growth(source, id, y), 0.0051); }
+  const tracks = (await json(`public/labs-data/${(await readdir('public/labs-data')).find(name => name.startsWith('tornado-tracks'))}`)).data.records; check('tornadoes', never, (_, y) => tracks.filter(row => row.year === y).length, 0);
+  // The daily records, averaged again by month. A month with fewer than 20 good days stays empty.
+  const daily = async (folder, start) => json(`public/science-data/${folder}/${(await readdir(`public/science-data/${folder}`)).find(name => name.startsWith(start))}`), monthly = (list, m) => { const good = list.filter(([date, value]) => value !== null && value !== '' && (Number(date.slice(0, 4)) - 2020) * 12 + Number(date.slice(5, 7)) - 1 === m).map(([, value]) => Number(value)); return good.length < 20 ? NaN : add(...good) / good.length; };
+  const air = await daily('daily-air-quality', 'kansas-'); check('m-air', never, (id, m) => monthly(air.dates.map((date, i) => [date, air.counties.find(item => item.id === id).values[i]?.[0] ?? null]), m), 0.051);
+  const sun = { 20057: await daily('sunlight', 'dodge-city'), 20177: await daily('sunlight', 'topeka'), 20173: await daily('sunlight', 'wichita') }; check('m-sun', never, (id, m) => monthly(sun[id].records.map(row => [row.date, row.allSky === null || row.allSky < 0 ? null : row.allSky]), m), 0.0051);
+  const soil = { 20109: await daily('soil-profile', '03067'), 20161: await daily('soil-profile', '53974') }; for (const [thing, field, by] of [['m-wet', 'moisture', 0.00051], ['m-soil', 'temperature', 0.051]]) check(thing, never, (id, m) => monthly(soil[id].records.map(row => { const value = row[field][soil[id].depthsCm.indexOf(10)]; return [row.date, value === null || value === undefined || value === '' || Number(value) <= -99 ? null : Number(value)]; }), m), by);
+  assert.deepEqual([...seen].sort(), THINGS.map(thing => thing.id).sort());
+});
+// Spearman's match worked out from scratch: the slow curve by orthogonal polynomials instead of elimination, places by counting, then the plain correlation.
+function secondMatch(threads, clock) {
+  const left = field => {
+    if (clock === 'month') return threads.map(one => { const same = threads.filter(other => other.at % 12 === one.at % 12); return one[field] - same.reduce((sum, other) => sum + other[field], 0) / same.length; });
+    let rest = threads.map(thread => thread[field]); const base = []; for (const power of [0, 1, 2]) { let shape = threads.map(thread => ((thread.at - 1960) / 40) ** power); for (const old of base) { const by = shape.reduce((sum, value, i) => sum + value * old[i], 0); shape = shape.map((value, i) => value - by * old[i]); } const size = Math.hypot(...shape); shape = shape.map(value => value / size); base.push(shape); const by = rest.reduce((sum, value, i) => sum + value * shape[i], 0); rest = rest.map((value, i) => value - by * shape[i]); } return rest;
+  }, places = list => list.map(one => list.filter(other => other < one - 1e-9).length + list.filter(other => Math.abs(other - one) <= 1e-9).length / 2);
+  return correlation(places(left('a')), places(left('b')));
+}
+test('every pair in every place gives the match a second calculation gives', () => {
+  let pairs = 0; for (const { a, woven } of everyPair()) { near(woven.match, secondMatch(woven.threads, a.clock), 1e-6); assert.ok(woven.threads.length >= ENOUGH); pairs++; } assert.ok(pairs > 5000, String(pairs));
+});
+test('the index knows which pairs can be woven, and things that share a record never can', () => {
+  for (const [id, , pairs] of loomFile.places) for (const [i, a] of THINGS.entries()) for (const b of THINGS.slice(i + 1)) { const can = loom.whyNot(pairs, a, b) === ''; assert.equal(can, apart(a, b) && loom.weave(bench[id], a.id, b.id) !== null, `${id} ${a.id} ${b.id}`); assert.equal(can, loom.whyNot(pairs, b, a) === ''); }
+  const by = id => THINGS.find(thing => thing.id === id); for (const [a, b] of [['rain-year', 'rain-summer'], ['drought', 'rain-winter'], ['drought', 'heat-summer'], ['growth', 'older'], ['wheat', 'm-rain']]) assert.equal(apart(by(a), by(b)), false, `${a} ${b}`);
+});
+test('the first test on the Loom reads the same every time, and more tests raise the line luck can reach', () => {
+  const place = bench[loomFile.first.id], a = loom.thingOf('heat-summer'), b = loom.thingOf('corn'), woven = loom.weave(place, a.id, b.id), wrong = loom.wrongWeaves(woven, 'year'), reach = loom.reachFor(wrong, 1), found = loom.findingOf(woven, a, b, reach);
+  near(woven.match, -0.68, 0.005); near(reach, 0.25, 0.03); assert.equal(found.answer, 'opposite'); assert.equal(found.words, 'Of the 22 years with the most summer heat for their time, corn was above its own trend in only 3.'); assert.ok(loom.reachFor(wrong, 20) > reach + 0.05); assert.equal(wrong.filter(value => value >= 0.68).length, 0);
+});
+test('luck is not fooled: with one record turned back to front, about 1 test in 20 passes', () => {
+  // Turning the years around keeps every slow swing and breaks any real link, so whatever still passes is luck.
+  let hits = 0, tests = 0, turn = 0; for (const { a, woven } of everyPair()) { if (turn++ % 13) continue; const last = woven.threads.length - 1, turned = { ...woven, threads: woven.threads.map((thread, i) => ({ ...thread, bLeft: woven.threads[last - i].bLeft, bPlace: woven.threads[last - i].bPlace })) }; tests++; if (Math.abs(correlation(turned.threads.map(thread => thread.aPlace), turned.threads.map(thread => thread.bPlace))) > loom.reachFor(loom.wrongWeaves(turned, a.clock, 300))) hits++; }
+  assert.ok(tests > 400); assert.ok(hits / tests < 0.09, `${hits} of ${tests}`);
+});
+test('the Loom’s facts fit in under 20 words, say only what was found, and its table holds every row', () => {
+  for (const { place, a, b, woven } of everyPair()) for (const clear of [true, false]) { const found = { ...loom.findingOf(woven, a, b, clear ? 0 : 1) }, { sentence, source } = loomFacts.loomFact(place, a, b, woven, found, 0.2, 1); assert.ok(sentence.split(/\s+/).length < 20, sentence); assert.ok(source.includes(a.source)); if (!clear) assert.match(sentence, /no clear link/); }
+  const place = bench['20075'], a = loom.thingOf('well'), b = loom.thingOf('wheat'), woven = loom.weave(place, 'well', 'wheat'), lines = rows(loomFacts.loomTable(place, a, b, woven, '/x.json')); assert.equal(lines.length, woven.threads.length + 1); lines.slice(1).forEach((line, i) => { assert.equal(line[0], String(woven.threads[i].at)); assert.equal(Number(line[2]), 0 - woven.threads[i].a); assert.equal(Number(line[3]), woven.threads[i].b); });
+});
+test('the towns’ first digits are counted straight from the census file', async () => {
+  const all = (await csv('public/data/kansas-places/v1/place_population.csv')).filter(row => Number(row.population) > 0); assert.equal(all.length, 7312); loomFile.towns.digits.forEach((count, i) => assert.equal(count, all.filter(row => row.population.startsWith(String(i + 1))).length)); loomFile.towns.latest.forEach((count, i) => assert.equal(count, all.filter(row => row.year === '2020' && row.population.startsWith(String(i + 1))).length));
+  const { sentence } = loomFacts.townsFact(loomFile.towns); assert.match(sentence, /30 in 100 start with 1 and 4 with 9/); assert.ok(sentence.split(/\s+/).length < 20); assert.equal(rows(loomFacts.townsTable(loomFile.towns)).length, 10);
+});
+test('the Loom’s links open the same test and refuse anything else', () => {
+  for (const state of [{ tool: 'loom', place: '20139', a: 'heat-summer', b: 'corn' }, { tool: 'loom', place: '20', a: 'm-rain', b: 'm-warmth' }, { tool: 'loom', spool: 'towns' }]) { assert.deepEqual(lab.readLab(lab.labSearch(state)), { tool: 'loom', state }); assert.deepEqual(validateInvestigationState('field-lab', state), state); assert.deepEqual(Object.keys(currentSourceBindings('field-lab', state)), ['field-lab-loom']); }
+  for (const search of ['?tool=loom', '?tool=loom&place=20139', '?tool=loom&place=9&with=corn.wheat', '?tool=loom&place=20139&with=corn.corn', '?tool=loom&spool=crime']) assert.deepEqual(lab.readLab(search), { tool: 'loom', state: null }); for (const thing of THINGS) assert.match(thing.id, /^[a-z-]{3,16}$/);
+});
+test('every dataset, atlas record and lab page is in the list, and what the brief leaves out stays out', async () => {
+  const covered = EVERY_DATASET.flatMap(([, list]) => list.flatMap(row => row.covers.split(' ').filter(Boolean))), wanted = [];
+  for (const folder of await readdir('public/data')) wanted.push(`data:${folder}`); for (const folder of await readdir('public/science-data')) wanted.push(`science:${folder}`); for (const family of RECORD_FAMILIES) for (const story of family.members) wanted.push(`record:${story.id}`);
+  for (const entry of await readdir('app/labs', { withFileTypes: true })) if (entry.isDirectory() && (await readdir(`app/labs/${entry.name}`)).some(name => /^page\.(tsx|jsx)$/.test(name))) wanted.push(`lab:/labs/${entry.name}`);
+  assert.deepEqual([...covered].sort(), wanted.sort()); for (const [, list] of EVERY_DATASET) for (const row of list) { assert.ok(row.note.endsWith('.'), row.name); assert.ok(row.page.startsWith('/')); }
+  assert.equal(await readFile('docs/field-lab-datasets.md', 'utf8'), printList()); assert.doesNotMatch(JSON.stringify([THINGS, Object.values(bench).map(place => Object.keys(place.things))]), /crime|prison|jail|poverty|insur|death|injur|damage|treat(y|ies)|burial|sacred/i);
 });

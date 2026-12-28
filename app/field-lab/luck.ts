@@ -18,13 +18,13 @@ export function climb(years: readonly number[], values: readonly number[]) { con
 
 export const RUN = 5;
 /** The same figure when the years are dealt out in the wrong order. Wet years and busy years come in runs, so they are dealt in
- * runs of five, which keeps luck as strong as it really is. */
-export function wrongYears(years: readonly number[], values: readonly number[], times: number, seed = 1861): number[] {
+ * runs of five, which keeps luck as strong as it really is. Months hang together for longer, so the Loom asks for longer runs. */
+export function wrongYears(years: readonly number[], values: readonly number[], times: number, seed = 1861, run = RUN): number[] {
   const roll = dice(seed), a = unit(ranks(years)), b = unit(ranks(values)), n = values.length, out: number[] = [];
   for (let time = 0; time < times; time++) {
     // The first run starts at a new place each time, so the cuts never fall in the same years.
-    const cut = Math.floor(roll() * RUN), runs: number[][] = []; for (let from = cut ? cut - RUN : 0; from < n; from += RUN) { const run: number[] = []; for (let i = Math.max(0, from); i < Math.min(n, from + RUN); i++) run.push(b[i]); if (run.length) runs.push(run); }
-    let sum = 0, at = 0; for (const run of shuffle(runs, roll)) for (const value of run) sum += a[at++] * value; out.push(Math.abs(sum));
+    const cut = Math.floor(roll() * run), runs: number[][] = []; for (let from = cut ? cut - run : 0; from < n; from += run) { const part: number[] = []; for (let i = Math.max(0, from); i < Math.min(n, from + run); i++) part.push(b[i]); if (part.length) runs.push(part); }
+    let sum = 0, at = 0; for (const part of shuffle(runs, roll)) for (const value of part) sum += a[at++] * value; out.push(Math.abs(sum));
   }
   return out;
 }

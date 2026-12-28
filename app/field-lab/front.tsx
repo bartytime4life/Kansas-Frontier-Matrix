@@ -1,4 +1,5 @@
-// The lab's front screen: six instruments, each already at work, and one plain question on each.
+// The lab's front screen: six instruments, each already at work, one plain question on each, and a bench for
+// the visitor's own question.
 import styles from "./front.module.css";
 
 const INSTRUMENTS = [
@@ -8,6 +9,7 @@ const INSTRUMENTS = [
   { id: "seismograph", name: "The Seismograph", question: "How fast do big quakes run out?", act: "Shake the sieve", alt: "A brass sieve holding a pile of stones, one for each earthquake.", note: "983 recorded Kansas earthquakes" },
   { id: "river", name: "The River Gauge", question: "What happened to this river?", act: "Draw your line", alt: "Blue water rising and falling through the years against a painted board, then nearly gone.", note: "The Arkansas River at Garden City" },
   { id: "storms", name: "The Storm Counter", question: "More tornadoes than before?", act: "Count them", alt: "Small funnels hanging from a storm cloud, one for each tornado, in a column for each decade.", note: "4,582 recorded Kansas tornadoes" },
+  { id: "loom", name: "The Loom", question: "Test your own question", act: "Choose two things", alt: "Dyed threads crossing between two wooden beams, one for each year.", note: "27 kinds of record, across Kansas" },
 ] as const;
 export type Instrument = typeof INSTRUMENTS[number]["id"];
 
@@ -15,7 +17,7 @@ export function Front({ onTake }: { onTake: (id: Instrument) => void }) {
   return <div className={styles.front}>
     <header><h1>The Field Lab</h1><p>Guess first. Then the real records answer.</p></header>
     <div className={styles.bench}>{INSTRUMENTS.map(({ id, name, question, act, alt, note }) => <a key={id} href={`/field-lab?tool=${id}`} data-tool={id} onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onTake(id); }}>
-      <picture><img src={`/field-lab/${id}.webp`} srcSet={`/field-lab/${id}-small.webp 640w, /field-lab/${id}.webp 1000w`} sizes="(max-width: 759px) 50vw, 34vw" width={1000} height={1000} alt={alt} /></picture>
+      <picture><img src={`/field-lab/${id}.webp`} srcSet={`/field-lab/${id}-small.webp 640w, /field-lab/${id}.webp 1000w`} sizes={id === "loom" ? "(max-width: 759px) 100vw, 50vw" : "(max-width: 759px) 50vw, 25vw"} width={1000} height={id === "loom" ? 500 : 1000} alt={alt} /></picture>
       <span className={styles.name}>{name}</span><strong>{question}</strong><b>{act}</b><small>{note}</small>
     </a>)}</div>
   </div>;
