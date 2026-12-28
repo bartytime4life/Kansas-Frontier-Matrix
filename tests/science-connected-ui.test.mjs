@@ -285,12 +285,12 @@ test("service card clicks update the builder, preserve fields and context, and f
 test("services discovery and free worked-example links are registered without data-source admission", async () => {
   const page = await readFile("app/science/services/page.tsx", "utf8");
   const science = await readFile("app/science/page.tsx", "utf8");
-  const about = await readFile("app/about/page.tsx", "utf8");
+  const menu = await readFile("app/site-pages.ts", "utf8");
   let discovery;
   try { discovery = await readFile("app/crawler-discovery.ts", "utf8"); }
   catch { discovery = await readFile("app/sitemap.ts", "utf8"); }
   assert.match(page, /href="\/science\/compare"/);
-  for (const source of [science, about, discovery]) assert.match(source, /\/science\/services/);
+  for (const source of [science, menu, discovery]) assert.match(source, /\/science\/services/);
   assert.match(page, /public tools stay free/);
   assert.doesNotMatch(page, /<form|checkout|payment setup/);
 });
