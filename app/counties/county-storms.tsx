@@ -2,6 +2,7 @@ import { KANSAS_STORMS_DOWNLOADS, KANSAS_STORMS_SOURCE, KANSAS_STORMS_TOTALS, LA
 import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 export function CountyStormsSection({ fips, name }: { fips: string; name: string }) {
@@ -12,8 +13,7 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
   const [first, last] = source.years;
   const majors = declarations.filter(item => item.type === "DR").length;
   const harm = casualties(storms.deaths, storms.injuries);
-  return <section aria-labelledby="county-storms">
-    <h2 id="county-storms">Storm history</h2>
+  return <CountyFold id="county-storms" title="Storm history" gist={`${number(storms.events)} records since ${first}`}>
     <p>NOAA recorded {number(storms.events)} severe-weather events in {name} from {first} to {last}, among them {number(groups.tornado)} tornado, {number(groups.hail)} hail, {number(groups.thunderstorm_wind)} thunderstorm wind and {number(groups.flood)} flood records. {harm ? <>Together they caused {harm}{storms.deadliestYear && storms.deaths > 0 ? <>, with the most deaths in {storms.deadliestYear}</> : null}.</> : <>None of them recorded a death or injury.</>} {strongestTornado && <>The strongest rated tornado was <a href={stormEventHref(strongestTornado.eventId)} target="_blank" rel="noopener noreferrer">{strongestTornado.rating} on {historyDate(strongestTornado.date)} ↗</a>.</>}</p>
     <h3>Records by decade</h3>
     <CountyChart
@@ -55,5 +55,5 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
     <p className={styles.source}>NOAA recorded only tornadoes from 1950 to 1954, then tornadoes, thunderstorm wind and hail until 1995, and every event type from 1996. A dash means not recorded, not none. Each record covers one county, so a tornado that crossed three counties counts once in each. Damage is in dollars of the day, as estimated at the time, and many records have none. A federal declaration names the counties that could receive aid; it does not measure damage. This is history, not a forecast: for warnings, use the <a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">National Weather Service ↗</a>.</p>
     <p className={styles.source}>Storms: <a href={source.storms.url}>{source.storms.title}</a>, {source.storms.publisher}. Declarations: <a href={source.declarations.url}>{source.declarations.title}</a>, {source.declarations.publisher}. Both are public domain; FEMA does not endorse this site.</p>
     <p className={styles.source}>All {number(KANSAS_STORMS_TOTALS.events)} county records and {KANSAS_STORMS_TOTALS.declarations} declarations as files: {KANSAS_STORMS_DOWNLOADS.dataset.map((file, index) => <span key={file.name}>{index > 0 && ", "}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_STORMS_DOWNLOADS.checksums}>Checksums</a>. From {source.dataset} ({source.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

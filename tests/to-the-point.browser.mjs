@@ -1,0 +1,101 @@
+// The first thing a visitor came for is in view, county sections open when something leads to them, and an empty map
+// and an empty page each offer a next step. Needs Playwright on NODE_PATH and a built site on the loopback origin.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const origin = new URL(process.env.KFM_NODE_TEST_ORIGIN ?? 'http://127.0.0.1:5182');
+assert.ok(origin.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'never aimed at a hosted site');
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, DESKTOP = { viewport: { width: 1280, height: 800 } };
+
+async function visit(t, screen) {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {});
+  t.after(() => browser.close());
+  const context = await browser.newContext(screen), page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => errors.push(error.message));
+  await context.route(url => url.origin !== origin.origin, route => route.abort());
+  return { page, context, errors, go: (path, on = page) => on.goto(new URL(path, origin).href, { waitUntil: 'load' }) };
+}
+const SECTION = 'details[data-county-section]';
+const openOnes = page => page.locator(`${SECTION}[open] > summary h2`).evaluateAll(items => items.map(item => item.id));
+const topOf = (page, id) => page.evaluate(name => Math.round(document.getElementById(name).getBoundingClientRect().top), id);
+
+// The page's title and the first result it exists to show.
+const FIRST = [
+  ...['heat-and-rain', 'daily-air-quality', 'county-drought', 'soil-profile', 'sunlight-and-sky'].map(lab => [`/labs/${lab}`, 'main [class*="_metrics_"]']),
+];
+for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
+  test(`${name}: the five labs show their title and their first result without scrolling`, { timeout: 90000 }, async t => {
+    const { page, go } = await visit(t, screen);
+    for (const [path, first] of FIRST) {
+      await go(path);
+      const title = await page.locator('main h1').boundingBox();
+      assert.ok(title.y < 200, `${path}: title at ${title.y}`);
+      const result = page.locator(first).first(); await result.waitFor();
+      await page.waitForFunction(() => !document.querySelector('main [aria-busy=true]'), null, { timeout: 15000 }).catch(() => {});
+      const box = await result.boundingBox();
+      assert.ok(box.y < screen.viewport.height, `${path}: first result at ${Math.round(box.y)}`);
+    }
+  });
+
+  test(`${name}: a county page opens the section a link leads to, and comes back as it was left`, { timeout: 90000 }, async t => {
+    const { page, context, errors, go } = await visit(t, screen);
+    await go('/counties/johnson');
+    const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+    assert.ok(screens < 9, `${screens.toFixed(1)} screens long`);
+    assert.deepEqual(await openOnes(page), []);
+    await page.waitForFunction(() => Object.keys(document.querySelector('nav[aria-label="On this page"] ~ div button') ?? {}).some(key => key.startsWith('__reactProps')));
+    const list = page.locator('nav[aria-label="On this page"]').first(), jump = async id => { await list.locator(`a[href="#${id}"]`).click(); await page.waitForTimeout(400); };
+    await jump('county-jobs');
+    assert.deepEqual(await openOnes(page), ['county-jobs']);
+    const near = async (id, label) => { const top = await topOf(page, id); assert.ok(top >= 40 && top < 140, `${label}: ${top}`); };
+    await near('county-jobs', 'the section is in view under the list');
+    assert.ok((await list.boundingBox()).y < 10, 'the section list stays in reach');
+    await jump('county-storms'); await near('county-storms', 'second jump');
+    await page.goBack(); await page.waitForTimeout(400); await near('county-jobs', 'Back');
+    await jump('county-map');
+    const spot = await page.evaluate(() => scrollY);
+    await page.locator('a[href^="/county-family-tree"]').first().click(); await page.waitForURL('**/county-family-tree**');
+    await page.goBack(); await page.waitForURL('**/counties/johnson**');
+    await page.waitForFunction(want => Math.abs(scrollY - want) < 40, spot);
+    assert.ok((await openOnes(page)).includes('county-jobs'), 'opened sections are still open');
+    // A link from another page.
+    const other = await context.newPage(); await go('/counties/sumner#county-crops', other);
+    await other.waitForFunction(() => document.getElementById('county-crops').closest('details').open);
+    // Paper and the browser's own search reach every section; closing them again is one tap.
+    await other.emulateMedia({ media: 'print' });
+    assert.equal(await other.locator(`${SECTION} > div`).evaluateAll(items => items.filter(item => item.getBoundingClientRect().height < 20).length), 0, 'every section prints');
+    await other.emulateMedia({ media: 'screen' });
+    await other.getByRole('button', { name: 'Open every section' }).click();
+    assert.equal(await other.locator(`${SECTION}:not([open])`).count(), 0);
+    await other.getByRole('button', { name: 'Close every section' }).click();
+    assert.equal(await other.locator(`${SECTION}[open]`).count(), 0);
+    assert.deepEqual(errors, []);
+  });
+
+  test(`${name}: an empty map shows all of Kansas, one search box and a few starting maps`, { timeout: 90000 }, async t => {
+    const { page, go } = await visit(t, screen);
+    await go('/?topic=all'); await page.locator('.atlas-studio[data-startup=ready]').waitFor();
+    const search = page.getByRole('button', { name: 'Find a county or place' });
+    assert.equal(await search.count(), 1); assert.ok((await search.boundingBox()).width > 100, 'a box, not only a symbol');
+    assert.ok(await page.locator('.map-start button').count() >= 5);
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('z') || document.querySelector('.maplibregl-canvas'));
+    await page.waitForTimeout(3000);
+    assert.equal(await page.locator('.toast[data-visible=true]').count(), 0, 'no notice covers the map');
+    await page.locator('.map-start button', { hasText: 'Rivers' }).click();
+    await page.locator('.map-topic-edit').first().waitFor({ state: 'attached' });
+    if (name === 'phone') assert.ok((await page.locator('.topbar').boundingBox()).height <= 54, 'the bar gives the space back to the map');
+  });
+}
+
+test('empty pages offer one example to tap', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, PHONE);
+  await go('/today'); await page.getByRole('button', { name: 'Try Sedgwick County' }).click();
+  await page.waitForURL('**/today?county=sedgwick');
+  await go('/my-places'); await page.getByRole('button', { name: 'Start with Sedgwick County' }).click();
+  await page.locator('h2, h3', { hasText: 'Sedgwick County' }).first().waitFor();
+  await go('/labs/source-records'); await page.getByRole('link', { name: /Try it: research papers/ }).click();
+  await page.waitForURL('**/labs/source-records?*');
+});

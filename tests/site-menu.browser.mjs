@@ -138,8 +138,12 @@ test('without scripts the menu is a plain link to All pages, and a mistyped addr
 for (const [width, height] of [[390, 844], [375, 667], [360, 780], [320, 740], [568, 320]]) {
   test(`${width}x${height}: the menu works on the full-screen pages and every bar fits`, { timeout: 90000 }, async t => {
     const { page, go, openMenu } = await visit(t, 'phone', { viewport: { width, height } });
-    const boxes = selector => page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect()).filter(box => box.width > 0).map(box => ({ left: box.left, right: box.right })).sort((a, b) => a.left - b.left));
-    const fits = (row, label) => row.forEach((box, index) => assert.ok(box.left >= 0 && box.right <= width + .5 && (!index || box.left >= row[index - 1].right - .5), `${label}: ${JSON.stringify(row)}`));
+    const boxes = selector => page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect()).filter(box => box.width > 0).map(box => ({ left: box.left, right: box.right, middle: box.top + box.height / 2 })).sort((a, b) => a.left - b.left));
+    // The map's search box has a row of its own on an upright phone, so only neighbors on one row are compared.
+    const fits = (bar, label) => bar.forEach((box, index) => {
+      const before = bar.slice(0, index).findLast(other => Math.abs(other.middle - box.middle) < 20);
+      assert.ok(box.left >= 0 && box.right <= width + .5 && (!before || box.left >= before.right - .5), `${label}: ${JSON.stringify(bar)}`);
+    });
     // The Light Table lets touches through to its picture, but not through the open menu.
     await go('/light-table'); await openMenu();
     await page.locator(`${PANEL} button`, { hasText: 'Close' }).click();

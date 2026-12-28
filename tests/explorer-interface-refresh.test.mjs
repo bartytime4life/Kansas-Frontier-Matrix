@@ -106,7 +106,7 @@ test("theme loads last, keeps tested geometry in globals and honours reduced mot
   for (const token of ["--bg", "--panel", "--gold", "--water", "--kfm-radius-m", "--kfm-glass"]) assert.match(theme, new RegExp(`${token}:`));
   assert.doesNotMatch(theme, /--topbar:|--global-header-height:|--map-overlay-top:/, "layout tokens stay in globals.css");
   const welcomeCss = await read("app/living-welcome/welcome.css");
-  assert.match(welcomeCss, /@media\(prefers-reduced-motion:reduce\)[\s\S]*\.welcome-feature-strip[^{}]*\{animation:none!important;/);
+  assert.match(welcomeCss, /@media\(prefers-reduced-motion:reduce\)[\s\S]*\.welcome-feature-item[^{}]*\{animation:none!important;/);
   assert.match(theme, /\.explorer-shell\[data-timeline="false"\] \.timeline-panel \{ transform: translateY\(calc\(100% \+ var\(--status\) \+ 16px\)\)/);
   const banner = theme.match(/\.runtime-degraded-banner \{([^}]+)\}/)?.[1] ?? "";
   assert.doesNotMatch(banner, /(^|[\s;])(pointer-events|top|left|width)\s*:/, "notice geometry is owned by globals.css");

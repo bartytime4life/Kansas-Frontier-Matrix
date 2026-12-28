@@ -2,6 +2,7 @@ import { KANSAS_QUAKES_DOWNLOADS, KANSAS_QUAKES_SOURCE, KANSAS_QUAKES_TOTALS, co
 import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 /** Every year of the catalog, with a zero where no earthquake was located, so the gaps show. */
@@ -18,8 +19,7 @@ export function CountyEarthquakesSection({ fips, name }: { fips: string; name: s
   const source = KANSAS_QUAKES_SOURCE;
   const [first, last] = source.years;
   const largest = quakes.strongest[0];
-  return <section aria-labelledby="county-earthquakes">
-    <h2 id="county-earthquakes">Earthquakes</h2>
+  return <CountyFold id="county-earthquakes" title="Earthquakes" gist={quakes.earthquakes === 0 ? `None located since ${first}` : `${number(quakes.earthquakes)} located since ${first}`}>
     {quakes.earthquakes === 0
       ? <p>The U.S. Geological Survey&rsquo;s catalog lists no earthquake centered in {name} from {first} to {last}. Earthquakes centered in nearby counties or states can still be felt here.</p>
       : <p>The U.S. Geological Survey located {plural(quakes.earthquakes, "earthquake", "earthquakes")} centered in {name} from {first} to {last}, {quakes.since2014 === quakes.earthquakes ? "all of them" : quakes.since2014 === 0 ? "none of them" : number(quakes.since2014)} since 2014. {quakes.m3 > 0 ? <>{plural(quakes.m3, "was", "were")} magnitude 3 or larger, the size people often feel.</> : <>None reached magnitude 3, the size people often feel.</>} {largest && <>The largest was <a href={quakeHref(largest.id)} target="_blank" rel="noopener noreferrer">{magnitude(largest.magnitude)} on {historyDate(largest.date)}, {largest.place} ↗</a>.</>}</p>}
@@ -45,5 +45,5 @@ export function CountyEarthquakesSection({ fips, name }: { fips: string; name: s
     <p className={styles.source}>Counts are by epicenter, the point where an earthquake started, not where it was felt. Before 2014 few small Kansas earthquakes were located; from 2014 the Kansas Geological Survey&rsquo;s seismic network recorded many more, during the rise in earthquakes linked to wastewater injection in south-central Kansas and northern Oklahoma. So counts from different eras are not comparable, and the catalog says nothing about earthquakes before 1973. Dates are in UTC. This is history, not a forecast: for current earthquakes, see the <a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener noreferrer">USGS latest earthquakes map ↗</a>.</p>
     <p className={styles.source}>Earthquakes: <a href={source.catalog.url}>{source.catalog.title}</a>, {source.catalog.publisher} (public domain). Counties assigned by Kansas Frontier Matrix from the current county boundaries.</p>
     <p className={styles.source}>All {number(KANSAS_QUAKES_TOTALS.earthquakes)} Kansas earthquakes as files: {KANSAS_QUAKES_DOWNLOADS.dataset.map((file, index) => <span key={file.name}>{index > 0 && ", "}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_QUAKES_DOWNLOADS.checksums}>Checksums</a>. From {source.dataset} ({source.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

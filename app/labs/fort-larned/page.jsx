@@ -16,8 +16,9 @@ export default function FortLarnedPage() {
     <div className={styles.frame}>
       <header className={styles.header}>
         <p className={styles.kicker}>Fort Larned · Pawnee County</p>
-        <h1>Life around the parade ground</h1><LabTools/>
-        <p>Follow three buildings at a Santa Fe Trail post. July 1965 survey photographs show what survived and how some of the buildings changed after the Army left.</p>
+        <h1>Fort Larned</h1>
+        <p>See three buildings at a Santa Fe Trail army post as they stood in July 1965, and what changed after the Army left.</p>
+        <LabTools/>
       </header>
       <div className={styles.layout}>
         <aside className={styles.sidebar}>

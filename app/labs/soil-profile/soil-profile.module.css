@@ -33,18 +33,7 @@
 .page :is(button, select, input):disabled { opacity: .5; cursor: default; }
 .page select { width: 100%; min-width: 0; }
 .page input { min-width: 0; max-width: 100%; }
-.navigation { display: flex; flex-wrap: wrap; gap: .1rem 1.6rem; font-size: .85rem; }
-.navigation a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
-.navigation a:first-child { color: var(--ink); margin-right: auto; }
-.navigation a:hover { text-decoration: underline; }
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; padding-block: clamp(1.8rem, 4vw, 3.2rem) 2rem; border-bottom: 1px solid var(--line); }
 .eyebrow { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-size: .67rem; font-weight: 650; }
-.hero h1 { font-size: clamp(2.5rem, 5.5vw, 5.1rem); line-height: 1.08; letter-spacing: -.055em; margin: .8rem 0 0; }
-.hero h1 em { color: var(--gold); font-weight: 400; }
-.hero p { max-width: 42rem; margin-top: 1.1rem; font-size: 1rem; }
-.scope { display: grid; gap: .35rem; min-width: 12rem; color: var(--body); font-size: .76rem; padding-bottom: .25rem; }
-.scope strong { font-family: Georgia, serif; font-weight: 400; color: var(--ink); font-size: 2.65rem; line-height: 1.3; letter-spacing: -.025em; }
-.scope strong span { color: var(--muted); font-size: 1.3rem; }
 .badge { display: inline-flex; align-items: center; gap: .5rem; color: var(--teal); font-size: .72rem; }
 .badge i { width: .35rem; height: .35rem; background: var(--teal); border-radius: 50%; }
 .setup, .analysis, .evidence { padding-block: clamp(1.5rem, 3vw, 2.1rem); min-width: 0; }
@@ -214,10 +203,6 @@
 .footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 @media (max-width: 65rem) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
-  .scope { grid-template-columns: auto auto minmax(0, 1fr); gap: .3rem 1.1rem; align-items: center; }
-  .scope strong { font-size: 2rem; white-space: nowrap; }
-  .scope .badge { padding-right: 1.1rem; border-right: 1px solid var(--line); }
   .selects { grid-template-columns: 1.6fr .7fr 1fr; }
   .selects label:nth-child(4) { grid-column: span 2; }
   .metrics > div { padding-inline: .8rem; }
@@ -233,11 +218,6 @@
 
 @media (max-width: 48rem) {
   .page { padding-top: .6rem; }
-  .hero { padding-top: 1.8rem; padding-bottom: 1.6rem; }
-  .hero h1 { font-size: clamp(2.5rem, 7.5vw, 3.5rem); }
-  .scope { grid-template-columns: auto minmax(0, 1fr); gap: .1rem 1rem; }
-  .scope .badge { grid-column: 1 / -1; border: 0; padding-right: 0; margin-bottom: .25rem; }
-  .scope strong { font-size: 2.2rem; }
   .sectionHeader { align-items: start; flex-wrap: wrap; }
   .selects { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
   .selects label:first-child { grid-column: 1 / -1; }
@@ -262,11 +242,6 @@
 }
 
 @media (max-width: 26rem) {
-  .navigation { gap: .1rem 1rem; font-size: .77rem; }
-  .navigation a:first-child { flex-basis: 100%; }
-  .hero h1 { font-size: 2.5rem; }
-  .scope strong { font-size: 1.8rem; }
-  .scope > span:last-child { font-size: .68rem; }
   .selects { gap: .75rem .6rem; }
   .selects label { font-size: .7rem; }
   .selects select { font-size: .77rem; padding-inline: .4rem; }
@@ -290,3 +265,12 @@
   .downloads { align-items: stretch; }
   .downloads button { width: 100%; text-align: left; }
 }
+
+/* The start of the page is shared by the guided labs. */
+.hero { composes: hero from "../lab-start.module.css"; }
+.source { composes: source from "../lab-start.module.css"; }
+.setup { composes: setup from "../lab-start.module.css"; }
+.setupHeading { composes: setupHeading from "../lab-start.module.css"; }
+.setupMore { composes: setupMore from "../lab-start.module.css"; }
+.analysis { composes: analysis from "../lab-start.module.css"; }
+.selects { composes: selects from "../lab-start.module.css"; }

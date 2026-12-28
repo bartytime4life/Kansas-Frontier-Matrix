@@ -14,8 +14,8 @@ export default function Page() {
     <article className={explore.article}>
       <p className={explore.kicker}>Treaty map and timeline</p>
       <h1>{title}</h1>
-      <PageTools><a href="/labs/source-records?study=treaty-lands">Record table</a></PageTools>
       <p>Move the slider, or press play, through {treatyDates(TREATY_LANDS.areas).length} dates on which a treaty, law or order dealt with land in Kansas. Gold areas are the ones named on that date.</p>
+      <PageTools><a href="/labs/source-records?study=treaty-lands">Record table</a></PageTools>
       <p>A date does not always mark a loss. Several early treaties set land in Kansas aside for nations being moved from the East, and later ones took it back. The Shawnee, for example, were assigned their Kansas land in <a href="https://treaties.okstate.edu/treaties/treaty-with-the-shawnee-1825-0262" target="_blank" rel="noreferrer">1825</a> and ceded it in <a href="https://treaties.okstate.edu/treaties/treaty-with-the-shawnee-1854.-(0618)" target="_blank" rel="noreferrer">1854</a>. Open the treaty to see what each one did.</p>
     </article>
     <TreatyMap data={TREATY_LANDS} counties={countyMap.counties.map(county => county.path)} />

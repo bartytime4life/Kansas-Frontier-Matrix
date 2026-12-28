@@ -84,8 +84,8 @@ import { ExplorerGuide, type ExplorerGuideAction } from "./explorer-guide";
 import { SiteMenu } from "./site-menu";
 import { asksForWelcome, hasExplorerDestination } from "./explorer-startup";
 import { WelcomeFeatureGuide } from "./living-welcome/FeatureGuide.jsx";
+import { MapStart } from "./map-start";
 import "./living-welcome/welcome.css";
-import type { WelcomeFeatureDestination } from "./living-welcome/features";
 import { captureBasemapSourceIds } from "../scripts/welcome-demos/capture-metrics.mjs";
 import { basemapCacheRequest } from "./basemap-cache";
 import { GROUNDWATER_CLASS_LEGENDS, GROUNDWATER_MANIFEST, safeKgsWellUrl } from "./aquifer-layers";
@@ -632,6 +632,9 @@ const BASEMAP_CONTEXT_LAYER: LayerRecord = {
 // Open on Kansas Overview: a paused, north-up 2D statewide orientation.
 // Terrain, globe, and local investigation cameras remain explicit actions.
 const KANSAS_VIEW: ViewState = { center: [-98.38, 38.48], zoom: 5.45, bearing: 0, pitch: 0 };
+/** The zoom that shows all of Kansas, with a margin, in the room this screen leaves for the map. */
+const wholeKansasZoom = () => typeof window === "undefined" ? KANSAS_VIEW.zoom
+  : clamp(Math.log2(Math.min((window.innerWidth - 36) / 7.55, (window.innerHeight - 300) / 3.95) * 360 / 512), 4, 6.4);
 /** Glow, 2D relief and building light. Decorative: each step
  * fails on its own and never marks the map runtime degraded. */
 const syncSceneOverlays = (map: MapLibreMap, light: AtmospherePreset, azimuth: number, efficient: boolean) => {
@@ -4028,7 +4031,8 @@ export default function Home() {
       }
       setOfficialStates((current) => ({ ...current, [feed]: "error" }));
       setOfficialErrors((current) => ({ ...current, [feed]: message }));
-      announce(`${source.shortTitle} unavailable; previous mapped features were cleared and no fallback inference was used`);
+      // Only a source the visitor has on the map is worth a notice over it; the rest say so in Source status.
+      if (officialVisibilityRef.current[feed]) announce(`${source.shortTitle} unavailable; previous mapped features were cleared and no fallback inference was used`);
     } finally {
       if (officialRequestsRef.current.get(feed) === controller) officialRequestsRef.current.delete(feed);
     }
@@ -6616,6 +6620,8 @@ export default function Home() {
         bearing: clamp(parseNumber(params.get("b"), KANSAS_VIEW.bearing), -180, 180),
         pitch: clamp(parseNumber(params.get("p"), KANSAS_VIEW.pitch), 0, 85),
       };
+      // An address with no place of its own opens on the whole state, whatever the screen.
+      if (!params.has("c") && !params.has("z") && !restoringGlobe) restoredView.zoom = wholeKansasZoom();
       const restoredCameraRedaction = params.get("privacy") === "location-camera-redacted";
       locationDerivedViewRef.current = restoredCameraRedaction;
       setLocationCameraRedacted(restoredCameraRedaction);
@@ -11671,7 +11677,7 @@ export default function Home() {
     setOfficialWorkspace(combined.topics.length > 1 ? "all" : topic);
     setCategoryDockTopic(topic);
     setCategoryDockHidden(false);
-    const camera: ViewState = { center: [look.camera.center[0], look.camera.center[1]], zoom: look.camera.zoom, bearing: look.camera.bearing, pitch: look.camera.pitch };
+    const camera: ViewState = { center: [look.camera.center[0], look.camera.center[1]], zoom: look.camera.zoom <= 6.1 && look.scene !== "globe" ? Math.min(look.camera.zoom, wholeKansasZoom()) : look.camera.zoom, bearing: look.camera.bearing, pitch: look.camera.pitch };
     const map = mapRef.current;
     if (!map) pendingViewRef.current = camera;
     // Detach the previous close view without requesting intermediate DEM tiles.
@@ -11830,7 +11836,7 @@ export default function Home() {
       setCategoryDockHidden(isCompact);
       // The crop map has just set off for one field area. Drought is statewide, so replace that flight,
       // or before the map starts, the first view it will open on.
-      const statewide = { center: [-98.38, 38.5] as [number, number], zoom: 6.2 };
+      const statewide = { center: [-98.38, 38.5] as [number, number], zoom: Math.min(6.2, wholeKansasZoom()) };
       if (mapRef.current) mapRef.current.easeTo({ ...statewide, duration: motionDuration(1200), essential: false });
       else if (pendingViewRef.current) pendingViewRef.current = { ...pendingViewRef.current, ...statewide };
       return;
@@ -11838,11 +11844,6 @@ export default function Home() {
     setWelcomePlaceQuery(query);
     setGlobalQuery(query);
     openAtlasComposer("find", query);
-  };
-  const runWelcomeFeature = (destination: WelcomeFeatureDestination) => {
-    setGuideOpen(false);
-    if (destination === "sources") openSourceStatus();
-    else runWelcomeTopic(destination);
   };
   const chooseMapMenuRepresentation = (mode: "2d" | "terrain" | "globe") => {
     setUndergroundOpen(false);
@@ -11985,7 +11986,8 @@ export default function Home() {
             {welcomeTopics.includes("aviation") && <button type="button" className="sky-topic-launch" onClick={openKansasSky}><span aria-hidden="true">✈</span>Explore Kansas Sky</button>}
           </div>
           {welcomeTopics.includes("fauna") && <span className="map-topic-fauna-reading" role="status" data-state={!faunaOn ? "off" : faunaState}>GBIF record year {faunaYear} · {!faunaOn ? "layer off" : faunaState === "loading" ? "loading tiles" : faunaState === "failed" ? "unavailable · hidden" : faunaState === "outside" ? "outside Kansas coverage" : faunaState === "waiting" ? "awaiting tiles" : "tiles settled"}</span>}
-        </div> : primaryWorkspace === "map" ? <WelcomeFeatureGuide onNavigate={runWelcomeFeature} paused={reducedMotion || !dynamicEffects} hint={categoryMapOnScreen && primaryWorkspace === "map" ? { title: categoryMapOnScreen.name, text: categoryMapOnScreen.tip } : null} /> : null}
+        </div> : primaryWorkspace === "map" ? categoryMapOnScreen ? <WelcomeFeatureGuide hint={{ title: categoryMapOnScreen.name, text: categoryMapOnScreen.tip }} />
+          : <MapStart fresh={guideOpen === false && selectedMapLayerCount === 0 && !leftOpen && !rightOpen && !qwenOpen && !mapUtilityOpen && !undergroundOpen} onChoose={topic => topic === "drought" ? runWelcomeSearch("drought") : runWelcomeMap(topic)} /> : null}
       </header>
 
       {primaryWorkspace !== "map" && workspaceSnapshot && <ReportStoryWorkspaces

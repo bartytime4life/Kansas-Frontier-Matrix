@@ -3546,20 +3546,18 @@ for(const [width,height] of [[1280,800],[768,900],[390,844],[320,740],[568,320]]
   await p.wait(`!document.querySelector('.living-welcome')&&!document.querySelector('header.topbar').inert`, 'Explore freely releases the real map header');
   const geometry=await p.evaluate(`(()=>{
     const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};};
-    const header=document.querySelector('.topbar'),tips=header.querySelector(':scope>.welcome-feature-guide'),chat=header.querySelector('.qwen-header-entry'),map=header.querySelector('.map-chrome-dock');
-    return {header:rect(header),tips:rect(tips),chat:rect(chat),map:rect(map),chatClipped:chat.scrollWidth>chat.clientWidth+1,overflow:document.documentElement.scrollWidth>innerWidth,controls:[...tips.querySelectorAll('.welcome-feature-steppers button')].map(rect),duplicates:document.querySelectorAll('.welcome-feature-guide').length};
+    const header=document.querySelector('.topbar'),tips=header.querySelector(':scope>.map-start'),find=header.querySelector('.welcome-header-find'),chat=header.querySelector('.qwen-header-entry'),map=header.querySelector('.map-chrome-dock');
+    return {header:rect(header),tips:rect(tips),chat:rect(chat),map:rect(map),chatClipped:chat.scrollWidth>chat.clientWidth+1,overflow:document.documentElement.scrollWidth>innerWidth,find:rect(find),controls:[...tips.querySelectorAll('button,a')].map(rect),duplicates:document.querySelectorAll('.map-start').length};
   })()`);
   if(width>700){
     if(height>480)assert.ok(geometry.tips.width>=geometry.header.width-34,'tips stretch across the header');
     else assert.ok(geometry.header.height<=54&&geometry.tips.width>200,'short landscape keeps a full reading area without taking map height');
-  }else{assert.equal(geometry.tips.height,0,'compact map intentionally omits the rotating tips strip');assert.ok(geometry.header.height<=54,'compact header preserves map height');}
+  }else if(height>480){
+    assert.ok(geometry.header.height<=158&&geometry.find.width>=width-20&&geometry.find.height>=44,'an empty map on a phone gives the search box its own row above the starting maps');
+  }else{assert.equal(geometry.tips.height,0,'a phone on its side keeps its height for the map');assert.ok(geometry.header.height<=54,'compact header preserves map height');}
   assert.equal(geometry.duplicates,1);assert.equal(geometry.overflow,false);assert.equal(geometry.chatClipped,false);
   assert.ok(geometry.chat.right<=geometry.map.left+.5,'Chat and map controls do not overlap');
-  if(width>700)for(const box of geometry.controls)assert.ok(box.width>=44&&box.height>=44);
-  for(let i=0;i<(width>700?6:0);i++){
-    await p.evaluate(`document.querySelector('.topbar .welcome-feature-steppers button:last-child').focus()`);await p.key('Enter','Enter',13);
-    assert.equal(await p.evaluate(`(()=>{const text=document.querySelector('.welcome-feature-item>span:nth-child(2)'),r=text.getBoundingClientRect(),window=text.closest('.welcome-feature-window').getBoundingClientRect();return text.scrollHeight>text.clientHeight+1||r.top<window.top-.5||r.bottom>window.bottom+.5;})()`),false,'every tip is readable');
-  }
+  if(geometry.tips.height)for(const box of geometry.controls)assert.ok(box.width>=44&&box.height>=44);
   await p.evaluate(`document.querySelector('.qwen-header-entry').focus()`);await p.key('Enter','Enter',13);
   await p.wait(`!document.querySelector('.living-welcome')&&document.querySelector('.qwen-map-launch')===null&&document.querySelector('#qwen-map-panel')?.hidden===false&&document.activeElement?.tagName==='TEXTAREA'`,'Chat replaces welcome and focuses composer');
   // Reopening Chat after discovery must select Ask, retaining the visitor's
@@ -5331,8 +5329,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       try {
         await settle();
         for (let step = 0; step < 40; step++) {
-          const position = await p.evaluate(`(()=>{const node=document.querySelector(${JSON.stringify(selector)}),r=node?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,height:r.height,viewport:innerHeight}:null;})()`);
-          if (!position || !position.height || (position.top >= 0 && position.bottom <= position.viewport + 1)) break;
+          const position = await p.evaluate(`(()=>{const node=document.querySelector(${JSON.stringify(selector)}),r=node?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,height:r.height,viewport:innerHeight,bar:Math.max(0,document.querySelector('[data-site-header]')?.getBoundingClientRect().bottom??0)}:null;})()`);
+          if (!position || !position.height || (position.top >= position.bar && position.bottom <= position.viewport + 1)) break;
           const distance = position.top + position.height / 2 - position.viewport / 2;
           const deltaY = Math.sign(distance) * Math.min(Math.max(Math.abs(distance), 40), Math.max(240, Math.min(position.viewport, 800)));
           await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 8, y: height / 2 });
@@ -5971,7 +5969,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     const focus = async expression => {
       await p.wait(`!!(${expression})`, 'the named native control exists');
       await p.key('Tab', 'Tab', 9);
-      await p.evaluate(`(()=>{const e=${expression};e.focus({preventScroll:true});e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));})()`);
+      await p.evaluate(`(()=>{const e=${expression};e.tagName!=='SUMMARY'&&e.closest('details:not([open])')?.setAttribute('open','');e.focus({preventScroll:true});e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));})()`);
       await p.wait(`(()=>{const e=${expression},r=e.getBoundingClientRect();return document.activeElement===e&&e.matches(':focus-visible')&&r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`, 'the native control has visible keyboard focus, a full touch target and an unobscured hit point');
     };
     const enter = async expression => { await focus(expression); await p.key('Enter', 'Enter', 13); };

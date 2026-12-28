@@ -2,6 +2,7 @@ import { KANSAS_POPULATION_DOWNLOADS, KANSAS_POPULATION_SOURCE, POPULATION_COUNT
 import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -24,8 +25,7 @@ export function CountyPopulationSection({ fips, name }: { fips: string; name: st
   const births = total("births"), deaths = total("deaths"), abroad = total("net_international_migration"), domestic = total("net_domestic_migration");
   const componentYears = Array.from({ length: c1 - c0 + 1 }, (_, k) => c0 + k);
 
-  return <section aria-labelledby="county-population">
-    <h2 id="county-population">Population year by year</h2>
+  return <CountyFold id="county-population" title="Population year by year" gist={`${NUMBER.format(latest)} people, ${POPULATION_LAST}`}>
     <p>The census counts people every ten years; in between, the Census Bureau estimates every county&rsquo;s population each July 1. {name} had {people(first)} at the {POPULATION_FIRST} census and an estimated {people(latest)} on July 1, {POPULATION_LAST}, {change === 0 ? "the same" : `${Math.abs(change).toFixed(1)}% ${change > 0 ? "more" : "fewer"}`}, the {ordinal(county.rank)} largest of the {POPULATION_COUNTIES} counties.{peakIndex !== 0 && peakIndex !== years.length - 1 ? <> Its highest figure in these years was {NUMBER.format(county.people[peakIndex])} in {years[peakIndex]}.</> : null}{parts ? <> From {c0} to {c1} it recorded {NUMBER.format(births)} births and {NUMBER.format(deaths)} deaths{deaths > births ? ", more deaths than births" : ""}.</> : null}</p>
     <ul className={styles.climateFacts}>
       <li><span>Estimated population, July 1, {POPULATION_LAST}</span><strong>{NUMBER.format(latest)}</strong><em>{ordinal(county.rank)} of {POPULATION_COUNTIES} counties</em></li>
@@ -55,5 +55,5 @@ export function CountyPopulationSection({ fips, name }: { fips: string; name: st
     <p className={styles.source}>Only {POPULATION_FIRST} is a count. The other years are the Census Bureau&rsquo;s estimates, built from birth and death records, tax-return addresses, Medicare enrollment and immigration data. 1981–2019 were revised after the next census; {POPULATION_LAST - 5}–{POPULATION_LAST} will be revised after 2030. For a small county an estimate can be off by more than one year&rsquo;s change, so read the trend, not a single step. The census counts every ten years are in the History section above. The &ldquo;residual&rdquo; is the part of a year&rsquo;s change the Census Bureau does not assign to births, deaths or migration.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_POPULATION_SOURCE.popest.url}>{KANSAS_POPULATION_SOURCE.popest.title}</a>, {KANSAS_POPULATION_SOURCE.popest.publisher} (public domain).</p>
     <p className={styles.source}>All counties: {KANSAS_POPULATION_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i ? ", " : ""}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_POPULATION_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_POPULATION_SOURCE.dataset} ({KANSAS_POPULATION_SOURCE.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

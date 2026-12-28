@@ -127,8 +127,9 @@ export default function GhostTowns({ initial }) {
     <header className={styles.intro}>
       <div>
         <p className={styles.kicker}>{scope.county}, {scope.state}</p>
-        <h1>Boom and ghost towns</h1><LabTools><Link href="/data-lab?collection=observations-blevins-post-offices&amp;pack=land-history">Post office records</Link><Link href="/labs/paper-towns">Paper towns of Kansas</Link></LabTools>
+        <h1>Boom and ghost towns</h1>
         <p>Follow documented post-office establishments and discontinuances through the years. Records may reflect name changes, reopenings or status changes.</p>
+        <LabTools><Link href="/data-lab?collection=observations-blevins-post-offices&amp;pack=land-history">Post office records</Link><Link href="/labs/paper-towns">Paper towns of Kansas</Link></LabTools>
       </div>
       <div className={styles.introMetric}>
         <strong>{records.length}</strong>

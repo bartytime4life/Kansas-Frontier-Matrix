@@ -163,16 +163,14 @@ test('the /counties map links every county, switches measure and plays the bound
   const props = { counties, metrics, map: { width: mapTable.width, height: mapTable.height, counties: mapTable.counties }, eras: mapTable.eras, through: '2000-12-31' };
   let tree = h.render(h.exports.CountyAtlasMap, props);
   const links = all(tree, node => node.type === 'a' && typeof node.props.href === 'string' && node.props['aria-label']);
-  const press = label => { findNode(tree, node => node.type === 'button' && 'aria-pressed' in node.props && text(node) === label).props.onClick(); tree = h.render(h.exports.CountyAtlasMap, props); };
+  const press = label => { findNode(tree, node => node.type === 'select').props.onChange({ target: { value: metrics.find(metric => metric.label === label).id } }); tree = h.render(h.exports.CountyAtlasMap, props); };
   assert.equal(links.length, 105);
   assert.ok(links.some(link => link.props.href === '/counties/sedgwick' && /^Sedgwick County: /.test(link.props['aria-label'])));
   assert.match(text(tree), /All 105 counties, ranked: most people first/);
-  findNode(tree, node => node.type === 'button' && 'aria-pressed' in node.props && text(node) === 'Earthquakes').props.onClick();
-  tree = h.render(h.exports.CountyAtlasMap, props);
+  press('Earthquakes');
   assert.match(text(tree), /USGS earthquakes centered in the county/);
   assert.match(text(findNode(tree, node => node.type === 'ol')), /^Harper2,723Sumner1,316/, 'Harper and Sumner counties have the most located earthquakes');
-  findNode(tree, node => node.type === 'button' && 'aria-pressed' in node.props && text(node) === 'Since its census peak').props.onClick();
-  tree = h.render(h.exports.CountyAtlasMap, props);
+  press('Since its census peak');
   assert.match(text(tree), /Farthest below their peak/);
   assert.ok(!/At its peak in 2020/.test(text(findNode(tree, node => node.type === 'ol'))), 'the side list shows the deepest losses, not the many counties at their peak');
   press('Winter wheat');
@@ -200,7 +198,7 @@ test('a link brings its own measure and opens the whole ranking', async () => {
     const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css, '../kansas-county-map-view': mapView }, { URLSearchParams, location: { search } });
     h.render(h.exports.CountyAtlasMap, props); h.commit();
     const tree = h.render(h.exports.CountyAtlasMap, props);
-    return [text(findNode(tree, node => node.type === 'button' && node.props['aria-pressed'] === true && node.props.children !== 'Compare counties')), findNode(tree, node => node.type === 'details').props.open];
+    return [metrics.find(metric => metric.id === findNode(tree, node => node.type === 'select').props.value).label, findNode(tree, node => node.type === 'details').props.open];
   };
   for (const metric of metrics) assert.deepEqual(await visit(`?by=${metric.id}`), [metric.label, true], metric.id);
   assert.deepEqual(await visit(''), ['Population', false]);

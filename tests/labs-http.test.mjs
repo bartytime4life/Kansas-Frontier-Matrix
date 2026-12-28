@@ -28,7 +28,7 @@ test('production atlas serves its assets and retains the story publication bound
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
   assert.ok(assets.length > 0);
   for (const path of assets) assert.equal((await fetch(origin + path)).status, 200, path);
-  for (const [route, expected] of [['/labs/observatory', 'Where do the patterns live?'], ['/labs/signals', 'Question the connection.'], ['/labs/county-coverage', 'County coverage']]) {
+  for (const [route, expected] of [['/labs/observatory', 'Where do the patterns live?'], ['/labs/signals', 'Signal Studio'], ['/labs/county-coverage', 'County coverage']]) {
     const reply = await fetch(origin + route); assert.equal(reply.status, 200, route);
     const content = await reply.text();
     // The county content waits for exact-byte public data in the browser.

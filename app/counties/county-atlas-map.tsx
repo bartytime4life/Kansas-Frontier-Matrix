@@ -141,12 +141,13 @@ export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props)
       </div>
     </div>
     {mode === "compare" ? <>
-      <div className={styles.chipRows} role="group" aria-label="Shade the map by">
-        {groups.map(group => <div key={group} className={styles.chips} role="group" aria-label={group}>
-          <span aria-hidden="true">{group}</span>
-          {metrics.filter(item => item.group === group).map(item => <button key={item.id} type="button" aria-pressed={item.id === metric.id} onClick={() => setMetricId(item.id)}>{item.label}</button>)}
-        </div>)}
-      </div>
+      <label className={styles.measure}>Color the map by
+        <select value={metric.id} onChange={event => setMetricId(event.target.value)}>
+          {groups.map(group => <optgroup key={group} label={group}>
+            {metrics.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
       <div className={styles.atlasBody}>
         <div className={styles.atlasMapWrap}>
           <a className="skip-link" href="#after-atlas-map">Skip the county map</a>

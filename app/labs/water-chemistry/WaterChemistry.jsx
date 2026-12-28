@@ -135,15 +135,10 @@ export default function WaterChemistry({ snapshot }) {
     <div className={styles.container}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Kansas Frontier Matrix · Water Chemistry</p>
-          <h1>One river, two sample windows.</h1><LabTools><a href="#water-comparison">Compare samples</a><a href="#water-sources">Sources</a></LabTools>
-          <p>Follow dissolved nitrate results from a single Kansas station. Compare samples reported in the same units, with the same collection equipment and calculation method.</p>
+          <h1>Water chemistry</h1>
+          <p>Compare the nitrate measured in the Little Arkansas River near Sedgwick in two periods.</p>
+          <LabTools><a href="#water-comparison">Compare samples</a><a href="#water-sources">Sources</a></LabTools>
         </div>
-        <aside className={styles.station} aria-label="Study station">
-          <p className={styles.eyebrow}>USGS station {snapshot.station.id}</p>
-          <h2>{snapshot.station.name}</h2>
-          <div><Link href={mapArea} prefetch={false}>Open station area on map ↗</Link><a href={snapshot.station.url} target="_blank" rel="noreferrer">USGS station record ↗</a></div>
-        </aside>
       </header>
 
       <section className={styles.comparison} id="water-comparison" aria-labelledby="water-comparison-title">
@@ -157,6 +152,12 @@ export default function WaterChemistry({ snapshot }) {
         <ComparisonChart bins={bins} periods={summaries} interval={interval} onSelect={openRange}/>
         <p className={styles.note}>{waterLimits[1]}</p>
       </section>
+
+        <aside className={styles.station} aria-label="Study station">
+          <p className={styles.eyebrow}>USGS station {snapshot.station.id}</p>
+          <h2>{snapshot.station.name}</h2>
+          <div><Link href={mapArea} prefetch={false}>Open station area on map ↗</Link><a href={snapshot.station.url} target="_blank" rel="noreferrer">USGS station record ↗</a></div>
+        </aside>
 
       <section className={styles.records} id="water-records" aria-labelledby="water-record-title">
         <div className={styles.sectionHead}>

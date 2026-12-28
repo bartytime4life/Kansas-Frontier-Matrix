@@ -76,13 +76,13 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     }
   };
   const openLink = async expression => {
-    await p.evaluate(`(${expression}).scrollIntoView({block:'center',behavior:'instant'}); (${expression}).focus()`);
+    await p.evaluate(`(${expression}).closest('details')?.setAttribute('open',''); (${expression}).scrollIntoView({block:'center',behavior:'instant'}); (${expression}).focus()`);
     assert.equal(await p.evaluate(`document.activeElement===(${expression})`), true);
     await p.key('Enter', 'Enter', 13);
   };
   const chooseDestination = async (id, steps) => {
     const select = `document.querySelector(${JSON.stringify(nav + ' select[aria-label="Science destination"]')})`;
-    await p.evaluate(`(${select}).scrollIntoView({block:'center',behavior:'instant'}); (${select}).focus()`);
+    await p.evaluate(`(${select}).closest('details')?.setAttribute('open',''); (${select}).scrollIntoView({block:'center',behavior:'instant'}); (${select}).focus()`);
     await p.key('Home', 'Home', 36);
     for (let step = 0; step < steps; step++) await p.key('ArrowDown', 'ArrowDown', 40);
     await p.wait(`(${select}).value===${JSON.stringify(id)}`, 'native destination selection is committed');

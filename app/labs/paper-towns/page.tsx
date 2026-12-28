@@ -17,8 +17,8 @@ export default function Page() {
     <article className={explore.article}>
       <p className={explore.kicker}>Lost town sites</p>
       <h1>{title}</h1>
-      <PageTools><a href="/labs/ghost-towns">Boom and ghost towns</a></PageTools>
       <p>Many Kansas towns got no further than a map or a charter. Others had a few good years. These {TOWNS.length} were planned or legally cancelled, and none has a population count in the tables this site holds.</p>
+      <PageTools><a href="/labs/ghost-towns">Boom and ghost towns</a></PageTools>
     </article>
     <PaperTownsMap width={countyMap.width} height={countyMap.height} counties={countyMap.counties.map(({ fips, name, path }) => ({ fips, name, path, href: paths.get(fips)! }))} />
     <article className={explore.article}>

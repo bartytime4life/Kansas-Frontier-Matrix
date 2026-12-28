@@ -140,7 +140,7 @@ export default function DataLab(){
   }
  }
  return <main className={styles.lab}>
-  <header><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · RECORD LAB</p><h1>Find the connections.<br/>Keep the evidence.</h1><p>Explore source fields, missing values, measurement groups and map opportunities. Build a reproducible research brief from actual archive records.</p></header>
+  <header><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · RECORD LAB</p><h1>Data lab</h1><p>Open a collection of records, check what it holds and what is missing, and turn it into a short research brief.</p></header>
   <section className={styles.packs} aria-label="Research starting points"><h2>Start with a question</h2><div>{RESEARCH_PACKS.map(pack=>{
    const collections=packCollections(pack.id),first=collections[0],maps=collections.filter(c=>c.geometry).slice(0,6);
    return <article key={pack.id}><h3>{pack.title}</h3><p>{pack.question}</p><small>{collections.length} related collections</small><div>{first&&<button type="button" onClick={()=>choose(first.id,pack)}>Investigate records</button>}{maps.length>0&&<Link href={recoveredMapUrl(maps.map(c=>c.id))}>Map {maps.length} collections →</Link>}</div><details><summary>Sources &amp; interpretation</summary><p>{pack.note}</p><ul>{collections.map(c=><li key={c.id}><Link href={collectionUrl(c.id)}>{c.title}</Link></li>)}</ul></details></article>;

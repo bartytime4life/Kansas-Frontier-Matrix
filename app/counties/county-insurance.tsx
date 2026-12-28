@@ -2,6 +2,7 @@ import { INSURANCE_COUNTIES, INSURANCE_FIRST, INSURANCE_LAST, KANSAS_INSURANCE, 
 import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const TABLE_YEARS = 10;
@@ -21,8 +22,7 @@ export function CountyInsuranceSection({ fips, name }: { fips: string; name: str
   const years = Array.from({ length: INSURANCE_LAST - INSURANCE_FIRST + 1 }, (_, k) => INSURANCE_FIRST + k);
   const table = years.slice(-TABLE_YEARS).reverse();
 
-  return <section aria-labelledby="county-insurance">
-    <h2 id="county-insurance">Health insurance</h2>
+  return <CountyFold id="county-insurance" title="Health insurance" gist={`${pct(rate)} under 65 uninsured, ${year}`}>
     <p>The Census Bureau estimates how many people under 65 in every county have no health insurance. In {year} about {NUMBER.format(county.uninsured[last])} people under 65 in {name} had none: {pct(rate)} (likely {range("all", year)}), {standing} {INSURANCE_COUNTIES} counties, against {pct(kansasRate)} statewide. In {INSURANCE_FIRST} it was {pct(first)}.</p>
     <ul className={styles.climateFacts}>
       <li><span>Uninsured under 65, {year}</span><strong>{pct(rate)}</strong><em>likely {range("all", year)}; Kansas {pct(kansasRate)}</em></li>
@@ -56,5 +56,5 @@ export function CountyInsuranceSection({ fips, name }: { fips: string; name: str
     <p className={styles.source}>These are model estimates, not counts: the Census Bureau combines the American Community Survey with tax and program records and gives a 90% range for each figure. Small counties have wide ranges, so a difference of a point or two between counties may not be real. Insured means covered by any health insurance when surveyed; coverage from the Indian Health Service alone does not count. People 65 and older are not estimated, because nearly all have Medicare. Low-income adults are those 18 to 64 at or below 138% of the poverty line, the income limit for Medicaid in states that expanded it. The pandemic disrupted the 2020 survey these estimates are built on.</p>
     <p className={styles.source}>Estimates: <a href={KANSAS_INSURANCE_SOURCE.sahie.url}>{KANSAS_INSURANCE_SOURCE.sahie.title}</a>, {KANSAS_INSURANCE_SOURCE.sahie.publisher} (public domain).</p>
     <p className={styles.source}>All counties, ages and income groups: <a href={KANSAS_INSURANCE_DOWNLOADS.dataset[0].href} download>county_insurance_years.csv ({fileSize(KANSAS_INSURANCE_DOWNLOADS.dataset[0].bytes)})</a>. <a href={KANSAS_INSURANCE_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_INSURANCE_SOURCE.dataset} ({KANSAS_INSURANCE_SOURCE.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

@@ -452,7 +452,7 @@ test('the review fixes: a hint per map, sun controls only where the light shows,
  assert.match(page,/const categorySunAvailable = categoryMode === "terrain" \|\| isCategoryBasemapKey\(basemap\);/);
  assert.match(page,/const sunControlsShown = showCategoryDock && categoryMode !== "globe" && categorySunAvailable;/,'Play the day stops where the controls are not shown');
  assert.match(page,/<b>\{categoryMapOnScreen\?\.name \?\? activeAtlasView\?\.title \?\? "Kansas Overview"\}<\/b>/,'the status bar names the open map, not a view guessed from the basemap');
- assert.match(page,/hint=\{categoryMapOnScreen && primaryWorkspace === "map" \? \{ title: categoryMapOnScreen\.name, text: categoryMapOnScreen\.tip \} : null\}/);
+ assert.match(page,/categoryMapOnScreen \? <WelcomeFeatureGuide hint=\{\{ title: categoryMapOnScreen\.name, text: categoryMapOnScreen\.tip \}\} \/>\s*: <MapStart/);
  // Short landscape screens hide the tips' trailing arrow (the third span); a hint has two spans, title and text.
  const css=await readFile('app/globals.css','utf8');
  assert.doesNotMatch(css,/\.welcome-feature-item>span:last-child\{display:none\}/,'a hint\'s text is its last span and must stay visible');

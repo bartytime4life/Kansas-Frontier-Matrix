@@ -13,8 +13,8 @@ export default function Page() {
     <article className={explore.article}>
       <p className={explore.kicker}>Seat timeline</p>
       <h1>{title}</h1>
-      <PageTools><a href="/labs/source-records?study=kansans">Record table</a></PageTools>
       <p>Each row is a seat and each bar is a member, colored by party. Move the slider to see who served in a year, or search for a name. The archive lists {CONGRESS.members} people and {CONGRESS.terms} terms since the 1850s.</p>
+      <PageTools><a href="/labs/source-records?study=kansans">Record table</a></PageTools>
     </article>
     <CongressTimeline data={CONGRESS} />
     <article className={explore.article}>
