@@ -127,4 +127,5 @@ test('white words can be read on the opening sky at every hour', () => {
 test('light, rivers, towns, then names, over in about four seconds', async () => {
   const scene = await readFile('app/arrive/scene.ts', 'utf8'), beats = new Function(`return ${scene.match(/BEATS = (\{.*?\}) as const/)[1]}`)();
   assert.ok(beats.light[0] === 0 && beats.light[0] < beats.rivers[0] && beats.rivers[0] < beats.towns[0] && beats.towns[0] < beats.names && beats.names < beats.end && beats.end <= 4);
+  assert.match(scene, /if \(!reduced\) riversFrom = /, 'with less motion the rivers appear at once');
 });

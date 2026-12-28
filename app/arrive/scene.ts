@@ -45,7 +45,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
 
   // ---- River gauges as they last reported ----
   let watered = false, reported: readonly Gauge[] = [];
-  const rivers = (value: Rivers) => { if (disposed || watered) return; watered = true; land.draw(value); riversFrom = Math.max(BEATS.rivers[0], opened); wake(); };
+  const rivers = (value: Rivers) => { if (disposed || watered) return; watered = true; land.draw(value); if (!reduced) riversFrom = Math.max(BEATS.rivers[0], opened); wake(); };
   const MOST = 400, dots = new THREE.BufferGeometry(); dots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MOST * 3), 3)); dots.setAttribute("size", new THREE.BufferAttribute(new Float32Array(MOST), 1));
   const dotMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tall, pixel, force: { value: 0 } }, vertexShader: "attribute float size; uniform float tall, pixel; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * tall + 1.2, 1.0); gl_PointSize = size * pixel; }",
     fragmentShader: "uniform float force; void main() { float r = length(gl_PointCoord - 0.5) * 2.0, whole = smoothstep(1.0, 0.8, r); if (whole <= 0.0) discard; gl_FragColor = vec4(mix(vec3(0.80, 0.95, 1.0), vec3(0.05, 0.27, 0.46), smoothstep(0.52, 0.66, r)), whole * force); }" });
