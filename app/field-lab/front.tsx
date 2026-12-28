@@ -1,4 +1,5 @@
-// The lab's front screen: six instruments, each already at work, and one plain question on each.
+// The lab's front screen: six instruments, each already at work, one plain question on each, and a bench for
+// the visitor's own question.
 import styles from "./front.module.css";
 
 const INSTRUMENTS = [
@@ -8,6 +9,7 @@ const INSTRUMENTS = [
   { id: "seismograph", name: "The Seismograph", question: "How fast do big quakes run out?", act: "Shake the sieve", alt: "A brass sieve holding a pile of stones, one for each earthquake.", note: "983 recorded Kansas earthquakes" },
   { id: "river", name: "The River Gauge", question: "What happened to this river?", act: "Draw your line", alt: "Blue water rising and falling through the years against a painted board, then nearly gone.", note: "The Arkansas River at Garden City" },
   { id: "storms", name: "The Storm Counter", question: "More tornadoes than before?", act: "Count them", alt: "Small funnels hanging from a storm cloud, one for each tornado, in a column for each decade.", note: "4,582 recorded Kansas tornadoes" },
+  { id: "loom", name: "The Loom", question: "Test your own question", act: "Choose two things", alt: "Dyed threads crossing between two wooden beams, one for each year.", note: "27 records, in every county" },
 ] as const;
 export type Instrument = typeof INSTRUMENTS[number]["id"];
 

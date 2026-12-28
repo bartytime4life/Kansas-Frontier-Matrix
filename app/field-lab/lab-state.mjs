@@ -6,13 +6,16 @@
 /** @typedef {{ tool: 'seismograph', size: number }} SeismographState */
 /** @typedef {{ tool: 'river', gauge: string }} RiverState */
 /** @typedef {{ tool: 'storms' }} StormsState */
-/** @typedef {DrillState | RainState | MicroscopeState | SeismographState | RiverState | StormsState} LabState */
+/** The Loom: a place and the two things to weave, or the towns' first digits. */
+/** @typedef {{ tool: 'loom', place: string, a: string, b: string }} LoomState */
+/** @typedef {{ tool: 'loom', spool: 'towns' }} TownsState */
+/** @typedef {DrillState | RainState | MicroscopeState | SeismographState | RiverState | StormsState | LoomState | TownsState} LabState */
 /** @typedef {LabState['tool']} LabTool */
 /** @type {readonly LabTool[]} */
-export const LAB_TOOLS = Object.freeze(['drill', 'rain', 'microscope', 'seismograph', 'river', 'storms']);
+export const LAB_TOOLS = Object.freeze(['drill', 'rain', 'microscope', 'seismograph', 'river', 'storms', 'loom']);
 /** What the notebook calls the records behind each instrument. */
-export const SOURCE_NAMES = Object.freeze({ drill: 'field-lab-logs', rain: 'field-lab-rain', microscope: 'field-lab-pollen', seismograph: 'field-lab-earthquakes', river: 'field-lab-rivers', storms: 'field-lab-tornadoes' });
-const place = /^-?\d{1,3}(\.\d{1,6})?,-?\d{1,2}(\.\d{1,6})?$/, month = value => Number.isInteger(value) && value >= 0 && value <= 17, whole = (value, from, to) => Number.isInteger(value) && value >= from && value <= to;
+export const SOURCE_NAMES = Object.freeze({ drill: 'field-lab-logs', rain: 'field-lab-rain', microscope: 'field-lab-pollen', seismograph: 'field-lab-earthquakes', river: 'field-lab-rivers', storms: 'field-lab-tornadoes', loom: 'field-lab-loom' });
+const place = /^-?\d{1,3}(\.\d{1,6})?,-?\d{1,2}(\.\d{1,6})?$/, month = value => Number.isInteger(value) && value >= 0 && value <= 17, thing = value => typeof value === 'string' && /^[a-z-]{3,16}$/.test(value), whole = (value, from, to) => Number.isInteger(value) && value >= from && value <= to;
 
 /** Checks saved settings. Throws on anything the lab could not open. @param {any} state @returns {LabState} */
 export function validateLabState(state) {
@@ -23,6 +26,8 @@ export function validateLabState(state) {
   if (state?.tool === 'seismograph' && keys === 'size,tool' && [3, 3.5, 4, 4.5].includes(state.size)) return { tool: 'seismograph', size: state.size };
   if (state?.tool === 'river' && keys === 'gauge,tool' && typeof state.gauge === 'string' && /^\d{8,15}$/.test(state.gauge)) return { tool: 'river', gauge: state.gauge };
   if (state?.tool === 'storms' && keys === 'tool') return { tool: 'storms' };
+  if (state?.tool === 'loom' && keys === 'spool,tool' && state.spool === 'towns') return { tool: 'loom', spool: 'towns' };
+  if (state?.tool === 'loom' && keys === 'a,b,place,tool' && typeof state.place === 'string' && /^20(\d{3})?$/.test(state.place) && thing(state.a) && thing(state.b) && state.a !== state.b) return { tool: 'loom', place: state.place, a: state.a, b: state.b };
   throw new Error('Unsupported Field Lab setting.');
 }
 /** @param {number} lon @param {number} lat @returns {DrillState} */
@@ -37,6 +42,7 @@ export function labSearch(state) {
     case 'microscope': return `?tool=microscope&depth=${state.depth}&deal=${state.deal}`;
     case 'seismograph': return `?tool=seismograph&size=${state.size}`;
     case 'river': return `?tool=river&gauge=${state.gauge}`;
+    case 'loom': return 'spool' in state ? '?tool=loom&spool=towns' : `?tool=loom&place=${state.place}&with=${state.a}.${state.b}`;
     default: return '?tool=storms';
   }
 }
@@ -53,6 +59,7 @@ export function readLab(search) {
     case 'seismograph': return { tool, state: attempt({ tool, size: Number(params.get('size') ?? NaN) }) };
     case 'river': return { tool, state: attempt({ tool, gauge: params.get('gauge') }) };
     case 'storms': return { tool, state: { tool } };
+    case 'loom': { const [a, b] = (params.get('with') ?? '').split('.'); return { tool, state: attempt(params.get('spool') ? { tool, spool: params.get('spool') } : { tool, place: params.get('place'), a, b }) }; }
     default: return { tool: null, state: null };
   }
 }

@@ -1,11 +1,14 @@
 // Packs what the Field Lab needs from files the site already publishes: which drill-log tile covers which part of Kansas,
-// 76 harvests with the rain of the months around them, and the records of the other four (field-lab-tools.mjs). Run: node scripts/prepare-field-lab.mjs
+// 76 harvests with the rain of the months around them, the records of the next four (field-lab-tools.mjs)
+// and everything the Loom can weave (field-lab-bench.mjs). Run: node scripts/prepare-field-lab.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { buildBench, buildTowns } from './field-lab-bench.mjs';
 import { buildTools } from './field-lab-tools.mjs';
+import { ENOUGH, THINGS } from '../app/field-lab/loom-things.mjs';
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 export const FIRST = 1950, LAST = 2025;
@@ -32,10 +35,21 @@ export async function buildFieldLab() {
     rain: { first: FIRST, last: LAST, rainFrom: `${FIRST - 1}-07`, rain, yields, sources: { rain: weather.source.files.find(file => /pcpn/.test(file.url))?.url ?? weather.source.files[0].url, rainEdition: weather.source.edition, yields: crops.source.url } },
   };
 }
+/** Osage County opens the Loom: summer heat against corn, a strong link either way you look at it. */
+export const FIRST_PLACE = '20139';
+/** The Loom's index: every place, which of its pairs have enough years in common, and the first place's own records. */
+export async function buildLoom() {
+  const bench = await buildBench(), files = Object.entries(bench).map(([id, place]) => [id, JSON.stringify(place)]), print = createHash('sha256'); for (const [id, text] of files) print.update(id).update(text);
+  // One bit for each pair of things, in the order of THINGS, packed four to a letter.
+  const pairs = place => { let bits = ''; THINGS.forEach((a, i) => THINGS.slice(i + 1).forEach(b => { const x = place.things[a.id], y = place.things[b.id]; let count = 0; if (x && y && a.clock === b.clock) x.values.forEach((value, k) => { if (value !== null && typeof y.values[x.from + k - y.from] === 'number') count++; }); bits += count >= ENOUGH ? 1 : 0; })); return bits.replace(/.{1,4}/g, four => parseInt(four.padEnd(4, '0'), 2).toString(16)); };
+  return { files, index: { folder: `/data/field-lab/loom-${print.digest('hex').slice(0, 16)}`, places: Object.entries(bench).map(([id, place]) => [id, place.name, pairs(place)]), first: { id: FIRST_PLACE, ...bench[FIRST_PLACE] }, towns: await buildTowns() } };
+}
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { tiles, rain, spots, logs } = await buildFieldLab(), folder = 'public/data/field-lab', name = `spots-${createHash('sha256').update(spots).digest('hex').slice(0, 16)}.bin`;
   const { years, ...tools } = await buildTools(), flows = JSON.stringify(years), flowName = `rivers-${createHash('sha256').update(flows).digest('hex').slice(0, 16)}.json`; tools.river.flows = `/data/field-lab/${flowName}`;
-  await mkdir(folder, { recursive: true }); for (const old of await readdir(folder)) if (/^(spots|rivers)-/.test(old) && old !== name && old !== flowName) await rm(`${folder}/${old}`);
+  const loom = await buildLoom(), threads = `public${loom.index.folder}`; tools.loom = loom.index;
+  await mkdir(folder, { recursive: true }); for (const old of await readdir(folder)) if (/^(spots|rivers|loom)-/.test(old) && ![name, flowName, threads.split('/').at(-1)].includes(old)) await rm(`${folder}/${old}`, { recursive: true });
+  await mkdir(threads, { recursive: true }); for (const [id, text] of loom.files) await writeFile(`${threads}/${id}.json`, text);
   await writeFile(`${folder}/${flowName}`, flows); for (const [id, value] of Object.entries(tools)) await writeFile(`app/field-lab/${id}.generated.json`, `${JSON.stringify(value)}\n`);
   await writeFile(`${folder}/${name}`, spots); tiles.spots = `/data/field-lab/${name}`; tiles.logs = logs;
   const print = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
