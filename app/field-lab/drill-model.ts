@@ -91,6 +91,11 @@ export function feetAfter({ stops }: Run, seconds: number) {
   for (let i = 1; i < stops.length; i++) if (seconds <= stops[i][0]) { const [a, from] = stops[i - 1], [b, to] = stops[i]; return from + ((to - from) * (seconds - a)) / (b - a || 1); }
   return stops[stops.length - 1][1];
 }
+/** The reverse: how long the drill had run when it reached this depth. */
+export function secondsTo({ stops }: Run, feet: number) {
+  for (let i = 1; i < stops.length; i++) if (feet <= stops[i][1]) { const [a, from] = stops[i - 1], [b, to] = stops[i]; return a + ((b - a) * (feet - from)) / (to - from || 1); }
+  return stops[stops.length - 1][0];
+}
 export const layerAt = (layers: readonly Layer[], feet: number) => { const at = layers.findIndex(layer => feet < layer.bottom); return at < 0 ? layers.length - 1 : at; };
 
 // ---- The words ----
@@ -111,7 +116,7 @@ export function finding(log: DrillLog): string {
   const rock = first ? first.top > 0 ? ` The first rock was ${GROUND_NAMES[first.ground]}, ${plainFeet(first.top)} down.` : "" : " No rock was named before the hole stopped.";
   return `${start} ${body}${rock}`;
 }
-export const sureness = (log: DrillLog, miles: number, moved: boolean) => `This is what one driller saw and wrote down${log.year ? ` in ${log.year}` : ""}, not a lab test. The hole is ${away(miles)} from ${moved ? "the spot you chose" : "where you touched"}, ${log.gps ? "placed by GPS" : "and its place was worked out from the land survey, so it is approximate"}.`;
+export const sureness = (log: DrillLog, miles: number, moved: boolean) => `This is what one driller saw and wrote down${log.year ? ` in ${log.year}` : ""}, not a lab test. The hole is ${away(miles)} from ${moved ? "the hole you drilled before it" : "where you touched"}, ${log.gps ? "placed by GPS" : "and its place was worked out from the land survey, so it is approximate"}.`;
 
 /** What the guess and the log share. No score: only the names. */
 export function compare(guess: readonly Guess[], log: DrillLog) {
