@@ -32,18 +32,56 @@ Slide a window over 18 months, from the July before a harvest to its December. T
 
 Planting and harvest dates come from USDA's [Usual Planting and Harvesting Dates](https://www.govinfo.gov/content/pkg/GOVPUB-A-PURL-gpo22297/pdf/GOVPUB-A-PURL-gpo22297.pdf).
 
+## The Microscope
+
+Pick a depth in a tube of mud from Cheyenne Bottoms, guess how much of its pollen is grass, then count the grains one by one.
+
+- **Records:** G. G. Fredlund's 1995 pollen counts, from the North American Pollen Database (NOAA NCEI). A sample holds 26 to 500 counted grains.
+- **The counts are real and the order is ours.** The paper record gives totals, so the grains are dealt in a random order.
+- "Count them 200 times" deals the same grains 200 ways. The number to trust is where 19 in 20 of those counts stay within 5 points. It is 222 grains at 15.4 meters.
+- Pollen in mud is not a map of what grew. Some plants shed much more than others, and the page says so.
+
+## The Seismograph
+
+983 stones in a sieve, one for each recorded Kansas earthquake of magnitude 2.5 or more from August 1981 to December 2025 (USGS). Guess how many reach 3.5, shake, then guess again at 4.
+
+- 300 reached 3, 75 reached 3.5 and 13 reached 4. The largest was 4.9, in Sumner County in November 2014.
+- Fewer instruments watched before 2014, so the paper can't show by itself how much the shaking grew. It counts the past and predicts nothing.
+- The stones really push on each other (`seismograph-stones.ts`). The same start always settles the same way.
+
+## The River Gauge
+
+Draw the line you expect, then let the water in. It opens on the Arkansas River at Garden City. The other 151 gauges with 30 or more full years load only when someone asks for another river.
+
+- The middle year carried 104 cubic feet a second before 1970 and 0.3 since 1990. The years 1970 to 1986 were not recorded and stay a gap.
+- **Only 32 of the 152 gauges show a clear change**, and the page says "no clear change" for the rest.
+- What the drop is due to comes from the [Kansas Geological Survey](https://www.kgs.ku.edu/Hydro/UARC/background.html), for this river only.
+
+## The Storm Counter
+
+Every recorded tornado since 1950 hangs from the cloud under its decade. Guess the 2000s, count, then leave out the weak ones.
+
+- All tornadoes: 553 in the 1950s and 1,131 in the 2000s. Rated 2 or stronger: 163 and 90.
+- This can't say whether Kansas has more tornadoes. NOAA's [tornado questions page](https://www.spc.noaa.gov/faq/tornado/) says weak ones are found more often now, and old ratings often came from [newspaper accounts](https://www.spc.noaa.gov/publications/mccarthy/tor30yrs.pdf).
+- No deaths, injuries, damage or sound.
+
+## Could it be luck?
+
+The River Gauge and the Storm Counter deal the years to the wrong places 2,000 times (`luck.ts`). Years move in runs of five, because wet years come together and single years would make luck look too weak. The climb in all tornadoes is within luck's reach (215 of 2,000 did as well). The fall in those rated 2 or stronger is not (13 of 2,000).
+
 ## What a visitor can keep
 
 - **Fact card:** one sentence under 20 words with its source. It can be saved as a picture, copied, or kept in the notebook on the device.
 - **Take the data:** a CSV of exactly the rows used, with the source and method in each row.
-- **A link** reopens the same place or months with the answer hidden until someone guesses: `?tool=drill&at=-100.9413,38.453` or `?tool=rain&crop=wheat&months=2-10`. Month 0 is the July before harvest.
+- **A link** reopens the same place or months with the answer hidden until someone guesses: `?tool=drill&at=-100.9413,38.453` or `?tool=rain&crop=wheat&months=2-10`. Month 0 is the July before harvest. The others are `?tool=microscope&depth=1540&deal=1`, `?tool=seismograph&size=3.5`, `?tool=river&gauge=07139000` and `?tool=storms`.
 
 ## Without 3D, with less motion, with a keyboard
 
-Without 3D graphics the Drill runs the same steps on a flat drawing (`drill-flat.ts`). With less motion, each press goes down one layer and nothing slides. Every control is a button, a menu or a slider that arrow keys move, and every result is also text.
+Only the Drill uses 3D. Without it the Drill runs the same steps on a flat drawing (`drill-flat.ts`). With less motion, each press goes down one layer and nothing slides. Every control is a button, a menu or a slider that arrow keys move, and every result is also text.
 
 ## Files
 
 - `app/field-lab/`: `front.tsx` is the first screen, `drill.tsx` and `rain.tsx` the instruments, `drill-model.ts` and `rain-model.ts` their arithmetic, `lab-facts.ts` the facts and tables, `lab-state.mjs` the links.
+- The other four each have an instrument (`microscope.tsx`), its arithmetic (`-model.ts`), its drawing (`-paint.ts`) and its packed records (`.generated.json`). They share `stage.ts` (the canvas), `luck.ts` and `tool-facts.ts`.
 - `node scripts/prepare-field-lab.mjs` packs the records. `node scripts/prepare-field-lab-stills.mjs <address>` redraws the front pictures from a running site.
 - `tests/field-lab.test.mjs` checks the packed files and shown numbers against their sources, and all 171 windows against a second calculation.

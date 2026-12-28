@@ -1,5 +1,5 @@
 /* The Field Lab: one instrument fills the dark. */
-.lab { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; background: #050403; color: #f4eee2; isolation: isolate; }
+.lab { position: relative; height: 100vh; height: 100svh; min-height: 360px; overflow: hidden; background: #050403; color: #f4eee2; isolation: isolate; }
 .lab :focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
 .bar { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px clamp(12px, 2vw, 28px) 0; pointer-events: none; }
 .bar > * { pointer-events: auto; }

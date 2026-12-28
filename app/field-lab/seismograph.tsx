@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import data from "./seismograph.generated.json";
 import { biggest, FIRST_SIZE, missed, NEXT_SIZE, rarity, reaching, type QuakeFile } from "./seismograph-model";
 import { paintPaper, paintSieve } from "./seismograph-paint";
-import { loosen, makeStones, pileHeight, settle, step, type Stones } from "./seismograph-stones";
+import { lift, loosen, makeStones, pileHeight, settle, step, type Stones } from "./seismograph-stones";
 import { place, useStage, type Box } from "./stage";
 import { quakeFact, quakeTable } from "./tool-facts";
 import { Know } from "./tool-foot";
@@ -19,19 +19,19 @@ const when = (date: string) => { const [year, month] = date.split("-").map(Numbe
 export function Seismograph({ start, onNext }: { start: number | null; onNext: () => void }) {
   const first = start ?? FIRST_SIZE, [size, setSize] = useState(first), [shaken, setShaken] = useState(FILE.least), [guess, setGuess] = useState(Math.round(ALL / 2)), [touched, setTouched] = useState(false), [phase, setPhase] = useState<"guess" | "shake" | "know">("guess");
   const had = useMemo(() => reaching(FILE, shaken), [shaken]), left = useMemo(() => reaching(FILE, size), [size]), top = biggest(FILE), grip = useRef<HTMLDivElement>(null);
-  const hand = useRef<{ stones: Stones | null; full: number; since: number; from: number; holes: number; spare: number; key: string; tray: Box }>({ stones: null, full: 1, since: 0, from: FILE.least, holes: FILE.least, spare: 0, key: "", tray: { x: 0, y: 0, width: 1, height: 1 } });
+  const hand = useRef<{ stones: Stones | null; full: number; since: number; from: number; holes: number; spare: number; built: number; tray: Box }>({ stones: null, full: 1, since: 0, from: FILE.least, holes: FILE.least, spare: 0, built: 0, tray: { x: 0, y: 0, width: 1, height: 1 } });
 
   const { board, head, foot, wake } = useStage((draw, { width, height, top: from, bottom, phone }, passed, quiet) => {
     const now = hand.current, short = height < 560, wide = Math.min(width - (phone ? 52 : 150), 980), left2 = (width - wide) / 2, paper: Box = { x: left2 - 13, y: from + 6, width: wide + 26, height: short ? 54 : phone ? 78 : 104 }, sieveTop = paper.y + paper.height + (phone ? 26 : 32), tray: Box = { x: left2, y: sieveTop, width: wide, height: Math.max(60, bottom - (phone ? 26 : 34) - sieveTop) }; now.tray = tray;
     const table = draw.createLinearGradient(0, 0, 0, height); table.addColorStop(0, "#1b242b"); table.addColorStop(0.7, "#0e1418"); table.addColorStop(1, "#080b0d"); draw.fillStyle = table; draw.fillRect(0, 0, width, height);
-    // A new size of tray means a new pile, settled out of sight, with whatever already fell left out.
-    const key = `${Math.round(tray.width)}x${Math.round(tray.height / 6)}`; if (now.key !== key || !now.stones) { now.key = key; now.stones = makeStones(FILE.quakes.map(quake => quake[1]), tray.width, tray.height); settle(now.stones); now.full = pileHeight(now.stones); if (now.holes > FILE.least) { for (let i = 0; i < ALL; i++) if (now.stones.size[i] < now.holes) now.stones.out[i] = 2; settle(now.stones); } }
+    // A new shape of tray means a new pile, settled out of sight, with whatever already fell left out.
+    if (now.stones && now.stones.width === tray.width && Math.abs(tray.height / now.built - 1) < 0.2) lift(now.stones, tray.height); else { now.built = tray.height; now.stones = makeStones(FILE.quakes.map(quake => quake[1]), tray.width, tray.height); settle(now.stones); now.full = pileHeight(now.stones); if (now.holes > FILE.least) { for (let i = 0; i < ALL; i++) if (now.stones.size[i] < now.holes) now.stones.out[i] = 2; settle(now.stones, 420); } }
     const stones = now.stones; let sway = 0, moving = false;
     if (phase === "shake") {
       moving = true; now.since += quiet ? SHAKE : passed; const part = Math.min(1, now.since / SHAKE), eased = part * part * (3 - 2 * part), swing = Math.sin(Math.min(1, part) * Math.PI) ** 0.6; now.holes = now.from + (size - now.from) * eased; sway = quiet ? 0 : Math.sin(now.since * 21) * swing * (phone ? 5 : 9);
       if (quiet) { for (let i = 0; i < ALL; i++) if (stones.size[i] < size) stones.out[i] = 2; settle(stones, 700); now.holes = size; setPhase("know"); setShaken(size); }
-      else { loosen(stones, now.holes, now.since); now.spare += passed; const speed = Math.cos(now.since * 21) * swing * (phone ? 105 : 190); while (now.spare > 1 / 120) { step(stones, -speed * 0.55, 1 / 120); now.spare -= 1 / 120; } if (part >= 1) { loosen(stones, size, 9); now.holes = size; if (stones.still > 20 || now.since > SHAKE + 3) { setPhase("know"); setShaken(size); } } }
-    } else if (stones.still < 30 && !quiet && now.since) { now.spare += passed; while (now.spare > 1 / 120) { step(stones, 0, 1 / 120); now.spare -= 1 / 120; } moving = true; }
+      else { loosen(stones, now.holes, now.since); now.spare = Math.min(4 / 120, now.spare + passed); const speed = Math.cos(now.since * 21) * swing * (phone ? 105 : 190); while (now.spare > 1 / 120) { step(stones, -speed * 0.55, 1 / 120); now.spare -= 1 / 120; } if (part >= 1) { loosen(stones, size, 9); now.holes = size; if (stones.still > 20 || now.since > SHAKE + 3) { setPhase("know"); setShaken(size); } } }
+    } else if (stones.still < 30 && !quiet && now.since) { now.spare = Math.min(4 / 120, now.spare + passed); while (now.spare > 1 / 120) { step(stones, 0, 1 / 120); now.spare -= 1 / 120; } moving = true; }
     const biggestAt = FILE.quakes.indexOf(top), names = phase === "know" && size >= NEXT_SIZE ? [{ at: biggestAt, text: `${top[1]}, ${FILE.counties[top[2]]} County, ${top[0].slice(0, 4)}` }] : [];
     paintSieve(draw, tray, stones, { holes: now.holes, sway, guess: touched || phase === "guess" ? guess : null, high: now.full, all: ALL, dragging: phase === "guess", names }); paintPaper(draw, FILE, paper, phase === "guess" ? shaken : now.holes, phone);
     place(grip.current, tray); return moving;

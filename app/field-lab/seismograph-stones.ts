@@ -27,6 +27,9 @@ export function step(stones: Stones, sway: number, passed: number) {
 let gridStore = new Int32Array(0), linkStore = new Int32Array(0); const heads = (size: number) => gridStore.length === size ? gridStore : (gridStore = new Int32Array(size)), links = (size: number) => linkStore.length === size ? linkStore : (linkStore = new Int32Array(size));
 /** Opens the holes: every stone under this size is free to drop once its own wait is over. */
 export function loosen(stones: Stones, holes: number, since: number) { for (let i = 0; i < stones.x.length; i++) if (!stones.out[i] && stones.size[i] < holes && since > stones.wait[i] * 0.9) { stones.out[i] = 1; stones.px[i] = stones.x[i]; stones.py[i] = stones.y[i]; } }
-export function settle(stones: Stones, steps = 420) { for (let i = 0; i < steps; i++) step(stones, 0, 1 / 120); stones.px.set(stones.x); stones.py.set(stones.y); }
+/** A line more or less in the words above moves the mesh a little. The pile rides with it, which costs nothing. */
+export function lift(stones: Stones, floor: number) { const by = floor - stones.floor; if (!by) return; for (let i = 0; i < stones.y.length; i++) { stones.y[i] += by; stones.py[i] += by; } stones.floor = floor; }
+/** A fresh pile is at rest after about 120 steps. */
+export function settle(stones: Stones, steps = 150) { for (let i = 0; i < steps; i++) step(stones, 0, 1 / 120); stones.px.set(stones.x); stones.py.set(stones.y); }
 /** How high the pile stands above the mesh, taken from the stones near its top so one stray doesn't count. */
 export function pileHeight(stones: Stones) { const tops: number[] = []; for (let i = 0; i < stones.x.length; i++) if (!stones.out[i]) tops.push(stones.y[i] - stones.r[i]); tops.sort((a, b) => a - b); return tops.length ? stones.floor - tops[Math.floor(tops.length * 0.02)] : 0; }
