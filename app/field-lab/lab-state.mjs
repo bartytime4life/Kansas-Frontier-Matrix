@@ -1,28 +1,58 @@
 // Which instrument is in hand, and how it is set. The address bar, copied links and the notebook all use this one form.
-// A link never carries the answer: it opens the same place or months and waits for a guess.
+// A link never carries the answer: it opens the same place, months, mud, size or river and waits for a guess.
 /** @typedef {{ tool: 'drill', at: string }} DrillState */
 /** @typedef {{ tool: 'rain', crop: string, from: number, to: number }} RainState */
-export const LAB_TOOLS = Object.freeze(['drill', 'rain']);
-const place = /^-?\d{1,3}(\.\d{1,6})?,-?\d{1,2}(\.\d{1,6})?$/, month = value => Number.isInteger(value) && value >= 0 && value <= 17;
+/** @typedef {{ tool: 'microscope', depth: number, deal: number }} MicroscopeState */
+/** @typedef {{ tool: 'seismograph', size: number }} SeismographState */
+/** @typedef {{ tool: 'river', gauge: string }} RiverState */
+/** @typedef {{ tool: 'storms' }} StormsState */
+/** @typedef {DrillState | RainState | MicroscopeState | SeismographState | RiverState | StormsState} LabState */
+/** @typedef {LabState['tool']} LabTool */
+/** @type {readonly LabTool[]} */
+export const LAB_TOOLS = Object.freeze(['drill', 'rain', 'microscope', 'seismograph', 'river', 'storms']);
+/** What the notebook calls the records behind each instrument. */
+export const SOURCE_NAMES = Object.freeze({ drill: 'field-lab-logs', rain: 'field-lab-rain', microscope: 'field-lab-pollen', seismograph: 'field-lab-earthquakes', river: 'field-lab-rivers', storms: 'field-lab-tornadoes' });
+const place = /^-?\d{1,3}(\.\d{1,6})?,-?\d{1,2}(\.\d{1,6})?$/, month = value => Number.isInteger(value) && value >= 0 && value <= 17, whole = (value, from, to) => Number.isInteger(value) && value >= from && value <= to;
 
-/** Checks saved settings. Throws on anything the lab could not open. @param {any} state @returns {DrillState | RainState} */
+/** Checks saved settings. Throws on anything the lab could not open. @param {any} state @returns {LabState} */
 export function validateLabState(state) {
   const keys = Object.keys(state ?? {}).sort().join();
   if (state?.tool === 'drill' && keys === 'at,tool' && typeof state.at === 'string' && place.test(state.at)) return { tool: 'drill', at: state.at };
   if (state?.tool === 'rain' && keys === 'crop,from,to,tool' && ['wheat', 'corn'].includes(state.crop) && month(state.from) && month(state.to) && state.from <= state.to) return { tool: 'rain', crop: state.crop, from: state.from, to: state.to };
+  if (state?.tool === 'microscope' && keys === 'deal,depth,tool' && whole(state.depth, 218, 1919) && whole(state.deal, 1, 999)) return { tool: 'microscope', depth: state.depth, deal: state.deal };
+  if (state?.tool === 'seismograph' && keys === 'size,tool' && [3, 3.5, 4, 4.5].includes(state.size)) return { tool: 'seismograph', size: state.size };
+  if (state?.tool === 'river' && keys === 'gauge,tool' && typeof state.gauge === 'string' && /^\d{8,15}$/.test(state.gauge)) return { tool: 'river', gauge: state.gauge };
+  if (state?.tool === 'storms' && keys === 'tool') return { tool: 'storms' };
   throw new Error('Unsupported Field Lab setting.');
 }
 /** @param {number} lon @param {number} lat @returns {DrillState} */
 export const placeState = (lon, lat) => ({ tool: 'drill', at: `${Number(lon.toFixed(6))},${Number(lat.toFixed(6))}` });
 /** @param {{ at: string }} state @returns {[number, number]} */
 export const placeOf = state => { const [lon, lat] = state.at.split(',').map(Number); return [lon, lat]; };
-/** @param {DrillState | RainState} state */
-export const labSearch = state => state.tool === 'drill' ? `?tool=drill&at=${state.at}` : `?tool=rain&crop=${state.crop}&months=${state.from}-${state.to}`;
+/** @param {LabState} state */
+export function labSearch(state) {
+  switch (state.tool) {
+    case 'drill': return `?tool=drill&at=${state.at}`;
+    case 'rain': return `?tool=rain&crop=${state.crop}&months=${state.from}-${state.to}`;
+    case 'microscope': return `?tool=microscope&depth=${state.depth}&deal=${state.deal}`;
+    case 'seismograph': return `?tool=seismograph&size=${state.size}`;
+    case 'river': return `?tool=river&gauge=${state.gauge}`;
+    default: return '?tool=storms';
+  }
+}
 
 /** Reads an address. Anything missing or wrong falls back to the front screen or to the instrument as it first opens.
- * @param {string} search @returns {{ tool: 'drill' | 'rain' | null, state: DrillState | RainState | null }} */
+ * @param {string} search @returns {{ tool: LabTool | null, state: LabState | null }} */
 export function readLab(search) {
-  const params = new URLSearchParams(search), at = params.get('at'), asked = params.get('tool'), tool = asked === 'drill' || asked === 'rain' ? asked : at ? 'drill' : null, months = /^(\d{1,2})-(\d{1,2})$/.exec(params.get('months') ?? '');
+  const params = new URLSearchParams(search), at = params.get('at'), asked = params.get('tool'), tool = LAB_TOOLS.find(item => item === asked) ?? (at ? 'drill' : null), months = /^(\d{1,2})-(\d{1,2})$/.exec(params.get('months') ?? '');
   const attempt = (/** @type {any} */ state) => { try { return validateLabState(state); } catch { return null; } };
-  return { tool, state: tool === 'drill' ? attempt({ tool, at }) : tool === 'rain' ? attempt({ tool, crop: params.get('crop') ?? 'wheat', from: months ? Number(months[1]) : 6, to: months ? Number(months[2]) : 17 }) : null };
+  switch (tool) {
+    case 'drill': return { tool, state: attempt({ tool, at }) };
+    case 'rain': return { tool, state: attempt({ tool, crop: params.get('crop') ?? 'wheat', from: months ? Number(months[1]) : 6, to: months ? Number(months[2]) : 17 }) };
+    case 'microscope': return { tool, state: attempt({ tool, depth: Number(params.get('depth') ?? NaN), deal: Number(params.get('deal') ?? 1) }) };
+    case 'seismograph': return { tool, state: attempt({ tool, size: Number(params.get('size') ?? NaN) }) };
+    case 'river': return { tool, state: attempt({ tool, gauge: params.get('gauge') }) };
+    case 'storms': return { tool, state: { tool } };
+    default: return { tool: null, state: null };
+  }
 }

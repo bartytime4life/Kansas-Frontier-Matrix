@@ -63,7 +63,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
   ] },
   { id: "labs", title: "Labs", href: "/science", about: "Questions to test, and tools to work with.", sections: [
     { id: "weather-water-land", title: "Weather, water and farms", about: "Labs that answer one question each.", pages: [
-      page("/field-lab", "The Field Lab", "Guess what is under Kansas or which rain makes the wheat, then test it."),
+      page("/field-lab", "The Field Lab", "Guess, then test it on real records: the ground, rain, pollen, earthquakes, rivers and storms."),
       page("/science", "Labs", "Every lab and report, by topic."),
       page("/labs/heat-and-rain", "Heat and rain", "Hot days, freezes and rain at weather stations."),
       page("/labs/weather-twin", "Weather twin", "The past year whose weather was most like another."),

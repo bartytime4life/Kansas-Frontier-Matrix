@@ -1,0 +1,23 @@
+/* What the lab's flat tools share: the picture fills the screen, the words sit above it and the controls below.
+   Each tool brings its own colors and ground. */
+.tool { position: absolute; inset: 0; --act: #f1d596; --ink: #1a1611; --link: #ffd98a; --floor: rgb(5 4 3 / .82); }
+.picture { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.head { position: absolute; z-index: 2; inset: 0 0 auto; display: grid; justify-items: center; align-content: start; min-height: 152px; box-sizing: border-box; padding: 58px 20px 0; text-align: center; pointer-events: none; }
+.head h1 { margin: 0; font-size: clamp(28px, 3.5vw, 50px); line-height: 1.06; font-weight: 700; letter-spacing: -.035em; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.head p { margin: 7px 0 0; max-width: 780px; font-size: 17px; line-height: 1.45; color: #e2ddd1; text-wrap: balance; }
+.grip { position: absolute; z-index: 2; touch-action: none; cursor: grab; border-radius: 10px; } .grip:active { cursor: grabbing; } .grip:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+.foot { position: absolute; z-index: 3; inset: auto 0 0; display: grid; gap: 12px; justify-items: center; padding: 12px max(16px, 4vw) max(14px, env(safe-area-inset-bottom)); }
+.buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.buttons button, .buttons a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; padding: 0 20px; border: 1px solid #746f66; border-radius: 999px; background: none; color: #f4eee2; font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer; user-select: none; -webkit-user-select: none; } .buttons :is(button, a):hover { border-color: #f4eee2; }
+.buttons .main { min-height: 60px; min-width: 220px; padding: 0 32px; border: 0; background: var(--act); color: var(--ink); font-size: 20px; font-weight: 700; touch-action: none; } .buttons .main:hover { filter: brightness(1.12); } .buttons .ask { background: #f4eee2; border-color: #f4eee2; color: #14110c; }
+.know { width: 100%; max-width: 1180px; display: flex; align-items: center; justify-content: space-between; gap: 26px; font-size: 15px; line-height: 1.45; color: #d6cfc0; } .know p { margin: 0; max-width: 700px; } .know a { color: var(--link); }
+.take { display: flex; align-items: center; gap: 20px; white-space: nowrap; }
+.know summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #efe6d4; text-decoration: underline; text-underline-offset: 4px; }
+.know details > div { position: absolute; z-index: 5; right: max(16px, 4vw); bottom: 60px; width: min(580px, calc(100vw - 32px)); max-height: 62vh; overflow: auto; box-sizing: border-box; padding: 18px 20px; border-radius: 14px; background: #171512; white-space: normal; box-shadow: 0 10px 50px #000; } .know details p + p { margin-top: 10px; }
+@media (max-width: 759px) {
+  .head { min-height: 138px; padding: 58px 14px 0; } .head h1 { font-size: 27px; } .head p { font-size: 16px; line-height: 1.35; }
+  .foot { gap: 8px; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); } .buttons { gap: 8px; } .buttons button, .buttons a { padding: 0 15px; } .buttons .main { min-height: 56px; width: min(340px, 88vw); font-size: 19px; }
+  .know { display: block; font-size: 14px; line-height: 1.4; } .take { justify-content: space-between; gap: 10px; }
+}
+@media (max-height: 560px) and (min-width: 560px) { .head { min-height: 74px; padding-top: 8px; } .head h1 { font-size: 23px; } .head p { font-size: 14.5px; margin-top: 2px; } .foot { gap: 4px; padding-block: 4px; } .buttons .main { min-height: 46px; font-size: 17px; } .buttons button, .buttons a { min-height: 44px; } .know { display: flex; font-size: 13.5px; } }

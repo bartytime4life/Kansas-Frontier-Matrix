@@ -1,12 +1,9 @@
 // What a visitor can take away: one sentence for a fact card, and a table of exactly the rows behind it. Pure functions.
 import { GROUND_NAMES, plainFeet, shares, type DrillLog } from "./drill-model";
+import { table, words, type Fact } from "./take-table";
 import { MONTH_NAMES, monthName, rainIn, result, type Crop, type RainFile, type Study, type Window } from "./rain-model";
 
-export type Fact = Readonly<{ sentence: string; sure: string; source: string }>;
-/** Text a spreadsheet could run as a formula is kept as plain text. */
-const cell = (value: string | number | null) => typeof value === "number" ? String(value) : `"${(/^\s*[=+@\-]/.test(value ?? "") ? "'" : "") + (value ?? "").replaceAll('"', '""')}"`;
-const table = (rows: readonly (readonly (string | number | null)[])[]) => `${rows.map(row => row.map(cell).join(",")).join("\r\n")}\r\n`;
-export const words = (sentence: string) => sentence.split(/\s+/).length;
+export { words, type Fact };
 
 export function drillFact(log: DrillLog, near: string): Fact {
   const top = shares(log).find(item => item.ground !== "unclear"), share = top?.share ?? 0, size = share > 0.999 ? "all" : share > 0.85 ? "nearly all" : share > 0.57 ? "mostly" : share > 0.43 ? "about half" : share > 0.28 ? "about a third" : null;

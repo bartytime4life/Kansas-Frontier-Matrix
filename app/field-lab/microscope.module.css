@@ -1,0 +1,6 @@
+/* The Microscope: a lamp-lit field in a dark room. */
+.microscope { background: #090705; --act: #ffd9e7; --ink: #3a0a20; --link: #ffb9d3; }
+.lens { position: absolute; z-index: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.microscope [data-still=true] { pointer-events: none; }
+.kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: #e2d9c6; } .kinds li { display: flex; align-items: center; gap: 7px; } .kinds i { width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(255 245 225 / .55); } .kinds b { min-width: 1.6em; color: #fff8ea; font-variant-numeric: tabular-nums; }
+@media (max-width: 759px) { .kinds { display: grid; grid-template-columns: auto auto; gap: 1px 26px; font-size: 14px; } .kinds li { gap: 5px; } .kinds b { min-width: 0; } }

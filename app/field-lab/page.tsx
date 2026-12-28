@@ -9,7 +9,7 @@ import { FieldLab } from "./field-lab";
 import { readLab } from "./lab-state.mjs";
 import index from "./tiles.generated.json";
 
-const title = "The Field Lab", description = "Drill into Kansas through a real driller's log, and find out which months of rain go with a good wheat harvest. Guess first, then the records answer.";
+const title = "The Field Lab", description = "Six hands-on tests of real Kansas records: what is underground, which rain makes the wheat, old pollen, earthquakes, rivers and tornadoes. Guess first, then the records answer.";
 const url = `${PUBLIC_SITE_ORIGIN}/field-lab`;
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

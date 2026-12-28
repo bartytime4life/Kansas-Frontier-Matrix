@@ -8,7 +8,8 @@
 button.back { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
 .note { position: absolute; z-index: 8; left: 50%; top: 64px; transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100% - 32px)); margin: 0; padding: 12px 16px; box-sizing: border-box; border-radius: 12px; background: #2b2419; font-size: 15px; } .note button { min-height: 32px; border: 0; background: none; color: #ffd98a; font: inherit; text-decoration: underline; cursor: pointer; }
 .tools { display: flex; gap: 4px; }
-.tools button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #cfc5b1; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tools button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: #cfc5b1; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+@media (max-width: 1179px) { .tools { display: none; } }
 .tools button:hover { color: #fff; } .tools button[aria-pressed=true] { background: rgb(244 238 226 / .13); color: #fff8ea; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; color: #cfc5b1; }

@@ -3,7 +3,7 @@ import { validKansasFips } from './county-csv.mjs';
 import { HISTORY_METRICS } from './county-investigations.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
 import fieldLab from '../field-lab/sources.generated.json' with { type: 'json' };
-import { validateLabState } from '../field-lab/lab-state.mjs';
+import { SOURCE_NAMES, validateLabState } from '../field-lab/lab-state.mjs';
 import { NATIVE_INVESTIGATION_WORKSPACES, nativeInvestigationWorkspace, nativeSourceBindings, validateNativeInvestigationState } from './native-investigations.mjs';
 
 export const INVESTIGATION_WORKSPACES = Object.freeze([
@@ -22,7 +22,6 @@ export function investigationPath(entry) {
   return `${tool.path}?investigation=${encodeURIComponent(entry.id)}`;
 }
 
-const FIELD_LAB_SOURCES = { drill: { 'field-lab-logs': fieldLab.drill }, rain: { 'field-lab-rain': fieldLab.rain } };
 const SOURCE_IDS = { county: ['census-mosaic', 'county-conditions', 'built-kansas', 'air-and-health'], signal: ['climate-stripes', 'energy-shift', 'river-memory', 'tornado-tracks', 'shaking-ground'] };
 const countyMetrics = new Set(buildCountyModel().metrics.map(item => item.key));
 const energy = 'BMTCB CLTCB CLPRB TECCB PAPRB TEEIB GETCB HYTCB HYPRB TEICB NGMPB NGTCB NUETB NUPRB PATCB RETCB REPRB TERCB SOTCB SOPRB TETCB TEPRB TEACB WYTCB WYPRB WWPRB'.split(' ');
@@ -34,7 +33,7 @@ export const SUPPORTED_SIGNAL_IDS = Object.freeze([
 const signals = new Set(SUPPORTED_SIGNAL_IDS);
 export function currentSourceBindings(workspace, state) {
   if (nativeInvestigationWorkspace(workspace)) return nativeSourceBindings(workspace,state);
-  if (workspace === 'field-lab') return { ...FIELD_LAB_SOURCES[validateLabState(state).tool] };
+  if (workspace === 'field-lab') { const { tool } = validateLabState(state); return { [SOURCE_NAMES[tool]]: fieldLab[tool] }; }
   if (!SOURCE_IDS[workspace]) throw new Error('Unknown investigation workspace.');
   return Object.fromEntries(SOURCE_IDS[workspace].map(id => [id, PUBLIC_LAB_SNAPSHOTS[id].sha256]));
 }
