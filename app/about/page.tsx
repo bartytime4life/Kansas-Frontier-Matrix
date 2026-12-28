@@ -3,6 +3,7 @@ import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import Link from "next/link";
 import { REPOSITORY_SNAPSHOT } from "../repository-updates";
 import { SITE_IDENTITY } from "../site-identity";
+import "./about.css";
 import buildIdentity from "../build-info.generated.json";
 
 export const metadata: Metadata = {
@@ -45,28 +46,33 @@ const referenceSources = [
 export default function AboutPage() {
   const repositoryUrl = "https://github.com/bartytime4life/Kansas-Frontier-Matrix";
   const sourceUrl = buildIdentity.sourceCommit ? `${repositoryUrl}/tree/${buildIdentity.sourceCommit}` : repositoryUrl;
-  return <div className="about-page">
+  return <div className="kfm-look about-page">
     <a className="skip-link" href="#about-main">Skip to the guide</a>
     <main className="about-content" id="about-main" tabIndex={-1}>
-      <header className="about-hero">
-        <div><h1>About</h1><p>A map-first Living Atlas for seeing Kansas in context. The Explorer opens on a real MapLibre Kansas vector map with time, layers, and place context. Start with a view, inspect its sources, and carry their dates and limitations into free report exports.</p></div>
-        <aside><strong>Current data posture</strong><p>The map presents attributed provider-backed layers such as Census counties, USGS water sources, and NOAA context. These sources have separate clocks and availability. Source admission and package release are separate; displayed provider context does not imply a released KFM package.</p></aside>
+      <header className="kfm-start">
+        <h1>About</h1><p>Kansas Frontier Matrix puts public records about Kansas on one map, and says where each one came from.</p>
       </header>
 
       <nav className="about-section-links" aria-label="Guide sections"><a href="#workflow">Map workflow</a><a href="#capabilities">Features + limits</a><a href="#project">Code + documentation</a><a href="#sources">Official sources</a></nav>
 
+      <section className="about-section" id="data">
+        <div className="about-section-heading"><h2>What is on the map</h2></div>
+        <p>The Explorer opens on a real MapLibre Kansas vector map with time, layers, and place context. Start with a view, inspect its sources, and carry their dates and limitations into free report exports.</p>
+        <p>The map presents attributed provider-backed layers such as Census counties, USGS water sources, and NOAA context. These sources have separate clocks and availability. Source admission and package release are separate; displayed provider context does not imply a released KFM package.</p>
+      </section>
+
       <section className="about-section" id="workflow">
-        <div className="about-section-heading"><span>PRIMARY WORKFLOW</span><h2>Start with a question, finish with a report.</h2></div>
+        <div className="about-section-heading"><span>How to use it</span><h2>Start with a question, finish with a report.</h2></div>
         <div className="about-workflow-grid">
-          <article><span>01</span><h3>Frame the map</h3><p>Search a place or feature, move the camera, choose a time, and show only the layers relevant to the question.</p></article>
-          <article><span>02</span><h3>Inspect records</h3><p>Select map features or use the searchable feature index. Evidence state, source role, freshness, release posture, and limitations remain attached.</p></article>
-          <article><span>03</span><h3>Set report scope</h3><p>Report on the moving viewport, a locked area of interest, all visible layers, or one selected feature. Choose included layers, detail level, and report sections.</p></article>
-          <article><span>04</span><h3>Use the result</h3><p>Copy a structured report, download a printable HTML report, or download JSON for another analysis workflow.</p></article>
+          <article><span>1</span><h3>Frame the map</h3><p>Search a place or feature, move the camera, choose a time, and show only the layers relevant to the question.</p></article>
+          <article><span>2</span><h3>Inspect records</h3><p>Select map features or use the searchable feature index. Evidence state, source role, freshness, release posture, and limitations remain attached.</p></article>
+          <article><span>3</span><h3>Set report scope</h3><p>Report on the moving viewport, a locked area of interest, all visible layers, or one selected feature. Choose included layers, detail level, and report sections.</p></article>
+          <article><span>4</span><h3>Use the result</h3><p>Copy a structured report, download a printable HTML report, or download JSON for another analysis workflow.</p></article>
         </div>
       </section>
 
       <section className="about-section" id="capabilities">
-        <div className="about-section-heading"><span>MAP CAPABILITIES</span><h2>The main interface is built for action, not presentation.</h2></div>
+        <div className="about-section-heading"><span>What the map can do</span><h2>The main interface is built for action, not presentation.</h2></div>
         <div className="about-capability-grid">
           <article><h3>Real map + context</h3><p>The default view is an attributed Kansas vector basemap with counties, places, roads, rail, water, and labels. Satellite imagery, terrain, and provider-backed source layers are optional display context. No synthetic KFM domain overlays are offered.</p></article>
           <article><h3>Views + layers + time</h3><p>Start from a named source-backed view, then control source visibility, opacity, order, provider time, and basemap treatment.</p></article>
@@ -78,7 +84,7 @@ export default function AboutPage() {
       </section>
 
       <section className="about-section">
-        <div className="about-section-heading"><span>REAL SOURCE CONTEXT</span><h2>Inspect mapped sources on their own terms.</h2></div>
+        <div className="about-section-heading"><span>Sources on the map</span><h2>Inspect mapped sources on their own terms.</h2></div>
         <div className="about-capability-grid">
           <article><h3>Water + living systems</h3><p>USGS stream gauges, mapped hydrography, and watershed boundaries offer separate views of water. A gauge reading does not establish flow throughout a mapped river.</p></article>
           <article><h3>Fire, smoke + hazards</h3><p>NOAA smoke analyses and radar images carry provider times and coverage limits. They do not establish surface exposure or a fire perimeter.</p></article>
@@ -88,12 +94,12 @@ export default function AboutPage() {
       </section>
 
       <section className="about-section">
-        <div className="about-section-heading"><span>EVIDENCE STATES</span><h2>The interface says what a record can support—and when it cannot.</h2></div>
+        <div className="about-section-heading"><span>What the labels mean</span><h2>The interface says what a record can support—and when it cannot.</h2></div>
         <div className="about-state-table">{evidenceStates.map(([state, description]) => <article key={state}><strong>{state}</strong><p>{description}</p></article>)}</div>
       </section>
 
       <section className="about-section">
-        <div className="about-section-heading"><span>TRUST BOUNDARY</span><h2>Useful spatial work without turning the renderer into an authority.</h2></div>
+        <div className="about-section-heading"><span>What to rely on</span><h2>Useful spatial work without turning the renderer into an authority.</h2></div>
         <div className="about-boundary">
           <article><h3>What the Explorer can do</h3><ul><li>Display attributed provider-backed map context on MapLibre.</li><li>Inspect visible source features and their stated limits.</li><li>Preview supported local KML or GeoJSON geometry without upload or external fetch.</li><li>Carry citations, attribution, uncertainty, corrections, and limitations into reports.</li><li>Withhold a browser-location-derived camera from shares, receipts, exports, and diagnostics.</li></ul></article>
           <article><h3>What it does not claim</h3><ul><li>A map pixel, overlap, or proximity is not evidence.</li><li>A generated report or local-file preview cannot release, publish, admit, approve, or authorize data.</li><li>Screen measurements are not survey, cadastral, engineering, legal, or navigational results.</li><li>Protected geometry and unsupported claims are not reconstructed or inferred.</li></ul></article>
@@ -101,7 +107,7 @@ export default function AboutPage() {
       </section>
 
       <section className="about-section" id="project">
-        <div className="about-section-heading"><span>PROJECT CONTEXT</span><h2>Repository evidence and site behavior remain distinguishable.</h2></div>
+        <div className="about-section-heading"><span>The project</span><h2>Repository evidence and site behavior remain distinguishable.</h2></div>
         <p>This public GoDaddy Node.js application is available at <a href={PUBLIC_SITE_ORIGIN}>{PUBLIC_SITE_ORIGIN}</a>. Its standalone source history and the repository&apos;s preserved Sites mirror are maintained separately. For project or correction questions, email <a href="mailto:Andy.barta.pro@gmail.com">Andy.barta.pro@gmail.com</a>.</p>
         <div className="about-boundary">
           <article><h3>Code + documentation</h3><ul><li><a href={sourceUrl}>{buildIdentity.sourceCommit ? "Source at this build commit" : "Project repository (deployment commit unavailable)"}</a></li><li><a href={`${repositoryUrl}/blob/main/docs/runbooks/godaddy-hosting.md`}>Hosting, verification + rollback guide</a></li><li><a href={`${repositoryUrl}/blob/main/docs/doctrine/directory-rules.md`}>Directory governance</a></li><li><a href={`${repositoryUrl}/blob/main/CONTRIBUTING.md`}>Contributing + validation</a></li><li><a href="/api/build">Application build details</a></li></ul><p className="about-build-note">Application input digest: <code>{buildIdentity.sourceDigest}</code>. This identifies source inputs; live data, settings, rendered acceptance, and release checks remain separate.</p></article>
@@ -111,20 +117,20 @@ export default function AboutPage() {
       </section>
 
       <section className="about-section" id="implementation">
-        <div className="about-section-heading"><span>IMPLEMENTATION PROGRAM</span><h2>Advance the source-backed map to a governed operational atlas.</h2><p>This sequence preserves the working map while converting candidate sources into reproducible, public-safe products. A track may be prototyped early, but it cannot be promoted ahead of its evidence and release gates.</p></div>
+        <div className="about-section-heading"><span>What comes next</span><h2>Advance the source-backed map to a governed operational atlas.</h2><p>This sequence preserves the working map while converting candidate sources into reproducible, public-safe products. A track may be prototyped early, but it cannot be promoted ahead of its evidence and release gates.</p></div>
         <div className="about-implementation-grid">
           {implementationTracks.map(([number, title, description]) => <article key={number}><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div></article>)}
         </div>
       </section>
 
       <section className="about-section" id="sources">
-        <div className="about-section-heading"><span>RESEARCH + REFERENCES</span><h2>Primary sources that shape the next implementation slices.</h2><p>These references identify authoritative datasets or renderer capabilities. Listing a source does not admit it into KFM; rights, version, coverage, transformation, sensitivity, quality, and EvidenceBundle closure remain mandatory.</p></div>
+        <div className="about-section-heading"><span>References</span><h2>Primary sources that shape the next implementation slices.</h2><p>These references identify authoritative datasets or renderer capabilities. Listing a source does not admit it into KFM; rights, version, coverage, transformation, sensitivity, quality, and EvidenceBundle closure remain mandatory.</p></div>
         <div className="about-reference-list">
           {referenceSources.map(([title, href, note]) => <article key={href}><div><h3>{title}</h3><p>{note}</p></div><a href={href} target="_blank" rel="noreferrer" aria-label={`Open official source: ${title}`}>Open official source <span aria-hidden="true">↗</span></a></article>)}
         </div>
       </section>
 
-      <section className="about-final-action"><div><h2>Ready to work with the map?</h2><p>Open the Explorer, frame your question spatially, and build a custom report from the data in view.</p></div><Link href="/">Open map + report builder</Link></section>
+      <section className="about-final-action"><div><h2>Ready to work with the map?</h2><p>Open the Explorer, frame your question spatially, and build a custom report from the data in view.</p></div><Link className="kfm-button kfm-main" href="/">Open map + report builder</Link></section>
     </main>
   </div>;
 }

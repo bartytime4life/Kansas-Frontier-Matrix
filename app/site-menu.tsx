@@ -90,7 +90,7 @@ export function SiteHeader() {
     {place.choice && <p className={styles.here}><span className="sr-only">You are in </span>{place.choice.title}</p>}
     <div className={styles.tools}>
       <Link href="/knowledge" prefetch={false} className={styles.find} aria-current={here === "/knowledge" ? "page" : undefined}>
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m13 13 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Search</Link>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m13 13 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><span>Search</span></Link>
       <Ask className={styles.askBar} />
       <SiteMenu />
     </div>

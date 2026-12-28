@@ -10,6 +10,7 @@ import "./globals.css";
 import "./map-layers.css";
 import "./explorer-theme.css";
 import "./scene-effects.css";
+import "./look.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   // This separate GoDaddy composition uses its verified public domain. Keep the

@@ -21,8 +21,8 @@ export const metadata = {
 export default function SciencePage() {
   const manifests = { climate, drought, soil, air, sunlight };
   const entries = atlasScienceDirectory(nativeScienceDirectory(manifests));
-  return <main className={styles.page}><div className={styles.frame}>
-    <header className={styles.hero}>
+  return <main className={`kfm-look ${styles.page}`}><div className={styles.frame}>
+    <header className="kfm-start">
       <h1>Labs</h1>
       <p>Pick a lab to look into Kansas weather, water, farms, land and people.</p>
       <PageTools><Link href="/field-lab">Open the Field Lab</Link><a href="#find-a-lab">Find a lab</a><a href="#data-coverage">Data coverage</a></PageTools>

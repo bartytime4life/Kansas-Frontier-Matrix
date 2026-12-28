@@ -127,9 +127,9 @@ test("centers the primary workflow on map-scoped custom reports", async () => {
   assert.match(source, /restoredScene[^\n]+\? restoredScene : "overview-2d"/);
   assert.match(source, /const defaultReportLayerIds = LAYER_REGISTRY\.filter\(\(layer\) => defaultVisibility\[layer\.id\]\)/);
   assert.match(about, /Start with a question, finish with a report/);
-  assert.match(about, /EVIDENCE STATES/);
+  assert.match(about, /What the labels mean/);
+  assert.match(about, /className="kfm-look about-page"/);
   assert.match(css, /\.report-builder-grid/);
-  assert.match(css, /\.about-page/);
 });
 
 test("adds bounded smoke, water, elevation, tile, and scene navigation features", async () => {

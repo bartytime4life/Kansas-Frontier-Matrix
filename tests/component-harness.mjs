@@ -38,7 +38,10 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
     for (const fn of pendingEvents.splice(0)) fn();
     for (const fn of pendingLayout.splice(0)) fn();
   };
-  const jsx = (type, props) => ({ type, props });
+  // The one shape for loading, empty and error messages, laid out so that a test can find its words and buttons.
+  const Notice = ({ kind, title, children, actions }) => ({ type: "div", props: { "data-kind": kind, role: kind === "error" ? "alert" : "status",
+    children: [{ type: "strong", props: { children: title } }, { type: "p", props: { children } }, actions && { type: "div", props: { children: actions } }] } });
+  const jsx = (type, props) => type === Notice ? Notice(props) : ({ type, props });
   const exports = {};
   const source = await readFile(file, "utf8");
   // This shared client handoff is rendered as an inert child in existing
@@ -71,6 +74,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (/^(\.\.?\/)+site-menu$/.test(name)) return { SiteMenu: "site-menu", SiteHeader: "site-header" };
       // A county page's section that opens; its opening is covered by to-the-point.browser.mjs.
       if (name === "./county-fold") return { CountyFold: "county-fold" };
+      if (/^(\.\.?\/)+notice$/.test(name)) return { Notice };
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };
       if (/^(\.\.?\/)+kept-in-address$/.test(name)) return keptInAddress;

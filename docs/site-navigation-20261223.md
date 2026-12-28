@@ -38,11 +38,28 @@ the map, and pages added in December could be reached from only one or two place
 
 `tests/to-the-point.browser.mjs` checks this on a phone and a desktop. It runs like the menu test below.
 
+## One look (since 2026-12-28)
+
+`app/look.css` holds the site's colors, headings, buttons, fields, cards and spacing: the dark navy of the county pages.
+
+- **A page takes the look** by putting `kfm-look` on its outer element and `kfm-start` on the box with its name and first sentence. Its own
+  stylesheet then lays things out and uses the `--kfm-…` colors, never its own page, card, text or edge colors. Colors that stand for data
+  stay with the chart.
+- **Helpers:** `kfm-card`, `kfm-button`, `kfm-main` (the one main button), `kfm-over` (a small line above a heading), `kfm-small` (notes),
+  `kfm-links` (a row of links with room to tap).
+- **Sizes:** no text under 12 pixels, reading text 16, and anything to tap at least 44 pixels tall on a phone.
+- **Loading, nothing found, failed:** use `<Notice>` (`app/notice.tsx`). The title says what happened, the text what it means, and the
+  buttons what to do next. A status line that updates while you work stays a plain line.
+- **Ask KFM is in the shared menu bar**, also on a phone. Nothing floats over a page.
+- **Full-screen pictures keep their own look:** the opening, county arrivals, the Light Table, the journey, Kansas through time.
+
+`tests/one-look.browser.mjs` checks this on a phone and a desktop.
+
 ## Adding a page
 
 Add it to `app/site-pages.ts`, and to `PUBLIC_PAGES` in `app/crawler-discovery.ts` if search engines should see it.
 `tests/site-navigation.test.mjs` fails until it is listed. A page that works but has nothing to show yet goes in `QUIET_PAGES`, which
-keeps it out of the menu. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
+keeps it out of the menu. Give it `kfm-look`. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
 changes what the page shows a name in the address with `useKept`.
 
 ## Testing it

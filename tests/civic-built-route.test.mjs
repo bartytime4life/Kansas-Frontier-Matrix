@@ -11,7 +11,7 @@ test('built civic route renders discovery tools without a configured database or
   for (const label of ['Your civic source desk', 'Load county choices', 'Your moral compass', 'Copy question', 'Source check &amp; limitations']) assert.ok(html.includes(label), label);
   assert.match(html, /not establish that records are loaded into KFM/);
   assert.match(html, /No candidate ranking or candidate records are loaded here/);
-  assert.match(html, /About (?:<!-- -->)?civic atlas/);
+  assert.match(html, /href="\/assistant"[^>]*>Ask KFM</);
   assert.doesNotMatch(html, /civic_county_reference_points|sqlite-intake-result|county-directory-candidates-research/);
 });
 

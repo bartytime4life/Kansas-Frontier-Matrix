@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { componentHarness, findNode } from './component-harness.mjs';
-import { assistantSurfaceForPath, assistantSurfaceLabel } from '../app/assistant-surfaces.mjs';
+import { assistantSurfaceForPath } from '../app/assistant-surfaces.mjs';
 
 // Exercises hooks and handlers with synthetic inputs; it is not browser/layout QA.
 async function moduleUrl(name) {
@@ -204,14 +204,15 @@ test('clipboard rejection exposes a selectable fallback without sending the ques
 
 test('the civic page assistant receives fixed public context without private form or query values', async t => {
   const privateMarker = 'PRIVATE_CIVIC_NOTE_1192';
+  let ask;
   const Panel = () => null;
   const h = await componentHarness(new URL('../app/site-assistant.tsx', import.meta.url), {
     'next/navigation': { usePathname: () => '/civic', useSearchParams: () => new URLSearchParams({
       id: privateMarker, reflection: privateMarker, values: privateMarker, candidate: privateMarker,
     }) },
-    './assistant-surfaces.mjs': { assistantSurfaceForPath, assistantSurfaceLabel }, './assistant-panel': { default: Panel },
+    './assistant-surfaces.mjs': { assistantSurfaceForPath }, './assistant-panel': { default: Panel },
     './build-clock': { BUILD_UTC_YEAR: 2026 }, './assistant-panel.module.css': { default: {} },
-  }, { window: { addEventListener() {}, removeEventListener() {} }, document: {
+  }, { window: { addEventListener(name, listener) { if (name === 'kfm:ask') ask = listener; }, removeEventListener() {} }, document: {
     get body() { assert.fail('Private page contents must not be read for assistant context'); },
     querySelector() { assert.fail('Private form fields must not be read for assistant context'); },
     querySelectorAll() { assert.fail('Private form fields must not be read for assistant context'); },
@@ -219,7 +220,7 @@ test('the civic page assistant receives fixed public context without private for
   t.after(() => h.dispose());
   const render = () => { const tree = h.render(h.exports.PageAssistant, {}); h.commit(); return tree; };
   let tree = render();
-  findNode(tree, node => node.type === 'button').props.onClick(); tree = render();
+  ask(); tree = render();
   const panel = findNode(tree, node => node.type === Panel);
   assert.ok(panel);
   assert.deepEqual(JSON.parse(JSON.stringify(panel.props.focus.context)), {
