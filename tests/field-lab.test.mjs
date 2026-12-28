@@ -92,3 +92,12 @@ test('nothing shoots up from the ground, and 3D loads only with the drill', asyn
   for (const name of ['page.tsx', 'field-lab.tsx', 'front.tsx', 'drill.tsx', 'rain.tsx']) assert.doesNotMatch(await readFile(`app/field-lab/${name}`, 'utf8'), /^import (?!type)[^;]*from "(?:three|\.\/drill-scene)"/m, name);
   for (const name of ['drill', 'drill-small', 'rain', 'rain-small']) { const { size } = await stat(`public/field-lab/${name}.webp`); assert.ok(size > 4000 && size < 90_000, `${name} ${size}`); }
 });
+test('the flat drill can carry on from any depth, and a deeper hole says what its distance is measured from', async () => {
+  let looked = 0;
+  for (const [id] of tiles.tiles.filter((_, i) => i % 60 === 0)) for (const record of (await wells(id)).filter(item => item.kind === 'well' && item.intervals.length).slice(0, 8)) {
+    const log = drill.readLog(record); if (!log) continue; const run = drill.planRun(log); looked++;
+    for (const share of [0, 0.13, 0.5, 0.9, 1]) near(drill.feetAfter(run, drill.secondsTo(run, log.depth * share)), log.depth * share, 1e-6);
+    assert.match(drill.sureness(log, 3, true), /from the hole you drilled before it/); assert.match(drill.sureness(log, 3, false), /from where you touched/);
+  }
+  assert.ok(looked > 20);
+});
