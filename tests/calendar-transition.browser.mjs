@@ -24,7 +24,6 @@ for (const exit of ['advanced Present','compact Present','annual step']) test(`h
   const gate = new Promise(resolve => { releaseCurrent = resolve; });
   t.after(async () => { releaseCurrent(); await page.screenshot({path:'/tmp/kfm-calendar-browser.png'}).catch(()=>{}); await browser.close(); });
   await page.addInitScript(() => {
-    localStorage.setItem('kfm.explorer.guide.dismissed.v2','1');
     const original = window.fetch;
     window.fetch = function(input, init) {
       const url = new URL(input instanceof Request ? input.url : String(input),location.href);

@@ -11,6 +11,7 @@ import {
 } from './post-office-model.mjs';
 import snapshot from './post-office-snapshot.json';
 import styles from './ghost-towns.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const { boundary, records, scope, source } = snapshot;
 const timeline = postalTimeline(records);
@@ -123,15 +124,10 @@ export default function GhostTowns({ initial }) {
   );
 
   return <main className={styles.page}>
-    <nav className={styles.nav} aria-label="Labs navigation">
-      <Link href="/labs">← Research Labs</Link>
-      <Link href="/labs/paper-towns">Paper towns</Link>
-      <Link href="/data-lab?collection=observations-blevins-post-offices&amp;pack=land-history">Post-office collection in Record Lab</Link>
-    </nav>
     <header className={styles.intro}>
       <div>
         <p className={styles.kicker}>{scope.county}, {scope.state}</p>
-        <h1>Boom &amp; Ghost Towns</h1>
+        <h1>Boom and ghost towns</h1><LabTools><Link href="/data-lab?collection=observations-blevins-post-offices&amp;pack=land-history">Post office records</Link><Link href="/labs/paper-towns">Paper towns of Kansas</Link></LabTools>
         <p>Follow documented post-office establishments and discontinuances through the years. Records may reflect name changes, reopenings or status changes.</p>
       </div>
       <div className={styles.introMetric}>

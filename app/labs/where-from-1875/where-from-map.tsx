@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { oneOf, useKept } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import styles from "../history-timelines/timelines.module.css";
 import { CLASS_LABELS, COUNTED, gap, isCounted, leader, leaderColor, LEADERS, NO_TABLE, NONE, originName, OTHER_LEADER, RAMP, shadeClass, share, sources, WHERE_FROM } from "./where-from-model";
@@ -10,7 +11,7 @@ const percent = (value: number) => value > 0 && value < 0.1 ? "under 0.1%" : `${
 export type MapProps = { width: number; height: number; links: Record<string, string>; picked: string | null; setPicked: (name: string | null) => void };
 
 export function WhereFromMap({ width, height, links, picked, setPicked }: MapProps) {
-  const [view, setView] = useState(LEADING);
+  const [view, setView] = useKept("from", LEADING, oneOf(WHERE_FROM.origins.map(item => item.code)));
   const [hover, setHover] = useState<Hover | null>(null);
   const leading = view === LEADING, chosen = COUNTED.find(county => county.name === picked), hovered = hover && WHERE_FROM.counties.find(county => county.name === hover.id);
   const ranked = leading ? [] : COUNTED.map(county => ({ county, value: share(county, view) })).sort((a, b) => b.value - a.value);

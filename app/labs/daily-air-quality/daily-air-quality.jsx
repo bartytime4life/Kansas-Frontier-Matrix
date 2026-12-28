@@ -227,8 +227,8 @@ export default function DailyAirQuality({ manifest }) {
   }
 
   return <main className={styles.page}><div className={styles.frame}>
-    <ScienceNav active="air" selection={selection} sourceHref="#air-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/labs", label: "Research atlas ↗" }, { href: "/research", label: "Source discovery ↗" }]} />
     <header className={styles.hero}><div><span className={styles.eyebrow}>Kansas field notebook / Daily Air Quality Lab</span><h1>When did<br /><em>the air change?</em></h1><p>Read daily EPA county AQI, then inspect the pollutant and monitor record that defined it. A historical record of reported air, one date at a time.</p></div><div className={styles.scope}><span className={styles.badge}><i />EPA AirData · 2020–2025</span><strong>{manifest.counties.length}<span>reporting counties / 105 Kansas counties</span></strong><span>{number(descriptor.records)} reported county-days<br />Coverage varies by county and date</span></div></header>
+    <ScienceNav active="air" selection={selection} sourceHref="#air-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/labs", label: "Research atlas ↗" }, { href: "/research", label: "Source discovery ↗" }]} />
     <p className={styles.scopeNote}>Each county-day is the highest reported monitor AQI in that county. It does not describe every location or individual exposure. <a href="https://www.airnow.gov/" target="_blank" rel="noreferrer">Current air quality: AirNow ↗</a></p>
 
     <section className={styles.setup} aria-labelledby="air-setup-heading"><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>01 / Choose the record</span><h2 id="air-setup-heading">A county, a window, a question.</h2></div><button type="button" className={styles.shareButton} onClick={copyLink}>Copy analysis link ↗</button></div><div className={styles.selects}>

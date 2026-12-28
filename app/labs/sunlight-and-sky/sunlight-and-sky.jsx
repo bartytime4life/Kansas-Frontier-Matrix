@@ -219,8 +219,8 @@ export default function SunlightAndSky({ manifest }) {
   }
 
   return <main className={styles.page}><div className={styles.frame}>
-    <ScienceNav active="sunlight" selection={selection} sourceHref="#sunlight-sources" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/labs", label: "Research atlas ↗" }]} />
     <header className={styles.hero}><div><span className={styles.eyebrow}>Kansas field notebook / Sunlight &amp; Sky Lab</span><h1>A day’s sunlight.<br /><em>A season’s rhythm.</em></h1><p>How did estimated daily sunlight on a horizontal surface differ between Kansas places and seasons?</p></div><aside className={styles.scope}><span>NASA POWER · historical modeled energy</span><strong>2020–2025</strong><p>{manifest.points.length} query points · nominal {manifest.grid.latitudeDegrees}° × {manifest.grid.longitudeDegrees}° radiation grid<br />{UNIT} · NASA Local Solar Time</p></aside></header>
+    <ScienceNav active="sunlight" selection={selection} sourceHref="#sunlight-sources" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/labs", label: "Research atlas ↗" }]} />
     <p className={styles.meaningNote}>Satellite observations and radiative-transfer models infer this incoming shortwave energy. These are coarse grid estimates, not ground-station readings, sunlight hours or panel output.</p>
 
     <section className={styles.setup} aria-labelledby="sunlight-setup-heading"><div className={styles.sectionHeader}><h2 id="sunlight-setup-heading">Choose two places. Follow the same dates.</h2><button type="button" className={styles.shareButton} onClick={copyLink}>Copy analysis link ↗</button></div><div className={styles.selects}>

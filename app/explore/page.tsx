@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 
 export default function ExploreIndex() {
   return <main className={styles.page}>
-    <header className={styles.header}><Link href="/">← Kansas map</Link><Link href="/topics">All topics</Link></header>
     <section className={styles.index}>
       <p className={styles.kicker}>KANSAS FRONTIER MATRIX</p>
       <h1>Map guides</h1>

@@ -24,72 +24,52 @@ test('source-status compatibility, explicit views and shared URLs bypass welcome
   }
 });
 
-test('plain startup and unrelated or invalid query values retain welcome', () => {
+test('plain startup and unrelated or invalid query values name nothing to look at', () => {
   for (const search of ['', 'utm_source=topics', 'topic=', 'topic=unknown', 'topic=__proto__', 'mapui=closed', 'panel=unknown', 'panel=', 'maptab=measure', 'layerView=unknown', 'c=,', 'c=no,38', 'c=1,2,3']) {
     assert.equal(destination(search), false, search);
   }
   assert.equal(startup.exports.hasExplorerDestination(new URLSearchParams('c=-98,38&mapui=closed'), new URLSearchParams()), false, 'automatically saved default camera is not an explicit destination');
 });
 
-test('actual restoration decision reads incoming state once, closes on history and never persists bypass', async () => {
+test('the address opens the map itself; only a link that asks for the welcome, or history that had it open, shows it', async () => {
   const page = await readFile('app/page.tsx', 'utf8');
   const source = page.slice(page.indexOf('      const hasDestination = hasExplorerDestination('), page.indexOf('      setStarterPanelOpen(', page.indexOf('  const restoreExplorerFromUrl')));
   assert.ok(source.includes('setGuideOpen'), 'execute the production decision, not a copied model');
-  const decide = (search, restored, dismissed, current = null, focused = false, savedWelcome = null) => {
-    let open = current, focusReturns = 0, preferenceReads = 0;
+  const decide = (search, restored, current = null, focused = false, savedWelcome = null) => {
+    let open = current, focusReturns = 0;
     vm.runInNewContext(ts.transpile(source), {
-      savedWelcome, params: new URLSearchParams(search), hasExplorerDestination: startup.exports.hasExplorerDestination,
+      savedWelcome, params: new URLSearchParams(search), hasExplorerDestination: startup.exports.hasExplorerDestination, asksForWelcome: startup.exports.asksForWelcome,
       URLSearchParams, window: { location: { search } },
       explorerRestoredRef: { current: restored }, setGuideOpen: value => { open = typeof value === 'function' ? value(open) : value; }, setWelcomeSourcesOpen: () => {},
-      readExplorerGuideDismissed: () => { preferenceReads++; return dismissed; },
       document: { activeElement: { closest: () => focused }, querySelector: () => ({ focus: () => { focusReturns++; } }) },
     });
-    return { open, focusReturns, preferenceReads };
+    return { open, focusReturns };
   };
-  assert.equal(decide('', false, false).open, true);
-  assert.equal(decide('topic=government', false, true, null, false, true).open, false, 'remembered dismissal overrides a stale startup marker on reload');
-  assert.equal(decide('topic=government', true, true, false, false, true).open, true, 'Back can still revisit an intentional startup entry');
-  assert.equal(decide('topic=government', true, false, false, false, true).open, true, 'an explicit saved startup step reopens on Back');
-  assert.equal(decide('topic=government', true, false, true, false, false).open, false, 'a saved destination remains the map');
-  assert.equal(decide('', false, true).open, false);
-  assert.deepEqual(decide('topic=water', false, false), { open: false, focusReturns: 0, preferenceReads: 0 });
-  assert.deepEqual(decide('mapui=open', true, false, true, true), { open: false, focusReturns: 1, preferenceReads: 0 });
-  assert.equal(decide('', false, false, false).open, false, 'late initial restoration cannot reopen a dismissed welcome');
-  assert.equal(decide('', false, true, true).open, true, 'late initial restoration cannot override a deliberate reopening');
-  assert.equal(decide('', true, false, false).open, false, 'history never automatically reopens welcome');
-  assert.equal(decide('', true, false, true).open, true, 'plain history does not close manual help');
+  assert.equal(decide('', false).open, false, 'the plain address is the map');
+  assert.equal(decide('welcome=1', false).open, true, 'a link can ask for the welcome');
+  for (const search of ['welcome=0', 'welcome=', 'welcome=yes']) assert.equal(decide(search, false).open, false, search);
+  assert.equal(decide('welcome=1&topic=water', false).open, false, 'the welcome never covers something the address names');
+  assert.equal(decide('topic=government', true, false, false, true).open, true, 'Back returns to a welcome the visitor had open');
+  assert.equal(decide('topic=government', true, true, false, false).open, false, 'a saved destination remains the map');
+  assert.deepEqual(decide('topic=water', false), { open: false, focusReturns: 0 });
+  assert.deepEqual(decide('mapui=open', true, true, true), { open: false, focusReturns: 1 });
+  assert.equal(decide('welcome=1', false, false).open, false, 'late initial restoration cannot reopen a dismissed welcome');
+  assert.equal(decide('', false, true).open, true, 'late initial restoration cannot override a deliberate opening');
+  assert.equal(decide('', true, false).open, false, 'history never opens the welcome by itself');
+  assert.equal(decide('', true, true).open, true, 'plain history does not close a welcome opened by hand');
 });
 
-test('v2 opt-out remains explicit, legacy and blocked storage retain welcome', async () => {
-  const values = new Map([['kfm.explorer.guide.dismissed.v1', '1']]);
-  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
-  const guide = await componentHarness('app/explorer-guide.tsx', { './living-welcome/welcome.jsx': { default: 'living-welcome' } }, { window: { localStorage: storage } });
-  assert.equal(guide.exports.readExplorerGuideDismissed(), false);
-  guide.exports.writeExplorerGuideDismissed(true);
-  assert.equal(guide.exports.readExplorerGuideDismissed(), true);
-  guide.exports.writeExplorerGuideDismissed(false);
-  assert.equal(guide.exports.readExplorerGuideDismissed(), false);
-  assert.equal(values.get('kfm.explorer.guide.dismissed.v1'), '1');
-  storage.getItem = storage.setItem = storage.removeItem = () => { throw new Error('storage blocked'); };
-  assert.equal(guide.exports.readExplorerGuideDismissed(), false);
-  assert.doesNotThrow(() => guide.exports.writeExplorerGuideDismissed(true));
-});
-
-
-test('startup mounts only the animated welcome and forwards deliberate actions', async () => {
+test('the welcome mounts only when open and forwards deliberate actions', async () => {
   const calls = [];
-  const h = await componentHarness('app/explorer-guide.tsx', {
-    './living-welcome/welcome.jsx': { default: 'living-welcome' },
-  }, { window: { localStorage: { getItem: () => '1' } } });
-  const props = { open: true, onClose: value => calls.push(['close', value]),
+  const h = await componentHarness('app/explorer-guide.tsx', { './living-welcome/welcome.jsx': { default: 'living-welcome' } });
+  const props = { open: true, onClose: () => calls.push(['close']),
     onSearch: value => calls.push(['search', value]), onTopic: value => calls.push(['topic', value]), onAction() {} };
   try {
     const view = h.render(h.exports.ExplorerGuide, props);
     assert.equal(view.type, 'living-welcome');
-    assert.equal(view.props.initialRemember, true);
     assert.deepEqual(calls, []);
-    view.props.onSearch('Ellsworth'); view.props.onTopic('water'); view.props.onClose(true);
-    assert.deepEqual(calls, [['search', 'Ellsworth'], ['topic', 'water'], ['close', true]]);
+    view.props.onSearch('Ellsworth'); view.props.onTopic('water'); view.props.onClose();
+    assert.deepEqual(calls, [['search', 'Ellsworth'], ['topic', 'water'], ['close']]);
     assert.equal(h.render(h.exports.ExplorerGuide, { ...props, open: false }), null);
   } finally { h.dispose(); }
 });

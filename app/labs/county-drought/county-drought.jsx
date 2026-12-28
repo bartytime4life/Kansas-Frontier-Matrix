@@ -451,8 +451,8 @@ export default function CountyDrought({ manifest }) {
   }
 
   return <main className={styles.page}><div className={styles.frame}>
-    <ScienceNav active="drought" selection={{ ...selection, date: inspectedDate }} sourceHref="#drought-evidence" sourceLabel="Source & meaning ↓" extraLinks={[{ href: "#winter-wheat-replay", label: "Winter wheat replay ↓" }, { href: "/observatory/sources", label: "Research & sources ↗" }]} />
     <header className={styles.hero}><div><span className={styles.eyebrow}>Kansas field notebook / County Drought Lab</span><h1>How often did drought<br className={styles.heroBreak} /> cover your county?</h1><p>Compare the reach, severity and observed runs of drought, one weekly assessment at a time.</p></div><div className={styles.scope}><span className={styles.badge}><i />U.S. Drought Monitor</span><strong>{manifest.period.from.slice(0, 4)}–{manifest.period.to.slice(0, 4)}</strong><span>{manifest.counties.length} counties · {manifest.snapshot.weeks} Tuesday assessments</span></div></header>
+    <ScienceNav active="drought" selection={{ ...selection, date: inspectedDate }} sourceHref="#drought-evidence" sourceLabel="Source & meaning ↓" extraLinks={[{ href: "#winter-wheat-replay", label: "Winter wheat replay ↓" }, { href: "/observatory/sources", label: "Research & sources ↗" }]} />
 
     <section className={styles.setup} aria-labelledby="drought-setup-heading"><div className={styles.sectionHeading}><h2 id="drought-setup-heading">Put two counties side by side.</h2><button type="button" className={styles.shareButton} disabled={!analysis} onClick={copyLink}>Copy comparison link ↗</button></div><div className={styles.controls}>
       <label>Primary county<select value={selection.countyId} onChange={(event) => updateSelection({ countyId: event.currentTarget.value })}>{manifest.counties.map((county) => <option key={county.id} value={county.id}>{county.name}</option>)}</select></label>

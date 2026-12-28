@@ -83,11 +83,6 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
 
   return <main className={`${styles.page} ${selected.length ? styles.withSelection : ""}`}>
     <a className={styles.skip} href="#source-catalog">Skip to source catalogue</a>
-    <nav className={styles.nav} id="research-top" aria-label="Research navigation">
-      <Link className={styles.brand} href="/"><span className={styles.mark} aria-hidden="true">K</span><span>KANSAS FRONTIER MATRIX<small>Place. Time. Evidence.</small></span></Link>
-      <div><Link href="/science">Science &amp; Labs</Link><Link href="/topics">All subjects</Link><Link className={styles.mapLink} href="/">Open Explorer <span aria-hidden="true">↗</span></Link></div>
-    </nav>
-
     <header className={styles.hero}>
       <div className={styles.heroText}><p className={styles.eyebrow}>THE RESEARCH DESK · KANSAS</p><h1>One place.<br /><em>A thousand questions.</em></h1><p className={styles.lede}>Explore water, weather, farms, geology, ecosystems, history, infrastructure and communities. Follow the connections across Kansas.</p><p className={styles.sublede}>Start with a question. Open a working tool, inspect its coverage, and carry the evidence into your next investigation.</p><div className={styles.heroActions}><a className={styles.primary} href="#research-pathways">Explore research pathways <span aria-hidden="true">↓</span></a><a href="#source-catalog">Find source data <span aria-hidden="true">↗</span></a></div></div>
       <div className={styles.fieldDiagram} aria-label="Conceptual connections across water, weather, agriculture, ecosystems, geology, infrastructure, history and communities; not measured data" role="img">
@@ -111,7 +106,7 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
       <div className={styles.investigations}>{INVESTIGATIONS.map(item => <article key={item.id} className={`${styles.investigation} ${styles[item.className]}`}><span className={styles.number}>{item.number}</span><h3>{item.title}</h3><p className={styles.question}>{item.question}</p><p>{item.detail}</p><a href={investigationHref(item.ids)} onClick={event => investigate(event, item.ids)}>Compare these sources <span aria-hidden="true">↗</span></a><details><summary>What to check</summary><p>{item.note}</p></details></article>)}</div>
     </section>
 
-    <nav className={`${styles.section} ${styles.directoryLinks}`} id="observation-tools" aria-label="Research directories"><Link href="/science">Search all Science &amp; Labs ↗</Link><Link href="/topics">Browse every subject ↗</Link><Link href="/data-library">Open the data library ↗</Link><Link href="/observatory/sources">Inspect source methods ↗</Link></nav>
+    <nav className={`${styles.section} ${styles.directoryLinks}`} id="observation-tools" aria-label="Research directories"><Link href="/science">Search all labs ↗</Link><Link href="/topics">Browse every subject ↗</Link><Link href="/data-library">Open the data library ↗</Link><Link href="/observatory/sources">Inspect source methods ↗</Link></nav>
 
     <section className={styles.section} id="source-catalog" aria-labelledby="catalog-title">
       <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>FIND THE RIGHT INGREDIENTS</p><h2 id="catalog-title">Explore the source catalogue.</h2></div><p>Search across providers, subjects,<br /> source dates and scientific limitations.</p></div>

@@ -46,7 +46,6 @@ test('records explain a pending read without claiming a zero result', async t =>
   assert.equal(text(empty(tree)), 'Checking for source records…');
   assert.ok(findNode(tree, node => node.type === 'button' && node.props.disabled && text(node) === 'Checking…'));
   assert.ok(findNode(tree, node => node.type === 'div' && node.props['aria-label'] === 'Dated Kansas provider context map'));
-  assert.ok(findNode(tree, node => node.type === 'a' && node.props.href === '/'));
 });
 
 const recordFixture = () => product({ state:'available', data:{type:'FeatureCollection',features:Array.from({length:63},(_,i)=>({

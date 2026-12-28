@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { anyText, oneOf, useKept, wholeNumber } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import { StepPlayer } from "../history-timelines/player";
 import styles from "../history-timelines/timelines.module.css";
@@ -16,7 +17,7 @@ function Member({ span }: { span: Span }) {
 }
 
 export function CongressTimeline({ data }: { data: Congress }) {
-  const [step, setStep] = useState(LAST - FIRST), [query, setQuery] = useState(""), [picked, setPicked] = useState<string | null>(null), [hover, setHover] = useState<Hover | null>(null);
+  const [step, setStep] = useKept("year", LAST - FIRST, text => { const at = wholeNumber(FIRST, LAST)(text); return at === undefined ? undefined : at - FIRST; }, at => String(at + FIRST)), [query, setQuery] = useKept("name", "", anyText(60)), [picked, setPicked] = useKept<string | null>("entry", null, oneOf(data.spans.map(key))), [hover, setHover] = useState<Hover | null>(null);
   const rows = useMemo(() => {
     const seats = seatLanes(data.spans);
     return seats.map((row, i) => ({ ...row, top: TOP + seats.slice(0, i).reduce((sum, above) => sum + above.lanes.length * LANE + GAP, 0) }));

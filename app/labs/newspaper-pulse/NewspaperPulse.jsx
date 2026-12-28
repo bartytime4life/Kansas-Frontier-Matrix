@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { compareIssues, comparisonReceipt, TOPIC_COMPARISONS } from './cohort.mjs';
 import cohort from './reflector-cohort.json';
 import styles from './pulse.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
@@ -97,13 +98,9 @@ export default function NewspaperPulse() {
 
   return <main className={styles.page}>
     <header className={styles.hero}>
-      <nav aria-label="Research navigation">
-        <Link href="/labs">Research Labs</Link>
-        <Link href="/data-library#archive-search-title">Archive search</Link>
-      </nav>
       <div className={styles.heroBody}>
         <div>
-          <h1>Newspaper Pulse</h1>
+          <h1>Newspaper Pulse</h1><LabTools><Link href="/data-library#archive-search-title">Archive search</Link></LabTools>
           <p>Explore schools, elections, medicine, and everyday life in the <i>{cohort.title}</i>. Compare two January issues and open the original pages.</p>
         </div>
         <dl className={styles.coverage}>

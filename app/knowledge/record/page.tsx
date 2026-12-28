@@ -31,7 +31,7 @@ function KnowledgeRecordContent({ id }: { id: string }) {
 
   const record = result?.data?.records?.[0];
   return <main className={styles.page}>
-    <header className={styles.header}><Link href="/knowledge">← Kansas knowledge</Link><span>REVIEWED RECORD</span></header>
+    <header className={styles.header}><Link href="/knowledge">← Knowledge search</Link><span>REVIEWED RECORD</span></header>
     <div className={styles.intro}><p>KANSAS KNOWLEDGE</p><h1>{record?.title ?? "Record status"}</h1>
       <p>Only the active, reviewed release can supply this page. Named locations are source labels, not inferred boundaries or exact sites.</p></div>
     <section ref={status} className={styles.results} aria-label="Reviewed record status" aria-live="polite" aria-busy={busy} tabIndex={-1}>

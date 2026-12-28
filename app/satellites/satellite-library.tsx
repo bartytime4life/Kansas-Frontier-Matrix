@@ -429,7 +429,6 @@ export default function SatelliteLibrary() {
 
   return <main className={styles.library}>
     <header className={styles.header}>
-      <div className={styles.brand}><Link href="/">← Explorer</Link><span>KANSAS FRONTIER MATRIX <span aria-hidden="true">/</span> EARTH OBSERVATION</span></div>
       <div className={styles.heading}><div><p className={styles.eyebrow}>A different view of the same place</p><h1>Satellite library</h1></div><p>Read Kansas through clouds, land, water and light.<br /><span>{SATELLITE_LIBRARY_LAYERS.length} dated layers · NASA GIBS and mission partners</span></p></div>
     </header>
 

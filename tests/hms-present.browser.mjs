@@ -23,7 +23,6 @@ for (const exit of ['advanced Present', 'compact Present', 'restored Present']) 
   page.on('pageerror', error => errors.push(error.message));
   t.after(async () => { await page.screenshot({ path: `/tmp/kfm-hms-${exit.replaceAll(' ', '-')}.png` }).catch(() => {}); await browser.close(); });
   await page.addInitScript(({ feed, archived, current }) => {
-    localStorage.setItem('kfm.explorer.guide.dismissed.v2','1');
     const original = window.fetch;
     window.__hmsTest = { requests: [], pending: false, released: false, aborted: false, holdCurrent: false, currentWaiters: [] };
     window.fetch = function(input, init) {

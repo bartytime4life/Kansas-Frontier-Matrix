@@ -15,7 +15,7 @@ test('Research Discovery serves through production delivery with working assets,
   const response = await fetch(origin + '/research');
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /Research Discovery · Kansas Frontier Matrix/);
+  assert.match(html, /Research discovery · Kansas Frontier Matrix/);
   assert.match(html, /rel="canonical" href="https:\/\/kansasfrontiermatrix.com\/research"/);
   for (const text of ['registered map sources', 'Compare before you combine.', 'Explore Kansas, across disciplines.', 'EXTERNAL_CONTEXT_ONLY']) assert.ok(html.includes(text), text);
   for (const href of ['/labs', '/data-library', '/observatory', '/observatory/sources', '/science', '/labs/heat-and-rain', '/labs/county-drought', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky']) assert.ok(html.includes(`href="${href}"`), href);
@@ -32,7 +32,7 @@ test('Research Discovery serves through production delivery with working assets,
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
   assert.ok(assets.length > 0);
   for (const path of assets) assert.equal((await fetch(origin + path)).status, 200, path);
-  for (const path of ['/', '/about', '/observatory/sources', '/labs']) {
+  for (const path of ['/all-pages', '/observatory/sources', '/labs']) {
     const reply = await fetch(origin + path);
     assert.equal(reply.status, 200, path);
     assert.ok((await reply.text()).includes('href="/research"'), `${path} links to the new route`);

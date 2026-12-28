@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { oneOf, useKept, wholeNumber } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import { StepPlayer } from "../history-timelines/player";
 import styles from "../history-timelines/timelines.module.css";
@@ -37,9 +38,9 @@ function YearLine({ values, from, unit, label, year, range, onYear }: { values: 
 
 export function OilGasMap({ data, counties, width, height }: { data: OilGas; counties: County[]; width: number; height: number }) {
   const [first, last] = data.years;
-  const [step, setStep] = useState(last - first);
-  const [product, setProduct] = useState<Product>("oil");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [step, setStep] = useKept("year", last - first, text => { const at = wholeNumber(first, last)(text); return at === undefined ? undefined : at - first; }, at => String(at + first));
+  const [product, setProduct] = useKept<Product>("product", "oil", oneOf(Object.keys(PRODUCTS) as Product[]));
+  const [picked, setPicked] = useKept<string | null>("county", null, oneOf(counties.map(county => county.fips)));
   const [hover, setHover] = useState<Hover | null>(null);
   const year = first + step, spec = PRODUCTS[product], rows = ranking(data, product, year), check = editionFor(data, product, year);
   const byFips = new Map(counties.map(county => [county.fips, county])), hovered = hover ? byFips.get(hover.id) : undefined, chosen = picked ? byFips.get(picked) : undefined;

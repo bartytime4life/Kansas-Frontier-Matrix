@@ -10,6 +10,7 @@ import SeasonMap from './SeasonMap.jsx';
 import { busiestDate, displayRating, mapCoverage, MONTHS, PERIODS, seasonCsv, seasonQuery, seasonRows, seasonSettings, summarizeSeason, summarizeYears } from './season-model.mjs';
 import { createSeasonReceipt } from './season-receipt.mjs';
 import styles from './tornado-season.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const number = new Intl.NumberFormat('en-US');
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
@@ -156,11 +157,8 @@ export default function TornadoSeason({ initial, publicOrigin }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.nav} aria-label="Research navigation">
-        <Link href="/science">← Science &amp; Labs</Link><Link href="/labs?story=tornado-tracks">Tornado Tracks ↗</Link>
-      </nav>
       <header className={styles.hero}>
-        <h1>Tornado Season Lab</h1>
+        <h1>Tornado season</h1><LabTools><Link href="/labs?story=tornado-tracks">Tornado Tracks</Link></LabTools>
         <p>Does tornado season look different when you count each track or each day with a tornado? Explore the NOAA record for tornadoes reported as starting in Kansas.</p>
       </header>
 

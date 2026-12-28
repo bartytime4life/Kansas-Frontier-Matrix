@@ -7,14 +7,13 @@ import { FEATURE_CATALOG, featureMaturityLabel } from "../feature-catalog";
 import styles from "./topics.module.css";
 
 export const metadata: Metadata = { alternates: { canonical: "https://kansasfrontiermatrix.com/topics" },
-  title: "Topics · Kansas Frontier Matrix",
+  title: "Browse by topic · Kansas Frontier Matrix",
   description: "Explore Kansas layers, research and feature families by subject, with source coverage and limitations.",
 };
 
 export default function TopicsPage() {
   return <main className={styles.page}>
-    <header className={styles.header}><Link href="/">← Kansas map</Link><Link href="/about">Explorer guide</Link><Link href="/explore">Map guides</Link><Link href="/civic">Government & civic atlas</Link></header>
-    <div className={styles.intro}><p>KANSAS FRONTIER MATRIX</p><h1>Explore by subject</h1>
+    <div className={styles.intro}><p>KANSAS FRONTIER MATRIX</p><h1>Browse by topic</h1>
       <p>Start with engineering, science, weather, history, land, people, fauna or crime, justice and public safety, then follow related layers and tools. A layer can belong to several subjects while keeping one source identity.</p>
       <p className={styles.boundary}>Coverage below describes configured source context and catalogue entries. Connections, reviewed imagery installation and released evidence are checked in their own views.</p>
     </div>

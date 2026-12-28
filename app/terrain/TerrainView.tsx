@@ -48,7 +48,6 @@ export default function TerrainView() {
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return <div className={styles.page}>
-    <header className={styles.header}><Link href="/" className={styles.brand}>KFM <span>/ 3D TERRAIN</span></Link><nav aria-label="Terrain navigation"><Link href="/">Main map ↗</Link><Link href="/labs/terrain">Terrain Science ↗</Link></nav></header>
     <main className={styles.main}>
       <div className={styles.titleRow}><div><p className={styles.eyebrow}>NEON / HISTORICAL KONZA PRAIRIE</p><h1>A landscape, raised.</h1></div><p className={styles.identity}>September 2024 catalog month · 1 km tile<br/><span>Sampled preview · scientific review pending · not admitted</span></p></div>
       <section aria-label="Terrain display controls" className={styles.toolbar}>

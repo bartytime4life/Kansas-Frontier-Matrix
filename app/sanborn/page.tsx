@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import explore from "../explore/explore.module.css";
 import { READINGS, count, type SanbornSheet } from "../sanborn";
@@ -19,7 +18,6 @@ const goneAfter1939 = gone.filter(building => building.in1939 === "building" || 
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/older-map">Which map is older?</Link></header>
     <article className={explore.article}>
       <h1>{title}</h1>
       <p>In 1920 the Sanborn Map Company drew the buildings of downtown Garden City so insurers could judge the fire risk. Lay that map over photos taken from the air and you can see what is gone.</p>

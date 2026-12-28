@@ -5,6 +5,7 @@ import { imageryGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import styles from './then-now.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const viewDescriptions = {
   2021: 'A road and bridge form a continuous crossing of the Arkansas River beside the ballfields.',
@@ -32,10 +33,9 @@ export default function ThenNow({ pair, crossing, marker, inventoryHref }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.breadcrumb} aria-label="Research navigation"><Link href="/labs">Research Labs</Link><span aria-hidden="true">/</span><span>Kansas Then &amp; Now</span></nav>
       <header className={styles.header}>
         <p>Kansas Then &amp; Now · Finney County</p>
-        <h1>The Arkansas River crossing at Garden City</h1>
+        <h1>The Arkansas River crossing at Garden City</h1><LabTools/>
         <p>Compare the same stretch of river in two aerial imagery editions. Use the ballfields as a landmark and look south to see what changed at the crossing.</p>
       </header>
 

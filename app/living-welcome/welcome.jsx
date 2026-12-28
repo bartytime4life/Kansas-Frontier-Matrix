@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import {SiteMenu} from '../site-menu';
 import { Suspense, lazy, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TOPIC_GROUPS, TOPIC_STRUCTURE } from '../layer-workspaces';
@@ -82,7 +82,7 @@ export function AviationGlimpse({mode,onMode,state,layersVisible}){
   <details className="welcome-aviation-notes"><summary>Source edition &amp; display limits</summary>{data?.edition&&<p>{data.edition.text} Source inventory: {data.volumes} airspace volumes; not all are visible in this view. Only zones are previewed here; airports, airways and other tools are in the opened map.</p>}<small>{mode==='slice'?'Only mapped volumes intersecting 4,000 ft MSL. ':mode==='3d'?'1× display heights above reference airport ground; not a terrain-clearance model. ':''}Not for navigation or authorization. Unshaded areas are not an all-clear; temporary restrictions and drone grids are separate.</small></details>
  </div>;
 }
-export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,onMap,initialRemember=false,initialTopics=/** @type {readonly string[]} */ ([]),onMaps=/** @type {((topics: readonly import('../layer-workspaces').TopicId[]) => void) | undefined} */ (undefined),motionEnabled=true,onMotionChange,satelliteProduct='geocolor',onSatelliteProductChange=/** @type {((product: import('../noaa-satellite').NoaaSatelliteProduct) => void) | undefined} */ (undefined),onSources=/** @type {(() => void) | undefined} */ (undefined)}){
+export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,onMap,initialTopics=/** @type {readonly string[]} */ ([]),onMaps=/** @type {((topics: readonly import('../layer-workspaces').TopicId[]) => void) | undefined} */ (undefined),motionEnabled=true,onMotionChange,satelliteProduct='geocolor',onSatelliteProductChange=/** @type {((product: import('../noaa-satellite').NoaaSatelliteProduct) => void) | undefined} */ (undefined),onSources=/** @type {(() => void) | undefined} */ (undefined)}){
   const root=useRef(null),dialog=useRef(null),trigger=useRef(null),leave=useRef(null),wasFullscreen=useRef(false);
   const glowFrame=useRef(0),rail=useRef(null),returnCard=useRef(null),returnScroll=useRef(0),returnCardScroll=useRef(0),returnCardLeft=useRef(0);
   const carouselList=useRef(null),carouselTimer=useRef(null),carouselPointer=useRef(null),carouselDragged=useRef(false);
@@ -99,7 +99,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     const finder=root.current?.querySelector('.topic-filters');
     finder?.querySelector(finder.open?'input':'summary')?.focus({preventScroll:true});
   }
-  const [remember,setRemember]=useState(initialRemember),[query,setQuery]=useState('');
+  const [query,setQuery]=useState('');
   const [recordQuery,setRecordQuery]=useState(''),[recordScope,setRecordScope]=useState('newspapers');
   // One search box for the whole record: a place opens the map; newspapers, texts and collections open the data library.
   function searchRecord(event){
@@ -168,7 +168,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const topic=TOPICS.find(t=>t.id===detail),modal=Boolean(detail||panel),glimpse=categoryGlimpse(control);
   // One departure owns the handoff, even if repeated activations are batched
   // before React unmounts the chooser and its retained event handlers.
-  const run=action=>{if(departed.current)return;departed.current=true;modalRestore.current?.();modalRestore.current=null;action?.();onClose(remember);};
+  const run=action=>{if(departed.current)return;departed.current=true;modalRestore.current?.();modalRestore.current=null;action?.();onClose();};
   const openTopicMap=id=>run(()=>onMaps?onMaps([id]):(onMap||onTopic)(id));
   // One question first: a single matching map opens it, several narrow the cards below, anything else is a place search.
   const ask=value=>{const q=String(value??'').trim();if(!q)return;if(/^droughts?( map| monitor)?$/i.test(q)){run(()=>onSearch(q));return;}const matches=filterTopics(TOPICS.filter(t=>t.id!=='evidence'),q);
@@ -304,7 +304,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           const disclosure=event.target?.closest?.('details[open]')||(!fullscreen&&root.current?.querySelector('.welcome-preferences[open],.topic-filters[open]'));
           if(disclosure){disclosure.open=false;disclosure.querySelector('summary')?.focus({preventScroll:true});return;}
         }
-        if(modal)closePanel();else if(fullscreen){returnToCategories();}else if(pinned){setPinned(null);setActive(null);}else onClose(remember);
+        if(modal)closePanel();else if(fullscreen){returnToCategories();}else if(pinned){setPinned(null);setActive(null);}else onClose();
       }
       if(event.key==='Tab'&&modal){
         const nodes=dialog.current?modalFocusableElements(dialog.current):[];
@@ -312,7 +312,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
         else if(!event.shiftKey&&document.activeElement===nodes.at(-1)){event.preventDefault();nodes[0]?.focus();}
       }
     };document.addEventListener('keydown',keyboard,true);return()=>document.removeEventListener('keydown',keyboard,true);
-  },[modal,pinned,fullscreen,remember,onClose]);
+  },[modal,pinned,fullscreen,onClose]);
   useLayoutEffect(()=>{
     const entering=!wasFullscreen.current&&fullscreen,returning=wasFullscreen.current&&!fullscreen;wasFullscreen.current=fullscreen;
     // Pause disappears on return. Restore the persistent control before the
@@ -351,16 +351,15 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           {/* There is no selection tray: cards and the focus panel tick topics, and this opens the ticked set. The phone toolbar has room for one primary, so there it stands in for Explore freely while topics are ticked. */}
           {selection&&<button type="button" className="welcome-primary selection-open" aria-label={`Open my map with ${selectedTopics.length} selected ${selectedTopics.length===1?'topic':'topics'}`} onClick={openSelection}>Open my map <span className="selection-count" aria-hidden="true">{selectedTopics.length}</span><span aria-hidden="true">→</span></button>}
           <span className="sr-only" role="status">{selectedTopics.length?`${selectedTopics.length} ${selectedTopics.length===1?'topic':'topics'} selected for your combined map.`:'No topics selected for your combined map.'}</span>
-          {!(carousel&&selection)&&<button type="button" className="welcome-primary" onClick={()=>onClose(remember)}>Explore freely <span aria-hidden="true">→</span></button>}
-          <details className="welcome-preferences"><summary>Menu</summary><div>
-            <a href="/journey">The Kansas journey</a><a href="/light-table">The Light Table</a><a href="/field-lab">The Field Lab</a><a href="/all-pages">All pages</a><Link href="/counties" prefetch={false}>Kansas counties</Link><a href="/today">Today in my county</a>
+          {!(carousel&&selection)&&<button type="button" className="welcome-primary" onClick={()=>onClose()}>Explore freely <span aria-hidden="true">→</span></button>}
+          <SiteMenu small/>
+          <details className="welcome-preferences"><summary>Options</summary><div>
             {selectedTopics.length>0&&<button type="button" aria-label="Clear selected maps" onClick={event=>{event?.currentTarget?.closest?.('details')?.querySelector('summary')?.focus({preventScroll:true});setSelectedTopics([]);}}>Clear selected maps ({selectedTopics.length})</button>}
             <button type="button" className="welcome-tool" aria-label={reduced?'Animations off: reduced motion preference':paused?'Play animation':'Pause animation'} disabled={reduced} onClick={()=>{const next=!motion;setMotion(next);onMotionChange?.(next);}}>{reduced?'Reduced motion':paused?'Play animation':'Pause animation'}</button>
-            <label className="welcome-tool"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/> Don’t show on start</label>
             <button type="button" className="welcome-map-notes" onClick={()=>{onSources?.();openPanel('credits');}}>Map notes</button>
             <button type="button" onClick={()=>run(()=>onAction('qwen'))}>Ask the atlas</button>
           </div></details>
-          <button type="button" className="welcome-skip" aria-label="Close quick start" onClick={()=>onClose(remember)}>×</button>
+          <button type="button" className="welcome-skip" aria-label="Close quick start" onClick={()=>onClose()}>×</button>
         </div>
         <div className="welcome-hero"><span className="welcome-kicker">KANSAS FRONTIER MATRIX</span>
           <h1 id="living-welcome-title" tabIndex={-1} data-guide-autofocus="">Kansas is full of <em>stories.</em></h1>
@@ -459,7 +458,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
         {control==='geology'&&<button type="button" className="welcome-text-action" onClick={()=>run(()=>onAction('underground'))}>Open Underground Explorer →</button>}
         {control==='aviation'&&<details className="welcome-aviation-disclosure" open={!carousel}><summary>Airspace view &amp; source</summary><AviationGlimpse mode={aviationMode} onMode={setAviationMode} state={previewState?.topic===control?previewState:null} layersVisible={layersVisible}/></details>}
         <p className="welcome-layer-demo-state" role="status" data-attention={previewState?.mapState==='unavailable'||previewState?.topic!==control||previewState?.mapState==='loading'||!layersVisible}>{previewState?.mapState==='unavailable'?'Map preview unavailable. Open the map to inspect source status.':previewState?.topic!==control||previewState?.mapState==='loading'?'Preparing the category map…':!layersVisible?'Base context only. Starter overlays are hidden; the basemap and elevation remain.':'Provider context preview. Source clocks and availability remain separate.'}</p>
-      </aside>}<div className="welcome-scene-deck">{fullscreen&&<button type="button" className="welcome-preview-expand" aria-pressed={true} onClick={returnToCategories}>Return to categories</button>}{fullscreen&&<><span className="welcome-stage-title">KANSAS FRONTIER MATRIX <span> / {welcomeView(control).name}</span></span><button type="button" className="welcome-preview-pause" disabled={reduced} aria-pressed={!paused} onClick={()=>{const next=!motion;setMotion(next);onMotionChange?.(next);}}>{paused?'Play animation':'Pause animation'}</button><button type="button" className="welcome-stage-close" aria-label="Close quick start" onClick={()=>onClose(remember)}>×</button></>}</div>
+      </aside>}<div className="welcome-scene-deck">{fullscreen&&<button type="button" className="welcome-preview-expand" aria-pressed={true} onClick={returnToCategories}>Return to categories</button>}{fullscreen&&<><span className="welcome-stage-title">KANSAS FRONTIER MATRIX <span> / {welcomeView(control).name}</span></span><button type="button" className="welcome-preview-pause" disabled={reduced} aria-pressed={!paused} onClick={()=>{const next=!motion;setMotion(next);onMotionChange?.(next);}}>{paused?'Play animation':'Pause animation'}</button><button type="button" className="welcome-stage-close" aria-label="Close quick start" onClick={()=>onClose()}>×</button></>}</div>
       {fullscreen&&<nav className="welcome-category-rail" aria-label="Explore other categories">
         <div className="welcome-rail-heading"><span>CHOOSE YOUR NEXT STORY</span><span id="welcome-rail-keys" className="sr-only">Use Left and Right arrow keys to choose a category; Home and End choose the first and last.</span><span>{String(selectedIndex+1).padStart(2,'0')} / {TOPICS.length}</span></div>
         <div className="welcome-rail-track"><button type="button" className="welcome-rail-scroll" aria-label="Scroll categories left" onClick={()=>scrollRail(-1)}>←</button>

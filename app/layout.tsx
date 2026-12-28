@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { PUBLIC_SITE_ORIGIN } from "./crawler-discovery";
+import { KeepPlace } from "./keep-place";
 import { PersistentSelectMenus } from "./persistent-select-menus";
 import SiteAssistant from "./site-assistant";
 import SiteFooter from "./site-footer";
+import { SiteHeader } from "./site-menu";
 import { FooterSlot, SkipLink } from "./site-navigation";
 import "./globals.css";
 import "./map-layers.css";
@@ -16,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const socialImage = new URL("/og-guided.png", metadataBase).toString();
 
   return {
-    title: "Kansas Frontier Matrix Explorer",
+    title: "Map · Kansas Frontier Matrix",
     description: "Explore Kansas through a MapLibre vector-map-first Living Atlas, then use bounded evidence, time, reports, and AI context when needed.",
     metadataBase,
     openGraph: {
@@ -49,7 +51,7 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="shortcut icon" href="/favicon.ico" />
       </head>
-      <body className="antialiased"><SkipLink />{children}<FooterSlot><SiteFooter /></FooterSlot><PersistentSelectMenus /><SiteAssistant /></body>
+      <body className="antialiased"><SkipLink /><SiteHeader />{children}<FooterSlot><SiteFooter /></FooterSlot><PersistentSelectMenus /><SiteAssistant /><KeepPlace /></body>
     </html>
   );
 }

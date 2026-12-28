@@ -403,8 +403,8 @@ export default function SoilProfile({ manifest }) {
   }
 
   return <main className={styles.page}><div className={styles.frame}>
-    <ScienceNav active="soil" selection={selection} sourceHref="#soil-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/observatory/sources", label: "Research & sources ↗" }]} />
     <header className={styles.hero}><div><span className={styles.eyebrow}>Kansas field notebook / Soil Profile Lab</span><h1>What changes<br /><em>beneath the surface?</em></h1><p>Follow daily moisture and temperature at five measured depths. Start with a season, then inspect one day in the soil.</p></div><div className={styles.scope}><span className={styles.badge}><i />NOAA USCRN observations</span><strong>5 → 100 <span>cm</span></strong><span>2 Kansas stations · 2020–2025<br />Five depths · daily averages</span></div></header>
+    <ScienceNav active="soil" selection={selection} sourceHref="#soil-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/observatory/sources", label: "Research & sources ↗" }]} />
 
     <section className={styles.setup} aria-labelledby="soil-setup-heading"><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>01 / Choose your observations</span><h2 id="soil-setup-heading">A place, a season, a depth.</h2></div><button type="button" className={styles.shareButton} onClick={copyLink}>Copy analysis link ↗</button></div><div className={styles.selects}>
       <label>Soil station<select value={selection.station} onChange={(event) => updateSelection({ station: event.target.value })}>{manifest.stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}</select></label>

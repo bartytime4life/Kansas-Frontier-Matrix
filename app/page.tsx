@@ -80,8 +80,9 @@ import "./kansas-sky.css";
 import { pickKansasSkyAircraft } from "./kansas-sky-layer";
 import { AVIATION_RESEARCH_SOURCE } from "./aviation-research";
 import { SatelliteProductControl } from "./satellite-product-control";
-import { ExplorerGuide, readExplorerGuideDismissed, writeExplorerGuideDismissed, type ExplorerGuideAction } from "./explorer-guide";
-import { hasExplorerDestination } from "./explorer-startup";
+import { ExplorerGuide, type ExplorerGuideAction } from "./explorer-guide";
+import { SiteMenu } from "./site-menu";
+import { asksForWelcome, hasExplorerDestination } from "./explorer-startup";
 import { WelcomeFeatureGuide } from "./living-welcome/FeatureGuide.jsx";
 import "./living-welcome/welcome.css";
 import type { WelcomeFeatureDestination } from "./living-welcome/features";
@@ -6563,16 +6564,15 @@ export default function Home() {
       const savedWelcome = explorerHistoryWelcome(window.history.state);
       const hasDestination = hasExplorerDestination(params, new URLSearchParams(window.location.search));
       if (savedWelcome !== null) {
-        // Startup preference governs a new document; explicit Back navigation
-        // can still revisit the welcome entry inside an already-open Explorer.
-        setGuideOpen(savedWelcome && (explorerRestoredRef.current || !readExplorerGuideDismissed()));
+        // Reload and Back return to the welcome only where the visitor had it open.
+        setGuideOpen(savedWelcome);
         setWelcomeSourcesOpen(false);
       } else if (!explorerRestoredRef.current) {
         // Decide from the same incoming URL/saved view that owns restoration,
         // before view serialization can add default camera parameters.
-        // A late initial restore may decide only an undecided welcome. An
-        // explicit navigation/dismissal must not be reopened by startup work.
-        setGuideOpen(current => current === null ? !hasDestination && !readExplorerGuideDismissed() : current);
+        // The address opens the map itself; only a link that asks for the welcome
+        // gets it. A late initial restore may decide only an undecided welcome.
+        setGuideOpen(current => current === null ? !hasDestination && asksForWelcome(params) : current);
         setWelcomeSourcesOpen(false);
       } else if (hasDestination) {
         // Back/Forward can restore a destination while manual help is open.
@@ -6929,8 +6929,8 @@ export default function Home() {
     if (!explorerRestoredRef.current || !explorerHistoryEntry || explorerHistoryEntryKey(window.history.state) !== explorerHistoryEntry) return;
     const navigation = explorerNavigationPendingRef.current;
     explorerNavigationPendingRef.current = false;
-    // Escape only dismisses this visit's startup; a deliberate destination owns a new step.
-    const welcome = guideOpen === true || (!navigation && !readExplorerGuideDismissed() && explorerHistoryWelcome(window.history.state) === true);
+    // A welcome closed by hand stays closed on reload. Choosing a destination in it adds a step, so Back still returns to it.
+    const welcome = guideOpen === true;
     if (saveExplorerHistoryView(buildExplorerParams(), window.history, undefined, { navigation, welcome, expectedEntry: explorerHistoryEntry })) {
       setExplorerHistoryEntry(explorerHistoryEntryKey(window.history.state));
     }
@@ -11499,12 +11499,11 @@ export default function Home() {
       pseudoObserver.disconnect();
     };
   }, [styleReady]);
-  const closeExplorerGuide = (rememberDismissal: boolean) => {
+  const closeExplorerGuide = () => {
     const returnFocus = Boolean(document.activeElement?.closest(".explorer-guide"));
     const focusRequest = categoryToolFocusRequestRef.current;
     setGuideOpen(false);
     setWelcomeSourcesOpen(false);
-    writeExplorerGuideDismissed(rememberDismissal);
     // The header remains inert until React commits dismissal. Wait for that
     // commit, and preserve focus if a destination action already claimed it.
     if (returnFocus) window.requestAnimationFrame(() => {
@@ -11888,6 +11887,7 @@ export default function Home() {
           <span><strong className="atlas-title">Kansas Frontier Matrix</strong><small className="atlas-subtitle">Atlas Studio · Prairie Field Desk</small></span>
         </div>
         <div className="atlas-scope-strip" aria-label="Current investigation">
+          <SiteMenu small />
           <button type="button" className="atlas-scope-control welcome-header-find" onClick={() => openAtlasComposer("find")} aria-label="Find a county or place" aria-controls="qwen-map-panel" title="Find places, layers and sources · shortcut /"><span className="welcome-find-icon" aria-hidden="true">⌕</span><span className="welcome-find-label">Find a county or place</span></button>
           <button type="button" className="welcome-ai-entry qwen-header-entry" aria-label="Chat with KFM about this map view" title="Chat with KFM · AI assistant" onClick={(event) => qwenOpen ? closeQwenCompanion(event.currentTarget) : openAtlasComposer("explore", undefined, event.currentTarget)} aria-expanded={qwenOpen} aria-controls="qwen-map-panel"><span className="qwen-launch-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M20 11.5a8 8 0 0 1-8 8H5l-4 3 1.5-6A8 8 0 1 1 20 11.5Z"/><path d="M6.5 9h9M6.5 13h6"/></svg></span><span className="qwen-header-label">Chat<span className="qwen-header-name"> with KFM</span></span></button>
           <span className="welcome-header-context"><strong>{selectedLabel}</strong><br /><small>Map time {temporalScopeLabel} · {selectedMapLayerCount} layers</small></span>
@@ -11922,16 +11922,11 @@ export default function Home() {
             </div>
           </nav>
         <div className="top-actions">
-          <Link className="explorer-science-entry" href="/science" prefetch={false}>Science &amp; Labs</Link>
-          <button className="guide-trigger" type="button" aria-label={welcomeShowing ? "Map sources" : "Open the quick start guide"} title={welcomeShowing ? "Map sources" : "Quick start guide"} aria-pressed={welcomeShowing ? welcomeSourcesOpen : undefined} aria-expanded={welcomeShowing ? undefined : false} onClick={toggleExplorerGuide}>?</button>
+          <button className="guide-trigger" type="button" aria-label={welcomeShowing ? "Map sources" : "Open the quick start guide"} title={welcomeShowing ? "Map sources" : "Welcome and quick start"} aria-pressed={welcomeShowing ? welcomeSourcesOpen : undefined} aria-expanded={welcomeShowing ? undefined : false} onClick={toggleExplorerGuide}>?</button>
           <details className="header-overflow-menu" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector<HTMLElement>("summary")?.focus(); } }}>
             <summary aria-label="More site actions" title="More site actions">More <span aria-hidden="true">⌄</span></summary>
             <div className="header-overflow-panel">
               <div className="header-overflow-workspaces" role="group" aria-label="Primary Explorer actions">
-                <a href="/all-pages">All pages</a>
-                <Link href="/counties" prefetch={false}>Kansas counties</Link>
-                <a href="/labs">Research atlas</a>
-                <a href="/research">Research Discovery</a>
                 <button type="button" aria-current={primaryWorkspace === "map" ? "page" : undefined} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); returnToPrimaryMap(); }}>Map</button>
                 <button type="button" aria-current={primaryWorkspace === "reports" ? "page" : undefined} onClick={(event) => { openPrimaryWorkspace("reports"); closeHeaderOverflow(event.currentTarget); }}>Reports</button>
                 <button type="button" aria-current={primaryWorkspace === "stories" ? "page" : undefined} onClick={(event) => { openPrimaryWorkspace("stories"); closeHeaderOverflow(event.currentTarget); }}>Stories</button>
@@ -13509,7 +13504,6 @@ export default function Home() {
             <button type="button" className="map-topics-button" onClick={toggleExplorerGuide}>Topics{welcomeTopics.length > 0 && <b>{welcomeTopics.length}</b>}</button>
             <button type="button" onClick={() => { setCurrentWorkspace("explore"); dismissMapUtilityWithoutFocus(); setTimelineOpen(true); setLeftOpen(false); setRightOpen(false); }}>Time <b>{temporalScopeLabel}</b></button>
             <button type="button" onClick={openMapSettings}>Style</button>
-            <Link className="mobile-science-entry" href="/science" prefetch={false}>Science &amp; Labs</Link>
           </nav>
 
           {undergroundOpen && <UndergroundPanel entryFocusRequest={undergroundFocusRequest} basemap={basemap} onBasemap={setBasemap} onLayers={openLayerCatalogFromUtility} key={undergroundRestoreKey} map={mapRef.current} initialContext={subsurfaceContext} year={year} onPresent={() => { setPlaying(false); commitTemporalFrame(OFFICIAL_CONTEXT_PRESENT_FRAME, "Present map year applied; sample inventory dates remain separate from drilling dates"); }}

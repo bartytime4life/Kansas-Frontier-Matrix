@@ -183,7 +183,7 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: touch });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
-  await call('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.setItem('kfm.explorer.guide.dismissed.v2','1');window.__skyErrors=[];window.addEventListener('error',e=>window.__skyErrors.push(e.message));window.addEventListener('unhandledrejection',e=>window.__skyErrors.push(String(e.reason?.message??e.reason)));" });
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: "window.__skyErrors=[];window.addEventListener('error',e=>window.__skyErrors.push(e.message));window.addEventListener('unhandledrejection',e=>window.__skyErrors.push(String(e.reason?.message??e.reason)));" });
   const evaluate = async expression => {
     try {
       const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });

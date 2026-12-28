@@ -2,9 +2,10 @@ import Link from "next/link";
 import { GrainMarketBudget } from "../../field-decision-tools";
 import TradeReplay from "./trade-replay";
 import styles from "./wheat-trade.module.css";
+import { PageTools } from "../../page-tools";
 
 export const metadata = {
-  title: "Kansas grain markets and freight | Kansas Frontier Matrix",
+  title: "Kansas grain markets and freight · Kansas Frontier Matrix",
   alternates: { canonical: "https://kansasfrontiermatrix.com/science/wheat-trade" },
   description: "Compare reviewed Kansas grain bids, estimate delivery and production costs, and replay dated freight and trade reports.",
 };
@@ -13,14 +14,8 @@ export default function WheatTradePage() {
   return (
     <main className={styles.page}>
       <div className={styles.frame}>
-        <nav className={styles.navigation} aria-label="Wheat trade navigation">
-          <Link href="/science">← Science tools</Link>
-          <Link href="/">KFM Explorer</Link>
-          <Link href="/topics#agriculture">Agriculture &amp; soils</Link>
-          <Link href="/farm-season">Farm season planner</Link>
-        </nav>
         <header className={styles.header}>
-          <h1>Kansas grain markets and freight</h1>
+          <h1>Kansas grain markets and freight</h1><PageTools><Link href="/topics#agriculture">Agriculture and soils</Link></PageTools>
           <p>Compare reported cash bids by Kansas region, work out what a delivery pays after costs, and follow the wheat market from Kansas to the Gulf.</p>
         </header>
         <section className={`${styles.section} ${styles.market}`} aria-labelledby="grain-bids">

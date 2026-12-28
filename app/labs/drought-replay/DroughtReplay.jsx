@@ -5,6 +5,7 @@ import { replayGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useState } from 'react';
 import styles from './drought-replay.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const fullDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -48,10 +49,9 @@ export default function DroughtReplay({ snapshot, initialWeek }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.breadcrumb} aria-label="Research navigation"><Link href="/labs">Research Labs</Link><span aria-hidden="true">/</span><span>2012 Drought Replay</span></nav>
       <header className={styles.header}>
         <p className={styles.eyebrow}>Finney County, Kansas · June–October 2012</p>
-        <h1>The 2012 drought at Garden City</h1>
+        <h1>The 2012 drought at Garden City</h1><LabTools/>
         <p>Exceptional drought covered {formatShare(weeks[0].shares[4])} of Finney County on {formatDay(weeks[0].validFrom)} and {formatShare(peakShare)} on {formatDay(weeks[peakIndex].validFrom)}. The Garden City gauge reported a daily mean of 0 {station.unit} on {zeroDays} of {dailyFlow.length} days in this replay.</p>
       </header>
 

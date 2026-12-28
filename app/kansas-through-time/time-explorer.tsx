@@ -4,6 +4,7 @@
 // atlas, to 2000) and shades them by the chosen measure; the strip under it is the statewide total through time.
 // Nothing is interpolated: a year between censuses shows the latest census before it, and is labelled that way.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { inAddress, keepInAddress, wholeNumber } from "../kept-in-address";
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
@@ -202,11 +203,25 @@ export function TimeExplorer({ data: opening, map, groundHref, stories }: { data
     }), 140);
     return () => clearInterval(timer);
   }, [playing, data.last]);
-  // A link can bring its own county: /kansas-through-time?county=riley
+  // A link can bring its own county, year and measure: /kansas-through-time?county=riley&year=1934&show=rain
+  const linked = useRef(false);
   useEffect(() => {
-    const slug = new URLSearchParams(location.search).get("county"), own = slug && opening.counties.find(county => county.href.endsWith(`/${slug}`));
-    if (own) setPicked(own.fips); // eslint-disable-line react-hooks/set-state-in-effect -- the address is only known in the browser
+    const slug = inAddress("county"), own = slug && opening.counties.find(county => county.href.endsWith(`/${slug}`));
+    const at = wholeNumber(opening.first, opening.last)(inAddress("year") ?? ""), show = LAYERS.find(item => item.id === inAddress("show"))?.id;
+    /* eslint-disable react-hooks/set-state-in-effect -- the address is only known in the browser */
+    if (own) setPicked(own.fips);
+    if (at !== undefined) setYear(at);
+    if (show && comesLater(show)) setWaiting(show); else if (show) setLayerId(show);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [opening]);
+  const shown = waiting ?? layerId, county = picked ? names.get(picked)?.href.split("/").at(-1) ?? null : null;
+  useEffect(() => {
+    if (!linked.current) { linked.current = true; return; }
+    if (playing) return;
+    keepInAddress("county", county);
+    keepInAddress("year", year === extremes(opening).warmest ? null : String(year));
+    keepInAddress("show", shown === "temp" ? null : shown);
+  }, [county, year, shown, playing, opening]);
 
   // A story stays marked only while the picture still shows its year and layer; moving either one drops it.
   const story = stories.find(item => item.id === storyId && item.year === year && item.layer === layerId && !playing) ?? null;

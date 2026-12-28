@@ -455,11 +455,14 @@ async function pageSession(b, width, height, networkOptions = {}) {
     if (key === 'Enter') await call('Input.dispatchKeyEvent', { type: 'char', key, code, windowsVirtualKeyCode, text: '\r' });
     await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode, modifiers });
   };
+  // The address opens the map itself. A plain address here asks for the welcome, unless the caller wants
+  // the bare map ('1') or puts back a saved view that has nothing to do with it.
   const open = async (path, preference = null, setup = '') => {
+    if (preference === null && ['/', '/?motion=off'].includes(path) && !setup.includes('kfmExplorerView')) path = path === '/' ? '/?welcome=1' : `${path}&welcome=1`;
     await call('Storage.clearDataForOrigin', { origin: origin.origin, storageTypes: 'local_storage' });
     // Repeated Page.navigate('/') may reload the same history entry. A clean
-    // startup must clear its saved view as well as the localStorage preference.
-    const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `history.replaceState({},''); ${preference === null ? '' : `localStorage.setItem('kfm.explorer.guide.dismissed.v2', ${JSON.stringify(preference)});`} ${setup}` });
+    // startup must clear its saved view as well as local storage.
+    const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `history.replaceState({},''); ${setup}` });
     // A plain visit to '/' is met by the opening view; '/?' is the map itself.
     await call('Page.navigate', { url: new URL(path === '/' ? '/?' : path, origin).href });
     await wait(`document.querySelector('.map-chrome-dock') && history.state?.kfmExplorerView`, 'hydrated URL restoration');
@@ -469,7 +472,6 @@ async function pageSession(b, width, height, networkOptions = {}) {
   const unobstructed = async selector => {
     assert.equal(await evaluate(`!!document.querySelector('.explorer-guide')`), false, 'intentional destination must not be covered by welcome');
     await wait(`(() => {const e=document.querySelector(${JSON.stringify(selector)});return e && !e.closest('[inert], [aria-hidden="true"]') && e.getBoundingClientRect().width > 0;})()`, 'destination visible and interactive');
-    assert.equal(await evaluate(`localStorage.getItem('kfm.explorer.guide.dismissed.v2')`), null, 'bypass is not permanent dismissal');
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
     await key('Tab', 'Tab', 9);
     assert.equal(await evaluate(`!!document.activeElement?.closest('[inert], [aria-hidden="true"], .explorer-guide')`), false, 'Tab reaches an available control');
@@ -812,7 +814,6 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       }
       active = 'return-to-explorer';
       await catalog();
-      await p.evaluate(`localStorage.setItem('kfm.explorer.guide.dismissed.v2','1')`);
       await labsCardClick(p, `document.querySelector('footer a[href="/"]')`);
       await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the actual catalog return link releases the Labs layout');
       const mapState = `({top:document.scrollingElement.scrollTop,max:document.scrollingElement.scrollHeight-innerHeight,bodyOverflow:getComputedStyle(document.body).overflowY,width:document.documentElement.scrollWidth,height:innerHeight,map:document.querySelector('.map-stage')?.getBoundingClientRect().toJSON()})`;
@@ -1650,7 +1651,6 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await p.releaseSceneModule();
     await pause(350);
     assert.equal(await p.evaluate(`!!document.querySelector('.living-welcome')`), false, 'late preview initialization cannot reopen welcome');
-    assert.equal(await p.evaluate(`localStorage.getItem('kfm.explorer.guide.dismissed.v2')`), null, 'navigation does not save an opt-out');
     if (width <= 1100) {
       assert.equal(await p.evaluate(`document.querySelector('.layer-panel').getAttribute('aria-modal')`),'false','Layers is a nonmodal map companion');
       assert.equal(await p.evaluate(`!!document.querySelector('.guide-trigger').closest('[inert]')`),false,'map controls stay available');
@@ -1682,7 +1682,6 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await p.evaluate(`document.querySelector('.skip-link').focus()`);await p.key('Enter','Enter',13);
     await p.wait(`!document.querySelector('.living-welcome') && !document.querySelector('.explorer-shell').inert && document.activeElement?.closest('#map-canvas')`, 'Skip to map releases welcome and focuses the usable map');
     assert.equal(await p.evaluate(`document.querySelector('[aria-label="Layer topic"]').value`),'science','skip navigation preserves the selected category');
-    assert.equal(await p.evaluate(`localStorage.getItem('kfm.explorer.guide.dismissed.v2')`),null,'skip navigation does not save an opt-out');
   });
 }
 
@@ -2889,10 +2888,6 @@ for (const [width, height] of [[1366, 768], [390, 844]]) {
     for (let attempt = 0; attempt < 3; attempt++) {
       await p.key('Enter', 'Enter', 13);
       await p.wait(`document.querySelector('.living-welcome')?.contains(document.activeElement)`, 'loaded welcome owns keyboard on each reopen');
-      if (attempt > 0) {
-        await p.evaluate(`document.querySelector('.living-welcome input[type="checkbox"]').click()`);
-        await p.wait(`document.querySelector('.living-welcome input[type="checkbox"]').checked === true`, 'explicit opt-out choice remains usable when storage throws');
-      }
       await p.key('Escape', 'Escape', 27);
       await p.wait(`!document.querySelector('.explorer-guide') && document.activeElement.matches('.guide-trigger')`, 'loaded dismissal returns focus');
       await p.key('Escape', 'Escape', 27);
@@ -2949,26 +2944,18 @@ for (const [width, height] of [[1366, 768], [390, 844]]) {
         await p.wait(`document.querySelector('.map-utility-panel')?.getAttribute('aria-hidden') === 'true'`, 'Escape closes requested utility');
       }
     });
-    await t.test('normal startup, keyboard close/reopen and saved preferences', async () => {
+    await t.test('the address opens the map, a link opens the welcome, and the keyboard closes and reopens it', async () => {
+      await p.open('/', '1');
+      assert.equal(await p.evaluate(`!!document.querySelector('.explorer-guide')`), false, 'the plain address is the map');
       await p.open('/');
       await p.wait(`document.querySelector('.explorer-guide')?.contains(document.activeElement)`, 'welcome autofocus');
-      assert.equal(await p.evaluate(`document.querySelector('.explorer-guide input[type="checkbox"]').checked`), false);
       await p.key('Tab', 'Tab', 9);
       await p.key('Escape', 'Escape', 27);
       await p.wait(`!document.querySelector('.explorer-guide') && document.activeElement?.matches('.guide-trigger')`, 'Escape returns focus to guide trigger');
       await p.key('Enter', 'Enter', 13);
       await p.wait(`document.querySelector('.explorer-guide')?.contains(document.activeElement)`, 'keyboard guide reopen');
       await p.call('Page.reload');
-      await p.wait(`document.querySelector('.explorer-guide')?.contains(document.activeElement)`, 'plain reload retains welcome despite saved default camera');
-      await p.open('/', '1');
-      assert.equal(await p.evaluate(`!!document.querySelector('.explorer-guide')`), false);
-      await p.evaluate(`document.querySelector('.guide-trigger').focus()`);
-      await p.key('Enter', 'Enter', 13);
-      await p.wait(`document.querySelector('.explorer-guide input[type="checkbox"]')?.checked`, 'manual help retains opt-out');
-      await p.key('Escape', 'Escape', 27);
-      assert.equal(await p.evaluate(`localStorage.getItem('kfm.explorer.guide.dismissed.v2')`), '1');
-      await p.open('/', null, `localStorage.setItem('kfm.explorer.guide.dismissed.v1','1');`);
-      await p.wait(`document.querySelector('.explorer-guide')`, 'legacy preference does not imply v2 opt-out');
+      await p.wait(`document.querySelector('.explorer-guide')?.contains(document.activeElement)`, 'reload returns to the welcome where the visitor had it open');
       await p.open('/', null, `Object.defineProperty(Storage.prototype,'getItem',{value(){throw new DOMException('Storage blocked','SecurityError')}});`);
       await p.wait(`document.querySelector('.explorer-guide')?.contains(document.activeElement)`, 'blocked storage preserves a keyboard-ready welcome');
       await p.key('Escape', 'Escape', 27);
@@ -2978,7 +2965,6 @@ for (const [width, height] of [[1366, 768], [390, 844]]) {
       for (const url of ['/?c=-98.2,38.6&z=7&t=2026', '/?layers=sources', '/?maptab=localAtlas', '/?panel=layers']) {
         await p.open(url);
         assert.equal(await p.evaluate(`!!document.querySelector('.explorer-guide')`), false, url);
-        assert.equal(await p.evaluate(`localStorage.getItem('kfm.explorer.guide.dismissed.v2')`), null);
         if (url === '/?panel=layers') {
           await p.wait(`document.querySelector('[aria-label="Map layers"]')?.getAttribute('aria-hidden') === 'false'`, 'library return opens Layers');
           const browse = '[data-layer-view="official"]';
@@ -4525,28 +4511,22 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
 }
 
 for (const [width,height] of [[1280,800],[390,844]]) {
-  test(`remembered startup dismissal survives same-tab reload at ${width}x${height}`,{timeout:120000},async t=>{
+  test(`a closed welcome stays closed on reload at ${width}x${height}`,{timeout:120000},async t=>{
     const b=await browser(t),p=await pageSession(b,width,height);
     for(const close of ['escape','explore','close']) {
       await p.open('/?motion=off');await readyWelcome(p);
-      await p.evaluate(`document.querySelector('.welcome-preferences summary').focus()`);await p.key('Enter','Enter',13);
-      await p.wait(`document.querySelector('.welcome-preferences').open`,'startup options open');
-      await p.evaluate(`document.querySelector('.welcome-preferences input[type="checkbox"]').focus()`);await p.key(' ','Space',32);
-      await p.wait(`document.querySelector('.welcome-preferences input[type="checkbox"]').checked`,'remembered dismissal selected');
-      await p.evaluate(`document.querySelector('.welcome-preferences summary').focus()`);await p.key('Enter','Enter',13);
       if(close==='escape')await p.key('Escape','Escape',27);
       else {
         const selector=close==='close'?'.welcome-skip':'.welcome-toolbar .welcome-primary:not(.selection-open)';
         await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await p.key('Enter','Enter',13);
       }
-      await p.wait(`!document.querySelector('.living-welcome') && history.state?.kfmExplorerWelcome===false && localStorage.getItem('kfm.explorer.guide.dismissed.v2')==='1'`,'remembered dismissal saved in this entry');
+      await p.wait(`!document.querySelector('.living-welcome') && history.state?.kfmExplorerWelcome===false`,'the closed welcome is saved in this entry');
       await p.call('Page.reload');
       await p.wait(`document.querySelector('.map-chrome-dock') && history.state?.kfmExplorerView`,'restored document hydrated');
-      await p.wait(`!document.querySelector('.living-welcome') && (()=>{const e=document.querySelector('.guide-trigger');return e && !e.closest('[inert], [aria-hidden=\"true\"]') && e.getBoundingClientRect().width>0;})()`,'remembered startup leaves an interactive guide trigger');
-      assert.equal(await p.evaluate(`localStorage.getItem('kfm.explorer.guide.dismissed.v2')`),'1','the explicit opt-out remains saved');
-      assert.equal(await p.evaluate(`!!document.querySelector('.living-welcome')`),false,`${close}: reload honors Don't show on start`);
+      await p.wait(`!document.querySelector('.living-welcome') && (()=>{const e=document.querySelector('.guide-trigger');return e && !e.closest('[inert], [aria-hidden=\"true\"]') && e.getBoundingClientRect().width>0;})()`,'the map is left with a working guide button');
+      assert.equal(await p.evaluate(`!!document.querySelector('.living-welcome')`),false,`${close}: reload keeps it closed`);
       await p.evaluate(`document.querySelector('.guide-trigger').focus()`);await p.key('Enter','Enter',13);
-      await p.wait(`document.querySelector('.living-welcome .welcome-preferences input[type="checkbox"]')?.checked`,'manual reopening remains available with preference retained');
+      await p.wait(`document.querySelector('.living-welcome')?.contains(document.activeElement)`,'the guide button still opens it');
     }
   });
   test(`source status releases the previous map entry on browser Back at ${width}x${height}`,{timeout:90000},async t=>{
@@ -5530,13 +5510,16 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
   test(`science navigation is direct from welcome and Explorer on ${width}x${height}`, { timeout: 90000 }, async t => {
     const b = await browser(t, 'default');
     const p = await pageSession(b, width, height);
-    const verifyScience = () => p.wait(`location.pathname==='/science' && document.querySelector('main h1')?.textContent.includes('Science & Labs')`, 'Science & Labs directory opened');
+    const verifyScience = () => p.wait(`location.pathname==='/science' && document.querySelector('main h1')?.textContent.trim()==='Labs'`, 'Labs opened');
     const openScience = async selector => {
       await visibleTargetPoint(p, selector);
       await p.key('Tab', 'Tab', 9);
       await p.evaluate(`document.querySelector('${selector}').focus({preventScroll:true})`);
       assert.equal(await p.evaluate(`document.activeElement?.matches('${selector}:focus-visible')`), true, 'the direct entry has visible keyboard focus');
       await p.key('Enter', 'Enter', 13);
+      const labs = '[data-site-panel] h2 a[href="/science"]';
+      await p.wait(`document.querySelector('${labs}')`, 'the shared menu opens over the map');
+      await p.evaluate(`document.querySelector('${labs}').focus()`); await p.key('Enter', 'Enter', 13);
       await verifyScience();
     };
     await p.open('/?motion=off');
@@ -5549,7 +5532,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     await p.wait(`location.pathname==='/labs/observatory'&&document.querySelector('main h1')?.textContent.includes('County Observatory')`,'the homepage research action opens the working county comparison directly');
 
     await p.open('/?motion=off', '1');
-    const entry = width < 761 ? '.mobile-science-entry' : '.explorer-science-entry';
+    const entry = '.atlas-scope-strip [data-site-menu]';
     await p.wait(`!document.querySelector('.living-welcome') && document.querySelector('${entry}')?.getBoundingClientRect().width>=44`, 'an undismissed Explorer entry meets the touch target');
     if (width < 761) {
       const actions = await p.evaluate(`[...document.querySelector('.map-mobile-actions').children].map(action=>action.getBoundingClientRect().width)`);
@@ -5557,8 +5540,8 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     }
     await openScience(entry);
 
-    const search = `[...document.querySelectorAll('input[type="search"]')].find(input=>input.getAttribute('aria-label')==='Search Science & Labs'||[...input.labels].some(label=>label.textContent.trim()==='Search Science & Labs'))`;
-    await p.wait(search, 'the Science & Labs search field has its visible label');
+    const search = `[...document.querySelectorAll('input[type="search"]')].find(input=>input.getAttribute('aria-label')==='Search labs'||[...input.labels].some(label=>label.textContent.trim()==='Search labs'))`;
+    await p.wait(search, 'the Labs search field has its visible label');
     await p.evaluate(`(() => {const field=${search};field.scrollIntoView({block:'center'});field.focus();})()`);
     await p.call('Input.insertText', { text: 'river flow' });
     await p.wait(`[...document.querySelectorAll('main a')].some(link=>link.checkVisibility()&&/river flow/i.test(link.textContent))`, 'search exposes a visible River Flow tool link');
@@ -5854,7 +5837,7 @@ test('science follow-up: Heat & Rain reopens the inspected day, chart and corn w
     assert.equal(receipt.support.expectedDays, 29, 'the receipt retains the full selected leap month');
     await capture('science-followup-weather', '[aria-label="Observation view"]');
     await p.call('Page.navigate', { url: new URL('/science', origin).href });
-    await p.wait(`document.querySelector('main h1')?.textContent==='Science & Labs'`, 'a different real route opens before replay');
+    await p.wait(`document.querySelector('main h1')?.textContent==='Labs'`, 'a different real route opens before replay');
     await p.evaluate('history.back()');
     await assertView('2024-02-29', 'rain');
     assert.equal(await p.evaluate('location.href'), shared, 'Back reopens the latest replaceState selection');
@@ -5919,7 +5902,7 @@ test('science follow-up: farm questions open the assumption-based planner on 390
   const labelled = (selector, label) => `[...document.querySelectorAll(${JSON.stringify(selector)})].find(input=>input.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
   try {
     await p.call('Page.navigate', { url: new URL('/science?year=2023&retained=1', origin).href });
-    const search = labelled('main input[type="search"]', 'Search Science & Labs');
+    const search = labelled('main input[type="search"]', 'Search labs');
     await fill(search, 'pumping forage');
     assert.ok(scripts.length > 0, 'browser scripts are still held');
     assert.equal(await p.evaluate(`(${search}).value`), 'pumping forage', 'typing reaches the server-rendered field');

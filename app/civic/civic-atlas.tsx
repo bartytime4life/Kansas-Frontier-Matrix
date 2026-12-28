@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { anyText, oneOf, useKept } from "../kept-in-address";
 import { CIVIC_SOURCES, type CivicCategory } from "../civic-sources";
 import { CIVIC_CATEGORIES, CIVIC_REFLECTION_LENSES, civicCounties, civicMapHref, civicQuestion, civicSourcePage, civicSourceUrl, filterCivicSources, type CivicCounty, type CivicSourceWindow } from "../civic-model";
 import styles from "./civic.module.css";
@@ -9,7 +10,7 @@ import styles from "./civic.module.css";
 const sourceStatus = { "page-verified": "Source page checked", "link-verified": "Official link found", "needs-verification": "Needs verification" };
 
 export default function CivicAtlas() {
-  const [category, setCategory] = useState<CivicCategory | "all">("all"), [query, setQuery] = useState("");
+  const [category, setCategory] = useKept<CivicCategory | "all">("topic", "all", oneOf(CIVIC_CATEGORIES.map(item => item.id))), [query, setQuery] = useKept("find", "", anyText(120));
   const [counties, setCounties] = useState<CivicCounty[]>([]), [countyId, setCountyId] = useState("");
   const [countyState, setCountyState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [copyState, setCopyState] = useState<{ question: string; message: string } | null>(null);
@@ -54,7 +55,6 @@ export default function CivicAtlas() {
 
   return <main className={styles.page}>
     <div className={styles.shell}>
-      <header className={styles.topbar}><Link href="/">← Kansas map</Link><nav aria-label="Related KFM pages"><Link href="/topics">Explore topics</Link><Link href="/knowledge">Knowledge search</Link></nav></header>
       <div className={styles.hero}>
         <div><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · CIVIC ATLAS</p><h1>Understand the decisions<br />that shape your place.</h1>
           <p className={styles.lead}>Follow the public record from your community to the Capitol. Find the office, inspect the money, trace a decision, and ask better questions.</p>

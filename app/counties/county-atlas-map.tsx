@@ -4,6 +4,7 @@
 // Every county is a link to its page. The ranked table under the map holds every value the tooltip shows.
 // A link can bring its own measure: /counties?by=wheat#county-atlas. The chat's answers link here this way.
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { oneOf, useKept, wholeNumber } from "../kept-in-address";
 import type { AtlasCounty, AtlasFormat, AtlasMetric } from "../county-atlas";
 import type { EraKind, MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox, isCounty } from "../kansas-county-map-view";
@@ -97,14 +98,14 @@ function legendItems(metric: AtlasMetric, breaks: number[], values: number[]) {
 }
 
 export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props) {
-  const [mode, setMode] = useState<"compare" | "time">("compare");
-  const [metricId, setMetricId] = useState(metrics[0].id);
+  const [mode, setMode] = useKept<"compare" | "time">("map", "compare", oneOf(["time"]));
+  const [metricId, setMetricId] = useKept<string>("by", metrics[0].id, oneOf(metrics.map(item => item.id)));
   const [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null);
   const [listOpen, setListOpen] = useState(false);
   // Whoever follows a link to one measure came for the ranking, so the whole list is open for them.
   useEffect(() => {
     const by = new URLSearchParams(location.search).get("by");
-    if (metrics.some(item => item.id === by)) { setMetricId(by!); setListOpen(true); } // eslint-disable-line react-hooks/set-state-in-effect -- the address is only known in the browser
+    if (metrics.some(item => item.id === by)) setListOpen(true); // eslint-disable-line react-hooks/set-state-in-effect -- the address is only known in the browser
   }, [metrics]);
   const metric = metrics.find(item => item.id === metricId) ?? metrics[0];
   const groups = [...new Set(metrics.map(item => item.group))];
@@ -197,7 +198,7 @@ const FIRST_YEAR = 1855, LAST_YEAR = 2000;
 const ERA_CLASS: Record<EraKind, string> = { county: styles.eraCounty, extinct: styles.eraGone, territory: styles.eraGone, noncounty: styles.eraNone };
 
 function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; eras: MapEra[]; byFips: Map<string, AtlasCounty>; through: string }) {
-  const [year, setYear] = useState(1855);
+  const [year, setYear] = useKept<number>("year", 1855, wholeNumber(FIRST_YEAR, LAST_YEAR));
   const [playing, setPlaying] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   useEffect(() => {
@@ -208,7 +209,7 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
       return current < 1890 ? current + 1 : Math.min(LAST_YEAR, current + 5);
     }), 260);
     return () => clearInterval(timer);
-  }, [playing]);
+  }, [playing, setYear]);
   const day = `${year}-12-31`;
   const shown = eras.filter(era => era.start <= day && era.end >= day);
   const born = eras.filter(era => era.start.startsWith(`${year}-`) && isCounty(era));

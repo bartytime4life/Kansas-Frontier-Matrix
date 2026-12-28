@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { oneOf, useKept } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import { StepPlayer } from "../history-timelines/player";
 import styles from "../history-timelines/timelines.module.css";
@@ -25,8 +26,8 @@ function AreaCard({ area, current, onPick }: { area: TreatyArea; current: string
 
 export function TreatyMap({ data, counties }: { data: TreatyLands; counties: string[] }) {
   const dates = useMemo(() => treatyDates(data.areas), [data]);
-  const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [step, setStep] = useKept("date", 0, text => { const at = dates.indexOf(text); return at < 0 ? undefined : at; }, at => dates[at]);
+  const [picked, setPicked] = useKept<string | null>("area", null, oneOf(data.areas.map(area => area.number)));
   const [hover, setHover] = useState<Hover | null>(null);
   const map = useRef<HTMLDivElement>(null);
   const date = dates[step], named = data.areas.filter(area => areaState(area, date) === "now");

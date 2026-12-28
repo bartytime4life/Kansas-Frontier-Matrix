@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { COUNTY_PAGES, countyPath } from "../../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
 import { FiresMap } from "./fires-map";
 import { burnedAtLeast, DOWNLOAD, FIRES, FIRST, FOLDER, HALF, LAST, WHOLE_FROM } from "./fires-model";
+import { PageTools } from "../../page-tools";
 
 const title = "Flint Hills fires", description = `See which parts of the Kansas Flint Hills burned each spring, ${FIRST} to ${LAST}, and how often the same ground burns.`;
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/flint-hills-fires` } };
@@ -13,10 +13,10 @@ const million = (acres: number) => `${(acres / 1e6).toFixed(1)} million`, thousa
 export default function Page() {
   const links = Object.fromEntries(COUNTY_PAGES.map(county => [county.fips, countyPath(county)]));
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><a href={DOWNLOAD} download>Download the table (CSV)</a></header>
     <article className={explore.article}>
       <p className={explore.kicker}>Burned ground, seen from space</p>
       <h1>{title}</h1>
+      <PageTools><a href={DOWNLOAD} download>Download the table (CSV)</a></PageTools>
       <p>Every spring, large parts of the Flint Hills burn. From {WHOLE_FROM} to {LAST}, satellites saw about {million(burnedAtLeast(1))} acres of Kansas burn at least once. About {thousand(burnedAtLeast(HALF))} acres burned in {HALF} or more of those {FIRES.springs} springs.</p>
     </article>
     <FiresMap links={links} />

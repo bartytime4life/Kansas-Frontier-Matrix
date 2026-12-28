@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { oneOf, useKept, wholeNumber } from "../../kept-in-address";
 import timeline from "../history-timelines/timelines.module.css";
 import styles from "./crops.module.css";
 import { axis, CROPS, cropRank, cropValue, DOWNLOAD, ERAS, FIRST_YEAR, LAST_YEAR, MEASURES, MOMENTS, ordinal, startYear, WHEAT_HISTORY, type Crop, type Measure } from "./crops-model";
@@ -52,9 +53,13 @@ function Reading({ crop, measure, year }: { crop: (typeof CROPS)[number]; measur
   </li>;
 }
 
+const EVERY_CROP = CROPS.map(crop => crop.id).join(".");
+const cropList = (text: string): Crop[] => CROPS.map(crop => crop.id).filter(id => text.split(".").includes(id));
+
 export function CropsChart() {
-  const [measure, setMeasure] = useState<Measure>("harvested"), [year, setYear] = useState(LAST_YEAR), [over, setOver] = useState<number | null>(null);
-  const [crops, setCrops] = useState<Crop[]>(CROPS.map(crop => crop.id));
+  const [measure, setMeasure] = useKept<Measure>("measure", "harvested", oneOf(MEASURES.map(item => item.id))), [year, setYear] = useKept<number>("year", LAST_YEAR, wholeNumber(FIRST_YEAR, LAST_YEAR)), [over, setOver] = useState<number | null>(null);
+  const [kept, setKept] = useKept("crops", EVERY_CROP, text => cropList(text).join(".") || undefined), crops = cropList(kept);
+  const setCrops = (next: Crop[] | ((now: Crop[]) => Crop[])) => setKept(now => (typeof next === "function" ? next(cropList(now)) : next).join("."));
   const stage = useRef<HTMLDivElement>(null);
   const spec = MEASURES.find(item => item.id === measure)!, shown = over ?? year;
   const toggle = (id: Crop) => setCrops(now => now.includes(id) ? now.length > 1 ? now.filter(item => item !== id) : now : [...now, id]);

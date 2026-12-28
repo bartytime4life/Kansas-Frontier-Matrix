@@ -10,6 +10,7 @@ import { FlowChart } from './FlowChart.jsx';
 import { FLOW_SITES, buildFlowComparison, daysAtFlow, flowAtFrequency, flowPeriods, gaugeHref, watershedHref } from './flow-model.mjs';
 import { createFlowReport, flowReportCsv } from './flow-report.mjs';
 import styles from './river-flow.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const EMPTY = [];
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
@@ -110,12 +111,8 @@ export default function RiverFlow({ initial }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.navigation} aria-label="Research navigation">
-        <Link href="/labs">← Research Labs</Link>
-        <Link href="/explore/drought-and-water">Kansas water guide ↗</Link>
-      </nav>
       <header className={styles.hero}>
-        <h1>River Flow Lab</h1>
+        <h1>River flow</h1><LabTools><Link href="/explore/drought-and-water">Kansas water guide</Link></LabTools>
         <p>How often did the rivers run high or low? Compare two Kansas gauges using daily USGS records from the same dates.</p>
       </header>
 
