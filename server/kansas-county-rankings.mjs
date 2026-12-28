@@ -31,28 +31,54 @@ function meant(id,end,dated){
   heat:dated?[['heatIn']]:[['heat'],[end==='LEAST'?'january':'july']],rain:[[dated?'rainIn':'rain']],quakes:[[dated?'quakesIn':'quakes']],
  }[id]??[[id]];
 }
-/** The year to look up, and what to say when it is not the one asked for. */
-function yearFor(measure,time,now){
- const years=yearsOf(measure),asked=time.year??(time.lastYear?new Date(now).getUTCFullYear()-1:time.thisYear?new Date(now).getUTCFullYear():null),manyYears=Boolean(time.span||time.since||time.last||time.long);
- if(!years)return {year:null,latest:true,remark:asked||manyYears?`For ${measure.named}, KFM has one figure for each county, not one for each year.`:''};
+/** Averages, totals and surveys that have another measure with a figure for each year. */
+const HAS_YEARLY_TWIN=/^(?:rain|heat|quakes)$/,PAIRED_SURVEY=/^(?:ageSurvey|incomeSurvey)$/;
+/** The year to look up, and what to say when it is not the one asked for or, for an `open` question, only one of many. */
+function yearFor(measure,time,now,open){
+ const years=yearsOf(measure),asked=time.year??(time.lastYear?new Date(now).getUTCFullYear()-1:time.thisYear?new Date(now).getUTCFullYear():null);
+ if(!years)return {year:null,latest:true,remark:!asked&&!open||PAIRED_SURVEY.test(measure.id)?'':HAS_YEARLY_TWIN.test(measure.id)?'The chat cannot look up a stretch of years. Name a year to see that one alone.':`For ${measure.named}, KFM has one figure for each county, not one for each year.`};
  const last=years.at(-1),nearest=year=>years.findLast(item=>item<=year)??years[0];
  if(measure.since){
   const from=time.span?.[0]??time.since??(time.last?last-time.last:asked&&asked<last?asked:GROWTH_FROM),to=time.span?.[1]??last;
   let start=nearest(Math.min(from,to)),year=nearest(Math.max(from,to));
   if(start===year){if(year===last)start=years.at(-2);else year=years[years.indexOf(start)+1];}
   return {year,from:start,latest:year===last&&start===GROWTH_FROM,remark:start!==from||year!==to?`KFM has a figure for each year from ${MEASURES.people.every} on and for each census before that, so these are the nearest years it has.`
-   :time.long?'To see another stretch of time, ask about growth since a year, such as 1950.':''};
+   :open?'To see another stretch of time, ask about growth since a year, such as 1950.':''};
  }
- if(asked&&asked!==last){
-  const year=years.includes(asked)?asked:nearest(asked);
-  return {year,latest:year===last,remark:year===asked?'':asked>last?`KFM’s latest county figures for this are from ${last}.`:asked<years[0]?`KFM’s county figures for this begin in ${years[0]}.`:`KFM has no county figures for this in ${asked}, so here is ${year}, the last year before it.`};
+ // "From 1990 to 2000" is shown as it was in 2000.
+ const to=asked??(time.span&&Math.max(...time.span));
+ if(to&&to!==last){
+  const year=years.includes(to)?to:nearest(to);
+  return {year,latest:year===last,remark:to>last?`KFM’s latest county figures for this are from ${last}.`:to<years[0]?`KFM’s county figures for this begin in ${years[0]}.`:year!==to?`KFM has no county figures for this in ${to}, so here is ${year}, the last year before it.`:open?`KFM looks up one year at a time, and this is ${year}. Name a year to see another.`:''};
  }
- return {year:last,latest:true,remark:manyYears?'KFM looks up one year at a time, and this is the latest. Name a year to see another.':''};
+ return {year:last,latest:true,remark:open?'KFM looks up one year at a time, and this is the latest. Name a year to see another.':''};
 }
-const isDated=time=>Boolean(time.year||time.lastYear||time.thisYear);
-/** Each thing to answer, with the sources that answer it. */
-const topicsOf=(plan,now)=>plan.topics.flatMap(({id,end})=>meant(id,end,isDated(plan.time))
- .map(sources=>sources.map(source=>({measure:MEASURES[source],end,when:yearFor(MEASURES[source],plan.time,now),paired:sources.length>1}))));
+const isDated=time=>Boolean(time.year||time.lastYear||time.thisYear),hasRange=time=>Boolean(time.span||time.since||time.last);
+/** The years with a figure each year and, apart from them, the censuses before. One of those stands for ten years. */
+const tiersOf=({every=0},years)=>[years.filter(year=>year>=every),years.filter(year=>year<every)].filter(list=>list.length);
+/**
+ * For a question about many years, the years on file that it covers (`asked`) and those that can settle it (`over`), oldest
+ * first. Empty when it is about one year, when it does not say which, or when this kind of answer does not count years.
+ */
+function yearsAsked({kind,counties,time},measure,end){
+ if(!measure.first||measure.since||isDated(time)||time.long||!time.ever&&!hasRange(time)||!(kind==='first'||kind==='check'||kind==='among'&&counties.length===2))return {};
+ const all=yearsOf(measure),last=all.at(-1),from=time.span?Math.min(...time.span):time.since??(time.last?last-time.last+1:all[0]),to=time.span?Math.max(...time.span):last;
+ // Who has the least is known only for years in which every county has a figure, and too few of those settle nothing.
+ const asked=all.filter(year=>year>=from&&year<=to),over=end==='MOST'||kind==='among'?asked:asked.filter(year=>standing(measure,year).counted===ALL);
+ if(over.length<2||over.length*2<asked.length)return {};
+ // "First most often" would say little where some years stand for ten.
+ return kind==='first'?{asked:tiersOf(measure,asked)[0],over:tiersOf(measure,over)[0]}:{asked,over};
+}
+/** Whether a question is about many years while the answer has one figure. No yes or no can stand on that. */
+const isOpen=({long,ever,said,...time},measure)=>Boolean(long||(measure.since?ever:hasRange(time)||(measure.first?ever:ever&&(said==='always'||said==='once'))));
+/** Each thing to answer, with the sources that answer it. "Has it always been the wettest?" needs the rain of every year. */
+function topicsOf(plan,now){
+ const {kind,time}=plan,yearly=isDated(time)||(kind==='check'||kind==='among')&&(hasRange(time)||time.said==='always'||time.said==='once');
+ return plan.topics.flatMap(({id,end})=>meant(id,end,yearly).map(sources=>sources.map(source=>{
+  const measure=MEASURES[source],{asked,over}=yearsAsked(plan,measure,end),open=!over&&!isDated(time)&&isOpen(time,measure);
+  return {measure,end,asked,over,open,when:yearFor(measure,time,now,open),paired:sources.length>1};
+ })));
+}
 
 // ---- The order of the counties ----
 /** The counties that have a figure, from the end that was asked about, in groups that show the same one. */
@@ -103,15 +129,64 @@ function runnersUp(part){
  const who=({rows})=>rows.length>6?rows.length+' counties':calledAll(rows);
  return `${who(second)} ${second.rows.length>1?'come':'comes'} next${beside(part,second,lead)}${third&&lead.rows.length+second.rows.length<3?`, then ${who(third)}${beside(part,third,lead)}`:''}.`;
 }
-/** Which county has been first most often. "Which county usually grows the most wheat?" asks for this. */
-function mostOften({measure},usually){
- if(!measure.first||measure.since)return '';
- const {years,counties}=timesFirst(measure),[{count}]=counties,top=counties.filter(item=>item.count===count),since=`the ${years.length} years on file since ${years[0]}`;
- if(years.length<10)return '';
- const share=count===years.length?'every one of '+since:`${count} of ${since}`;
- if(top.length>1)return `${calledAll(top.map(({row})=>row))} have been first most often, in ${share} each.`;
- return `${called(top[0].row)} has been first ${count===years.length?'':'most often, '}in ${share}.${usually&&counties[1]?` ${called(counties[1].row)} was first in ${counties[1].count}.`:''}`;
+
+// ---- Many years together ----
+/** "64 of the 99 years on file since 1926", "every one of the 6 censuses from 1890 to 1940" */
+function ofYears(count,years,{measure,asked=years},whose='every county'){
+ const [from,to]=[years[0],years.at(-1)],censuses=measure.every&&to<measure.every,onFile=asked.filter(year=>year>=from&&(!censuses||year<measure.every)).length;
+ const what=censuses?'censuses':onFile===years.length?'years on file':'years with a figure for '+whose;
+ return `${count===years.length?'every one':count||'none'} of the ${years.length} ${what} ${to===yearsOf(measure).at(-1)?'since '+from:`from ${from} to ${to}`}`;
 }
+const DONE={grew:'grown',was:'been',got:'had'};
+/** "Sumner County has grown the most winter wheat", or "grew" when the years ended before the latest one. */
+function hasDone(rows,[one,many,rest],years,measure,not=''){
+ const several=rows.length>1,past=years.at(-1)!==yearsOf(measure).at(-1)&&!measure.every&&!not;
+ return `${rows.length>3?rows.length+' counties':calledAll(rows)} ${past?several?many:one:`${several?'have':'has'} ${not}${DONE[one]??one}`} ${rest}`;
+}
+/** Which county has been first most often. "Which county usually grows the most wheat?" asks for this. */
+function mostOften(part){
+ const {measure,end,over}=part,years=over??tiersOf(measure,yearsOf(measure))[0],times=timesFirst(measure,years,end),[lead,next]=times;
+ if(!lead)return '';
+ const top=times.filter(({count})=>count===lead.count).map(({row})=>row);
+ return `${hasDone(top,end==='MOST'?['was','were','first']:measure.low,years,measure)} ${lead.count===years.length?'':'most often, '}in ${ofYears(lead.count,years,part)}${top.length>1?' each':''}.`
+  +(over&&end==='MOST'&&top.length===1&&next?` ${called(next.row)} was first in ${next.count}.`:'');
+}
+/**
+ * Yes or no for what a question says of many years, or null when the years on file leave it open. A thing `held` in some
+ * `of` the years. `leads` is whether it held more often than for any other county.
+ */
+const settled=(said,held,of,leads)=>held===of||said==='once'&&held>0||said==='usually'&&held*2>of?true:!held||said==='always'||said==='usually'&&!leads?false:null;
+/** The years to tell of: those with yearly figures, or the censuses when it held only then, or all when that says it best. */
+const toldOf=(measure,years,held)=>held.length===years.length?years:tiersOf(measure,years).find(list=>list.some(year=>held.includes(year)))??years;
+/** ", but in none of the 9 censuses from 1890 to 1970", for a thing that held in every year since. */
+function butBefore(part,years,told,held){
+ const before=years.filter(year=>!told.includes(year)),also=held.filter(year=>before.includes(year)).length;
+ return told.every(year=>held.includes(year))&&also<before.length?`, but in ${also?'only ':''}${ofYears(also,before,part)}`:'';
+}
+/** "Has Reno County ever grown the most wheat?" */
+function oneOverYears(part,row,{nth:place,time:{said}}){
+ const {measure,end,over,when}=part,at=place??1;
+ const held=over.filter(year=>{const found=placeOf({...part,when:{year}},row);return found?.place===at&&(found.value||end==='LEAST'||!measure.none);});
+ const years=toldOf(measure,over,held),count=years.filter(year=>held.includes(year)).length,[verb,verbs,rest]=end==='MOST'?measure.high:measure.low;
+ // Who was first most often says nothing where censuses and yearly figures are counted together.
+ const times=at>1||tiersOf(measure,years).length>1?[]:timesFirst(measure,years,end),most=times[0]?.count??0,top=times.filter(item=>item.count===most).map(item=>item.row),leads=count>0&&count===most;
+ const more=count===years.length?[]:[leads&&top.length===1&&'more often than any other county',count>0&&held.at(-1)!==when.year&&'most recently in '+held.at(-1)].filter(Boolean);
+ const others=leads||!most||top.length>3?'':most===years.length?` It was ${calledAll(top)} every time.`:` Most often it was ${calledAll(top)}, in ${most}${top.length>1?' each':''}.`;
+ return {verdict:said==='usually'?settled(said,count,years.length,leads):settled(said,held.length,over.length,leads),
+  text:`${hasDone([row],[verb,verbs,at>1?rest.replace('the ',`the ${nth(at)} `):rest],years,measure,count?'':'not ')} in ${ofYears(count,years,part).replace(/^none/,'any')}${more.length?', '+more.join(' and '):butBefore(part,over,years,held)}.${others}`};
+}
+/** "Has Johnson County always had more people than Sedgwick County?" Null when no year has a figure for both. */
+function twoOverYears(part,{counties:[one,two],yesOrNo,time:{said}},words){
+ const {measure,end,over}=part,at=(row,year)=>figure(measure,row.fips,year),both=over.filter(year=>at(one,year)!==null&&at(two,year)!==null);
+ if(!both.length)return null;
+ const ahead=(a,b)=>both.filter(year=>end==='MOST'?at(a,year)>at(b,year):at(a,year)<at(b,year)),held=ahead(one,two),others=ahead(two,one),years=toldOf(measure,both,held.length?held:others);
+ // The county that is asked about comes first in a yes or no, if it was ever ahead, and otherwise the one that was so more often.
+ const within=list=>years.filter(year=>list.includes(year)).length,[[first,count],[second,fewer]]=[[one,within(held)],[two,within(others)]].sort((a,b)=>yesOrNo&&held.length?0:b[1]-a[1]),same=years.length-count-fewer;
+ return {verdict:said==='usually'?settled(said,within(held),years.length,within(held)>=within(others)):settled(said,held.length,both.length),
+  text:count?`${hasDone([first],[measure.high[0],'',words],years,measure)} in ${ofYears(count,years,part,'both')}${fewer?`, and ${called(second)} in ${fewer}`:butBefore(part,both,years,first===one?held:others)}.${same?` They show the same figure in ${same}.`:''}`
+   :`${calledAll([one,two])} show the same figure for ${measure.named} in ${ofYears(same,years,part,'both')}.`};
+}
+const yesNo=verdict=>verdict===null?'':verdict?'Yes. ':'No. ';
 
 // ---- How good an answer is ----
 /** How many counties have a figure, for each thing that was looked up. */
@@ -144,7 +219,7 @@ function uncertain(part){
 }
 /** The lines under an answer: how many counties, the sources and the limits. */
 const support=(parts,...more)=>{
- const sources=unique(parts.map(({measure,when})=>measure.source(when.year,when.from)));
+ const sources=unique(parts.flatMap(({measure,when,over})=>[measure.source(when.year,when.from),over&&measure.source(over[0])]));
  return [...coverages(parts),...unique(more),`${sources.length>1?'Sources':'Source'}: ${sources.join('; ')}.`,...unique(parts.map(({measure,when})=>typeof measure.note==='function'?measure.note(when.year,when.from):measure.note))].join(' ');
 };
 
@@ -177,9 +252,10 @@ function agreement(topics){
 }
 /** "Which county grows the most wheat?" */
 function whichIsFirst(plan,topics){
- const parts=topics.flat(),lines=parts.map(part=>[leader(part),runnersUp(part)].filter(Boolean).join(' '));
- const often=parts.length===1&&plan.ends[0]==='MOST'&&parts[0].when.latest?mostOften(parts[0],plan.time.ever):'';
- return answer({parts,lead:plan.time.ever&&often?often:agreement(topics),lines:often&&!plan.time.ever?[lines[0]+' '+often]:lines,more:[...parts.map(uncertain),...parts.map(fullerYear)],rows:leadersOf(parts)});
+ // "Which county usually grows the most wheat?" asks who has been first most often, and any other question ends with it.
+ const parts=topics.flat(),alone=parts.length===1,often=parts.map(part=>part.over||alone&&part.measure.first&&!part.measure.since&&part.end==='MOST'&&part.when.latest?mostOften(part):''),leads=alone&&parts[0].over&&often[0];
+ const lines=parts.map((part,n)=>[leader(part),runnersUp(part),leads?'':often[n]].filter(Boolean).join(' '));
+ return answer({parts,lead:leads||agreement(topics),lines,more:[...parts.map(uncertain),...parts.map(fullerYear)],rows:leadersOf(parts)});
 }
 /** "Which county grows the second most wheat?" */
 function whichIsNth(plan,topics){
@@ -231,7 +307,8 @@ function standingOf(part,row){
   return `${none} This is the newest one it has: ${called(row)} ${measure.tells(then.value,row)}${whenOf({...part,when:{year}})}, ${rankWords({...part,when:{year}},then)}.`;
  }
  const told=`${called(row)} ${measure.tells(found.value,row)}${marginOf(part,row)}${whenOf(part)}`;
- return measure.ranks?`${told}. ${measure.ranks(found.place-1,found.sharing.length)}`:`${told}, ${rankWords(part,found)}.`;
+ // "Of the 105 counties, 43 were founded earlier" counts from the earliest one, also when the newest county is asked for.
+ return measure.ranks?`${told}. ${measure.ranks(placeOf({...part,end:'MOST'},row).place-1,found.sharing.length)}`:`${told}, ${rankWords(part,found)}.`;
 }
 /** "which ranks 2nd of the 71 counties with a figure" */
 function rankWords(part,{value,place,sharing}){
@@ -247,14 +324,16 @@ function eachOf(plan,topics){
 }
 /** "Is Sumner County the top wheat county?" */
 function isItFirst(plan,topics){
- const parts=topics.flat(),[row]=plan.counties,yes=parts.map(part=>{const found=placeOf(part,row);return found?plan.nth?found.place===plan.nth:found.place===1:false;});
+ const parts=topics.flat(),[row]=plan.counties,alone=parts.length===1,yes=parts.map(part=>placeOf(part,row)?.place===(plan.nth??1));
+ // Being first in the latest year does not make it "always", and not being first does not make it "never".
+ const years=parts.map(part=>part.over?oneOverYears(part,row,plan):null),verdicts=parts.map((part,n)=>years[n]?years[n].verdict:part.open?null:yes[n]);
  const lines=parts.map((part,n)=>{
-  const found=placeOf(part,row),start=parts.length>1||!found?'':yes[n]?'Yes. ':'No. ';
+  const found=placeOf(part,row),start=alone&&(found||years[n])?yesNo(verdicts[n]):'';
   const first=plan.nth&&yes[n]?`${called(row)} ${part.measure.tied?`ranks ${nth(plan.nth)} for ${tiedFor(part)}`:`${wordsFor(part,found.value)[0]} ${wordsFor(part,found.value)[2].replace('the ',`the ${nth(plan.nth)} `)}`}${whenOf(part)}: ${amountOf(part,found.value,[row])}.`:leader(part);
-  const often=plan.time.ever&&part.end==='MOST'&&part.when.latest?' '+mostOften(part,false):'';
-  return start+first+(yes[n]?plan.nth?'':' '+runnersUp(part):' '+standingOf(part,row))+often;
+  const now=[first,yes[n]?plan.nth?'':runnersUp(part):standingOf(part,row)];
+  return start+(alone?[years[n]?.text,...now]:[...now,years[n]?.text]).filter(Boolean).join(' ');
  });
- const lead=parts.length<2?'':yes.every(Boolean)?'Yes.':!yes.some(Boolean)?'No.':topics.length>1?'It depends on what you compare.':'The two sources disagree.';
+ const lead=alone||verdicts.includes(null)?'':verdicts.every(Boolean)?'Yes.':!verdicts.some(Boolean)?'No.':topics.length>1?'It depends on what you compare.':'The two sources disagree.';
  return answer({parts,lead,lines,more:parts.map(uncertain),rows:[...parts.map(({measure})=>({row,measure})),...leadersOf(parts)]});
 }
 /** "Which has more cattle, Haskell or Scott County?" */
@@ -266,16 +345,18 @@ function amongThem(plan,topics){
   const year=yearsOf(measure).findLast(all);
   return year?{...part,when:{year,latest:false,remark:`The latest year with a figure for ${plan.counties.length>2?'each of them':'both'} is ${year}.`}}:part;
  });
- const end=plan.less?'LEAST':plan.ends[0],lines=parts.map(given=>{
-  const part={...given,end},{measure}=part,have=plan.counties.filter(row=>figureOf(part,row)!==null),gone=plan.counties.filter(row=>!have.includes(row));
+ const lines=parts.map(given=>{
+  // "The most wheat and the least rain" has an end for each, and "less" is the low end of what can be less.
+  const end=plan.less&&given.measure.less?'LEAST':given.end,part={...given,end},{measure}=part,have=plan.counties.filter(row=>figureOf(part,row)!==null),gone=plan.counties.filter(row=>!have.includes(row));
   const missing=gone.length?`KFM has no figure on ${measure.named} for ${calledAll(gone)}${whenOf(part)}.`:'';
   if(have.length<2)return [missing,...have.map(row=>standingOf(part,row))].join(' ');
   const sorted=[...have].sort((a,b)=>(figureOf(part,b)-figureOf(part,a))*(end==='MOST'?1:-1)),[a,b]=sorted,top={...part,end:'MOST'},places=sorted.map(row=>placeOf(top,row));
   const word=end==='LEAST'&&measure.less?measure.less:measure.more,shown=row=>amountOf(part,figureOf(part,row),[row]);
   const ranks=places.map(({place})=>numbered(place));
   if(have.length===2){
-   const same=figureOf(part,a)===figureOf(part,b),yes=plan.yesOrNo&&parts.length===1&&!same?(a===plan.counties[0]?'Yes. ':'No. '):'';
-   if(same)return `${plan.yesOrNo&&parts.length===1?'No. ':''}${calledAll(have)} ${measure.next?'have the same':'show the same figure for'} ${measure.named}${whenOf(part)}: ${shown(a)}. ${missing}`.trim();
+   const same=figureOf(part,a)===figureOf(part,b),years=part.over&&twoOverYears(part,plan,word);
+   const yes=(plan.yesOrNo&&parts.length===1?yesNo(part.over?years?.verdict??null:part.open?null:!same&&a===plan.counties[0]):'')+(years?years.text+' ':'');
+   if(same)return `${yes}${calledAll(have)} ${measure.next?'have the same':'show the same figure for'} ${measure.named}${whenOf(part)}: ${shown(a)}. ${missing}`.trim();
    const verb=measure.high[0].replace(/ (?:had|warmed)$/,''),told=row=>measure.tells(figureOf(part,row),row);
    const close=isEstimate(part)&&!certain(part,a,b)?' The difference is within the margin of error, so the order is not certain.':'';
    const compared=measure.turned?`${called(a)} ${told(a)}${whenOf(part)}, and ${called(b)} ${told(b)}`:`${called(a)} ${verb} ${word}${whenOf(part)}: ${shown(a)}, against ${measure.brief(figureOf(part,b),b)} in ${called(b)}`;
@@ -296,7 +377,7 @@ export function answerPlan(plan,now,whole=true){
  const topics=topicsOf(plan,now),parts=topics.flat();
  if(!canBeSaid(parts))return null;
  // "How many people have ever lived in Reno County?" asks about all the years together.
- if(plan.time.ever&&(plan.kind==='each'||plan.kind==='among')&&parts.some(({measure})=>measure.first))return null;
+ if(plan.time.ever&&plan.kind==='each'&&parts.some(({measure})=>measure.first))return null;
  const found=KINDS[plan.kind](plan,topics),fewer=plan.topics.length>1?{topics:plan.topics.slice(0,-1)}:plan.counties.length>1?{counties:plan.counties.slice(0,Math.min(MOST_NAMED,plan.counties.length-1))}:null;
  if(fewer&&Buffer.byteLength(found.text)>LONGEST_ANSWER)return answerPlan({...plan,...fewer},now,false);
  return {...found,text:whole?found.text:'This is only part of the answer, because a reply has room for a few things at a time.\n\n'+found.text,plan};

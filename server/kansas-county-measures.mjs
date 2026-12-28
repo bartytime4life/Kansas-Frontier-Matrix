@@ -202,13 +202,15 @@ export function yearsOf(measure){
 }
 /** How many counties have a figure in a year. */
 export const counted=(measure,year)=>standing(measure,year).counted;
-const firsts=new Map();
-/** How often each county had the highest figure, most often first. Years that a county shares count for each. */
-export function timesFirst(measure){
- if(!firsts.has(measure.id)){
-  const all=yearsOf(measure).filter(year=>year>=(measure.every??measure.first)),times=new Map();
-  for(const year of all)for(const row of standing(measure,year).groups[0].rows)times.set(row,(times.get(row)??0)+1);
-  firsts.set(measure.id,{years:all,counties:[...times].map(([row,count])=>({row,count})).sort((a,b)=>b.count-a.count)});
+/**
+ * How often each county was at one end in these years, most often first. A year that counties share counts for each of them,
+ * and a year with nothing at all, such as one without an earthquake, has no first county.
+ */
+export function timesFirst(measure,years,end='MOST'){
+ const times=new Map();
+ for(const year of years){
+  const {value,rows}=standing(measure,year).groups.at(end==='MOST'?0:-1);
+  if(value||end==='LEAST'||!measure.none)for(const row of rows)times.set(row,(times.get(row)??0)+1);
  }
- return firsts.get(measure.id);
+ return [...times].map(([row,count])=>({row,count})).sort((a,b)=>b.count-a.count);
 }

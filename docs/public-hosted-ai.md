@@ -29,6 +29,15 @@ or three has more, and any of these for one year, "last year", "this year" or "e
 question may go on from the one before: "And corn?", "Which one grows the least?", "In
 1990?", "What about Reno County?", "How many people live there?".
 
+**Questions about many years are settled by every year on file**, and never by the latest
+one alone. "Is Sumner always the top wheat county?" gets a no: it led in 64 of 99 years.
+"Has Reno ever been first?" gets a yes: in 16 years, most recently in 1996. "Always" means
+all of the years, "ever" at least one and "usually" more than half. "From 1990 to 2000",
+"since 2000" and "in the last 10 years" count the years in that stretch. Where the words or
+the tables leave it open, the answer has the count, or the latest figure and a line that
+says it is only that, and no yes or no. That is so for land and tornado records, which have
+one figure for all the years.
+
 **Every answer says how good it is.** It gives the year, the source and how many of the
 105 counties have a figure, such as 71 for wheat in 2025. It says when counties tie: 32
 share the earliest founding date. It says when two sources disagree: the lowest household

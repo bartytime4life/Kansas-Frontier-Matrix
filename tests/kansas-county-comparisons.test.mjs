@@ -159,6 +159,116 @@ test('ties, sources that disagree and years with few counties are said, not hidd
  assert.match(text('Is Butler County the largest county?'),/^It depends on what you compare\./);
 });
 
+// ---- Many years together ----
+/** The measures with a figure for each year, and the years that every county has one. */
+const YEARLY=Object.keys(FROM_TABLES).filter(id=>yearsOf(MEASURES[id]));
+/** A plan for "Has … always been first?" and its like, as the question is read. */
+const overYears=(kind,id,end,counties,said,more={})=>({kind,measures:[id],ends:[end],topics:[{id,end}],led:[id],asked:true,counties,top:null,nth:null,ranked:false,exact:true,asksFigure:true,left:[],yesOrNo:true,less:false,...more,
+ time:{year:null,lastYear:false,thisYear:false,span:null,since:null,last:null,long:false,ever:said!==null,said,...more.time}});
+const verdictOf=text=>text.match(/^(Yes|No)\. /)?.[1]??null;
+
+test('"always", "ever" and "usually" are settled by every year on file, and never by the latest one alone',()=>{
+ let checked=0;const wrongBefore=[];
+ for(const id of YEARLY){
+  const {digits}=MEASURES[id],every=yearsOf(MEASURES[id]),rows=every.map(year=>new Map(COUNTIES.map(({fips,county})=>[county,rounded(FROM_TABLES[id](fips,year),digits)])));
+  // Who was first in each year, straight from the released tables. In a year without an earthquake no county was.
+  const at=pick=>rows.map(figures=>{const known=[...figures].filter(([,value])=>value!==null),end=pick(...known.map(([,value])=>value));return new Set(known.filter(([,value])=>value===end&&(end||id!=='quakesIn')).map(([county])=>county));}),first=at(Math.max);
+  // The least is known where every county has a figure for every year.
+  if(id!=='quakesIn'&&rows.every(figures=>![...figures.values()].includes(null))){
+   const last=at(Math.min);
+   for(const row of COUNTIES)for(const said of ['always','once']){
+    const count=last.filter(set=>set.has(row.county)).length,{text}=answerPlan(overYears('check',id,'LEAST',[row],said),now);
+    assert.equal(verdictOf(text),(said==='always'?count===every.length:count)?'Yes':'No',`the least ${id} ${row.county} ${said}: ${count} of ${every.length}\n${text}`);checked++;
+   }
+  }
+  for(const row of COUNTIES){
+   const count=first.filter(set=>set.has(row.county)).length,latest=first.at(-1).has(row.county);
+   for(const [said,right] of [['always',count===every.length?'Yes':'No'],['once',count?'Yes':'No']]){
+    const {text}=answerPlan(overYears('check',id,'MOST',[row],said),now);
+    assert.equal(verdictOf(text),right,`${id} ${row.county} ${said}: first in ${count} of ${every.length}\n${text}`);checked++;
+    if((latest?'Yes':'No')!==right)wrongBefore.push(`${id} ${row.county} ${said}`);
+   }
+   // Censuses stand for ten years, and age and income have a second source that answers "usually" as well.
+   if(/^(?:people|age|income)$/.test(id))continue;
+   const {text}=answerPlan(overYears('check',id,'MOST',[row],'usually'),now),most=Math.max(...COUNTIES.map(({county})=>first.filter(set=>set.has(county)).length));
+   assert.equal(verdictOf(text),count*2>every.length?'Yes':count&&count===most?null:'No',`${id} ${row.county} usually: ${text}`);
+   if(count&&count<every.length)assert.ok(text.includes(` in ${count} of the ${every.length} years on file since ${every[0]}`),`${id} ${row.county}: ${count} of ${every.length}\n${text}`);
+  }
+ }
+ assert.ok(checked>6000,checked+' answers');
+ // The latest year alone would have got these wrong.
+ for(const known of ['wheat Sumner always','people Johnson always','wheat Reno once','people Wyandotte once'])assert.ok(wrongBefore.includes(known),known);
+});
+
+test('two counties are compared over every year on file as well',()=>{
+ const pairs=[['Johnson','Sedgwick'],['Reno','Ellis'],['Haskell','Scott'],['Wyandotte','Johnson'],['Harper','Sumner'],['Cherokee','Morton']].map(names=>names.map(name=>COUNTIES.find(({county})=>county===name)));
+ for(const id of YEARLY)for(const pair of pairs)for(const [one,two] of [pair,pair.toReversed()]){
+  const both=yearsOf(MEASURES[id]).map(year=>[one,two].map(({fips})=>rounded(FROM_TABLES[id](fips,year),MEASURES[id].digits))).filter(figures=>!figures.includes(null)),more=both.filter(([a,b])=>a>b).length;
+  if(!both.length)continue;
+  for(const [said,right] of [['always',more===both.length?'Yes':'No'],['once',more?'Yes':'No']]){
+   const {text}=answerPlan(overYears('among',id,'MOST',[one,two],said),now);
+   assert.equal(text.match(/^(?:The latest year with a figure for both is \d+\.\n\n)?(Yes|No)\. /)?.[1],right,`${id} ${one.county} ${two.county} ${said}: ${more} of ${both.length}\n${text}`);
+  }
+ }
+});
+
+test('questions about many years are read and worded',()=>{
+ const text=question=>reply(question).text,today=' Sumner County grew the most winter wheat in 2025: 12,358,000 bushels.';
+ for(const [start,...questions] of [
+  ['No. Sumner County has grown the most winter wheat in 64 of the 99 years on file since 1926, more often than any other county.'+today,'Is Sumner County always the top wheat county?','Is Sumner County the top wheat county every year?','Has Sumner County consistently grown the most wheat?'],
+  ['Yes. Sumner County has grown the most winter wheat in 64 of the 99 years on file since 1926, more often than any other county.'+today,'Is Sumner County usually the top wheat county?','Has Sumner County ever been the top wheat county?'],
+  // "Each year" and "of all time" can mean more than one thing, so they get the count and no yes or no.
+  ['Sumner County has grown the most winter wheat in 64 of the 99 years on file since 1926, more often than any other county.'+today,'Does Sumner County grow the most wheat each year?','Is Sumner County the top wheat county of all time?'],
+  ['No. Decatur County has not grown the most winter wheat in any of the 99 years on file since 1926. Most often it was Sumner County, in 64.'+today,'Has Decatur County ever been the top wheat county?'],
+  ['Yes. Reno County has grown the most winter wheat in 16 of the 99 years on file since 1926, most recently in 1996. Most often it was Sumner County, in 64.'+today,'Did Reno County ever grow the most wheat?'],
+  ['No. Reno County has grown the second most winter wheat in 43 of the 99 years on file since 1926. Reno County grew the second most winter wheat in 2025','Is Reno County always the second largest wheat county?'],
+  ['Haskell County has grown the most corn in 27 of the 68 years on file since 1958, more often than any other county and most recently in 2003. Thomas County','Is Haskell County usually the top corn county?'],
+  ['Yes. Johnson County has had the highest median household income in every one of the 30 years on file since 1993.','Has Johnson County always had the highest income?'],
+  ['No. Wyandotte County has not had the highest median household income in any of the 30 years on file since 1993. It was Johnson County every time.','Has Wyandotte County ever had the highest income?'],
+  // The population has a figure for each year since 1980 and one for each census before.
+  ['No. Johnson County has had the most people in 26 of the 46 years on file since 1980, more often than any other county.','Has Johnson County always had the most people?'],
+  ['Yes. Wyandotte County has had the most people in 6 of the 12 censuses from 1860 to 1970, more often than any other county and most recently in 1940.','Has Wyandotte County ever had the most people?'],
+  ['No. Greeley County has had the fewest people in every one of the 46 years on file since 1980, but in only 3 of the 9 censuses from 1890 to 1970.','Has Greeley County always had the fewest people?'],
+  // A stretch of years counts those years.
+  ['Sumner County grew the most winter wheat in 10 of the 11 years on file from 1990 to 2000, more often than any other county. Sumner County grew the most winter wheat in 2000: 13,439,000 bushels.','Was Sumner County the top wheat county from 1990 to 2000?'],
+  ['Yes. Johnson County has had the highest median household income in every one of the 25 years on file since 2000.','Has Johnson County had the highest income since 2000?'],
+  ['Sumner County has been first most often, in 8 of the 9 years on file since 2016. Greeley County was first in 1.\n\nSumner County grew the most winter wheat in 2025','Which county grew the most wheat in the last 10 years?'],
+  // Two counties.
+  ['No. Johnson County has had more people in 26 of the 46 years on file since 1980, and Sedgwick County in 20. Johnson County had more people on July 1, 2025','Has Johnson County always had more people than Sedgwick County?'],
+  ['Yes. Reno County has had more people in every one of the 56 years on file since 1880.','Has Reno County always had more people than Ellis County?'],
+  ['No. Haskell County has had more cattle in 38 of the 52 years on file since 1975, and Scott County in 14.','Does Haskell County have more cattle than Scott County every year?'],
+  ['No. Ellis County has had less rain and snow in 109 of the 131 years on file since 1895, and Reno County in 22.','Has Ellis County always had less rain than Reno County?'],
+  // An average year is what "usually" means for rain.
+  ['Yes. Cherokee County gets the most rain and snow: 45.3 inches in an average year.','Is Cherokee County usually the wettest county?','Does Cherokee County get the most rain each year?'],
+  ['No. Cherokee County has had the most rain and snow in 38 of the 131 years on file since 1895, more often than any other county and most recently in 2023. Cowley County','Has Cherokee County always been the wettest county?'],
+  // One figure for all the years cannot say "always", so there is no yes or no.
+  ['For tornado records, KFM has one figure for each county, not one for each year.\n\nFord County has the most tornado records from 1950 to 2025: 115.','Has Ford County always had the most tornadoes?'],
+  ['For land, KFM has one figure for each county, not one for each year.\n\nButler County has the most land','Has Butler County always been the largest county by area?'],
+  ['Yes. Ford County has the most tornado records from 1950 to 2025: 115.','Is Ford County the county with the most tornadoes on record?'],
+  ['To see another stretch of time, ask about growth since a year, such as 1950.\n\n- Pottawatomie County grew the fastest','Has Pottawatomie County always been the fastest growing county?'],
+  ['KFM looks up one year at a time, and this is the latest. Name a year to see another.\n\nThe 5 counties that grew the most winter wheat in 2025','What are the top five wheat counties of all time?','What are the top five wheat counties since 2000?'],
+  ['The chat cannot look up a stretch of years. Name a year to see that one alone.\n\nHarper County has had the most earthquakes from 1973 to 2025: 2,723.','Which county had the most earthquakes in the last 10 years?'],
+ ])for(const question of questions)assert.ok(text(question).startsWith(start),`${question}\n${text(question)}`);
+ // The censuses that were looked at are a source too.
+ assert.match(text('Has Wyandotte County ever had the most people?'),/ Sources: Census Bureau population estimates; census counts\.$/);
+ // 24 of the 53 years had no earthquake in Kansas, so nobody was first in them.
+ assert.equal(new Set(quakeYears.filter(row=>Number(row.earthquakes)>0).map(row=>row.year)).size,29);
+ assert.match(text('Which county had the most earthquakes last year?'),/ Harper County has been first most often, in 7 of the 53 years on file since 1973\./);
+});
+
+test('each thing keeps its own end, and an older county is older whichever end is asked for',()=>{
+ const text=question=>reply(question).text;
+ assert.match(text('Which has the most wheat and the least rain, Reno County or Ellis County?'),/^- Reno County grew more winter wheat in 2025: 8,957,000 bushels, against 3,283,000 in Ellis County\..*\n- Ellis County gets less rain and snow: 25\.0 inches in an average year, against 30\.5 inches in Reno County\./);
+ assert.match(text('Which has the most people and the least land, Reno, Ellis or Ford County?'),/^- People on July 1, 2025, from high to low: Reno County .*\n- Land, from low to high: Ellis County /);
+ assert.match(text('Which has a smaller largest town, Reno or Ellis County?'),/^Reno County has a larger town or city: Hutchinson, with 40,006 people in the 2020 census, against Hays \(21,116 people\) in Ellis County\./);
+ // The dates come from the released table of county versions.
+ const founded=new Map(COUNTIES.map(({fips,county})=>[county,grouped(versions).get(fips).map(row=>row.start_date).sort()[0]]));
+ for(const {county} of COUNTIES){
+  const mine=founded.get(county),earlier=[...founded.values()].filter(date=>date<mine).length;
+  for(const question of [`Is ${county} County the newest county?`,`When was ${county} County founded?`])assert.ok(text(question).includes(earlier?`Of the 105 counties, ${earlier} were founded earlier`:'No county was founded earlier')||county==='Haskell',`${question} ${earlier}\n${text(question)}`);
+ }
+});
+
 test('everyday wordings are understood',()=>{
  const wheat='Sumner County grew the most winter wheat in 2025',cows='Haskell County had the most cattle on January 1, 2026: 395,000.';
  for(const [start,...questions] of [
@@ -262,11 +372,15 @@ test('for the weather now, the chat points to the page that has it',()=>{
 });
 
 // ---- Every answer ----
-/** One question for each measure, both ends, a list, a place, one county, two counties and a check. */
+/** One question for each measure, both ends, a list, a place, one county, two counties and a check, and the last over many years. */
 const EVERY=Object.keys(MEASURES).flatMap(id=>['MOST','LEAST'].flatMap(end=>{
  if(!MEASURES[id][end==='MOST'?'high':'low'])return [];
  const row=name=>COUNTIES.find(item=>item.county===name),base={measures:[id],ends:[end],topics:[{id,end}],led:[id],asked:true,counties:[],top:null,nth:null,ranked:false,exact:true,asksFigure:true,left:[],yesOrNo:false,less:false,time:{year:null,lastYear:false,thisYear:false,span:null,since:null,last:null,long:false,ever:false}};
- return [{...base,kind:'first'},{...base,kind:'list',top:20},{...base,kind:'place',nth:2},{...base,kind:'each',counties:[row('Chautauqua'),row('Pottawatomie'),row('Leavenworth')]},{...base,kind:'among',counties:[row('Chautauqua'),row('Pottawatomie')]},{...base,kind:'check',counties:[row('Leavenworth')],yesOrNo:true}];
+ return [{...base,kind:'first'},{...base,kind:'list',top:20},{...base,kind:'place',nth:2},{...base,kind:'each',counties:[row('Chautauqua'),row('Pottawatomie'),row('Leavenworth')]},{...base,kind:'among',counties:[row('Chautauqua'),row('Pottawatomie')]},{...base,kind:'check',counties:[row('Leavenworth')],yesOrNo:true},
+  ...[{ever:true,said:'always'},{ever:true,said:'once'},{ever:true,said:'usually'},{ever:true,said:null},{since:2000},{last:10},{span:[1990,2000]},{span:[1890,1940]},{long:true}].flatMap(asked=>{
+   const time={...base.time,said:null,...asked};
+   return [{...base,time,kind:'first'},{...base,time,kind:'place',nth:2},{...base,time,kind:'check',counties:[row('Johnson')],yesOrNo:true},{...base,time,kind:'check',nth:2,counties:[row('Reno')],yesOrNo:true},{...base,time,kind:'among',counties:[row('Reno'),row('Sedgwick')],yesOrNo:true}];
+  })];
 }));
 test('every answer gives the source and how many counties have a figure, fits the reply and passes the browser’s check',()=>{
  let longest=0;

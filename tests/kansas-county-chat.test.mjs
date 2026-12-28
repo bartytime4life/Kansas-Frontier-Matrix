@@ -51,6 +51,19 @@ test('a follow-up goes on from the question before it',async()=>{
   ['Which county was founded last?',LOOKED_UP,'Haskell County','March 23, 1887'],
   ['How much land does it have?',LOOKED_UP,'Haskell County','square miles'],
  ]);
+ // "And Reno County?" asks whether that one has always been first, and "In 1996?" about one year.
+ await talk([
+  ['Is Sumner County always the top wheat county?',LOOKED_UP,'No. Sumner County','in 64 of the 99 years'],
+  ['And Reno County?',LOOKED_UP,'No. Reno County','in 16 of the 99 years'],
+  ['And corn?',LOOKED_UP,'No. Reno County has not grown the most corn in any of the 68 years'],
+  ['Has Johnson County always had more people than Sedgwick County?',LOOKED_UP,'No. Johnson County','26 of the 46 years'],
+  ['And Shawnee County?',LOOKED_UP,'Shawnee County had 178,607 people on July 1, 2025'],
+ ]);
+ await talk([
+  ['Has Reno County ever grown the most wheat?',LOOKED_UP,'Yes. Reno County','most recently in 1996'],
+  ['In 1996?',LOOKED_UP,'Yes. Reno County grew the most winter wheat in 1996'],
+  ['And in 1997?',LOOKED_UP,'No. Sumner County grew the most winter wheat in 1997'],
+ ]);
 });
 
 test('one county, then another, then the two compared',async()=>{

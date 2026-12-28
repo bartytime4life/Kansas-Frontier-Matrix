@@ -31,7 +31,7 @@ const NOTHING_GROWN='(?= (?:$|in |since |by |from |over |between |during |of |an
 const RULES=[
  // When. "Average" and "each year" change nothing: every figure here is one or the other already, and the answer says which.
  [`(?<= (?:tell|show|give) )us`,''],[`most of (?:its|the|their|all)`,'most-of'],[`(?:in )?(?:what|which) (?:year|date|day)(?= (?:was|were|is|did))`,'when'],
- [`(?:(?:on|the) )?(?:average|averages|averaged|mean|median|annual|annually|yearly)(?: year)?|(?:in )?(?:each|every|a|an|per|the) (?:typical |normal |given |average )?year`,''],
+ [`(?:(?:on|the) )?(?:average|averages|averaged|mean|median|annual|annually|yearly)(?: year)?|(?:in )?(?:each|every|a|an|per|the) (?:typical |normal |given |average |single )?year`,''],
  [`(?:in |so far )?this year(?: so far)?`,'THISYEAR'],[`right now|just now|current|currently|now|nowadays|today|these days|at the moment|(?:at )?present|presently|so far|overall|in total|altogether`,''],
  [`(?:between|from) (?:the )?(?:year )?(${YEAR}) (?:and|to|through|until|till) (?:the )?(${YEAR})|(${YEAR}) (?:to|through) (${YEAR})`,(all,a,b,c,d)=>`SPAN:${a??c}:${b??d}`],
  [`(?:ever )?since (?:the )?(?:year )?(${YEAR})`,'SINCE:$1'],
@@ -201,6 +201,15 @@ const SIZE=/^(?:largest|biggest|smallest|tiniest|larger|bigger|smaller)$/;
 /** A bare "McPherson" or "Leavenworth" could be the city where these are asked. */
 const TOWNS_HAVE_TOO=new Set('people density growth gain age older young income homeValue rent degrees jobs founded oldest size town bridges tornadoes hail quakes strongestQuake'.split(' '));
 const YES_OR_NO=/^(?:(?:and|so|but|hi|hello|hey|ok|okay|well|please) )*(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would)\b/;
+/**
+ * What a question says of many years: that a thing was so in all of them ("always"), in most of them ("usually") or at least
+ * "once", as in "Has it ever been first?". Null when it does not say, as in "of all time" and "on record".
+ */
+function saidOf(shape,parts,yesOrNo){
+ if(/\b(?:always|consistently|year after year)\b/.test(shape)||yesOrNo&&/\bevery (?:single )?year\b/.test(shape))return 'always';
+ if(/\bever\b/.test(shape)&&/\bEVER (?:.* )?(?:MOST|LEAST|MORE|LESS|NTH)\b/.test(parts.join(' ')))return 'once';
+ return /\b(?:usually|typically|normally|generally|traditionally|historically|most years|(?:over|through|throughout) (?:the years|time))\b/.test(shape)?'usually':null;
+}
 
 /** The counties a question names, or `unsure` when a name may stand for a town or a place in another state. */
 function countiesNamed(names,aboutCounties,measures){
@@ -258,7 +267,8 @@ const areListed=(parts,measures)=>{
  * first?), 'among' (which of these counties) and 'each' (these counties' figures). `topics` pairs each measure with the end
  * asked about, `led` holds the measures that have one, and `asked` is whether there is one at all. `exact` is false when
  * the question asks for more than the figures: `left` holds the words that say so, and `asksFigure` is false when its form
- * does. `comparesOnly` is whether it asks for more or less of one thing, and not for the most or the least.
+ * does. `comparesOnly` is whether it asks for more or less of one thing, and not for the most or the least. `time.ever` is
+ * whether it is about all the years together, and `time.said` what it says of them.
  */
 export function comparisonIn(question,{about=null,earlier=null}={}){
  let asked=readQuestion(question.replace(/#\s?(?=\d)/g,'number ')),found=read(question,asked);
@@ -315,7 +325,11 @@ export function comparisonIn(question,{about=null,earlier=null}={}){
   // Only the measure or the year is new.
   counties=earlier.counties;ends=earlier.ends;kind=earlier.kind;top=earlier.top;nth=earlier.nth;
  }
- if(goesOn&&says.names&&!says.end&&counties.length)kind=counties.length>1&&earlier.kind==='among'?'among':'each';
+ // "And Reno County?" asks for its figure, but after "Has Sumner County always been first?" it asks the same of Reno County.
+ if(goesOn&&says.names&&!says.end&&counties.length){
+  kind=counties.length>1&&earlier.kind==='among'?'among':counties.length===1&&earlier.kind==='check'&&earlier.time.ever?'check':'each';
+  if(kind==='check'){ends=earlier.ends;nth=earlier.nth;}
+ }
  if(!ends.length)ends=['MOST'];
  // "The most wheat and the least rain" asks for one end of each, and in "people in the county with the most wheat" only the
  // wheat has an end.
@@ -334,7 +348,9 @@ export function comparisonIn(question,{about=null,earlier=null}={}){
  const asksFigure=!NO_FIGURE.test(parts.join(' ').replace(POLITE,'')+' ');
  const exact=Boolean(kind)&&!left.length&&!unsure&&place&&howMany&&asksFigure&&!inLargest&&!andLargest&&(measures.length===1||areListed(parts,measures))&&!(measures.length>1&&(more||less)&&!found.any)
   &&!Number.isNaN(top)&&years.length<2&&!(nth&&top)&&!(has(words,'how')&&has(words,'counties')&&/\bhow many (?:kansas )?counties\b/.test(shape));
- const time={year:years[0]??null,lastYear:found.lastYear,thisYear:found.thisYear,span:found.span,since:found.since,last:found.last,long:found.long,ever:found.ever};
- if(goesOn&&!says.year&&!time.span&&!time.since&&!time.last&&!time.long&&earlier.time)Object.assign(time,{...earlier.time,ever:time.ever||earlier.time.ever});
- return {kind,measures,ends,topics:measures.flatMap(id=>endsOf(id).map(end=>({id,end}))),led,asked:says.end||found.any||found.ranked,counties,top,nth,ranked:found.ranked,time,exact,asksFigure,left,comparesOnly:(more||less)&&!superlative&&!found.any&&measures.length===1,yesOrNo:YES_OR_NO.test(shape),less:less&&!more,asksCounty:place,elsewhere:false};
+ // "Which gets more rain each year?" means the rain of a year. "Does it grow the most each year?" can mean every one of them.
+ const yesOrNo=YES_OR_NO.test(shape),everyYear=yesOrNo&&/\b(?:each|every) (?:single )?year\b/.test(shape);
+ const time={year:years[0]??null,lastYear:found.lastYear,thisYear:found.thisYear,span:found.span,since:found.since,last:found.last,long:found.long,ever:found.ever||everyYear,said:saidOf(shape,parts,yesOrNo)};
+ if(goesOn&&!says.year&&!time.span&&!time.since&&!time.last&&!time.long&&earlier.time)Object.assign(time,{...earlier.time,ever:time.ever||kind!=='each'&&earlier.time.ever,said:time.said??earlier.time.said});
+ return {kind,measures,ends,topics:measures.flatMap(id=>endsOf(id).map(end=>({id,end}))),led,asked:says.end||found.any||found.ranked,counties,top,nth,ranked:found.ranked,time,exact,asksFigure,left,comparesOnly:(more||less)&&!superlative&&!found.any&&measures.length===1,yesOrNo,less:less&&!more,asksCounty:place,elsewhere:false};
 }
