@@ -159,7 +159,7 @@ export default function CountyObservatory() {
   const chooseCounty = fips => change({countyA:fips});
   const select = (label,key,options)=> <label>{label}<select aria-label={label} value={settings[key]} onChange={event=>change({[key]:typeof DEFAULTS[key]==='number'?Number(event.target.value):event.target.value})}>{options.map(option=><option key={typeof option==='object'?option.key:option} value={typeof option==='object'?option.key:option}>{typeof option==='object'?option.label:option}</option>)}</select></label>;
 
-  return <div className={styles.page}>
+  return <div className={`kfm-paper ${styles.page}`}>
     <main className={styles.main}>
       <div className={styles.intro}><div><h1>County Observatory</h1><p>Compare all 105 counties by people, income, schooling, bridges and air quality.</p>{ready && <PageTools><a href="#population-balance">Population change</a></PageTools>}</div></div>
       {status && <div className={styles.status} role="status"><span>{status}</span><button type="button" aria-label="Dismiss investigation status" onClick={()=>{setStatus('');setShareURL('');}}>×</button>{shareURL && <label>Investigation link<input readOnly value={shareURL} onFocus={event=>event.currentTarget.select()}/></label>}</div>}

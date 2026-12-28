@@ -47,6 +47,7 @@ the map, and pages added in December could be reached from only one or two place
   stay with the chart.
 - **Helpers:** `kfm-card`, `kfm-button`, `kfm-main` (the one main button), `kfm-over` (a small line above a heading), `kfm-small` (notes),
   `kfm-links` (a row of links with room to tap).
+- **On paper:** a page with its own print layout adds `kfm-paper` to its outer element, so the shared rules print dark ink on white.
 - **Every lab has it already:** `app/labs/layout.jsx` puts `kfm-look` around them all, so a new lab only adds `kfm-start` and its own layout.
 - **Buttons that are part of a picture**, such as the days of a calendar or the marks of a chart, keep their own shape inside `kfm-own`.
 - **Wide charts on a phone** slide sideways inside a box that takes the keyboard; they do not shrink until the numbers are unreadable.

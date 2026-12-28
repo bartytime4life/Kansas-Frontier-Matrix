@@ -162,7 +162,7 @@ export default function NotebookHub() {
   const removedDrafts = Object.values(drafts).filter(draft => !entries.some(entry => entry.id === draft.entry.id));
   const hiddenDrafts = Object.keys(drafts).filter(id => entries.some(entry => entry.id === id) && !shown.some(entry => entry.id === id));
   const draftProps = id => ({ onChange: value => changeDraft(id, value), onSave: () => saveNotes(id), onCancel: () => closeDraft(id), onReload: () => reloadNotes(id), onDownload: () => downloadDraft(id) });
-  return <div className={styles.page}>
+  return <div className={`kfm-paper ${styles.page}`}>
     <main className={styles.main}>
       <section className={styles.intro} aria-labelledby="notebook-title"><div><p className={styles.eyebrow}>YOUR WORK / YOUR BROWSER</p><h1 id="notebook-title">Notebook</h1><p>Reopen the work you saved in the labs. It stays on this device unless you download it.</p></div><div className={styles.download}><button type="button" onClick={exportNotebook} disabled={!entries.length}>Download full notebook ↓</button><span>{privateCount ? `Includes personal notes and ${privateCount} private attachment${privateCount === 1 ? '' : 's'}.` : 'Portable JSON · saved notes, settings + source fingerprints'}</span></div></section>
       <StarterInvestigations/>

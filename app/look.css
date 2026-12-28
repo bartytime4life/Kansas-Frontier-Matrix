@@ -95,3 +95,9 @@
 .kfm-look :is(p, li, dd) { overflow-wrap: break-word; }
 .kfm-look.kfm-look h1 + div { margin-top: 14px; }
 .kfm-look.kfm-look .kfm-start > p + p { margin-top: 12px; }
+
+/* A page with its own layout for paper adds `kfm-paper`: the same rules then print dark ink on white. */
+@media print {
+  .kfm-paper { --kfm-bg: #fff; --kfm-panel: #fff; --kfm-raised: #f2f5f5; --kfm-line: #b9c4cb; --kfm-edge: #66798d; --kfm-ink: #14202b; --kfm-soft: #26343f;
+    --kfm-quiet: #44525e; --kfm-gold: #6b4e00; --kfm-link: #0c5460; --kfm-good: #17603a; --kfm-warn: #8a3d0c; color: #14202b; color-scheme: light; }
+}
