@@ -192,7 +192,7 @@ test("observed-run labels distinguish window clipping and missing boundaries", (
 
 test("loading and retry states keep comparison exports and share unavailable until data is ready", () => {
   const html = render(ui.default, { manifest });
-  assert.match(html, /Reading Kansas county assessments/);
+  assert.match(html, /Loading the county figures/);
   assert.match(html, /aria-busy="true"/);
   assert.ok(html.includes('<label for="drought-threshold">County area threshold (%)</label>'));
   for (const label of ["Copy comparison link", "Download comparison CSV", "Download analysis receipt"]) assert.match(html, new RegExp(`<button[^>]*disabled=""[^>]*>${label}`));
@@ -241,7 +241,7 @@ test("winter wheat panel exposes distinct harvest years, reported support and of
   assert.match(html, /<dd>46<\/dd>/);
   assert.match(html, /47\/47/);
   assert.match(html, /County winter wheat estimates/);
-  assert.match(html, /Reading USDA county estimates/);
+  assert.match(html, /Loading USDA county estimates/);
   assert.match(html, /bushels per acre/);
   assert.match(html, /records alone do not establish causes or crop losses/);
   assert.doesNotMatch(html, /no local copy of USDA yield/);

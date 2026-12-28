@@ -14,7 +14,7 @@ const whole = new Intl.NumberFormat("en-US");
 
 export default function Page() {
   const links = Object.fromEntries(COUNTY_PAGES.map(county => [county.fips, countyPath(county)])), off = COUNTED.filter(county => gap(county) !== 0).length;
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>State census of 1875 and federal census of 1880</p>
       <h1>{title}</h1>
@@ -33,7 +33,7 @@ export default function Page() {
       <p>In 1875, shares are of everyone in the county’s table, including people born in Kansas and those with no answer. The count was taken after the locust year of 1874. The book says many people had left for the winter and were missed.</p>
       <p>Counties are drawn as they stood in June of each year. In 1875, {WHERE_FROM.counties.length - COUNTED.length} of the {WHERE_FROM.counties.length} have no table. The figures are county totals only. No person is named.</p>
       <h2>Where this comes from</h2>
-      <p>The tables were printed in the Kansas State Board of Agriculture’s <a href="https://archive.org/details/cu31924089430007">Fourth Annual Report</a> (Topeka, 1876). Claude, an AI model, copied them from page scans for this site. A <a href="https://archive.org/details/centennialediti00managoog">second scan</a> supplied five counties missing from the first.</p>
+      <p>The tables were printed in the Kansas State Board of Agriculture’s <a href="https://archive.org/details/cu31924089430007">Fourth Annual Report</a> (Topeka, 1876). An AI model copied them from page scans for this site. A <a href="https://archive.org/details/centennialediti00managoog">second scan</a> supplied five counties missing from the first.</p>
       <p>Every table was added up and compared with the book’s own counts. {COUNTED.length - off} of {COUNTED.length} agree exactly. The other {off} were read again and are kept as printed. Most are off by fewer than 30 people. The largest gap is in Ellis County, where the table is 108 people short of 940.</p>
       <p>The 1880 figures are Table XIV of the federal census volume <a href="https://www2.census.gov/library/publications/decennial/1880/vol-01-population/1880_v1-14.pdf">Statistics of the Population of the United States</a> (1883), copied the same way. All {WHERE_BORN.counties.length} counties are there, and every column adds up to the state total printed elsewhere in the volume. The scan is poor. Three figures were settled partly by that total: people born in Missouri in Cloud and Franklin counties, and in Tennessee in Cowley.</p>
       <p>Later state censuses, 1885 and 1895 among them, asked the same question. No printed county tables for them have been found yet.</p>

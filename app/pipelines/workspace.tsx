@@ -39,7 +39,7 @@ export default function PipelineDashboard({ initial }: { initial: Snapshot }) {
     return () => clearInterval(interval);
   }, []);
   const sources = new Map(snapshot.sources.map(source => [source.id, source]));
-  return <main className="pipeline-workspace">
+  return <main className="kfm-look pipeline-workspace">
     <h1>Card pipelines &amp; source coverage</h1>
     <p>Follow each current topic card and map recipe to its source context, planned data and review requirements.</p>
     <p>Existing map displays are checked when selected in the Explorer. This page checks approved hosted snapshots; it does not measure the private PC’s capture jobs.</p>

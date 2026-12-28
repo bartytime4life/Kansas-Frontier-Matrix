@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`,
 
 export default function Page() {
   const paths = new Map(COUNTY_PAGES.map(county => [county.fips, countyPath(county)]));
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Production map and timeline</p>
       <h1>{title}</h1>

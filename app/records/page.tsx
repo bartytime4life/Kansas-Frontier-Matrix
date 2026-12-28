@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>The extremes in the data</p>
       <h1>Kansas records</h1>

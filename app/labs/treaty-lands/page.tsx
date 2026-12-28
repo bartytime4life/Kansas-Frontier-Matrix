@@ -10,7 +10,7 @@ const title = "Treaty lands of Kansas", description = "Move through the dates of
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/treaty-lands` } };
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Treaty map and timeline</p>
       <h1>{title}</h1>

@@ -3,6 +3,7 @@
 .clue figcaption { margin-bottom: 8px; color: #dbbd7b; font-weight: 600; }
 .clue svg { display: block; width: 100%; height: auto; max-width: 560px; margin: 0 auto; }
 .clue svg text { fill: #c8d4df; font-size: 14px; }
+@media (max-width: 640px) { .clue svg text { font-size: 16px; } }
 .axis { stroke: #4a5d70; stroke-width: 1; }
 .line { fill: none; stroke: #7ab0d6; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .dot { fill: #7ab0d6; stroke: #172330; stroke-width: 2; }
@@ -44,3 +45,4 @@ section.result p { margin: 0 0 14px; }
 .guesses strong, .guesses span { display: block; }
 .guesses strong { color: #e6edf5; }
 @media (max-width: 720px) { .board { grid-template-columns: 1fr; } }
+@media (max-width: 360px) { .clue svg text { font-size: 20.5px; } }

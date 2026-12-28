@@ -45,6 +45,7 @@ a.small.small { width: auto; background: rgb(12 20 28 / 82%); pointer-events: au
 .all a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
 
 @media (max-width: 1100px) { .brand span { display: none; } .lists { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .bar .choices a { padding: 0 8px; } .bar .askBar { padding: 0 6px; } }
 @media (max-width: 760px) {
   /* Search is its picture here, so that Ask KFM stays in the bar on every phone. */
   .bar { gap: 10px; }

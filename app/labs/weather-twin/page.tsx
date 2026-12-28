@@ -19,7 +19,7 @@ const PLACES = [...REGIONS.map(regionSlug), ...COUNTIES.map(county => county.slu
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const view = readView(await searchParams, PLACES);
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Monthly weather since {FIRST_YEAR}</p>
       <h1>{title}</h1>

@@ -18,7 +18,7 @@ const PAIRS = pairs as unknown as readonly MapPair[];
 const COUNTY_NAMES = Object.fromEntries(COUNTY_PAGES.filter(({ slug }) => PAIRS.some(pair => pair.county === slug)).map(({ slug, name }) => [slug, name]));
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <h1>{title}</h1>
       <p>Both maps show the same ground. Look at the roads, railroads, water and town edges, then pick the older map.</p>

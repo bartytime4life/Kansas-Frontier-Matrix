@@ -17,7 +17,7 @@ const gone = buildings.filter(building => building.in2023 === "open");
 const goneAfter1939 = gone.filter(building => building.in1939 === "building" || building.in1939 === "part");
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <h1>{title}</h1>
       <p>In 1920 the Sanborn Map Company drew the buildings of downtown Garden City so insurers could judge the fire risk. Lay that map over photos taken from the air and you can see what is gone.</p>
@@ -38,7 +38,7 @@ export default function Page() {
         <li>Sheds under about 14 square meters, and buildings drawn in gray, are not outlined.</li>
       </ul>
       <h2>How it was made</h2>
-      <p>A program traced the colored buildings on the map, and Claude, an AI model, compared each outline with both photos. No one has checked those readings against city records. The map was turned and scaled to match eight street corners, which land within one meter of where they are today.</p>
+      <p>A program traced the colored buildings on the map, and an AI model compared each outline with both photos. No one has checked those readings against city records. The map was turned and scaled to match eight street corners, which land within one meter of where they are today.</p>
       <p>Blocks near a cemetery or a former boarding school are left out of comparisons like this one, so that it can&rsquo;t point to graves. That is why Garden City was used and some other towns were not.</p>
       <h2>Sources</h2>
       <ul className={styles.list}>

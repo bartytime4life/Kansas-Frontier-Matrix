@@ -39,7 +39,7 @@ export function PaperTownsMap({ counties, width, height }: { counties: County[];
     <section aria-label="Towns">
       <h2 className={styles.heading}>{chosen ? chosen.name : picked === NO_COUNTY ? "County not known" : "All of Kansas"}</h2>
       <p className={styles.status} role="status"><strong>{say(listed.length)}</strong>{chosen && <> · <a href={chosen.href}>Open the county page</a></>}</p>
-      {listed.length > 0 && <div className={styles.scroll}><table className={styles.table}>
+      {listed.length > 0 && <div className={styles.scroll} role="group" tabIndex={0} aria-label="List of places"><table className={styles.table}>
         <thead><tr><th scope="col">Town</th>{!chosen && <th scope="col">County</th>}<th scope="col">Kind</th><th scope="col" style={{ minWidth: "11rem" }}>Post office</th><th scope="col" style={{ minWidth: "16rem" }}>What the 1912 list says</th></tr></thead>
         <tbody>{listed.map(town => <tr key={`${town.name}-${town.counties.join("-")}`}>
           <td>{town.name}</td>{!chosen && <td>{town.counties.length ? town.counties.map(fips => byFips.get(fips)!.name.replace(/ County$/, "")).join(" or ") : "Not known"}</td>}<td>{KINDS[town.evidence].label}</td><td>{officeText(town)}</td>

@@ -152,7 +152,7 @@ test("depth coverage makes sparse deep moisture visible without implying no temp
 
 test("initial page shows the selected station loading and keeps analytical exports disabled", () => {
   const html = render(ui.default, { manifest });
-  assert.match(html, /Reading Oakley 19 SSW observations/);
+  assert.match(html, /Loading Oakley 19 SSW/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);

@@ -59,7 +59,7 @@ test("submission keyset pages in index order without gaps or repeats", { skip: !
 
 test("unknown and withheld paths share one accessible 404", async () => {
   const notFound = await read("app/not-found.tsx");
-  assert.match(notFound, /<main className="kfm-not-found">/);
+  assert.match(notFound, /<main className="kfm-look kfm-not-found"/);
   assert.equal((notFound.match(/<h1>/g) ?? []).length, 1);
   assert.match(notFound, /<nav aria-label="Where to go next">/);
   const rendered = notFound.slice(notFound.indexOf("return ("));
@@ -95,7 +95,7 @@ test("audit fixes keep landmarks, roles and in-text links valid", async () => {
   assert.ok(conversation, "the hosted conversation retains log semantics");
   for (const attribute of ["aria-live='polite'", "aria-label='KFM chat conversation'", "tabIndex={0}"]) assert.ok(conversation.includes(attribute), attribute);
   assert.match(await read("app/globals.css"), /\.timeline-detail > section > :is\(header, \.timeline-frame-status\) \{/);
-  assert.match(await read("app/observatory/sources/page.tsx"), /return <main className="event-research">/);
+  assert.match(await read("app/observatory/sources/page.tsx"), /return <main className="kfm-look event-research"/);
 
   assert.match(await read("app/acquisition/workspace.module.css"), /\.page :is\(p,li,dd,td\)>a\{text-decoration:underline\}/);
   assert.match(await read("app/downloads/workspace.module.css"), /\.page :is\(p,li,dd,td\)>a:not\(\.primaryLink\) \{ text-decoration:underline; \}/);

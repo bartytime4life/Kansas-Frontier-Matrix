@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <h1>{title}</h1>
       <p>What the newest public records say about Kansas. Each set of numbers shows its own dates and source.</p>

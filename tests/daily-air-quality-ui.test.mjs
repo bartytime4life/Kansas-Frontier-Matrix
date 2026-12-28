@@ -146,7 +146,7 @@ test("phone axes use HTML text at the same projected ticks without changing the 
 
 test("initial rendering is a true loading state with disabled exports and all six original sources", () => {
   const html = render(ui.default, { manifest });
-  assert.match(html, /Reading the county AQI observations/);
+  assert.match(html, /Loading the county air readings/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);

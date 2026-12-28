@@ -14,7 +14,7 @@
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .dot { stroke: #101923; stroke-width: 2; }
 .era { fill: #22303f; }
-.eraText { fill: #c8d4df; font-size: 11px; }
+.eraText { fill: #c8d4df; font-size: 12px; }
 .hit { fill: transparent; cursor: pointer; }
 .year { display: flex; align-items: center; gap: 14px; }
 .year input { flex: 1 1 0; width: 0; }

@@ -139,7 +139,7 @@ export default function DataLab(){
    }
   }
  }
- return <main className={styles.lab}>
+ return <main className={`kfm-look ${styles.lab}`}>
   <header><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · RECORD LAB</p><h1>Data lab</h1><p>Open a collection of records, check what it holds and what is missing, and turn it into a short research brief.</p></header>
   <section className={styles.packs} aria-label="Research starting points"><h2>Start with a question</h2><div>{RESEARCH_PACKS.map(pack=>{
    const collections=packCollections(pack.id),first=collections[0],maps=collections.filter(c=>c.geometry).slice(0,6);

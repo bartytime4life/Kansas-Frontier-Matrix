@@ -1,23 +1,23 @@
 .page {
-  --ink: #f5f1e6;
-  --body: #c6d9dd;
-  --background: #071b26;
-  --panel: #102e3b;
-  --line: #345563;
+  --ink: var(--kfm-ink);
+  --body: var(--kfm-soft);
+  --background: var(--kfm-bg);
+  --panel: var(--kfm-panel);
+  --line: var(--kfm-line);
   --cyan: #70d5db;
-  --gold: #f4c577;
+  --gold: var(--kfm-gold);
   min-height: 100vh;
   padding: clamp(1rem, 4vw, 3rem) 1rem 4rem;
   background: var(--background);
   color: var(--ink);
   color-scheme: dark;
-  font: 1rem/1.55 system-ui, sans-serif;
+  font: 1rem/1.55 var(--kfm-font);
 }
 
 .frame { max-width: 68rem; margin-inline: auto; }
-.page a { color: #a3e2e4; text-underline-offset: .2em; }
+.page a { color: var(--kfm-link); text-underline-offset: .2em; }
 .page :is(a, button, select, input, summary, [tabindex]):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.page h1, .page h2 { font-family: Georgia, serif; font-weight: 400; }
+.page h1, .page h2 { font-family: var(--kfm-font); font-weight: 400; }
 .page h2 { font-size: clamp(1.55rem, 3.8vw, 2.25rem); line-height: 1.18; margin: 0; }
 .page p { margin: .45rem 0 0; color: var(--body); }
 .navigation { display: flex; gap: 0 1.25rem; flex-wrap: wrap; font-size: .91rem; }
@@ -45,13 +45,13 @@
   min-height: 2.75rem;
   padding: .45rem .7rem;
   border-radius: .35rem;
-  border: 1px solid #668995;
+  border: 1px solid var(--kfm-edge);
   background: var(--panel);
   color: var(--ink);
-  font: 1rem/1.2 system-ui, sans-serif;
+  font: 1rem/1.2 var(--kfm-font);
 }
 .page button { cursor: pointer; }
-.page button:hover:not(:disabled) { border-color: var(--cyan); background: #1e4856; }
+.page button:hover:not(:disabled) { border-color: var(--cyan); background: var(--kfm-raised); }
 .page :is(button, select):disabled { opacity: .65; cursor: default; }
 .selects select, .chartIntro select { width: 100%; min-width: 0; }
 .coverage {
@@ -77,12 +77,12 @@
 .frequencyButtons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
 .frequencyButtons button { padding: .45rem .65rem; font-weight: 700; }
 .frequencyButtons button span { display: block; margin-top: .15rem; color: var(--body); font-size: .79rem; font-weight: 450; }
-.frequencyButtons button[aria-pressed=true] { color: var(--gold); border-color: var(--gold); background: #243b40; }
+.frequencyButtons button[aria-pressed=true] { color: var(--gold); border-color: var(--gold); background: var(--kfm-raised); }
 .slider label { display: flex; justify-content: space-between; color: var(--body); font-size: .9rem; }
 .slider strong { color: var(--ink); }
 .slider input { display: block; width: 100%; margin: 0; min-height: 2.75rem; cursor: pointer; accent-color: var(--gold); }
 
-.plot { padding: .85rem .5rem .65rem; background: #09232e; border: 1px solid var(--line); border-radius: .45rem; }
+.plot { padding: .85rem .5rem .65rem; background: var(--kfm-bg); border: 1px solid var(--line); border-radius: .45rem; }
 .key { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; list-style: none; margin: 0 0 .65rem; padding: 0 .45rem; }
 .key li { display: flex; align-items: center; gap: .45rem; color: var(--ink); font-size: .84rem; }
 .line { width: 1.45rem; border-top: 3px solid var(--cyan); }

@@ -41,7 +41,7 @@ export default function AcquisitionWorkspace() {
     } catch (error) { if (request.current()) setTerrainNotice(error instanceof Error ? error.message : "Terrain metadata cannot be read."); }
   }
   const jobs = inventory?.jobs.filter((job) => (scope === "all" || job.scope === scope) && `${job.label} ${job.source_id} ${job.dataset_id} ${job.reason}`.toLowerCase().includes(query.toLowerCase())) ?? [];
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <section className={styles.intro}><p className={styles.eyebrow}>LOCAL KANSAS DATA / RECEIPT REVIEW</p><h1>How data is collected</h1><p>Explore an available terrain preview, or inspect saved acquisition receipts and terrain metadata. The Konza pilot comes from the configured data workstation through KFM; receipt imports stay in this tab and do not start acquisition jobs.</p><PageTools><Link href="/?layers=sources">Source status and files</Link></PageTools></section>
     <section className={styles.available}><p className={styles.eyebrow}>AVAILABLE DATA / FREE PREVIEW</p><h2>Konza Prairie terrain &amp; vegetation</h2><p>One historical 1 km NEON tile. Compare ground, surface and canopy, then use distributions, relationships and source-linked exports. Scientific review remains pending.</p><Link href="/labs/terrain">Open Terrain Science →</Link><a href="#neon-raster">Inspect the raster here ↓</a></section>
     <LidarSourcePanel anchorId="lidar-sources" />

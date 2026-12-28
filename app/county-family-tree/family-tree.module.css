@@ -19,7 +19,7 @@
 .link { fill: none; stroke: #5b7389; stroke-opacity: 0.75; }
 .node rect { fill: #1a2a3a; stroke-width: 1.5; }
 .node text { fill: #f1f5f9; font-size: 15px; font-weight: 600; }
-.node .years { fill: #a9bac9; font-size: 12px; font-weight: 400; }
+.node .years { fill: #a9bac9; font-size: 13px; font-weight: 400; }
 .node.self rect { fill: #3a2c0c; stroke: #e5a92e; stroke-width: 2.5; }
 .node.older rect { stroke: #3987e5; }
 .node.younger rect { stroke: #199e70; }

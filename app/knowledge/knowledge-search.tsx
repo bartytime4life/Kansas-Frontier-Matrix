@@ -54,7 +54,7 @@ function KnowledgeSearch({ initialTerm }: { initialTerm: string }) {
     : !found.term ? `The ${found.total} datasets you can search`
     : `${found.total.toLocaleString("en-US")} ${found.total === 1 ? "match" : "matches"}${found.total > shown.length ? `, showing the first ${shown.length}` : ""}`;
 
-  return <main className={styles.page}>
+  return <main className={`kfm-look ${styles.page}`}>
     <div className={styles.intro}><h1>Knowledge search</h1>
       <p>Search Kansas counties, towns, rivers, storms and more in the 17 public datasets approved for this site. Every result comes straight from a dataset, not from AI, and links to its source and data file. <Link href="/datasets">Download the datasets</Link></p></div>
     <form className={styles.search} role="search" action="/knowledge" onSubmit={event => { event.preventDefault(); search(query.trim()); }}>

@@ -12,7 +12,7 @@ const million = (acres: number) => `${(acres / 1e6).toFixed(1)} million`, thousa
 
 export default function Page() {
   const links = Object.fromEntries(COUNTY_PAGES.map(county => [county.fips, countyPath(county)]));
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Burned ground, seen from space</p>
       <h1>{title}</h1>

@@ -210,7 +210,7 @@ export function TodayBoard({ counties, initial, year, map }: { counties: readonl
             {counties.map(entry => <path key={entry.fips} d={entry.path} className={shaded(entry.fips) ? styles.named : styles.county} onClick={() => pick(entry.slug)}><title>{entry.name}</title></path>)}
             {county && <path d={county.path} className={styles.here} />}
           </svg>
-          <figcaption>{alerts.data ? named.size ? <><i aria-hidden="true" />Named in an active weather alert</> : "No active alert names a Kansas county" : alerts.failed ? "Alerts could not be read" : "Reading alerts…"}</figcaption>
+          <figcaption>{alerts.data ? named.size ? <><i aria-hidden="true" />Named in an active weather alert</> : "No active alert names a Kansas county" : alerts.failed ? "Alerts could not be read" : "Loading alerts…"}</figcaption>
         </figure>
       </div>
     </article>

@@ -47,7 +47,7 @@ export default function PeopleEventsResearch() {
   const filtered = !!query || sourceId !== "all" || kind !== "all" || includeHidden;
   const reportMarkup = useMemo(() => catalog && report ? historyReportMarkup(catalog, report.records, report.scope) : "", [catalog, report]);
   const reportScope = `Entries ${first + 1}–${Math.min(first + HISTORY_RESEARCH_PAGE_SIZE, records.length)} of ${records.length} matches · page ${current + 1} of ${pages}. Search: ${query || "all entries"}. Source: ${sources.get(sourceId)?.title ?? "all sources"}. Kind: ${kindLabels[kind as keyof typeof kindLabels] ?? "all kinds"}.`;
-  return <main className={s.page}><div className={`${s.wrap} ${h.wrap}`} style={catalog || error ? undefined : LOADING_SPACE}>
+  return <main className={`kfm-look ${s.page}`}><div className={`${s.wrap} ${h.wrap}`} style={catalog || error ? undefined : LOADING_SPACE}>
     <header className={h.intro}><h1>People and events</h1>
       <p>Search people and events in Kansas history, each with the page it came from.</p>
       <PageTools><a href="#research-sources">Source catalogue</a><a href="/topics#history">History sources and tools</a></PageTools>

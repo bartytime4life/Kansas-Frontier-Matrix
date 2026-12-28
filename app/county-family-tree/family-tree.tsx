@@ -52,7 +52,7 @@ export function FamilyTreeList({ id }: { id: string }) {
 export function BirthMap({ id }: { id: string }) {
   const item = county(id), born = eraPaths.get(item.version)!, [x0, y0, x1, y1] = born.box;
   const size = Math.max(x1 - x0, (y1 - y0) * 1.5) * 1.7, w = Math.max(size, 120), h = w / 1.5, clip = `birth-${id}`;
-  const x = (x0 + x1 - w) / 2, y = (y0 + y1 - h) / 2, text = w * 0.045;
+  const x = (x0 + x1 - w) / 2, y = (y0 + y1 - h) / 2, text = w * 0.05;
   return <svg className={styles.birth} viewBox={`${x} ${y} ${w} ${h}`} role="img" aria-label={`Map of the first boundary of ${item.name} County${item.parents.length ? ` over ${item.parents.map(parent => parent.name).join(", ")}` : ""}`}>
     <defs><clipPath id={clip}><path d={born.path} /></clipPath></defs>
     {KANSAS_MAP.counties.map(today => <path key={today.fips} d={today.path} className={styles.today} />)}

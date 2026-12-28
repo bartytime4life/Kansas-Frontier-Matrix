@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function AllPages() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <div className={explore.index} style={{ maxWidth: 1112 }}>
       <h1>All pages</h1>
       <p>Everything on the site in one place: {SITE_PAGES.length} pages, plus one for each of the <Link href="/counties">105 counties</Link>.</p>

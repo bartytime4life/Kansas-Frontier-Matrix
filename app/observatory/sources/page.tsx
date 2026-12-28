@@ -28,7 +28,7 @@ const Cite = ({ n }: { n: number }) => <a href={refs[n-1][2]} target="_blank" re
 
 export const metadata = { alternates: { canonical: "https://kansasfrontiermatrix.com/observatory/sources" }, title: "Sources and coverage · Kansas Frontier Matrix" };
 export default function SourcesPage() {
-  return <main className="event-research">
+  return <main className="kfm-look event-research">
     <h1>Sources and coverage</h1>
     <p>See where each layer on the Event Observatory map comes from, which dates it covers and what it cannot show. To search every source, open <Link href="/research">Research discovery</Link>.</p>
     <nav aria-label="Research sections"><a href="#coverage">Coverage</a> · <a href="#grammar">Science grammar</a> · <a href="#time">Time model</a> · <a href="#atmosphere">Radar & smoke</a> · <a href="#earth">Earth & water</a> · <a href="#ecology">Flora & fauna</a> · <a href="#delivery">Delivery boundaries</a> · <a href="#references">References</a></nav>

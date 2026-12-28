@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const picked = familyCounty(typeof asked === "string" ? asked : undefined), county = picked ?? familyCounty(EXAMPLE)!;
   const { id, name, parents, openLand } = county, younger = children(id), merged = tookIn(id), others = otherLives(county), alone = !ancestors(id).size && !younger.length;
   const counts = originCounts(), { boundaries } = COUNTY_HISTORY_SOURCE, page = county.ended ? undefined : PAGES.get(county.fips!);
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <div className={styles.wide}>
       <p className={explore.kicker}>1855 TO TODAY</p>
       <h1>County family tree</h1>

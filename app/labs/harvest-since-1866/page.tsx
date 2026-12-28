@@ -10,7 +10,7 @@ const title = `Kansas crops since ${FIRST_YEAR}`, description = `Follow Kansas w
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/harvest-since-1866` } };
 
 export default function Page() {
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <article className={explore.article}>
       <p className={explore.kicker}>Statewide crop record</p>
       <h1>{title}</h1>

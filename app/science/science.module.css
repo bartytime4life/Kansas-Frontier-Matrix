@@ -4,7 +4,7 @@
      
     
   min-height: 100vh; padding: 0 var(--kfm-side) 3rem;
-  background: var(--kfm-bg); color: var(--kfm-ink); font: 1rem/1.55 system-ui, sans-serif; color-scheme: dark;
+  background: var(--kfm-bg); color: var(--kfm-ink); font: 1rem/1.55 var(--kfm-font); color-scheme: dark;
 }
 .frame { max-width: 1256px; margin-inline: auto; min-width: 0; }
 .page a { color: var(--kfm-link); text-underline-offset: .22em; }
@@ -13,7 +13,7 @@
 .shortcuts { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.05rem; }
 .shortcuts a, .resultsHeader button {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .4rem .8rem;
-  border: 1px solid var(--kfm-edge); border-radius: var(--kfm-field); background: var(--kfm-panel); color: var(--kfm-link); font: 600 .83rem/1.35 system-ui, sans-serif;
+  border: 1px solid var(--kfm-edge); border-radius: var(--kfm-field); background: var(--kfm-panel); color: var(--kfm-link); font: 600 .83rem/1.35 var(--kfm-font);
 }
 .shortcuts a:first-child { background: var(--kfm-link); color: var(--kfm-bg); text-decoration: none; }
 .shortcuts a:hover, .resultsHeader button:hover { background: var(--kfm-raised); color: var(--kfm-ink); }
@@ -43,7 +43,7 @@
 .cardType > span { border: 1px solid var(--kfm-edge); border-radius: 1rem; padding: .1rem .5rem; color: var(--kfm-soft); font-size: .75rem; }
 .cards h3 { margin: .35rem 0 0; font: 400 1.35rem/1.25 var(--kfm-font); }
 .cards h3 a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; overflow-wrap: anywhere; }
-.cards h3 span { font: 400 1rem/1 system-ui, sans-serif; }
+.cards h3 span { font: 400 1rem/1 var(--kfm-font); }
 .cards .cardQuestion { margin-bottom: 1rem; }
 .cardEvidence { margin: auto 0 0; padding-top: .7rem; border-top: 1px solid var(--kfm-line); font-size: .8rem; }
 .cardEvidence div + div { margin-top: .45rem; }

@@ -16,7 +16,7 @@ const offers = [
 ];
 
 export default function ScienceServicesPage() {
-  return <main className={styles.page}><div className={styles.frame}>
+  return <main className={`kfm-look ${styles.page}`}><div className={styles.frame}>
     <header className={styles.hero}><div><span className={styles.eyebrow}>Kansas Frontier Matrix / Optional custom work</span><h1>Custom science projects</h1><p>Get help turning public science data into a brief, a data pack or a walkthrough your team can use.</p><div className={styles.heroActions}><a className={styles.primaryLink} href="#project-brief">Build a project brief <span aria-hidden="true">↓</span></a><Link href="/science">Explore the free tools ↗</Link></div></div><aside aria-label="Example" className={styles.example}><span className={styles.eyebrow}>See the approach / free worked example</span><h2>Two Topeka years.<br />Four source perspectives.</h2><p>Explore a real comparison report before discussing a custom project.</p><ul><li>Precipitation <span>NOAA station</span></li><li>Drought <span>County assessments</span></li><li>Air quality <span>Reported county AQI</span></li><li>Sunlight <span>NASA model</span></li></ul><Link href="/science/compare">Open the free comparison report ↗</Link></aside></header>
     <ScienceNav active="services" />
     <aside className={styles.freeNote}><strong>The public tools stay free.</strong><p>Science labs, the worked report and self-service downloads remain free. Custom work starts with an inquiry; there is no purchase or payment on this page.</p></aside>

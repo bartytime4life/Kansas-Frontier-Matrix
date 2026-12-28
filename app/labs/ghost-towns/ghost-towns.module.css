@@ -1,11 +1,11 @@
 .page {
-  --ink: #102830;
-  --paper: #f6edde;
-  --panel: #18343d;
-  --deep: #102b34;
-  --muted: #c1d3d2;
-  --line: #456067;
-  --gold: #efc07e;
+  --ink: var(--kfm-bg);
+  --paper: var(--kfm-ink);
+  --panel: var(--kfm-panel);
+  --deep: var(--kfm-bg);
+  --muted: var(--kfm-quiet);
+  --line: var(--kfm-line);
+  --gold: var(--kfm-gold);
   --cyan: #89d2cb;
   box-sizing: border-box;
   height: 100%;
@@ -14,12 +14,12 @@
   padding: 22px max(20px, calc((100vw - 1250px) / 2)) 52px;
   background: var(--ink);
   color: var(--paper);
-  font: 15px/1.55 system-ui, sans-serif;
+  font: 15px/1.55 var(--kfm-font);
 }
 
 .page * { box-sizing: border-box; }
 .page h1, .page h2, .page h3, .page p { margin: 0; }
-.page h1, .page h2, .page h3 { font-family: Georgia, serif; font-weight: 400; line-height: 1.12; }
+.page h1, .page h2, .page h3 { font-family: var(--kfm-font); font-weight: 400; line-height: 1.12; }
 .page h2 { font-size: clamp(23px, 3vw, 33px); }
 .page a { color: var(--gold); text-underline-offset: 3px; }
 .page :is(button, input, summary, a):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
@@ -48,7 +48,7 @@
   color: var(--muted);
   font-size: 13px;
 }
-.introMetric strong { color: var(--gold); font: 48px/.95 Georgia, serif; }
+.introMetric strong { color: var(--gold); font: 48px/.95 var(--kfm-font); }
 
 .timeline, .workspace {
   background: var(--panel);
@@ -59,13 +59,13 @@
 .timeline { padding: 21px clamp(14px, 3vw, 34px) 18px; margin-bottom: 18px; }
 .timelineHeading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .timelineHeading p { color: var(--muted); margin-top: 4px; }
-.year { color: var(--gold); font: clamp(33px, 7vw, 56px)/1 Georgia, serif; font-variant-numeric: tabular-nums; }
+.year { color: var(--gold); font: clamp(33px, 7vw, 56px)/1 var(--kfm-font); font-variant-numeric: tabular-nums; }
 .yearBars {
   display: flex;
   align-items: stretch;
   height: clamp(44px, 7vw, 82px);
   margin-top: 23px;
-  border-bottom: 1px solid #749391;
+  border-bottom: 1px solid var(--kfm-edge);
   background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #46606666 calc(25% - 1px) 25%);
 }
 .yearBars > span { flex: 1; display: flex; flex-direction: column; justify-content: end; min-width: 0; }
@@ -93,18 +93,18 @@
   min-height: 44px;
   padding: 6px 12px;
   background: var(--deep);
-  border: 1px solid #75928d;
+  border: 1px solid var(--kfm-edge);
   border-radius: 3px;
   color: var(--paper);
   font: inherit;
   font-size: 13px;
 }
-.workspaceControls button:hover:not(:disabled) { border-color: var(--gold); background: #254752; }
-.workspaceControls button[aria-pressed='true'] { border-color: var(--gold); background: #594734; color: #ffe3af; }
+.workspaceControls button:hover:not(:disabled) { border-color: var(--gold); background: var(--kfm-raised); }
+.workspaceControls button[aria-pressed='true'] { border-color: var(--gold); background: var(--kfm-raised); color: var(--kfm-gold); }
 .share { display: grid; gap: 6px; padding: 10px 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
 .share input { min-height: 44px; max-width: 100%; background: var(--deep); color: var(--paper); border: 1px solid var(--line); padding: 7px 10px; }
 .workspaceBody { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-.map { min-width: 0; margin: 0; background: #132e37; border-radius: 0 0 0 8px; }
+.map { min-width: 0; margin: 0; background: var(--kfm-panel); border-radius: 0 0 0 8px; }
 .mapHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 18px 20px 11px; }
 .mapHeading span { color: var(--muted); font: 13px ui-monospace, monospace; }
 .mapArea {
@@ -113,11 +113,11 @@
   aspect-ratio: 1.6;
   margin-inline: 12px;
   border-radius: 3px;
-  background: #0a242e;
+  background: var(--kfm-bg);
   background-image: linear-gradient(#83b8b322 1px, transparent 1px), linear-gradient(90deg, #83b8b322 1px, transparent 1px);
   background-size: 11% 14%;
 }
-.countyShape { position: absolute; inset: 0; background: #376970; }
+.countyShape { position: absolute; inset: 0; background: var(--kfm-raised); }
 .page .pin {
   display: grid;
   place-items: center;
@@ -136,14 +136,14 @@
   height: 16px;
   min-width: 16px;
   border-radius: 999px;
-  border: 1px solid #142e37;
+  border: 1px solid var(--kfm-line);
   background: var(--cyan);
-  color: #102830;
-  font: 700 9px/1 system-ui, sans-serif;
+  color: var(--kfm-bg);
+  font: 700 12px/1 var(--kfm-font);
 }
 .pin[data-kind='ended'] span { background: var(--gold); border-radius: 2px; }
 .pin[aria-pressed='true'], .pin:focus-visible, .pin:hover { z-index: 1; }
-.pin[aria-pressed='true'] span, .pin:hover span { outline: 2px solid #fff2d8; outline-offset: 2px; }
+.pin[aria-pressed='true'] span, .pin:hover span { outline: 2px solid var(--kfm-gold); outline-offset: 2px; }
 .mapEmpty {
   position: absolute;
   left: 50%;
@@ -151,7 +151,7 @@
   width: min(90%, 320px);
   transform: translate(-50%, -50%);
   padding: 12px;
-  background: #0a242e;
+  background: var(--kfm-bg);
   border: 1px solid var(--line);
   border-radius: 3px;
   text-align: center;
@@ -176,13 +176,13 @@
   font: inherit;
   font-size: 13px;
 }
-.recordList button[aria-pressed='true'] { background: #3f4236; box-shadow: inset 3px 0 0 var(--gold); }
+.recordList button[aria-pressed='true'] { background: var(--kfm-raised); box-shadow: inset 3px 0 0 var(--gold); }
 .recordList button:focus-visible { outline-offset: -3px; }
 .recordList small { color: var(--muted); }
 .recordDetail { padding-top: 17px; }
 .recordDetail h3 { margin: 4px 0 7px; font-size: 23px; }
 .recordDetail dl { display: flex; flex-wrap: wrap; gap: 8px 21px; margin: 13px 0 9px; }
-.recordDetail dt { color: var(--muted); font-size: 11px; }
+.recordDetail dt { color: var(--muted); font-size: 12px; }
 .recordDetail dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; font-size: 13px; }
 .recordDetail p, .recordDetail a, .empty { font-size: 13px; }
 .recordDetail p + p { margin-top: 5px; }
@@ -204,7 +204,7 @@
 @media (max-width: 440px) {
   .page { padding-inline: 13px; }
   .timelineHeading p { font-size: 13px; }
-  .timelineFooter { font-size: 10px; }
+  .timelineFooter { font-size: 12px; }
   .legend { column-gap: 7px; }
   .nav { gap: 4px 17px; }
 }

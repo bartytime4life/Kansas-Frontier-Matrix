@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const { county } = await searchParams;
   const slug = COUNTIES.find(entry => entry.slug === county)?.slug ?? null;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return <main className={explore.page}>
+  return <main className={`kfm-look ${explore.page}`}>
     <TodayBoard counties={COUNTIES} initial={slug} year={seasonYear(today)} map={{ width: KANSAS_MAP.width, height: KANSAS_MAP.height }} />
     <article className={explore.article}>
       <h2>Where these readings come from</h2>

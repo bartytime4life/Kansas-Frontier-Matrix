@@ -47,7 +47,7 @@ export default function TerrainView() {
     const link = document.createElement('a'); link.href = url; link.download = 'kfm-konza-terrain-science.json';
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return <div className={styles.page}>
+  return <div className={`kfm-look ${styles.page}`}>
     <main className={styles.main}>
       <div className={styles.titleRow}><div><p className={styles.eyebrow}>NEON / HISTORICAL KONZA PRAIRIE</p><h1>3D terrain</h1></div><p className={styles.identity}>September 2024 catalog month · 1 km tile<br/><span>Sampled preview · scientific review pending · not admitted</span></p></div>
       <section aria-label="Terrain display controls" className={styles.toolbar}>
