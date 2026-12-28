@@ -1,0 +1,123 @@
+// Kansas as one solid block of prairie, for the opening view: measured heights lit from the side the sun or moon is on,
+// wheat gold in the west and bluestem green in the east, with rivers and town lights painted on the land itself, so nothing
+// can stand up from it. The colors follow place and height and are not a map of what grows there.
+import type { ArriveMap } from "../arrive-model";
+import { cityReach, spreadLights, type Home } from "../city-lights";
+import { around, countyIds, feetAt, zOf, type Grid } from "../light-table-ground";
+import type { Rivers } from "../light-table-model";
+import { drawn } from "../arrive-model";
+
+type Three = typeof import("three");
+type Point = readonly [number, number];
+const pause = () => new Promise<void>(done => setTimeout(done));
+const canvas = (width: number, height: number) => { const made = document.createElement("canvas"); made.width = Math.round(width); made.height = Math.round(height); return made; };
+
+/** Heights with single-point spikes evened out, so the land reads as land. No height moves by more than its own neighbors differ. */
+export function evened({ width, height, feet }: Pick<Grid, "width" | "height" | "feet">): Float32Array {
+  const across = new Float32Array(feet.length), out = new Float32Array(feet.length);
+  for (let i = 0; i < feet.length; i++) { const x = i % width; across[i] = (feet[x ? i - 1 : i] + 2 * feet[i] + feet[x < width - 1 ? i + 1 : i]) / 4; }
+  for (let i = 0; i < feet.length; i++) out[i] = (across[i >= width ? i - width : i] + 2 * across[i] + across[i < width * (height - 1) ? i + width : i]) / 4;
+  return out;
+}
+
+const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns;
+vec3 toned(vec3 c) { c = max(c, 0.0); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+float awake(float x) { return mix(asleep, 1.0, smoothstep(-110.0, 110.0, x - front)); }`;
+const TOP = `${COMMON} varying vec2 at; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
+void main() {
+  vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5) discard;
+  vec4 land = texture2D(relief, at / size); float steep = perFoot * tall, ridge = land.z, here = land.w * steep;
+  vec3 n = normalize(vec3(-land.x * steep, land.y * steep, 1.0));
+  // The shadow of higher ground, found by walking toward the light.
+  float shadow = 1.0, level = length(toLight.xy), climb = toLight.z / level, far = 0.9; vec2 way = vec2(toLight.x, -toLight.y) / level;
+  for (int i = 0; i < 11; i++) { float over = texture2D(relief, (at + way * far) / size).w * steep - here - climb * far; shadow = min(shadow, 1.0 - smoothstep(-0.3, 1.3, over)); far *= 1.36; }
+  float face = max(0.0, dot(n, toLight)), open = clamp(0.80 + 0.55 * ridge, 0.35, 1.15);
+  vec3 body = mix(vec3(0.50, 0.25, 0.11), vec3(0.58, 0.385, 0.14), smoothstep(60.0, 420.0, at.x)); body = mix(body, vec3(0.17, 0.25, 0.065), smoothstep(440.0, 880.0, at.x));
+  body = mix(body * 0.55, body * 1.15 + vec3(0.05, 0.03, 0.0), smoothstep(-0.6, 0.6, ridge));
+  float lit = awake(at.x - 500.0); vec3 c = body * (sun * power * face * shadow * lit + sky * fill * open * mix(0.8, 1.0, lit));
+  float flown = smoothstep(0.0, 0.35, rivers * 1.35 - (1.0 - at.x / 1000.0)), night = mix(dusk.x, dusk.y, at.x / 1000.0);
+  c = mix(c, vec3(0.06, 0.36, 0.62) * mix(1.0, 0.55, night) * (0.75 + 0.6 * face) * 1.45, marks.r * 0.95 * flown);
+  float up = smoothstep(0.0, 0.35, towns * 1.35 - (1.0 - at.x / 1000.0));
+  c += (vec3(1.0, 0.44, 0.10) * texture2D(glow, at / size).r * mix(0.03, 0.42, night) * (0.35 + open * 0.6) + vec3(1.0, 0.66, 0.26) * marks.g * mix(0.45, 1.5, night)) * up;
+  // A chosen county keeps its light while the rest goes quiet.
+  vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0;
+  gl_FragColor = vec4(toned(c * mix(dim, 1.0, mine)), 1.0);
+}`;
+const SIDE = `${COMMON} varying float depth; varying vec3 n, spot; uniform float dim;
+void main() {
+  vec3 out3 = normalize(n); if (dot(out3, cameraPosition - spot) < 0.0) out3 = -out3;
+  float lit = awake(spot.x), lines = (spot.z / (perFoot * tall) + 1640.0) / 500.0, wide = max(fwidth(lines), 1e-4), line = 1.0 - smoothstep(0.7, 1.7, abs(fract(lines - 0.5) - 0.5) / wide);
+  vec3 body = vec3(0.44, 0.27, 0.15), c = body * (sun * power * max(0.0, dot(out3, toLight)) * 0.8 * lit + sky * fill * 0.75 * mix(0.8, 1.0, lit)) * mix(1.0, 0.42, depth * depth) * (1.0 - 0.16 * line) + body * 0.5 * smoothstep(0.03, 0.0, depth) * lit * (0.3 + 0.35 * power);
+  gl_FragColor = vec4(toned(c * dim), 1.0);
+}`;
+
+type Options = { THREE: Three; map: ArriveMap; grid: Grid; edge: readonly Point[]; homes: readonly Home[]; /** Drawing units for each foot, at the stretch the county pages use. */ perFoot: number; /** Drawn small, as on a phone: fewer, larger marks. */ small: boolean };
+export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }: Options) {
+  const { width, height, step } = grid, cx = map.width / 2, cy = map.height / 2, size = { x: width * step, y: height * step };
+  const even = evened(grid); await pause(); const calm = { ...grid, feet: even as unknown as Uint16Array }, level = around(calm, Math.round(18 / step)); await pause();
+  // Slope east, slope south, how far the point stands over the land around it, and its height, in one image.
+  const half = THREE.DataUtils.toHalfFloat, packed = new Uint16Array(width * height * 4);
+  for (let row = 0; row < height; row++) { if (row % 64 === 63) await pause(); for (let column = 0; column < width; column++) {
+    const i = row * width + column, left = column ? i - 1 : i, right = column < width - 1 ? i + 1 : i, up = row ? i - width : i, down = row < height - 1 ? i + width : i;
+    packed[i * 4] = half((even[right] - even[left]) / ((right - left || 1) * step)); packed[i * 4 + 1] = half((even[down] - even[up]) / (((down - up) / width || 1) * step));
+    packed[i * 4 + 2] = half(Math.max(-1, Math.min(1, (even[i] - level[i]) / 110))); packed[i * 4 + 3] = half(even[i] - 1640);
+  } }
+  const relief = new THREE.DataTexture(packed, width, height, THREE.RGBAFormat, THREE.HalfFloatType); relief.magFilter = relief.minFilter = THREE.LinearFilter; relief.needsUpdate = true;
+  await pause();
+
+  // Rivers in red, town lights in green and the state itself in blue, all in one drawing that lies on the land.
+  const wide = small ? 2048 : 4096, scale = wide / size.x, sheet = canvas(wide, size.y * scale), pen = sheet.getContext("2d")!; pen.scale(scale, scale); pen.globalCompositeOperation = "lighter"; pen.lineCap = pen.lineJoin = "round";
+  const whole = new Path2D(`M${edge.map(point => point.join(" ")).join("L")}Z`); pen.fillStyle = "#00f"; pen.fill(whole);
+  const ids = countyIds({ x: 0, y: 0, step: 1, width: Math.ceil(map.width) + 1, height: Math.ceil(map.height) + 1 }, map), across = Math.ceil(map.width) + 1;
+  const spots = spreadLights(homes, (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && ids[Math.round(y) * across + Math.round(x)] > 0), dot = canvas(64, 64), ring = dot.getContext("2d")!, soft = ring.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [at, force] of [[0, 1], [0.35, 0.45], [1, 0]] as const) soft.addColorStop(at, `rgba(0, 255, 0, ${force})`); ring.fillStyle = soft; ring.fillRect(0, 0, 64, 64);
+  const large = small ? 1.7 : 1; await pause();
+  for (const { town, order, x, y, force } of spots) { const reach = large * (order ? 0.75 : 1.1 + 0.42 * Math.log10(1 + homes[town].people / 200)); pen.globalAlpha = order ? 0.5 * Math.min(1, force) : 1; pen.drawImage(dot, x - reach, y - reach, reach * 2, reach * 2); }
+  pen.globalAlpha = 1; await pause();
+  const halo = canvas(512, (512 * size.y) / size.x), brush = halo.getContext("2d")!; brush.scale(512 / size.x, 512 / size.x); brush.fillStyle = "#000"; brush.fillRect(0, 0, size.x, size.y); brush.globalCompositeOperation = "lighter";
+  for (const { x, y, people } of homes) { const reach = 5 + cityReach(people) * 2.1, force = Math.min(0.75, 0.1 + 0.09 * Math.log2(1 + people / 700)), light = brush.createRadialGradient(x, y, 0, x, y, reach); for (let i = 0; i <= 8; i++) light.addColorStop(i / 8, `rgba(255, 0, 0, ${force * (1 - i / 8) ** 2.4})`); brush.fillStyle = light; brush.fillRect(x - reach, y - reach, reach * 2, reach * 2); }
+  const painted = (from: HTMLCanvasElement) => { const made = new THREE.CanvasTexture(from); made.flipY = false; made.anisotropy = 8; return made; }, ink = painted(sheet), glow = painted(halo);
+  const patch = canvas(512, 512), own = painted(patch);
+
+  const value = <T,>(first: T) => ({ value: first });
+  const uniforms = { relief: value(relief), ink: value(ink), glow: value(glow), own: value(own), ownBox: value(new THREE.Vector4(0, 0, 1, 1)), size: value(new THREE.Vector2(size.x, size.y)), toLight: value(new THREE.Vector3(0.6, -0.4, 0.6)), sun: value(new THREE.Vector3()), sky: value(new THREE.Vector3()), power: value(1), fill: value(1),
+    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0) };
+  const every = 2, columns = Math.floor((width - 1) / every), rows = Math.floor((height - 1) / every), at = new Float32Array((columns + 1) * (rows + 1) * 3), corners: number[] = [];
+  const inside = (column: number, row: number) => { const x = Math.round(column * every * step), y = Math.round(row * every * step); for (let dy = -3; dy <= 3; dy += 3) for (let dx = -3; dx <= 3; dx += 3) if (ids[(y + dy) * across + x + dx] > 0) return true; return false; };
+  for (let row = 0, i = 0; row <= rows; row++) for (let column = 0; column <= columns; column++, i++) { at[i * 3] = column * every * step - cx; at[i * 3 + 1] = cy - row * every * step; at[i * 3 + 2] = zOf(even[row * every * width + column * every], perFoot); if (column < columns && row < rows && (inside(column, row) || inside(column + 1, row + 1))) corners.push(i, i + columns + 1, i + columns + 2, i, i + columns + 2, i + 1); }
+  const ground = new THREE.BufferGeometry(); ground.setAttribute("position", new THREE.BufferAttribute(at, 3)); ground.setIndex(corners);
+  const topMaterial = new THREE.ShaderMaterial({ uniforms, vertexShader: `varying vec2 at; uniform float tall; void main() { at = vec2(position.x + ${cx.toFixed(3)}, ${cy.toFixed(3)} - position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * tall, 1.0); }`, fragmentShader: TOP });
+  const top = new THREE.Mesh(ground, topMaterial); top.frustumCulled = false;
+  await pause();
+
+  // The cut side, straight down from the state's edge.
+  const heightAt = (x: number, y: number) => zOf(feetAt(calm, x, y), perFoot), walk = edge.flatMap((from, i) => { const to = edge[(i + 1) % edge.length], parts = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 2)); return Array.from({ length: parts }, (_, j): Point => [from[0] + ((to[0] - from[0]) * j) / parts, from[1] + ((to[1] - from[1]) * j) / parts]); });
+  const wallAt: number[] = [], out: number[] = [], down: number[] = [], sides: number[] = [];
+  walk.forEach(([x, y], i) => { const a = walk[(i + walk.length - 2) % walk.length], b = walk[(i + 2) % walk.length], far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / far, ny = (b[0] - a[0]) / far, n = i * 2, next = ((i + 1) % walk.length) * 2; for (const foot of [0, 1]) { wallAt.push(x - cx, cy - y, heightAt(x, y)); out.push(nx, ny, 0); down.push(foot); } sides.push(n, n + 1, next + 1, n, next + 1, next); });
+  const wall = new THREE.BufferGeometry(); wall.setAttribute("position", new THREE.Float32BufferAttribute(wallAt, 3)); wall.setAttribute("normal", new THREE.Float32BufferAttribute(out, 3)); wall.setAttribute("foot", new THREE.Float32BufferAttribute(down, 1)); wall.setIndex(sides);
+  const sideMaterial = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: "attribute float foot; uniform float tall, floor; varying float depth; varying vec3 n, spot; void main() { depth = foot; n = normal; spot = vec3(position.xy, mix(position.z * tall, floor, foot)); gl_Position = projectionMatrix * modelViewMatrix * vec4(spot, 1.0); }", fragmentShader: SIDE });
+  const side = new THREE.Mesh(wall, sideMaterial); side.frustumCulled = false;
+
+  // The soft shadow under the block, which is what makes it look like a thing that rests somewhere.
+  const under = canvas(320, 200), smudge = under.getContext("2d")!; smudge.fillStyle = "#000"; smudge.fillRect(0, 0, 320, 200); smudge.filter = "blur(9px)"; smudge.setTransform(0.24, 0, 0, 0.24, 40, 37); smudge.fillStyle = "#f00"; smudge.fill(whole);
+  const shadowImage = painted(under), plane = new THREE.PlaneGeometry(320 / 0.24, 200 / 0.24), shadowMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { image: value(shadowImage), force: value(0.6) }, vertexShader: "varying vec2 at; void main() { at = vec2(uv.x, 1.0 - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 at; uniform sampler2D image; uniform float force; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, force * texture2D(image, at).r); }" }), shadow = new THREE.Mesh(plane, shadowMaterial); shadow.frustumCulled = false; shadow.renderOrder = -1;
+
+  const lowest = zOf(680, perFoot);
+  return {
+    parts: [shadow, top, side], uniforms,
+    /** Height on the drawing at the present stretch. */ z: (x: number, y: number) => heightAt(x, y) * uniforms.tall.value,
+    countyAt: (x: number, y: number) => x < 0 || y < 0 || x > map.width || y > map.height ? null : map.counties[ids[Math.round(y) * across + Math.round(x)] - 1]?.fips ?? null,
+    /** `share` is how much of the county pages' stretch the land has, and `thick` how deep the block goes below its lowest ground. */
+    stretch(share: number, thick: number) { uniforms.tall.value = share; uniforms.floor.value = lowest * share - thick; shadow.position.set((320 / 2 - 40) / 0.24 - cx, cy - (200 / 2 - 37) / 0.24, uniforms.floor.value - 14); },
+    /** Where the light comes from moves the shadow the other way. */
+    cast(x: number, y: number) { shadow.position.x = (320 / 2 - 40) / 0.24 - cx - x * 26; shadow.position.y = cy - (200 / 2 - 37) / 0.24 - y * 26; },
+    draw(rivers: Rivers) { pen.strokeStyle = "#f00"; for (const { order, lines } of rivers.rivers) for (const line of lines) { pen.lineWidth = (small ? 1.5 : 1) * Math.max(0.9, (order - 3.2) * 0.42); pen.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = drawn(map, lon, lat); if (i) pen.lineTo(x, y); else pen.moveTo(x, y); }); pen.stroke(); } ink.needsUpdate = true; },
+    choose(fips: string | null) {
+      const county = fips && map.counties.find(item => item.fips === fips); uniforms.chosen.value = county ? 1 : 0; if (!county) return;
+      const points = [...county.path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)], xs = points.map(point => Number(point[1])), ys = points.map(point => Number(point[2])), left = Math.min(...xs) - 2, above = Math.min(...ys) - 2, long = Math.max(Math.max(...xs) - left, Math.max(...ys) - above) + 2, own2 = patch.getContext("2d")!;
+      own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
+    },
+    dispose() { for (const item of [relief, ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
+  };
+}
+export type Prairie = Awaited<ReturnType<typeof prairie>>;
