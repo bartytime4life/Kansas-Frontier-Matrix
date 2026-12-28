@@ -51,7 +51,7 @@ Seventeen datasets, in five of the subjects KFM covers: people and places, farms
 | [River flow](data-catalog.md#kansas-river-flow) | 1896 to 2026 | 12,516 | Yes, name the source |
 | [Groundwater levels](data-catalog.md#kansas-groundwater-levels) | 1900 to 2026 | 126,475 | Yes, name the source |
 | [Population by year](data-catalog.md#kansas-county-population-estimates) | 1980 to 2025 | 5,401 | Yes, name the source |
-| [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Counts yes, boundary files no |
+| [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Yes, name the source |
 | [Age and sex](data-catalog.md#kansas-county-age) | 1990 to 2025 | 72,468 | Yes, name the source |
 | [Towns and places](data-catalog.md#kansas-places) | 1900 to 2020 | 8,114 | Yes, name the source |
 | [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2024 | 3,180 | Yes, name the source |

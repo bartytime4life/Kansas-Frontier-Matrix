@@ -149,8 +149,8 @@ A chart can go on your page as a picture. Each one names its source at the botto
 
 The website itself cannot be shown inside a frame on another site. Link to it instead.
 
-Before you reuse anything in paid work, read [what you may reuse](work-with-kfm.md#what-you-may-reuse). Two files about
-old county lines are for non-commercial use only.
+The released data and charts may be used in paid work if you name the source. Pictures of the live map have limits of their
+own. Read [what you may reuse](work-with-kfm.md#what-you-may-reuse) first.
 
 ## Addresses on your computer
 
