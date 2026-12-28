@@ -62,7 +62,7 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
   const b = await browser(t, 'default');
   await earlyDirectoryFilters(b, pageSession, origin, width, height);
   const p = await pageSession(b, width, height);
-  const states = [], nav = 'nav[aria-label="Science and Labs navigation"]';
+  const states = [], nav = 'nav[aria-label="Science tools"]';
   const setting = label => `[...document.querySelectorAll('label')].find(e=>e.firstChild?.textContent?.trim()===${JSON.stringify(label)})?.querySelector('select')`;
   const capture = async name => {
     states.push(await p.evaluate(`({phase:${JSON.stringify(name)},path:location.pathname+location.search,note:document.querySelector('#science-handoff-note')?.textContent,overflow:document.documentElement.scrollWidth>innerWidth+1})`));
@@ -122,7 +122,7 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     await p.wait(`(${place}).value==='USW00003928'`,'Back to equal URL values restores the opened site instead of the temporary choice');
     await p.evaluate(`(${place}).focus()`);await p.key('End','End',35);
     await p.wait(`(${place}).value==='USW00013996'`,'the visitor can make a new temporary choice');
-    await openLink(`document.querySelector(${JSON.stringify(nav + ' a[href="#find-a-lab"]')})`);
+    await openLink(`document.querySelector('main a[href="#find-a-lab"]')`);
     await p.wait(`location.hash==='#find-a-lab'`,'the directory section link makes a same-page history entry');
     await p.evaluate('history.back()');
     await p.wait(`!location.hash&&(${place}).value==='USW00003928'`,'Back from the directory section restores the opened site');
