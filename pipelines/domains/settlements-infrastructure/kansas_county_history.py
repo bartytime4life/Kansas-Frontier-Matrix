@@ -16,6 +16,12 @@ Usage::
     python pipelines/domains/settlements-infrastructure/kansas_county_history.py build RAW_DIR
     python pipelines/domains/settlements-infrastructure/kansas_county_history.py verify
 
+Version 2 has the same lines and numbers as version 1 and corrects the terms of the
+boundaries. The archive still holds an old CC BY-NC-SA deed, but the library's download
+page says to ignore it: the atlas may be reused for any lawful purpose. Version 1 stays
+as it was released (ADR-0052), and ``verify`` also checks that nothing but the version
+and the terms differs from it. The code that built version 1 is in git history.
+
 Raw source bytes are not committed. ``capture`` reproduces them, and the digests
 in ``SOURCES`` refuse anything that differs from what was reviewed.
 """
@@ -35,8 +41,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATASET_ID = "kansas-county-history"
-VERSION = "v1"
-OUT_DIR = REPO_ROOT / "data/processed/settlements-infrastructure" / DATASET_ID / VERSION
+VERSION = "v2"
+DATASET_DIR = REPO_ROOT / "data/processed/settlements-infrastructure" / DATASET_ID
+OUT_DIR = DATASET_DIR / VERSION
+FIRST_DIR = DATASET_DIR / "v1"
 GENERATOR = "pipelines/domains/settlements-infrastructure/kansas_county_history.py"
 COORD_DECIMALS = 6  # about 0.1 m; the source is compiled at 1:100,000
 DECADES = tuple(range(1860, 2030, 10))
@@ -50,6 +58,7 @@ class Source:
     title: str
     publisher: str
     license: str
+    terms_url: str | None = None  # where the current terms are stated
 
 
 SOURCES = (
@@ -59,7 +68,8 @@ SOURCES = (
         sha256="a233b4b3bcf3f3d7a52a4c18de76017f0d4f1f421086f95312df4c59a0aa5f02",
         title="Atlas of Historical County Boundaries: Kansas (shapefile, chronology)",
         publisher="Dr. William M. Scholl Center for American History and Culture, The Newberry Library",
-        license="CC BY-NC-SA 2.5",
+        license="CC0 1.0: free for any lawful purpose, commercial or non-commercial; please credit the Newberry Library",
+        terms_url="https://publications.newberry.org/ahcb/downloads/states.html",
     ),
     Source(
         key="ksah_2pop16",
@@ -172,7 +182,7 @@ def build(raw_dir: Path) -> None:
     for item in shapes:
         rec = item.record.as_dict()
         if rec["STATE"] != "KS":
-            continue  # Missouri and Texas districts that once covered Kansas stay out of v1
+            continue  # Missouri and Texas districts that once covered Kansas stay out of this dataset
         row = {
             "version_id": f"{rec['ID']}_v{int(rec['VERSION'])}",
             "county_id": rec["ID"],
@@ -231,6 +241,7 @@ def build(raw_dir: Path) -> None:
         "name": "kansas_county_boundaries_1854_2000",
         "crs_note": "Coordinates are NAD83 geographic degrees as published (EPSG:4269), rounded to 6 decimals; treat as WGS84-equivalent only at map scale.",
         "license": SOURCE_BY_KEY["ahcb_ks"].license,
+        "license_url": SOURCE_BY_KEY["ahcb_ks"].terms_url,
         "attribution": SOURCE_BY_KEY["ahcb_ks"].publisher,
         "features": features,
     }
@@ -241,7 +252,9 @@ def build(raw_dir: Path) -> None:
         "dataset": DATASET_ID,
         "version": VERSION,
         "generator": GENERATOR,
-        "sources": [{"key": s.key, "url": s.url, "sha256": "sha256:" + s.sha256, "license": s.license} for s in SOURCES],
+        "sources": [{"key": s.key, "url": s.url, "sha256": "sha256:" + s.sha256, "license": s.license,
+                     **({"terms_url": s.terms_url} if s.terms_url else {})} for s in SOURCES],
+        "changes_from_v1": "Only the terms of the county boundaries. Every line, date and number is the same.",
         "state_totals_from_source": state_totals,
         "created_by_fips": dict(sorted(created_by_fips.items())),
         "manual_spot_checks": [
@@ -253,12 +266,12 @@ def build(raw_dir: Path) -> None:
             "Population is tabulated by the census for each county as it existed at that census; boundaries changed between censuses, so per-county trends before about 1890 compare different areas.",
             "A blank population means the source marks the county as not available, usually because it was not yet organized.",
             "Boundaries end at 2000-12-31, the atlas's cutoff. Kansas county boundaries have not changed since, but that is asserted from the atlas chronology, not re-measured.",
-            "Missouri and Texas districts that covered parts of Kansas before 1854 are excluded from v1.",
+            "Missouri and Texas districts that covered parts of Kansas before 1854 are left out.",
         ],
     }
     (OUT_DIR / "validation_report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     _write_checksums()
-    problems = verify()
+    problems = verify() + verify_same_as_first()
     if problems:
         raise SystemExit("\n".join(problems))
     print(f"built {OUT_DIR.relative_to(REPO_ROOT)}")
@@ -331,6 +344,17 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
     return problems
 
 
+def verify_same_as_first(first_dir: Path = FIRST_DIR, out_dir: Path = OUT_DIR) -> list[str]:
+    """Version 2 corrects the terms only: every line, date and number must equal version 1."""
+    problems = [f"{name}: differs from version 1" for name in ("county_population.csv", "county_versions.csv")
+                if (first_dir / name).read_bytes() != (out_dir / name).read_bytes()]
+    first, second = (json.loads((folder / "county_boundaries.geojson").read_text(encoding="utf-8")) for folder in (first_dir, out_dir))
+    for key in sorted((set(first) | set(second)) - {"license", "license_url"}):
+        if first.get(key) != second.get(key):
+            problems.append(f"county_boundaries.geojson: {key} differs from version 1")
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -344,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "build":
         build(args.raw_dir)
     else:
-        problems = verify()
+        problems = verify() + verify_same_as_first()
         for problem in problems:
             print(problem, file=sys.stderr)
         if problems:

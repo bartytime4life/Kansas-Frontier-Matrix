@@ -34,7 +34,7 @@ in this repository, in plain CSV and GeoJSON files. There is no account and no k
 | [River flow](data-catalog.md#kansas-river-flow) | 1896 to 2026 | 12,516 | Yes, name the source |
 | [Groundwater levels](data-catalog.md#kansas-groundwater-levels) | 1900 to 2026 | 126,475 | Yes, name the source |
 | [Population by year](data-catalog.md#kansas-county-population-estimates) | 1980 to 2025 | 5,401 | Yes, name the source |
-| [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Counts yes, boundary files no |
+| [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Yes, name the source |
 | [Age and sex](data-catalog.md#kansas-county-age) | 1990 to 2025 | 72,468 | Yes, name the source |
 | [Towns and places](data-catalog.md#kansas-places) | 1900 to 2020 | 8,114 | Yes, name the source |
 | [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2024 | 3,180 | Yes, name the source |
@@ -62,11 +62,11 @@ prints `OK` beside every file that is unchanged. On a Mac, use `shasum -a 256 -c
 **Blank means blank.** An empty cell means there is no figure, most often because the agency did not publish one. It
 never means zero.
 
-> [!IMPORTANT]
-> **Two files are not for commercial use.** `county_boundaries.geojson` and `county_versions.csv` in
-> [County boundaries and census counts](#kansas-county-history) come from the Newberry Library's Atlas of Historical County
-> Boundaries. Their license is [CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/): credit the Newberry
-> Library, no commercial use, and share changes under the same license. The census counts in the same release are free to use.
+> [!TIP]
+> **You may use every file in paid work.** Name the source shown with it. The old county lines in
+> [County boundaries and census counts](#kansas-county-history) come from the Newberry Library, which
+> [allows any lawful use, commercial or not](https://publications.newberry.org/ahcb/downloads/states.html). Version 1 of
+> those files carries an older, stricter license. Version 2 corrects it, and its lines and numbers are the same.
 
 <!-- gallery:start catalog -->
 
@@ -229,18 +229,18 @@ Every version of every county’s boundary, and each census count since 1860.
 
 <table><tr>
 <td width="56%" valign="top"><a href="README.md#peak-census-year"><picture><source media="(prefers-color-scheme: dark)" srcset="charts/peak-census-year-dark.svg"><img src="charts/peak-census-year.svg" width="100%" alt="68 of 105 counties peaked by 1930. Map of Kansas counties by the census year of peak population. 68 of 105 peaked in 1930 or earlier; 14 peaked in 2020."></picture></a></td>
-<td valign="top"><strong>Years</strong><br>1854 to 2020<br><br><strong>Size</strong><br>2,111 rows, 2.8 MB<br><br><strong>Commercial use</strong><br>Counts yes, boundary files no<br><br><strong>Terms in the release record</strong><br>CC-BY-NC-SA-2.5 (county boundaries); census population figures carry no added terms<br><br><strong>Published by</strong><br>Dr. William M. Scholl Center for American History and Culture, The Newberry Library<br>Institute for Policy &amp; Social Research, University of Kansas; data from the U.S. Census Bureau</td>
+<td valign="top"><strong>Years</strong><br>1854 to 2020<br><br><strong>Size</strong><br>2,111 rows, 2.8 MB<br><br><strong>Commercial use</strong><br>Yes, name the source<br><br><strong>Terms in the release record</strong><br>CC0-1.0 (county boundaries): free for any lawful use, commercial or not; please credit the Newberry Library. Census population figures carry no added terms<br><br><strong>Published by</strong><br>Dr. William M. Scholl Center for American History and Culture, The Newberry Library<br>Institute for Policy &amp; Social Research, University of Kansas; data from the U.S. Census Bureau</td>
 </tr></table>
 
 | File | Each row is | Rows | Size |
 |---|---|---:|---:|
-| [`county_population.csv`](../../data/published/settlements-infrastructure/kansas-county-history/v1/county_population.csv) | one county in one census | 1,785 | 64 KB |
-| [`county_versions.csv`](../../data/published/settlements-infrastructure/kansas-county-history/v1/county_versions.csv) | one version of a county, with dates, area and the law behind it | 326 | 65 KB |
-| [`county_boundaries.geojson`](../../data/published/settlements-infrastructure/kansas-county-history/v1/county_boundaries.geojson) | the shape of one county in one period, for mapping software | map | 2.6 MB |
+| [`county_population.csv`](../../data/published/settlements-infrastructure/kansas-county-history/v2/county_population.csv) | one county in one census | 1,785 | 64 KB |
+| [`county_versions.csv`](../../data/published/settlements-infrastructure/kansas-county-history/v2/county_versions.csv) | one version of a county, with dates, area and the law behind it | 326 | 65 KB |
+| [`county_boundaries.geojson`](../../data/published/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson) | the shape of one county in one period, for mapping software | map | 2.6 MB |
 
-**Know before you use it.** The two boundary files are for non-commercial use only, with credit to the Newberry Library. Boundaries run to 2000 and census counts to 2020.
+**Know before you use it.** Free for any use, paid work included. Please credit the Newberry Library for the boundaries. Boundaries run to 2000 and census counts to 2020.
 
-[Dataset card](../domains/settlements-infrastructure/kansas-county-history.md) · [release record](../../release/manifests/settlements-infrastructure/kansas-county-history-v1.published.json) · [checksums](../../data/published/settlements-infrastructure/kansas-county-history/v1/sha256sums.txt)
+[Dataset card](../domains/settlements-infrastructure/kansas-county-history.md) · [release record](../../release/manifests/settlements-infrastructure/kansas-county-history-v2.published.json) · [checksums](../../data/published/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt)
 
 <a id="kansas-county-age"></a>
 

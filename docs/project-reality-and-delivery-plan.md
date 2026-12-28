@@ -142,7 +142,7 @@ must be checked through KFM's own admission process before anything is released.
 
 | Source | What it gives KFM | Terms to check |
 |---|---|---|
-| [Newberry Library, Atlas of Historical County Boundaries — Kansas](https://publications.newberry.org/ahcb/documents/KS_Metadata1.htm) | Every Kansas county boundary change from 1804 to 2000 as 341 dated polygons, plus chronologies | CC BY-NC-SA; attribution required; the NC term limits commercial reuse |
+| [Newberry Library, Atlas of Historical County Boundaries — Kansas](https://publications.newberry.org/ahcb/documents/KS_Metadata1.htm) | Every Kansas county boundary change from 1804 to 2000 as 341 dated polygons, plus chronologies | Free for any lawful use, commercial or not ([library notice](https://publications.newberry.org/ahcb/downloads/states.html)); credit the library |
 | [IPUMS NHGIS time series tables](https://www.nhgis.org/time-series-tables) | County population and other census statistics across decades, with an API | IPUMS terms and citation; redistribution limits may mean shipping derived totals with a link rather than raw extracts. The underlying census counts are public |
 | [BLM General Land Office records](https://www.glorecords.blm.gov/) | Land patents, surveys and tract books; modernized with map search in July 2026 ([BLM](https://www.blm.gov/blog/2026-07-07/blm-launches-modernized-general-land-office-records-system)) | No bulk download or API is announced; link out per township rather than copy |
 | [Kansas Digital Newspaper Program](https://www.kansashistory.gov/p/kansas-digital-newspaper-program/16126) and [Chronicling America via the loc.gov API](https://www.loc.gov/apis/additional-apis/chronicling-america-api/) | About 12 million Kansas pages (1854 to 1923) and 42 titles on Chronicling America; the old Chronicling America API was retired in 2025 | Link to titles by place and date; do not mirror page images |
@@ -272,6 +272,10 @@ authentication, signatures) at `false`. Step 4 is still open.
 The other 16 promoted datasets were released the same day with the same tool, so
 `data/published/` now holds 17 released datasets, each with a published manifest in
 `release/manifests/` and a checksum list.
+
+**Correction on 2026-12-28.** The CC BY-NC-SA 2.5 terms approved on 2026-12-17 were out of date. The library allows any
+lawful use of the atlas, commercial or not, and says to ignore the old license inside its files. County history v2 carries
+the right terms with the same lines and numbers. The owner approved the change on 2026-12-28.
 
 ### Phase 2 — Downloads and the first real ANSWER (about 4 weeks)
 

@@ -228,7 +228,7 @@ file from [`charts/`](charts). Each chart also has a dark version.
 
 - **Credit.** Keep the source line, or write "Source: [agency], charted by Kansas Frontier Matrix".
 - **Commercial use is fine for all 19 charts.** They use public figures and public-domain county outlines from the
-  U.S. Census Bureau. The [data catalog](data-catalog.md) marks the two released files that have a non-commercial license.
+  U.S. Census Bureau. The [data catalog](data-catalog.md) gives the terms of every released file.
 - **Do not measure from the maps.** County outlines are simplified for drawing.
 
 ## How they are made

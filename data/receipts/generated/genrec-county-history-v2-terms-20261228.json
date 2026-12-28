@@ -1,0 +1,208 @@
+{
+  "receipt_id": "genrec:county-history-v2-terms:20261228",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "CHANGELOG.md",
+    "README.md",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_population.csv",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_versions.csv",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/validation_report.json",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_population.csv",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_versions.csv",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/validation_report.json",
+    "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest-v2.json",
+    "data/receipts/settlements-infrastructure/kansas-county-history/build-receipt-v2.json",
+    "data/registry/source_lifecycle.yaml",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md",
+    "docs/gallery/README.md",
+    "docs/gallery/charts/peak-census-year-dark.svg",
+    "docs/gallery/charts/peak-census-year.svg",
+    "docs/gallery/data-catalog.md",
+    "docs/governance/third_party_credits.md",
+    "docs/help/faq.md",
+    "docs/help/suite.md",
+    "docs/help/work-with-kfm.md",
+    "docs/project-reality-and-delivery-plan.md",
+    "docs/wiki/Domains.md",
+    "docs/wiki/data-catalog.md",
+    "docs/wiki/faq.md",
+    "docs/wiki/kansas-in-charts.md",
+    "docs/wiki/kfm-suite.md",
+    "docs/wiki/work-with-kfm.md",
+    "pipelines/domains/settlements-infrastructure/kansas_county_history.py",
+    "release/manifests/settlements-infrastructure/kansas-county-history-v2.json",
+    "release/manifests/settlements-infrastructure/kansas-county-history-v2.published.json",
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-history-v2.json",
+    "tests/docs/test_data_gallery.py",
+    "tests/pipelines/domains/settlements_infrastructure/test_kansas_county_history.py",
+    "tools/docs/gallery/README.md",
+    "tools/docs/gallery/build_gallery.py",
+    "tools/docs/gallery/gallery_catalog.py",
+    "tools/docs/gallery/gallery_charts.py",
+    "tools/docs/gallery/gallery_pictures.py",
+    "tools/local_data/sql_feed_places.py"
+  ],
+  "artifact_hashes": {
+    "CHANGELOG.md": "sha256:2351b003d1140c1f853c9a7726a46ee1b5a25d255602a53839b1e9bf92aa82fe",
+    "README.md": "sha256:ab49fca38ce2340e9f00cac611f1419ac65297a79151ac82775987c4adae48e1",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson": "sha256:78a1ed834b3fc2aa33ddd4030bf230717b1cf790116fb68c4a873d1d9065dd05",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_population.csv": "sha256:424cc8250112ae4cb74fe918191f193197f6efb4a816d085cd48521e62a2aef8",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_versions.csv": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt": "sha256:fcd7604f07ebf137142d036d3b0d0043a7fd46dc79b175afb7cb5dd1ed8edf7d",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/validation_report.json": "sha256:83b22794ed1f790834f75002a1317cf9f1d1ac14621d7fd302588ece42790c8c",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson": "sha256:78a1ed834b3fc2aa33ddd4030bf230717b1cf790116fb68c4a873d1d9065dd05",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_population.csv": "sha256:424cc8250112ae4cb74fe918191f193197f6efb4a816d085cd48521e62a2aef8",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_versions.csv": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt": "sha256:baef39b94e432b8f9e2cbcc33cf1a830d2c52f559bc54747b46ff9d6f046572a",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/validation_report.json": "sha256:83b22794ed1f790834f75002a1317cf9f1d1ac14621d7fd302588ece42790c8c",
+    "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest-v2.json": "sha256:e5f3a9b9e9812b8ccf962be81cc025b92bff3911fe3bc83c8ff895e743df4b40",
+    "data/receipts/settlements-infrastructure/kansas-county-history/build-receipt-v2.json": "sha256:261c7bd488bb17018c6c080e134e7c1217c01ec4c1cebf3c6d2aa51e7e2e205e",
+    "data/registry/source_lifecycle.yaml": "sha256:2fa387416d3cfa51b3e9a23b6230cebdbcff51a130bd40b106c71e8b3f255d6f",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md": "sha256:8b549816081e0274a32d52d4b9e7a7d96b1a8814eb69b8b673db4ab88e37a953",
+    "docs/gallery/README.md": "sha256:2943197936b94f44092755f9430fdf0a3601ae6d565f524b42b6116d6ffd9355",
+    "docs/gallery/charts/peak-census-year-dark.svg": "sha256:3035abb29bd8a77af111bd084df9de7c0d799a6b0dd8f304f824681c86e0d70d",
+    "docs/gallery/charts/peak-census-year.svg": "sha256:255c5bd43827850d4f4253c01fc93c5dce5b406592c8095563c93acc8ecbc192",
+    "docs/gallery/data-catalog.md": "sha256:92b549b7407e0542d62d2630c588ddb81aff221f004d45735a692d1289e29073",
+    "docs/governance/third_party_credits.md": "sha256:a5cff8a9160a1f131a8c492b38f5908ede1e8fbf9b5ff1d4f1ef9342f3f1faa8",
+    "docs/help/faq.md": "sha256:f238da0ebf78bdb5410aa40c40ad54a29d86a13a58f98e4b7fb75a4361612a56",
+    "docs/help/suite.md": "sha256:77018328a96159aad389d71f2314a15b8294d0aaee2a57b2c695e45522253931",
+    "docs/help/work-with-kfm.md": "sha256:6c4e72a5e31d061f0fee8b738c366c16c198a52d3bb564eca9a5b387c75615ab",
+    "docs/project-reality-and-delivery-plan.md": "sha256:028fd1b5ea0ecf378de0bc5594d38bce87e73e957ef9bea24749b29682d8d352",
+    "docs/wiki/Domains.md": "sha256:46ebbad53483deacfcf580d9bdf265f037c5da089cf4c15279cb3581e826065c",
+    "docs/wiki/data-catalog.md": "sha256:65f84ff80ad54dd3881f8949afe34f2ea09d755b726e4801f4104e019444d266",
+    "docs/wiki/faq.md": "sha256:fbcda9de1272e434763cc4ffa7dfe57c94425f08845812d1137c0793404766e4",
+    "docs/wiki/kansas-in-charts.md": "sha256:68d650415d1b25002fdd4771a4ddbca0c2d38a847ddcfedbde94a85fdd22a600",
+    "docs/wiki/kfm-suite.md": "sha256:87946118ef1f44d34e7afde6eecd0786644c1eb60df894b83399f5b7e606c4fa",
+    "docs/wiki/work-with-kfm.md": "sha256:75e357277d1eb0cd11e78b66afd305d37e2e4f44c3b1863f4585d6a3dca869a4",
+    "pipelines/domains/settlements-infrastructure/kansas_county_history.py": "sha256:48b01cda1259958ebb79028e7b59b1103bc51b4a2857564a194b27188bb54a16",
+    "release/manifests/settlements-infrastructure/kansas-county-history-v2.json": "sha256:00c369e0075195ce93034bfa68ebdefa56ef42d52504d5cd6ccf25442b2754ba",
+    "release/manifests/settlements-infrastructure/kansas-county-history-v2.published.json": "sha256:79c3f5a34c94523b9788fa0fd242b0c9bdd2fd8bc875b40f11622deae62dc9a1",
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-history-v2.json": "sha256:00fdcd35c3ec3cef354c1c228b5ea92e6ade19bb5093bc232075cb14b7b8c12c",
+    "tests/docs/test_data_gallery.py": "sha256:f2fcf62525ec4d09dbb908f934366c5a183fdb49f0b4331f379e57fd956b50ad",
+    "tests/pipelines/domains/settlements_infrastructure/test_kansas_county_history.py": "sha256:781e326027b58c9e7a161fc2080f06793671363f6fc339a080ee0c4987f7997d",
+    "tools/docs/gallery/README.md": "sha256:da7a1cfbb4705ec274594f90689d8da23004d69e8dee95b3dbc95a45b6087312",
+    "tools/docs/gallery/build_gallery.py": "sha256:92a9e0fd8cd0f3a7b8a017e296b02e5341276f3b0b2e23e52fb9b7bdf9bf0061",
+    "tools/docs/gallery/gallery_catalog.py": "sha256:21e84c7e5dcb87c0e83068bb42cbb82b952ae366b1191abe5a17917ab56ec10f",
+    "tools/docs/gallery/gallery_charts.py": "sha256:0f80f43c84f7e7ffbb85d344fb205d98ca82b4940554c7d7e945fe907a41856f",
+    "tools/docs/gallery/gallery_pictures.py": "sha256:698baf492109fae8737b986357fb0701dd6d3a1321a8448e2adfa01a589ae77d",
+    "tools/local_data/sql_feed_places.py": "sha256:480432b2c83bc6adeccc32b5b576d9d6b57e4db3bd83e50ebefd4ca1098017e7"
+  },
+  "model_identity": {
+    "provider": "Anthropic",
+    "model": "Claude Opus 5.6",
+    "version": "claude-opus-5-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/adr/ADR-0052-verified-byte-release-into-data-published.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:a233b4b3bcf3f3d7a52a4c18de76017f0d4f1f421086f95312df4c59a0aa5f02"
+    ],
+    "evidence_refs": [
+      "git:2741f97a2edbae8e474bf9c9050f652c15111924",
+      "https://publications.newberry.org/ahcb/downloads/states.html",
+      "https://www.loc.gov/item/2018487899/"
+    ]
+  },
+  "truth_labels": {
+    "CHANGELOG.md": "PROPOSED",
+    "README.md": "PROPOSED",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_population.csv": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/county_versions.csv": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-history/v2/validation_report.json": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_boundaries.geojson": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_population.csv": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/county_versions.csv": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/sha256sums.txt": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-history/v2/validation_report.json": "CONFIRMED",
+    "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest-v2.json": "CONFIRMED",
+    "data/receipts/settlements-infrastructure/kansas-county-history/build-receipt-v2.json": "CONFIRMED",
+    "data/registry/source_lifecycle.yaml": "CONFIRMED",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md": "PROPOSED",
+    "docs/gallery/README.md": "PROPOSED",
+    "docs/gallery/charts/peak-census-year-dark.svg": "CONFIRMED",
+    "docs/gallery/charts/peak-census-year.svg": "CONFIRMED",
+    "docs/gallery/data-catalog.md": "PROPOSED",
+    "docs/governance/third_party_credits.md": "PROPOSED",
+    "docs/help/faq.md": "PROPOSED",
+    "docs/help/suite.md": "PROPOSED",
+    "docs/help/work-with-kfm.md": "PROPOSED",
+    "docs/project-reality-and-delivery-plan.md": "PROPOSED",
+    "docs/wiki/Domains.md": "PROPOSED",
+    "docs/wiki/data-catalog.md": "PROPOSED",
+    "docs/wiki/faq.md": "PROPOSED",
+    "docs/wiki/kansas-in-charts.md": "PROPOSED",
+    "docs/wiki/kfm-suite.md": "PROPOSED",
+    "docs/wiki/work-with-kfm.md": "PROPOSED",
+    "pipelines/domains/settlements-infrastructure/kansas_county_history.py": "PROPOSED",
+    "release/manifests/settlements-infrastructure/kansas-county-history-v2.json": "CONFIRMED",
+    "release/manifests/settlements-infrastructure/kansas-county-history-v2.published.json": "CONFIRMED",
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-history-v2.json": "PROPOSED",
+    "tests/docs/test_data_gallery.py": "PROPOSED",
+    "tests/pipelines/domains/settlements_infrastructure/test_kansas_county_history.py": "PROPOSED",
+    "tools/docs/gallery/README.md": "PROPOSED",
+    "tools/docs/gallery/build_gallery.py": "PROPOSED",
+    "tools/docs/gallery/gallery_catalog.py": "PROPOSED",
+    "tools/docs/gallery/gallery_charts.py": "PROPOSED",
+    "tools/docs/gallery/gallery_pictures.py": "PROPOSED",
+    "tools/local_data/sql_feed_places.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "county history verify",
+      "outcome": "PASS",
+      "reason": "Version 2 passes its own checks, two builds were identical, and every line, date and number equals version 1."
+    },
+    {
+      "gate": "published release validator",
+      "outcome": "PASS",
+      "reason": "validate_published_release.py --all: every published manifest, version 1 and version 2 included."
+    },
+    {
+      "gate": "focused tests",
+      "outcome": "PASS",
+      "reason": "tests/docs, the county history pipeline tests, source liveness, the release validator tests and the SQL feed tests."
+    },
+    {
+      "gate": "repository topology and link check",
+      "outcome": "PASS",
+      "reason": "Topology against origin/main, and links in the changed pages. Outside links were not requested."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+  ],
+  "citations": [
+    {
+      "id": "newberry-current-terms",
+      "validated": true,
+      "evidence_ref": "https://publications.newberry.org/ahcb/downloads/states.html"
+    },
+    {
+      "id": "library-of-congress-cc0",
+      "validated": true,
+      "evidence_ref": "https://www.loc.gov/item/2018487899/"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-12-28T03:24:27Z",
+  "emitter": "Claude Code",
+  "notes": "Releases county history version 2 with the current terms of the Newberry atlas and corrects the pages that repeated the old license. Version 1 is unchanged. Revert the commits to undo it."
+}

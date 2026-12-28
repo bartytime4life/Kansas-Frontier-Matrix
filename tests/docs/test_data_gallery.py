@@ -78,8 +78,16 @@ def test_the_board_of_subjects_shows_every_registered_subject(tool):
     assert sorted(lane for lane, *_ in tool.diagrams.SUBJECTS) == sorted(re.findall(r"^\s*- lane_id: (\S+)", register, re.MULTILINE))
 
 
-def test_only_the_newberry_files_are_marked_non_commercial(tool):
-    assert [item.note.dataset for item in tool.catalog.datasets() if not item.commercial] == ["kansas-county-history"]
+def test_every_released_dataset_may_be_used_in_paid_work(tool):
+    assert [item.note.dataset for item in tool.catalog.datasets() if not item.commercial] == []
+
+
+def test_only_the_newest_version_of_a_dataset_is_shown(tool):
+    """County history v1 keeps the old, wrong terms on file, so no page may point at it."""
+    history = next(item for item in tool.catalog.datasets() if item.note.dataset == "kansas-county-history")
+    assert history.folder.endswith("/v2") and "Newberry" in history.terms
+    assert len(tool.pictures.releases()) == len({record["release_id"].split(":")[2] for record in tool.pictures.releases()})
+    assert not [path for path in tool.build.pages() if "kansas-county-history/v1" in path.read_text(encoding="utf-8")]
 
 
 def test_a_claim_the_data_no_longer_supports_stops_the_build(tool):

@@ -47,6 +47,10 @@ The previous changelog recorded only the initial implementation milestones throu
 
 - Root pnpm workspace: `picomatch` 4.0.7, the only locked version, is patched in-tree against the unpatched ReDoS advisory [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) (high). It is reached only through `vite` and `vitest` dev tooling. The patch carries the upstream fix from [micromatch/picomatch#264](https://github.com/micromatch/picomatch/pull/264), applied with pnpm `patchedDependencies` (`configs/dependency-patches/`). A regression test covers the advisory's inputs. The `npm-audit` classifier accepts that one advisory only through an expiring exception bound to the patch and lockfile hashes; every other finding still fails the job. Remove the patch when a fixed release exists.
 
+### Fixed
+
+- County history version 2 (`data/published/settlements-infrastructure/kansas-county-history/v2/`): the county boundaries may be used for any lawful purpose, paid work included, with credit to the Newberry Library. Version 1 and the README, guides, catalog and wiki pages repeated an old non-commercial license that the library says to ignore. The lines and numbers are the same, and version 1 is unchanged.
+
 ### Added
 
 - Data gallery (`docs/gallery/`, `tools/docs/gallery/`; [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): 19 charts covering all 17 released datasets, a wall that shows every dataset at once, seven other pictures and a data catalog with every file, its terms and its limits. One command redraws them all from the released files, and a test fails if a picture and its data disagree. Charts use U.S. Census Bureau outlines only.

@@ -76,7 +76,7 @@ NOTES: tuple[Note, ...] = (
          ("county_population_years.csv", "year")),
     Note("kansas-county-history", "People and places", "County boundaries and census counts",
          "Every version of every county’s boundary, and each census count since 1860.",
-         "The two boundary files are for non-commercial use only, with credit to the Newberry Library. "
+         "Free for any use, paid work included. Please credit the Newberry Library for the boundaries. "
          "Boundaries run to 2000 and census counts to 2020.",
          {"county_population.csv": "one county in one census",
           "county_versions.csv": "one version of a county, with dates, area and the law behind it",
@@ -193,10 +193,7 @@ def _years(note: Note, folder: Path, record: dict, capture: dict) -> str:
 @lru_cache(maxsize=1)
 def datasets() -> tuple[Dataset, ...]:
     """Every released dataset, in the order of the notes."""
-    records = {}
-    for path in sorted((ROOT / "release" / "manifests").glob("*/*.published.json")):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        records[record["release_id"].split(":")[2]] = (path, record)
+    records = {record["release_id"].split(":")[2]: (path, record) for path, record in charts.current_releases()}
     missing = set(records) ^ {note.dataset for note in NOTES}
     if missing:
         raise ValueError(f"Released datasets and catalog notes differ: {', '.join(sorted(missing))}")

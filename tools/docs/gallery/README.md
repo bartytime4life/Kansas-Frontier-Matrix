@@ -83,8 +83,8 @@ it under **Settings**, **General**, **Social preview**.
 - **Gaps stay gaps.** Nothing is smoothed or filled in.
 - **Every released dataset is shown.** A new release stops the build until it has a note in `gallery_catalog.py` and a tile on the
   wall.
-- **Census outlines only.** The county shapes are public domain. The Newberry boundary files in the county history release
-  are for non-commercial use, so no chart draws them.
+- **Census outlines only.** The county shapes are public domain and show today's lines. The Newberry boundary files in the
+  county history release may be used too, but they show past lines, so no chart draws them.
 - **Colors follow the [visual language](../../../docs/brand/visual-language.md).** Yellow stays reserved for stale data.
 
 ## Add a dataset

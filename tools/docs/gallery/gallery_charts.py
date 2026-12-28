@@ -7,6 +7,7 @@ points or smoothed, so a chart can only say what the released files say.
 from __future__ import annotations
 
 import csv
+import json
 import math
 import statistics
 from collections import Counter, defaultdict
@@ -43,6 +44,19 @@ SHORT_RIVER = {
     "MARAIS DES CYGNES R NR OTTAWA, KS": "Marais des Cygnes near Ottawa",
     "KANSAS R AT DESOTO, KS": "Kansas R. at De Soto",
 }
+
+
+@lru_cache(maxsize=1)
+def current_releases() -> tuple[tuple[Path, dict], ...]:
+    """The newest release record of every dataset, in folder order. An older version stays on file but is not shown."""
+    newest: dict[str, tuple[int, Path, dict]] = {}
+    for path in sorted((ROOT / "release" / "manifests").glob("*/*.published.json")):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        _, _, dataset, version = record["release_id"].split(":")
+        number = int(version.removeprefix("v"))
+        if dataset not in newest or number > newest[dataset][0]:
+            newest[dataset] = (number, path, record)
+    return tuple((path, record) for _, path, record in newest.values())
 
 
 @lru_cache(maxsize=None)
@@ -184,7 +198,7 @@ def population_change_caption() -> str:
 
 def census_history() -> dict[str, dict[int, int]]:
     table: dict[str, dict[int, int]] = defaultdict(dict)
-    for row in rows(f"{SETTLEMENTS}/kansas-county-history/v1/county_population.csv"):
+    for row in rows(f"{SETTLEMENTS}/kansas-county-history/v2/county_population.csv"):
         if row["population"]:
             table[row["fips"]][int(row["year"])] = int(row["population"])
     return table
@@ -209,7 +223,7 @@ def peak_decade(theme: Theme) -> Chart:
         theme,
         f"{early} of 105 counties peaked by 1930",
         f"The census year when each county had its most people, 1860 to 2020. Only {latest} were at their highest in 2020.",
-        "Source: federal census counts from the KU Kansas Statistical Abstract, KFM dataset kansas-county-history v1.",
+        "Source: federal census counts from the KU Kansas Statistical Abstract, KFM dataset kansas-county-history v2.",
         f"Map of Kansas counties by the census year of peak population. {early} of 105 peaked in 1930 or earlier; {latest} peaked in 2020.",
     )
     frame.fill(fills)

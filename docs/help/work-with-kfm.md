@@ -6,11 +6,11 @@ version: v1.0
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Tell a client or partner what KFM can show them, what is free, what can be ordered, and what they may reuse."
-truth_posture: "CONFIRMED: services as described on the public website and license terms as recorded in each release, read 2026-12-23. A plain summary, not legal advice."
+truth_posture: "CONFIRMED: services as described on the public website and license terms as recorded in each release, read 2026-12-28. A plain summary, not legal advice."
 related:
   - docs/help/README.md
   - docs/gallery/README.md
@@ -96,18 +96,16 @@ A project does not include scientific certification, an agency's endorsement, or
 | What | In paid work? | What to do |
 |---|---|---|
 | Charts and diagrams in [the gallery](../gallery/README.md) | Yes | Keep the source line. County outlines in them come from the U.S. Census Bureau. |
-| 35 of the 37 released data files | Yes | Name the source shown in the [catalog](../gallery/data-catalog.md) |
-| **`county_boundaries.geojson` and `county_versions.csv`** | **No** | Newberry Library license [CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/): credit them, no commercial use, share changes on the same terms |
-| **Flat county maps on the website** | **No, for most of them** | Many are drawn from the same Newberry outlines, such as those on county pages, Today in my county, Kansas through time, the county family tree and the "County shape" poster. The charts in the gallery are not. |
+| All 37 released data files | Yes | Name the source shown in the [catalog](../gallery/data-catalog.md) |
+| Flat county maps, county posters and county pictures on the website | Yes | Credit "Newberry Library, Atlas of Historical County Boundaries" for the lines, and keep the source line of any figures shown |
 | KFM's code | Yes | [Apache License 2.0](../../LICENSE): keep the license and notices, and say what you changed |
 | Pictures of the map, including the recorded tours | Ask first | The imagery and map tiles belong to other services, named in each picture |
 
-> [!IMPORTANT]
-> **Making something to sell?** Leave out the two Newberry files and the maps made from them. For today's county lines, use
-> the U.S. Census Bureau's free outlines, as every chart in the gallery does.
-
-Three datasets (earthquakes, towns and watersheds) used the Newberry outlines once, to look up which county a point is in.
-They hold county names and codes, and no boundary lines.
+**About the county lines.** They come from the Newberry Library, which says they may be reused
+[for any lawful purpose, commercial or non-commercial](https://publications.newberry.org/ahcb/downloads/states.html). The
+Library of Congress [lists the same atlas as CC0](https://www.loc.gov/item/2018487899/), which means no rights reserved.
+KFM said until December 28, 2026 that they were not for commercial use. That came from an old license inside the library's
+files, which the library says to ignore.
 
 This is a plain summary and not legal advice. Each release record holds the exact terms.
 

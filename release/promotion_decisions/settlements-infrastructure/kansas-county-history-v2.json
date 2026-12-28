@@ -1,0 +1,17 @@
+{
+  "id": "promo:settlements-infrastructure:kansas-county-history:v2",
+  "version": "v1",
+  "domain": "settlements-infrastructure",
+  "run_id": "data/receipts/settlements-infrastructure/kansas-county-history/build-receipt-v2.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/settlements-infrastructure/kansas-county-history-v2.json",
+  "evidence_bundle_uri": "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest-v2.json",
+  "rollback_card_uri": "docs/domains/settlements-infrastructure/kansas-county-history.md#rollback-of-version-2",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2026-12-28T03:19:04Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6691"
+  },
+  "candidate_spec_hash": "sha256:86fd2626342151c04e353ead58e9c53dbf7b52e870d7c62ba1f4c32a6265be1f"
+}
