@@ -24,8 +24,8 @@ export default function Page() {
   return <main className={explore.page}>
     <div className={explore.index} style={{ maxWidth: 1112 }}>
       <h1>Data</h1>
-      <PageTools><Link href="/knowledge">Search the datasets</Link></PageTools>
       <p>All {datasets.length} datasets released on this site, in {files.length} files. They are free and need no account. CSV files open in Excel, Google Sheets or any spreadsheet. GeoJSON files are map shapes, for mapping software such as QGIS.</p>
+      <PageTools><Link href="/knowledge">Search the datasets</Link></PageTools>
       <p>To see the same figures for one county, open its <Link href="/counties">county page</Link>.</p>
       <nav className={nav.jump} aria-label="Subjects">{DATASET_GROUPS.map(group => <a key={group.id} href={`#${group.id}`}>{group.title}</a>)}</nav>
       <DownloadCheck references={references} />

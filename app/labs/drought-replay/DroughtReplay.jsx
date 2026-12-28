@@ -51,8 +51,9 @@ export default function DroughtReplay({ snapshot, initialWeek }) {
     <div className={styles.frame}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>Finney County, Kansas · June–October 2012</p>
-        <h1>The 2012 drought at Garden City</h1><LabTools/>
+        <h1>2012 drought replay</h1>
         <p>Exceptional drought covered {formatShare(weeks[0].shares[4])} of Finney County on {formatDay(weeks[0].validFrom)} and {formatShare(peakShare)} on {formatDay(weeks[peakIndex].validFrom)}. The Garden City gauge reported a daily mean of 0 {station.unit} on {zeroDays} of {dailyFlow.length} days in this replay.</p>
+        <LabTools/>
       </header>
 
       <section className={styles.panel} aria-labelledby="county-drought-title">

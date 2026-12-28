@@ -104,7 +104,7 @@ test('the topic picker, custom search, source pages, and export follow the appli
       createObjectURL(blob) { downloads.push(blob); return 'blob:test'; },
       revokeObjectURL() {},
     },
-    document: { createElement: () => ({ click() {} }) },
+    document: { getElementById: () => null, createElement: () => ({ click() {} }) },
     setTimeout(fn) { fn(); },
   });
   const render = () => h.render(h.exports.default, {});
@@ -178,7 +178,7 @@ test('returning restores the applied comparison and page filter without saving d
       './cohort.mjs': pulse,
       './reflector-cohort.json': { default: cohort },
       './pulse.module.css': { default: {} },
-    }, { window, URLSearchParams });
+    }, { window, URLSearchParams, document: { getElementById: () => null } });
     t.after(h.dispose);
     const render = () => h.render(h.exports.default, {});
     render();

@@ -183,8 +183,8 @@ export default function ComparisonView({ report }: { report: ComparisonReport })
         <li><i className={styles.missingKey} aria-hidden="true" />Unavailable</li>
       </ul>
     </header>
-    <CoverageOverview series={report.series} />
     <div className={styles.metrics}>{report.series.map((metric) => <MetricPanel
       key={metric.id} metric={metric} year={year} compareYear={compareYear} place={report.location.id} />)}</div>
+    <CoverageOverview series={report.series} />
   </section>;
 }

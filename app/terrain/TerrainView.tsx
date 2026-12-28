@@ -49,7 +49,7 @@ export default function TerrainView() {
   };
   return <div className={styles.page}>
     <main className={styles.main}>
-      <div className={styles.titleRow}><div><p className={styles.eyebrow}>NEON / HISTORICAL KONZA PRAIRIE</p><h1>A landscape, raised.</h1></div><p className={styles.identity}>September 2024 catalog month · 1 km tile<br/><span>Sampled preview · scientific review pending · not admitted</span></p></div>
+      <div className={styles.titleRow}><div><p className={styles.eyebrow}>NEON / HISTORICAL KONZA PRAIRIE</p><h1>3D terrain</h1></div><p className={styles.identity}>September 2024 catalog month · 1 km tile<br/><span>Sampled preview · scientific review pending · not admitted</span></p></div>
       <section aria-label="Terrain display controls" className={styles.toolbar}>
         <div className={styles.modes} role="group" aria-label="Observed surface">{MODES.map(item => <button key={item.id} type="button" disabled={!enabled} aria-pressed={view.mode === item.id} onClick={() => session.current?.setMode(item.id)}><b>{item.label}</b><span>{item.detail}</span></button>)}</div>
         <label className={styles.scale}>Visual height <output htmlFor="terrain-scale">{view.scale}×</output><input id="terrain-scale" aria-label="Vertical exaggeration" type="range" min="1" max="5" step="0.5" value={view.scale} disabled={!enabled || view.representation === 'flat'} onChange={event => session.current?.setScale(Number(event.target.value))}/><span>1×–5× · measurements stay unscaled</span></label>

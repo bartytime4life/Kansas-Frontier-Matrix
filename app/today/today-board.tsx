@@ -203,7 +203,7 @@ export function TodayBoard({ counties, initial, year, map }: { counties: readonl
             </select>
           </label>
           {county ? <><p><KeepButton kind="counties" id={county.fips} name={county.name} /></p><p><Link href={`/counties/${county.slug}`}>Its history and records →</Link></p></>
-            : <p>Choose a county from the list or the map to see its alerts, weather, rivers, drought, smoke, frost and rain.</p>}
+            : <p>Choose a county from the list or the map to see its alerts, weather, rivers, drought, smoke, frost and rain. <button type="button" className={styles.example} onClick={() => pick("sedgwick")}>Try Sedgwick County</button></p>}
         </div>
         <figure className={styles.map}>
           <svg viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">

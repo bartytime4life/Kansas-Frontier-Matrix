@@ -3,6 +3,7 @@ import { number } from "../county-pages";
 import { answerCountyQuestion } from "../county-history-answers";
 import { newspaperLinks } from "../county-newspapers";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 export function CountyHistorySection({ fips, name }: { fips: string; name: string }) {
@@ -14,8 +15,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
   const first = counted[0], last = counted.at(-1)!;
   const source = COUNTY_HISTORY_SOURCE;
   const papers = newspaperLinks(name, history.created);
-  return <section aria-labelledby="county-history">
-    <h2 id="county-history">History</h2>
+  return <CountyFold id="county-history" title="History" gist={`Created ${historyDate(history.created)}`}>
     <p>{name} was created on <strong>{historyDate(history.created)}</strong>. {moves === 0
       ? "Its boundary has not moved since."
       : `Its boundary moved ${moves} ${moves === 1 ? "time" : "times"} after that; the current boundary dates from ${historyDate(currentSince)}.`}{otherChanges > 0 && ` The atlas also records ${otherChanges === 1 ? "one change" : `${otherChanges} changes`}, such as a new name, that left the boundary where it was.`}</p>
@@ -84,5 +84,5 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
     <p className={styles.source}>The census counted each county as it existed that year. Before about 1890 the boundary often changed between censuses, so early numbers do not cover the same area as later ones. &ldquo;Not counted&rdquo; means the county was not yet organized or the source has no count.</p>
     <p className={styles.source}>Boundaries: <a href={source.boundaries.url}>{source.boundaries.title}</a>, {source.boundaries.publisher}, <a href={source.boundaries.termsUrl}>free for any lawful use</a>. The drawings are simplified from the atlas; the atlas runs to {historyDate(source.boundaries.through)}. Population: <a href={source.population.url}>{source.population.title}</a>, {source.population.publisher}.</p>
     <p className={styles.source}>This section comes from {source.dataset}, the first dataset released by Kansas Frontier Matrix ({source.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

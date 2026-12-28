@@ -2,6 +2,7 @@ import { JOBS_COUNTIES, JOBS_FIRST, JOBS_LAST, KANSAS_JOBS_DOWNLOADS, KANSAS_JOB
 import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -21,8 +22,7 @@ export function CountyJobsSection({ fips, name }: { fips: string; name: string }
   const widest = Math.max(1, ...sectors.map(item => item.emp ?? 0));
   const withheldYears = Object.keys(county.ranges);
 
-  return <section aria-labelledby="county-jobs">
-    <h2 id="county-jobs">Jobs</h2>
+  return <CountyFold id="county-jobs" title="Jobs" gist={now === null ? "Number withheld by the source" : `${NUMBER.format(now)} paid employees, ${JOBS_LAST}`}>
     <p>In March {JOBS_LAST}, businesses in {name} had {now === null ? "a withheld number of" : NUMBER.format(now)} paid employees at {NUMBER.format(county.est[last])} establishments{change !== null ? <>, {Math.abs(change).toFixed(1)}% {change >= 0 ? "more" : "fewer"} employees than in {JOBS_FIRST}</> : null}.{top ? <> The largest employer by sector was {lower(SECTOR_NAMES[top.naics])}, with {NUMBER.format(top.emp!)}.</> : null} These are paid jobs at private businesses only: no self-employed, no government, and almost no farm work.</p>
     <ul className={styles.climateFacts}>
       <li><span>Paid employees, March {JOBS_LAST}</span><strong>{now === null ? "Withheld" : NUMBER.format(now)}</strong><em>{ordinal(county.rank)} of {JOBS_COUNTIES} counties</em></li>
@@ -56,5 +56,5 @@ export function CountyJobsSection({ fips, name }: { fips: string; name: string }
     <p className={styles.source}>Employees are people on a business&rsquo;s payroll in the week of March 12. County Business Patterns leaves out the self-employed, most government workers (public schools and state universities among them), private households, railroads and most farm workers, so a farming county&rsquo;s real work is larger than this. A sector missing from the list was not published that year (the Census Bureau leaves out sectors with too few businesses), not empty; &ldquo;withheld&rdquo; means the Census Bureau kept the number back to protect a business. Since 2007 it adds a little noise to every count. Industry codes were revised several times, so a few businesses changed sectors between {JOBS_FIRST} and {JOBS_LAST}. Payroll is not adjusted for inflation.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_JOBS_SOURCE.cbp.url}>{KANSAS_JOBS_SOURCE.cbp.title}</a>, {KANSAS_JOBS_SOURCE.cbp.publisher} (public domain).</p>
     <p className={styles.source}>All counties and years: {KANSAS_JOBS_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i ? ", " : ""}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_JOBS_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_JOBS_SOURCE.dataset} ({KANSAS_JOBS_SOURCE.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

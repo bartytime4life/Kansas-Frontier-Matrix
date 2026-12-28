@@ -56,8 +56,8 @@ export default function CivicAtlas() {
   return <main className={styles.page}>
     <div className={styles.shell}>
       <div className={styles.hero}>
-        <div><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · CIVIC ATLAS</p><h1>Understand the decisions<br />that shape your place.</h1>
-          <p className={styles.lead}>Follow the public record from your community to the Capitol. Find the office, inspect the money, trace a decision, and ask better questions.</p>
+        <div><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · CIVIC ATLAS</p><h1>Civic atlas</h1>
+          <p className={styles.lead}>Find the official records behind the decisions that shape your place: offices, elections, budgets and laws.</p>
           <div className={styles.heroLinks}><a href="#sources">Explore official sources ↓</a><a href="#compare">Compare fairly</a><a href="#compass">Your moral compass</a></div>
         </div>
         <section className={styles.placeCard} aria-labelledby="place-heading"><span className={styles.placeMark} aria-hidden="true">KS</span><h2 id="place-heading">Start with a place</h2>

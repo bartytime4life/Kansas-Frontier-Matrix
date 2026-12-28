@@ -121,6 +121,7 @@ export default function CuratedWorkspace() {
     <p role="status">{loading ? 'Checking published data…' : product?.data ? `${product.state}${product.freshness ? ' · snapshot retrieval: ' + product.freshness : ''}` : product ? 'No snapshot to show.' : 'Not checked'}</p>
     {product?.data && source === 'usgs-streamflow' && <p>Measurement freshness: {product.measurementFreshness ?? 'unknown'}. Retrieval time does not change observation dates.</p>}
     {product?.reason && <p>{reasons[product.reason] ?? (product.reason.includes(' ') ? product.reason : 'Published data is unavailable. Refresh to check again.')}</p>}
+    {!loading && !product?.data && <p><a className="curated-next" href={source === 'nws-alerts' ? '/?topic=weather' : '/?topic=water'}>{source === 'nws-alerts' ? 'See current weather alerts on the map →' : 'See current river gauges on the map →'}</a></p>}
     {product?.retrievedAt && <p>Retrieved <time dateTime={product.retrievedAt}>{product.retrievedAt}</time> · {features.length} records</p>}
     <div ref={container} className="curated-map" role="region" aria-label="Dated Kansas provider context map" />
     <p>{mapState} · The Census Kansas boundary is display context only. Records without provider geometry are listed below.</p>

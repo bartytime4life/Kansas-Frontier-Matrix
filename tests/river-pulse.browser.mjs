@@ -15,7 +15,7 @@ function fixture() {
   return {
     format:'kfm-usgs-streamflow-v1',feed:'usgs-streamflow',state:'ready',retrievedAt:new Date().toISOString(),
     query:{mode:'recent-series',start:times[0],end:times.at(-1),parameterCode:'00060'},
-    stations:[{stationId:'USGS-06864500',name:'Synthetic dismissal test gauge',longitude:-98.4,latitude:38.5953,agencyCode:'USGS',siteTypeCode:'ST'}],
+    stations:[{stationId:'USGS-06864500',name:'Synthetic dismissal test gauge',longitude:-98.38,latitude:38.48,agencyCode:'USGS',siteTypeCode:'ST'}],
     observations:times.map((observedAt,i)=>({stationId:'USGS-06864500',observedAt,value:100+i,unit:'ft3/s',parameterCode:'00060',statisticId:'00000',approvalStatus:'Provisional',qualifiers:['P'],lastModified:null})),
     source:'https://api.waterdata.usgs.gov/ogcapi/v0/',limitation:'SYNTHETIC TEST FIXTURE; never a provider observation.',truncated:false,interpolation:false,evidenceRole:'EXTERNAL_CONTEXT_ONLY',
   };

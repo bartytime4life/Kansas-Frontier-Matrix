@@ -14,8 +14,8 @@ export default function Page() {
     <article className={explore.article}>
       <p className={explore.kicker}>Statewide crop record</p>
       <h1>{title}</h1>
-      <PageTools><a href="/labs/harvest-history">Compare two harvests, 2000–2025</a></PageTools>
       <p>Kansas was a corn state before it was a wheat state. Pick what to show, then move along the years to see how the four big grain crops traded places.</p>
+      <PageTools><a href="/labs/harvest-history">Compare two harvests, 2000–2025</a></PageTools>
     </article>
     <CropsChart />
     <article className={explore.article}>

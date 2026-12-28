@@ -17,8 +17,8 @@ export default function Page() {
     <article className={explore.article}>
       <p className={explore.kicker}>Production map and timeline</p>
       <h1>{title}</h1>
-      <PageTools><a href="/labs/source-records?study=black-gold">Lease record table</a></PageTools>
       <p>Move the slider, or press play, to see where Kansas oil and natural gas came from each year from {first} to {last}. Pick a county to follow its own line.</p>
+      <PageTools><a href="/labs/source-records?study=black-gold">Lease record table</a></PageTools>
     </article>
     <OilGasMap data={OIL_GAS} width={countyMap.width} height={countyMap.height} counties={countyMap.counties.map(({ fips, name, path }) => ({ fips, name, path, href: paths.get(fips)! }))} />
     <article className={explore.article}>

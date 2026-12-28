@@ -38,3 +38,5 @@
 .quick button[aria-pressed="true"] { border-color: #e5c887; }
 .quick li a { text-decoration: none; }
 @media (max-width: 720px) { .adders { grid-template-columns: 1fr; } }
+.example { min-height: 44px; padding: 0 16px; border: 1px solid #e5c887; border-radius: 10px; background: none; color: #e5c887; font: inherit; font-weight: 600; cursor: pointer; }
+.example:hover { background: #22303f; }

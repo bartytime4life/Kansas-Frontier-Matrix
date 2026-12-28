@@ -2,6 +2,7 @@ import { AGE_COUNTIES, AGE_FIRST, AGE_GROUPS, AGE_LAST, KANSAS_AGE, KANSAS_AGE_D
 import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -59,8 +60,7 @@ export function CountyAgeSection({ fips, name }: { fips: string; name: string })
   const tied = county.oldestTies > 1, lowest = county.oldestRank + county.oldestTies - 1 === AGE_COUNTIES;
   const median = county.median[last], medianBase = county.median[MEDIAN_FIRST - AGE_FIRST];
   const kansasOlder = KANSAS_AGE.older[last];
-  return <section aria-labelledby="county-age">
-    <h2 id="county-age">Ages</h2>
+  return <CountyFold id="county-age" title="Ages" gist={`${older.toFixed(1)}% are 65 or older`}>
     <p>On July 1, {AGE_LAST}, {older.toFixed(1)}% of {name}&rsquo;s people were 65 or older (Kansas: {kansasOlder.toFixed(1)}%) and {young.toFixed(1)}% were under 20. In {AGE_FIRST} those shares were {county.older[0].toFixed(1)}% and {county.young[0].toFixed(1)}%.{county.olderMore[last] ? <> It now has more people 65 and older than under 20.</> : null}{median !== null ? <> Its median age, as the Census Bureau publishes it, is {median.toFixed(1)}, {lowest ? "the lowest" : county.oldestRank === 1 ? "the highest" : `the ${ordinal(county.oldestRank)} highest`}{tied ? `, tied with ${county.oldestTies - 1 === 1 ? "one other county" : `${county.oldestTies - 1} other counties`},` : ""} of the {AGE_COUNTIES} counties.</> : null}</p>
     <ul className={styles.climateFacts}>
       {median !== null && <li><span>Median age, {AGE_LAST}</span><strong>{median.toFixed(1)}</strong><em>{medianBase !== null ? `${medianBase.toFixed(1)} in ${MEDIAN_FIRST}; ` : ""}{lowest ? "youngest" : `${ordinal(county.oldestRank)} oldest`}{tied ? " (tied)" : ""} of {AGE_COUNTIES}</em></li>}
@@ -93,5 +93,5 @@ export function CountyAgeSection({ fips, name }: { fips: string; name: string })
     <p className={styles.source}>Every figure is the Census Bureau&rsquo;s July 1 estimate (intercensal to 2019, Vintage 2025 after), not a count. In a small county the oldest groups hold only a few dozen people, so a small change looks large. The Census Bureau publishes county median age from {MEDIAN_FIRST}; for earlier years none is shown, rather than one worked out from five-year groups. &ldquo;Under 20&rdquo; is used because the groups split at 15&ndash;19. The estimates report two sexes.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_AGE_SOURCE.popest.url}>{KANSAS_AGE_SOURCE.popest.title}</a>, {KANSAS_AGE_SOURCE.popest.publisher} (public domain).</p>
     <p className={styles.source}>All counties and years: {KANSAS_AGE_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i ? ", " : ""}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_AGE_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_AGE_SOURCE.dataset} ({KANSAS_AGE_SOURCE.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }

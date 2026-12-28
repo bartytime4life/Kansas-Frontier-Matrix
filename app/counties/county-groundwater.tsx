@@ -6,6 +6,7 @@ import { fileSize } from "../county-history";
 import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
 import { FlowStripes } from "./flow-stripes";
+import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const wellHref = (site: string) => `https://waterdata.usgs.gov/monitoring-location/${site}/`;
@@ -17,8 +18,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
   const source = KANSAS_GROUNDWATER_SOURCE, [r0, r1] = source.reference, [l0, l1] = source.lateSpan, winters = groundwaterWinters();
   const lead = water.lead, largest = water.largest;
   const leadChange = lead ? lead.depth.map(depth => depth === null ? null : Math.round((lead.ref - depth) * 10) / 10) : null;
-  return <section aria-labelledby="county-groundwater">
-    <h2 id="county-groundwater">Groundwater</h2>
+  return <CountyFold id="county-groundwater" title="Groundwater" gist={`${number(water.wells)} ${water.wells === 1 ? "well" : "wells"} measured`}>
     <p>USGS holds winter water levels for {number(water.wells)} {water.wells === 1 ? "well" : "wells"} in {name}, from {water.firstWinter} to {water.lastWinter}. {water.lateChange !== null
       ? <>In the {water.lateWells} {water.lateWells === 1 ? "well" : "wells"} measured both in {r0}–{r1} and in {l0}–{l1}, the water table <strong>{levelChangeText(water.lateChange)}</strong> (the median well).</>
       : water.referenceWells > 0 ? <>{water.referenceWells} {water.referenceWells === 1 ? "well was" : "wells were"} measured in {r0}–{r1}, but none again in {l0}–{l1}, so the page cannot say how far the water has moved since.</>
@@ -72,5 +72,5 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
     <p className={styles.source}>Depths are feet from the land surface down to the water in the well, measured in winter (December to March), before irrigation pumping starts; when a well was read more than once in a winter, the median static reading is used. A well&rsquo;s reference level is its average over the winters of {r0}–{r1} it was measured, at least {source.referenceMinWinters} of them. Wells are named by township, range and section. Most western wells reach the High Plains (Ogallala) aquifer; many eastern wells are shallow wells beside rivers. A fall in feet is not a volume of water lost. Readings stop after winter {GROUNDWATER_LAST + 1}, when the state&rsquo;s yearly well network stopped reaching USGS; the Kansas Geological Survey publishes it now.</p>
     <p className={styles.source}>Figures: <a href={source.usgs.url}>{source.usgs.title}</a>, {source.usgs.publisher} (public domain), including readings by Kansas state agencies that USGS stores.</p>
     <p className={styles.source}>All wells in two files: {KANSAS_GROUNDWATER_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i > 0 && " and "}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_GROUNDWATER_DOWNLOADS.checksums}>Checksums</a>. From {source.dataset} ({source.release}), with checksums checked when the page is built.</p>
-  </section>;
+  </CountyFold>;
 }
