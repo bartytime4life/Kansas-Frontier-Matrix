@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { DatasetSearchEntry, DatasetSearchKind } from "../dataset-search";
 import { readDatasetSearch } from "../dataset-search-read";
+import { pagesFor } from "../site-pages";
 import styles from "./knowledge.module.css";
 
 const subscribeLocation = (changed: () => void) => {
@@ -47,10 +48,11 @@ function KnowledgeSearch({ initialTerm }: { initialTerm: string }) {
   };
   // While a later page loads, or if it fails, the results already found stay on screen.
   const shown = state === "ready" || request.offset > 0 ? found.results : [];
+  const pages = pagesFor(request.term);
   const status = busy ? "Searching the datasets…"
     : state === "invalid" ? "The search is invalid. Use at most 80 characters."
     : state === "failed" ? "The search did not load. Your search is kept."
-    : !found.total ? `Nothing in the approved datasets matches “${found.term}”. Try a county, town, river, crop or year.`
+    : !found.total ? `Nothing in the approved datasets matches “${found.term}”. ${pages.length ? "The pages above may help." : "Try a county, town, river, crop or year."}`
     : !found.term ? `The ${found.total} datasets you can search`
     : `${found.total.toLocaleString("en-US")} ${found.total === 1 ? "match" : "matches"}${found.total > shown.length ? `, showing the first ${shown.length}` : ""}`;
 
@@ -62,6 +64,7 @@ function KnowledgeSearch({ initialTerm }: { initialTerm: string }) {
       <div><input ref={searchInput} id="knowledge-term" name="term" type="search" maxLength={80} value={query} onChange={event => setQuery(event.target.value)} placeholder="County, town, river, crop or year" /><button type="submit" disabled={busy}>Search</button></div>
       <p className={styles.examples}>Try {EXAMPLES.map(example => <button key={example} type="button" onClick={() => search(example)}>{example}</button>)}</p>
     </form>
+    {pages.length > 0 && <nav className={styles.pages} aria-label="Pages that match"><h2>Pages</h2><ul>{pages.map(page => <li key={page.href}><Link href={page.href}>{page.title}</Link><p>{page.about}</p></li>)}</ul></nav>}
     <section className={styles.results} aria-label="Search results" aria-busy={busy}>
       <p className={styles.release} role="status">{status}</p>
       {state === "failed" && <button type="button" onClick={() => { searchInput.current?.focus(); setRequest(current => ({ ...current })); }}>Retry search</button>}

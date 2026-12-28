@@ -107,3 +107,33 @@ test('empty pages offer one example to tap', { timeout: 60000 }, async t => {
   await go('/labs/source-records'); await page.getByRole('link', { name: /Try it: research papers/ }).click();
   await page.waitForURL('**/labs/source-records?*');
 });
+
+test('two counties can be compared without hunting for the second list', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, PHONE);
+  await go('/labs/observatory?county=20055');
+  const a = page.locator('select[aria-label="County A"]'), b = page.locator('select[aria-label="County B"]');
+  await b.waitFor();
+  assert.equal(await a.inputValue(), '20055');
+  assert.ok((await b.boundingBox()).y < 844 && Math.abs((await a.boundingBox()).y - (await b.boundingBox()).y) < 2, 'both lists are on the first screen, side by side');
+  await b.selectOption('20173');
+  const row = page.locator('section[aria-label="County A and B comparison"] tbody tr').first();
+  for (const cell of [0, 1]) { const box = await row.locator('td').nth(cell).boundingBox(); assert.ok(box.x + box.width <= 390, 'both numbers are on the screen'); }
+});
+
+test('the search leads to pages as well as figures', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, PHONE);
+  await go('/knowledge?term=weather+warnings');
+  await page.getByRole('navigation', { name: 'Pages that match' }).getByRole('link', { name: 'Today in my county' }).click();
+  await page.waitForURL('**/today');
+});
+
+test('a county picked by hand shows its poster at once; the arrow keys do not jump', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, DESKTOP);
+  await go('/county-poster?county=riley');
+  await page.waitForTimeout(1500);
+  const list = page.locator('select[name=county]');
+  await list.focus(); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(800);
+  assert.equal(new URL(page.url()).searchParams.get('county'), 'riley');
+  await list.dispatchEvent('pointerdown'); await list.selectOption('finney');
+  await page.waitForURL('**/county-poster?county=finney*');
+});

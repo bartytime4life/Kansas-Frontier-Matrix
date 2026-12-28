@@ -32,7 +32,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/records", "Kansas records", "The highest, lowest, oldest and largest in the data."),
       page("/county-family-tree", "County family tree", "Which older counties each county was made from."),
       page("/county-poster", "County posters and postcards", "Print or save a picture of any county, with its source."),
-      page("/labs/observatory", "County Observatory", "Compare all 105 counties side by side."),
+      page("/labs/observatory", "County Observatory", "Compare two counties, or all 105, side by side."),
       page("/labs/county-coverage", "County data coverage", "Which records exist for a county, and for which years."),
     ] },
   ] },
@@ -95,7 +95,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
   ] },
   { id: "data", title: "Data", href: "/datasets", about: "The records themselves, and where they come from.", sections: [
     { id: "research", title: "Search and download", about: "Find a record, read it and take it with you.", pages: [
-      page("/datasets", "Data", "Every released dataset as free CSV and map files."),
+      page("/datasets", "Data", "Download every released dataset, free, as CSV and map files."),
       page("/knowledge", "Knowledge search", "Search the site's public datasets."),
       page("/latest", "Latest Kansas numbers", "Road work, fires, drought, crime and more, updated from each source."),
       page("/data-library", "Data library", "Browse and search every collection, and old newspapers."),
@@ -130,6 +130,18 @@ export function sitePlace(pathname: string | null): { choice: SiteChoice | null;
     if (item.href !== "/" && path.startsWith(`${item.href}/`) && item.href.length > (best?.page.href.length ?? 0)) best = { choice, page: item };
   }
   return { choice: best?.choice ?? null, page: null };
+}
+
+const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "");
+/** Pages whose name or description holds every word of a search. A name counts before a description. */
+export function pagesFor(term: string, most = 4): readonly SitePage[] {
+  // "posters" finds "poster" and the other way round; words of one or two letters say nothing.
+  const words = plain(term).split(/[^a-z0-9]+/).filter(word => word.length > 2 && word !== "the" && word !== "and").map(word => word.length > 4 ? word.replace(/(?:ies|es|s|y)$/, "") : word);
+  if (!words.length) return [];
+  const starts = (text: string, word: string) => ` ${plain(text).replace(/[^a-z0-9]+/g, " ")}`.includes(` ${word}`);
+  return SITE_PAGES.filter(item => item.href !== "/knowledge" && words.every(word => starts(`${item.title} ${item.about}`, word)))
+    .map(item => ({ item, inName: words.filter(word => starts(item.title, word)).length }))
+    .sort((a, b) => b.inName - a.inName).slice(0, most).map(({ item }) => item);
 }
 
 const pick = (...hrefs: string[]) => hrefs.map(href => {

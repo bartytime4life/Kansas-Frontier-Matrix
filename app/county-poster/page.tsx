@@ -10,6 +10,7 @@ import { kansasDay } from "../kansas-guess";
 import { countyPlaces } from "../kansas-places";
 import { countyPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
+import { PickSelect } from "../pick-select";
 import { PosterActions } from "./poster-actions";
 import styles from "./poster.module.css";
 
@@ -61,7 +62,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <div>
           <form key={`${slug} ${design} ${size}`} className={styles.form} action="/county-poster">
             <label>County
-              <select name="county" defaultValue={slug}>{COUNTY_PAGES.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select>
+              <PickSelect name="county" defaultValue={slug}>{COUNTY_PAGES.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</PickSelect>
             </label>
             <input type="hidden" name="design" value={design} /><input type="hidden" name="size" value={size} />
             <button type="submit">Show county</button>
