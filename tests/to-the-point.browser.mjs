@@ -55,6 +55,7 @@ for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     assert.ok((await list.boundingBox()).y < 10, 'the section list stays in reach');
     await jump('county-storms'); await near('county-storms', 'second jump');
     await page.goBack(); await page.waitForTimeout(400); await near('county-jobs', 'Back');
+    assert.deepEqual(await openOnes(page), ['county-jobs'], 'Back closes what was not open yet');
     await jump('county-map');
     const spot = await page.evaluate(() => scrollY);
     await page.locator('a[href^="/county-family-tree"]').first().click(); await page.waitForURL('**/county-family-tree**');
@@ -89,6 +90,13 @@ for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     if (name === 'phone') assert.ok((await page.locator('.topbar').boundingBox()).height <= 54, 'the bar gives the space back to the map');
   });
 }
+
+test('a very short window still gets a map', { timeout: 60000 }, async t => {
+  const { page, errors, go } = await visit(t, { viewport: { width: 640, height: 260 } });
+  await go('/?topic=all'); await page.locator('.atlas-studio[data-startup=ready]').waitFor();
+  await page.locator('#map-canvas canvas').first().waitFor();
+  assert.doesNotMatch(page.url(), /NaN/); assert.deepEqual(errors, []);
+});
 
 test('empty pages offer one example to tap', { timeout: 60000 }, async t => {
   const { page, go } = await visit(t, PHONE);

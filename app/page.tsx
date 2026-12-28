@@ -634,7 +634,7 @@ const BASEMAP_CONTEXT_LAYER: LayerRecord = {
 const KANSAS_VIEW: ViewState = { center: [-98.38, 38.48], zoom: 5.45, bearing: 0, pitch: 0 };
 /** The zoom that shows all of Kansas, with a margin, in the room this screen leaves for the map. */
 const wholeKansasZoom = () => typeof window === "undefined" ? KANSAS_VIEW.zoom
-  : clamp(Math.log2(Math.min((window.innerWidth - 36) / 7.55, (window.innerHeight - 300) / 3.95) * 360 / 512), 4, 6.4);
+  : clamp(Math.log2(Math.min(Math.max(1, window.innerWidth - 36) / 7.55, Math.max(1, window.innerHeight - 300) / 3.95) * 360 / 512), 4, 6.4);
 /** Glow, 2D relief and building light. Decorative: each step
  * fails on its own and never marks the map runtime degraded. */
 const syncSceneOverlays = (map: MapLibreMap, light: AtmospherePreset, azimuth: number, efficient: boolean) => {

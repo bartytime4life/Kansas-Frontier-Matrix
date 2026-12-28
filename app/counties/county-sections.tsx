@@ -28,18 +28,19 @@ export function CountySections() {
     const keep = () => {
       if (printed.length) return;
       const kept = read(), key = entryKey(), open = sections().filter(section => section.open).map(nameOf);
-      delete kept[key]; if (open.length) kept[key] = open;
+      delete kept[key]; kept[key] = open;
       try { sessionStorage.setItem(STORE, JSON.stringify(Object.fromEntries(Object.entries(kept).slice(-LIMIT)))); } catch { /* storage is blocked: sections start closed */ }
     };
     const returning = () => {
       const open = read()[entryKey()];
-      if (open) for (const section of sections()) if (open.includes(nameOf(section))) section.open = true;
+      // A step the visitor has not been on yet has nothing kept, and leaves the sections as they are.
+      if (open) for (const section of sections()) section.open = open.includes(nameOf(section));
       openFor(window.location.hash);
     };
     const toggled = (event: Event) => { if (event.target instanceof HTMLDetailsElement && event.target.matches("[data-county-section]")) { count(); keep(); } };
     const clicked = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
-      if (link) openFor(link.hash);
+      if (link) { keep(); openFor(link.hash); }
     };
     const print = () => { printed = sections().filter(section => !section.open); for (const section of printed) section.open = true; };
     const printEnded = () => { for (const section of printed) section.open = false; window.setTimeout(() => { printed = []; }, 0); };
