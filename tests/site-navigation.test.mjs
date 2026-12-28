@@ -45,9 +45,9 @@ test('the footer is on every page: from the layout, or placed inside a page that
     const text = (await Promise.all(files.map(name => readFile(`app${path}/${name}`, 'utf8')))).join('\n');
     assert.equal(text.split('<SiteFooter />').length, 2, `${path} places the footer once`);
   }
-  assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/arrive', '/light-table', '/observatory']);
+  assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/arrive', '/field-lab', '/light-table', '/observatory']);
   // The opening view links to the full map.
   assert.match(await readFile('app/arrive/arrive.tsx', 'utf8'), /href="\/".*>Full map and topics/);
   // The two full-screen workspaces have no page bottom, so their menus carry the link.
-  for (const file of ['app/light-table/light-table.tsx', 'app/page.tsx', 'app/living-welcome/welcome.jsx', 'app/observatory/workspace.tsx', 'app/not-found.tsx']) assert.match(await readFile(file, 'utf8'), /"\/all-pages"/, file);
+  for (const file of ['app/field-lab/field-lab.tsx', 'app/light-table/light-table.tsx', 'app/page.tsx', 'app/living-welcome/welcome.jsx', 'app/observatory/workspace.tsx', 'app/not-found.tsx']) assert.match(await readFile(file, 'utf8'), /"\/all-pages"/, file);
 });

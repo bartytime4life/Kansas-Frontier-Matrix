@@ -53,6 +53,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     page("/sanborn", "What vanished from downtown", "A 1920 fire insurance map of Garden City over photos from 1939 and 2023."),
   ] },
   { id: "weather-water-land", title: "Weather, water and farms", about: "Labs that answer one question each.", pages: [
+    page("/field-lab", "The Field Lab", "Guess what is under Kansas or which rain makes the wheat, then test it."),
     page("/labs/heat-and-rain", "Heat and rain", "Hot days, freezes and rain at weather stations."),
     page("/labs/weather-twin", "Weather twin", "The past year whose weather was most like another."),
     page("/labs/tornado-season", "Tornado season", "When tornadoes come, by month and year."),
@@ -109,12 +110,12 @@ const pick = (...hrefs: string[]) => hrefs.map(href => {
 export const FOOTER_GROUPS = [
   { title: "Explore", pages: pick("/", "/light-table", "/journey", "/topics", "/explore", "/kansas-through-time") },
   { title: "Your county", pages: pick("/counties", "/today", "/my-places", "/records") },
-  { title: "Labs and games", pages: pick("/science", "/labs", "/kansas-guess", "/older-map") },
+  { title: "Labs and games", pages: pick("/field-lab", "/science", "/labs", "/kansas-guess", "/older-map") },
   { title: "Data and help", pages: pick("/knowledge", "/data-library", "/about", "/privacy") },
 ] as const;
 
 /** Full-screen workspaces with no page bottom. Their own headers link out. */
-export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/arrive", "/light-table", "/observatory"];
+export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/arrive", "/field-lab", "/light-table", "/observatory"];
 /** These pages scroll inside their own frame, so they place the footer at the end of that frame. */
 export const FRAMED_PAGES: readonly string[] = ["/acquisition", "/data-library", "/earth-engine", "/history/people-events", "/history/prentis-1909",
   "/labs/observatory", "/labs/signals", "/observatory/sources", "/research", "/terrain"];

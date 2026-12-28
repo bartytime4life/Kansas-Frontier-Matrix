@@ -2,10 +2,12 @@ import { buildCountyModel } from './county-model.mjs';
 import { validKansasFips } from './county-csv.mjs';
 import { HISTORY_METRICS } from './county-investigations.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
+import fieldLab from '../field-lab/sources.generated.json' with { type: 'json' };
+import { validateLabState } from '../field-lab/lab-state.mjs';
 import { NATIVE_INVESTIGATION_WORKSPACES, nativeInvestigationWorkspace, nativeSourceBindings, validateNativeInvestigationState } from './native-investigations.mjs';
 
 export const INVESTIGATION_WORKSPACES = Object.freeze([
-  {id:'county',label:'County Observatory',path:'/labs/observatory'}, {id:'signal',label:'Signal Studio',path:'/labs/signals'},
+  {id:'county',label:'County Observatory',path:'/labs/observatory'}, {id:'signal',label:'Signal Studio',path:'/labs/signals'}, {id:'field-lab',label:'The Field Lab',path:'/field-lab'},
   ...NATIVE_INVESTIGATION_WORKSPACES,
 ]);
 export const investigationWorkspace = id => INVESTIGATION_WORKSPACES.find(item => item.id === id);
@@ -20,6 +22,7 @@ export function investigationPath(entry) {
   return `${tool.path}?investigation=${encodeURIComponent(entry.id)}`;
 }
 
+const FIELD_LAB_SOURCES = { drill: { 'field-lab-logs': fieldLab.drill }, rain: { 'field-lab-rain': fieldLab.rain } };
 const SOURCE_IDS = { county: ['census-mosaic', 'county-conditions', 'built-kansas', 'air-and-health'], signal: ['climate-stripes', 'energy-shift', 'river-memory', 'tornado-tracks', 'shaking-ground'] };
 const countyMetrics = new Set(buildCountyModel().metrics.map(item => item.key));
 const energy = 'BMTCB CLTCB CLPRB TECCB PAPRB TEEIB GETCB HYTCB HYPRB TEICB NGMPB NGTCB NUETB NUPRB PATCB RETCB REPRB TERCB SOTCB SOPRB TETCB TEPRB TEACB WYTCB WYPRB WWPRB'.split(' ');
@@ -31,6 +34,7 @@ export const SUPPORTED_SIGNAL_IDS = Object.freeze([
 const signals = new Set(SUPPORTED_SIGNAL_IDS);
 export function currentSourceBindings(workspace, state) {
   if (nativeInvestigationWorkspace(workspace)) return nativeSourceBindings(workspace,state);
+  if (workspace === 'field-lab') return { ...FIELD_LAB_SOURCES[validateLabState(state).tool] };
   if (!SOURCE_IDS[workspace]) throw new Error('Unknown investigation workspace.');
   return Object.fromEntries(SOURCE_IDS[workspace].map(id => [id, PUBLIC_LAB_SNAPSHOTS[id].sha256]));
 }
@@ -39,6 +43,10 @@ export function validateInvestigationState(workspace, state, { privateData } = {
   if (nativeInvestigationWorkspace(workspace)) {
     if (privateData) throw new Error('Native science investigations cannot contain private county attachments.');
     return validateNativeInvestigationState(workspace,state);
+  }
+  if (workspace === 'field-lab') {
+    if (privateData) throw new Error('Field Lab investigations cannot contain private county attachments.');
+    return validateLabState(state);
   }
   if (!SOURCE_IDS[workspace] || !state || typeof state !== 'object' || Array.isArray(state) || Object.getPrototypeOf(state) !== Object.prototype || Object.keys(state).length > 40) throw new Error('Invalid investigation settings.');
   if (workspace === 'signal' && privateData) throw new Error('Signal investigations cannot contain private county attachments.');

@@ -1,0 +1,17 @@
+.front { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #050403; }
+.front header { padding: 62px 20px 20px; text-align: center; } .front h1 { margin: 0; font-size: clamp(34px, 4.4vw, 62px); line-height: 1.04; font-weight: 700; letter-spacing: -.04em; } .front header p { margin: 8px 0 0; font-size: 18px; color: #ded5c3; }
+.bench { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-height: 0; }
+.bench a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; overflow: hidden; padding: 0 20px 30px; color: #f4eee2; text-align: center; text-decoration: none; background: #080605; isolation: isolate; }
+.bench a:focus-visible { outline-offset: -5px; }
+.bench img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .7s cubic-bezier(.2, .7, .2, 1); } .bench a:hover img { transform: scale(1.035); }
+.bench a::after { content: ""; position: absolute; z-index: -1; inset: 35% 0 0; background: linear-gradient(rgb(5 4 3 / 0), rgb(5 4 3 / .86) 55%, #050403); }
+.name { font-size: 17px; font-weight: 600; color: #ffd98a; } .bench a[data-tool=rain] .name { color: #a9dcff; }
+.bench strong { margin: 4px 0 16px; font-size: clamp(25px, 2.9vw, 42px); line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
+.bench b { display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 999px; background: #ffb95c; color: #1a1206; font-size: 18px; } .bench a[data-tool=rain] b { background: #8fd4ff; color: #08202f; }
+.bench small { margin-top: 12px; font-size: 14px; color: #cfc5b1; }
+@media (max-width: 759px) {
+  .front header { padding: 58px 16px 12px; } .front h1 { font-size: 32px; } .front header p { margin-top: 4px; font-size: 16px; }
+  .bench { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } .bench a { padding-bottom: 14px; } .bench strong { margin: 2px 0 10px; font-size: 25px; } .bench b { min-height: 48px; font-size: 17px; } .bench small { margin-top: 7px; font-size: 13.5px; }
+}
+@media (max-height: 560px) and (min-width: 560px) { .front header { padding: 8px 0 6px; } .front h1 { font-size: 26px; } .front header p { display: none; } .bench { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; } .bench a { padding-bottom: 10px; } .bench strong { font-size: 23px; margin-bottom: 8px; } .bench b { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .bench img { transition: none; } .bench a:hover img { transform: none; } }

@@ -184,6 +184,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [County posters and postcards](county-poster.md)
 - [The opening view](opening-view.md)
 - [The Light Table](light-table.md)
+- [The Field Lab](field-lab.md)
 - [The Kansas journey](kansas-journey.md)
 - [My places](my-places.md)
 - [Field-note transcription](field-notes.md)

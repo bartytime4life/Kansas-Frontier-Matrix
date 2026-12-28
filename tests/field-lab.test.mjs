@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
+import ts from 'typescript';
+import * as lab from '../app/field-lab/lab-state.mjs';
+import { currentSourceBindings, validateInvestigationState } from '../app/labs/investigation-state.mjs';
+import { buildFieldLab } from '../scripts/prepare-field-lab.mjs';
+
+const load = async path => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 } }).outputText)(exports, name => assert.fail(name)); return exports; };
+const model = await load('app/field-lab/rain-model.ts'), file = JSON.parse(await readFile('app/field-lab/rain.generated.json', 'utf8'));
+const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
+
+// A second, separate calculation: ordinary least squares on [1, year, year squared], solved by elimination, then ranks and sums from scratch.
+function second(values) {
+  const rows = values.map((_, i) => [1, (i - 40) / 10, ((i - 40) / 10) ** 2]), m = [0, 1, 2].map(a => [...[0, 1, 2].map(b => rows.reduce((s, r) => s + r[a] * r[b], 0)), rows.reduce((s, r, i) => s + r[a] * values[i], 0)]);
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) if (k !== i) { const f = m[k][i] / m[i][i]; for (let j = 0; j < 4; j++) m[k][j] -= f * m[i][j]; }
+  const c = m.map((r, i) => r[3] / r[i]); return values.map((v, i) => v - rows[i].reduce((s, x, k) => s + x * c[k], 0));
+}
+const correlation = (a, b) => { const n = a.length, s = (x, y) => x.reduce((t, v, i) => t + v * y[i], 0), one = a.map(() => 1); return (n * s(a, b) - s(a, one) * s(b, one)) / Math.sqrt((n * s(a, a) - s(a, one) ** 2) * (n * s(b, b) - s(b, one) ** 2)); };
+const rainFor = ([from, to]) => file.yields.wheat.map((_, year) => file.rain.slice(year * 12 + from, year * 12 + to + 1).reduce((a, b) => a + b, 0));
+
+test('the file holds 76 harvests and the eighteen months behind each one', () => {
+  assert.equal(file.last - file.first + 1, 76); assert.equal(file.rainFrom, `${file.first - 1}-07`); assert.equal(file.rain.length, 75 * 12 + 18);
+  for (const list of [file.rain, file.yields.wheat, file.yields.corn]) assert.ok(list.every(Number.isFinite)); for (const crop of model.CROPS) assert.equal(file.yields[crop].length, 76);
+});
+test('every window matches a second calculation, for both crops', () => {
+  assert.equal(model.ALL_WINDOWS.length, 171);
+  for (const crop of model.CROPS) { const harvest = second(file.yields[crop]); for (const window of model.ALL_WINDOWS) near(model.study(file, crop, window).match, correlation(second(rainFor(window)), harvest), 1e-9); }
+});
+test('the published findings hold', () => {
+  const match = (crop, window) => model.study(file, crop, window).match, best = crop => model.ALL_WINDOWS.reduce((a, b) => match(crop, b) > match(crop, a) ? b : a);
+  near(match('wheat', model.CALENDAR_YEAR), 0.22, 0.005); near(match('wheat', [2, 10]), 0.57, 0.005); near(match('wheat', [3, 9]), 0.66, 0.005); assert.deepEqual([...best('wheat')], [3, 9]); assert.ok(best('corn')[0] >= 11, 'corn answers to summer rain');
+  near(model.study(file, 'wheat', [2, 10]).gap, 7, 0.6);
+});
+test('trying more windows raises the line luck can reach', () => {
+  const one = model.luckLine(model.shuffles(file, 'wheat', [model.CALENDAR_YEAR], 2000)), all = model.luckLine(model.shuffles(file, 'wheat', model.ALL_WINDOWS, 2000)); near(one, 0.225, 0.02); near(all, 0.37, 0.02);
+});
+test('the words name the months and the year they fall in', () => {
+  assert.equal(model.windowWords([2, 10]), 'the September before to May'); assert.equal(model.windowWords([6, 17]), 'January to December'); assert.equal(model.windowWords([0, 3]), 'July to October of the year before'); assert.equal(model.windowWords([12, 12]), 'July');
+});
+test('a driller who writes "no odor" is still sure of the ground', async () => {
+  const source = await readFile('app/field-lab/drill-model.ts', 'utf8'), exports = {}; new Function('exports', 'require', ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 } }).outputText)(exports, () => ({}));
+  assert.deepEqual(exports.namedGrounds('silty clay, brown, dry, soft, no odor'), ['clay']); assert.deepEqual(exports.namedGrounds('sand, no petroleum odor'), ['sand']); assert.deepEqual(exports.namedGrounds('no sand'), []); assert.deepEqual(exports.namedGrounds('possible shale'), []);
+});
+
+// ---- The files, the facts, the downloads and the links ----
+const cache = new Map();
+async function deep(path) {
+  if (cache.has(path)) return cache.get(path); const exports = {}, modules = {}; cache.set(path, exports);
+  const code = ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, esModuleInterop: true } }).outputText;
+  for (const [, name] of code.matchAll(/require\("(\.[^"]+)"\)/g)) modules[name] = await deep(`${new URL(name, new URL(path, 'file:///')).pathname.slice(1)}.ts`);
+  new Function('exports', 'require', code)(exports, name => modules[name] ?? assert.fail(name)); return exports;
+}
+const drill = await deep('app/field-lab/drill-model.ts'), facts = await deep('app/field-lab/lab-facts.ts'), json = async path => JSON.parse(await readFile(path, 'utf8'));
+const tiles = await json('app/field-lab/tiles.generated.json'), wells = async id => JSON.parse(gunzipSync(await readFile(`public${(await json('public/data/subsurface/manifest.json')).tiles.find(tile => tile.id === id).url}`)));
+const rows = text => text.trim().split('\r\n').map(line => [...line.matchAll(/"((?:[^"]|"")*)"|([^,"]+)|(?<=,)(?=,)/g)].map(found => found[1]?.replaceAll('""', '"') ?? found[2] ?? ''));
+
+test('the packed files are exactly what the published sources give', async () => {
+  const built = await buildFieldLab(), sources = await json('app/field-lab/sources.generated.json'), print = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  assert.deepEqual(built.rain, file); assert.deepEqual({ ...built.tiles, spots: tiles.spots, logs: built.logs }, tiles); assert.ok(Buffer.from(built.spots).equals(await readFile(`public${tiles.spots}`)));
+  assert.deepEqual([tiles.logs.logs, tiles.logs.half, tiles.logs.ninetieth], [245750, 65, 202]); assert.deepEqual(sources, { drill: print(tiles), rain: print(file) });
+});
+test('the drill shows every layer of the log it names, in feet and in the driller\'s words', async () => {
+  const at = [-100.9413, 38.453], tile = tiles.tiles.find(([, west, south, east, north]) => at[0] >= west && at[0] < east && at[1] >= south && at[1] < north), records = await wells(tile[0]), { log } = drill.nearestLog(records, at), source = records.find(record => record.id === log.id);
+  assert.equal(log.id, 'wwc5-1054143449'); assert.equal(log.depth, 175); assert.equal(log.written, 13); assert.equal(log.gps, true);
+  assert.deepEqual(log.layers.filter(layer => layer.words !== null).map(layer => [layer.top, layer.bottom, layer.words]), source.intervals.map(item => [item.top, item.bottom, item.description.trim().replace(/\s+/g, ' ')]).sort((a, b) => a[0] - b[0]));
+  assert.match(drill.finding(log), /175 feet and wrote down 13 layers\. About half of it was clay\. The first rock was sandstone, 78 feet down\./);
+  const table = rows(facts.drillTable(log, tiles.edition)); assert.equal(table.length, 14); assert.deepEqual(table.slice(1).map(row => [Number(row[6]), Number(row[7]), row[8]]), log.layers.filter(layer => layer.words !== null).map(layer => [layer.top, layer.bottom, layer.words]));
+});
+test('every fact fits in under 20 words and says no more than the test found', async () => {
+  for (const crop of model.CROPS) for (const window of model.ALL_WINDOWS) for (const luck of [0.2, 0.37]) {
+    const found = model.study(file, crop, window), { sentence } = facts.rainFact(found, crop, window, luck, 5, file); assert.ok(facts.words(sentence) < 20, sentence);
+    if (model.result(found, crop, window, luck).clear) assert.match(sentence, new RegExp(` ${Math.round(Math.abs(found.gap))} ${found.gap > 0 ? 'more' : 'fewer'} bushel`)); else assert.match(sentence, /loose link|no clear link/);
+  }
+  for (const [id] of tiles.tiles.filter((_, i) => i % 40 === 0)) for (const record of (await wells(id)).filter(item => item.kind === 'well' && item.intervals.length)) { const log = drill.readLog(record); if (log) { const { sentence } = facts.drillFact(log, 'Near White City'); assert.ok(facts.words(sentence) < 20, sentence); } }
+});
+test('"Take the data" holds every harvest used, with the figures from the source', () => {
+  const window = [2, 10], found = model.study(file, 'wheat', window), table = rows(facts.rainTable(file, 'wheat', window, found)), head = table[0], column = name => table.slice(1).map(row => row[head.indexOf(name)]);
+  assert.equal(table.length, 77); assert.deepEqual(column('yield_bushels_per_acre').map(Number), file.yields.wheat); assert.equal(column('rain_from')[0], '1949-09'); assert.equal(column('rain_to')[0], '1950-05');
+  rainFor(window).forEach((inches, i) => near(Number(column('rain_inches')[i]), inches, 0.0051)); assert.equal(column('third').filter(item => item === 'driest').length, 25);
+  near(correlation(second(column('rain_inches').map(Number)), second(column('yield_bushels_per_acre').map(Number))), found.match, 0.001);
+});
+test('links and notebook entries reopen the same test, and refuse anything else', () => {
+  for (const state of [{ tool: 'drill', at: '-100.9413,38.453' }, { tool: 'rain', crop: 'corn', from: 11, to: 13 }]) { assert.deepEqual(lab.readLab(lab.labSearch(state)), { tool: state.tool, state }); assert.deepEqual(validateInvestigationState('field-lab', state), state); assert.equal(Object.keys(currentSourceBindings('field-lab', state)).length, 1); }
+  assert.deepEqual(lab.readLab(''), { tool: null, state: null }); assert.equal(lab.readLab('?tool=<b>').tool, null); assert.equal(lab.readLab('?tool=rain&months=9-2').state, null); assert.equal(lab.readLab('?tool=drill&at=1e9,2').state, null);
+  for (const bad of [null, { tool: 'rain' }, { tool: 'rain', crop: 'oats', from: 1, to: 2 }, { tool: 'drill', at: '1,2', extra: 1 }]) assert.throws(() => validateInvestigationState('field-lab', bad));
+});
+test('nothing shoots up from the ground, and 3D loads only with the drill', async () => {
+  for (const name of ['drill-scene.ts', 'drill-column.ts', 'rain-paint.ts']) assert.doesNotMatch(await readFile(`app/field-lab/${name}`, 'utf8'), /beam/i);
+  for (const name of ['page.tsx', 'field-lab.tsx', 'front.tsx', 'drill.tsx', 'rain.tsx']) assert.doesNotMatch(await readFile(`app/field-lab/${name}`, 'utf8'), /^import (?!type)[^;]*from "(?:three|\.\/drill-scene)"/m, name);
+  for (const name of ['drill', 'drill-small', 'rain', 'rain-small']) { const { size } = await stat(`public/field-lab/${name}.webp`); assert.ok(size > 4000 && size < 90_000, `${name} ${size}`); }
+});
