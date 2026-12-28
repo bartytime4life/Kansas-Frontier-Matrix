@@ -3,7 +3,8 @@
 // The opening view. A finished picture of Kansas in the current light is on screen first; the 3D map takes its place when
 // it is ready. Without 3D, a flat map of the same counties does the same job.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, OPENING_PICTURE, parseRemembered, readingNear, sceneAt, skyAt, spreadReadings, sunFrom, type ArriveMap, type Choice, type SceneName, type Town } from "../arrive-model";
+import { COUNTY_STRETCH, FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
+import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, OPENING_PICTURE, parseRemembered, readingNear, sceneAt, openingSky, spreadReadings, sunFrom, type ArriveMap, type Choice, type SceneName, type Town } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { useFeed } from "../today/use-feed";
@@ -23,14 +24,14 @@ const KNOWN = ["Wichita", "Topeka", "Hays", "Garden City", "Kansas City", "Salin
 const isWeather = (value: unknown): value is Weather => validSurfaceEnvelope(value);
 const isRivers = (value: unknown): value is { data: { features: Parameters<typeof gaugesNow>[0] } } => Array.isArray((value as { data?: { features?: unknown } } | null)?.data?.features);
 const remember = (change: object) => { try { localStorage.setItem(ARRIVE_KEY, JSON.stringify({ ...parseRemembered(localStorage.getItem(ARRIVE_KEY)), ...change })); } catch { /* storage is blocked: nothing is kept */ } };
-const rgb = (color: readonly number[]) => `rgb(${color.map(value => Math.round(value ** (1 / 2.2) * 235)).join(" ")})`;
+const rgb = (color: readonly number[]) => `rgb(${color.map(value => Math.round(value * 255)).join(" ")})`;
 
 export function Arrive({ startedAt, scene, ground, riversHref, feet, counties }: Props) {
   const [now, setNow] = useState(startedAt), [day, setDay] = useState<{ from: number; at: number } | null>(null);
   const [picked, setPicked] = useState<string | null>(null), [town, setTown] = useState<string | null>(null), [last, setLast] = useState<string | null>(null);
   const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]);
   const [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null);
-  const stage = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), live = useRef<ArriveScene | null>(null), go = useRef<HTMLAnchorElement>(null), field = useRef<HTMLInputElement>(null);
+  const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), live = useRef<ArriveScene | null>(null), go = useRef<HTMLAnchorElement>(null), field = useRef<HTMLInputElement>(null);
   const county = counties.find(item => item.fips === picked) ?? null, before = counties.find(item => item.fips === last) ?? null;
   const ms = day?.at ?? now, sun = sunFrom(ms), dark = sun.altitude < -1, playing = day !== null;
 
@@ -69,7 +70,7 @@ export function Arrive({ startedAt, scene, ground, riversHref, feet, counties }:
       try {
         const { startArrive } = await import("./scene");
         const made = await startArrive({
-          host, map: shape, towns: places, ground, reduced: matchMedia(QUIET).matches, onPick: fips => pick(fips),
+          host, frame: frame.current!, map: shape, towns: places, ground, reduced: matchMedia(QUIET).matches, onPick: fips => pick(fips),
           onHover: (fips, x, y) => { const box = host.getBoundingClientRect(); setHover(fips ? { fips, x: x - box.left, y: y - box.top } : null); },
           // A name that would cover another, or the words above, waits its turn. The ones listed first go first.
           onPlace: spots => {
@@ -117,15 +118,15 @@ export function Arrive({ startedAt, scene, ground, riversHref, feet, counties }:
     : view === "still" ? "" : [records.length ? `Temperatures were measured at airports, latest at ${kansasTime(Math.max(...records.map(record => Date.parse(record.observedAt))))}.` : weather.failed || weather.data ? "Live temperatures aren't available right now." : "",
       "Gold lights are towns, one light for every 100 people.", rivers.length ? "Blue dots are river gauges, larger where more water is moving." : "",
       flow.failed && !rivers.length ? "Live river readings aren't available right now." : "",
-      view === "flat" ? "" : "Hills are drawn 56 times taller than life."].filter(Boolean).join(" ");
-  const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), sky = skyAt(sun.altitude), still = view === "still" ? scene : sceneAt(ms);
+      view === "flat" ? "" : `Hills are drawn ${picked ? COUNTY_STRETCH : OPENING_STRETCH} times taller than life.`].filter(Boolean).join(" ");
+  const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), sky = openingSky(sun.altitude, sun.morning), still = view === "still" ? scene : sceneAt(ms);
 
-  return <div className={styles.arrive} data-view={view} data-dark={dark} data-picked={Boolean(county)} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--below": rgb(sky.below) } as React.CSSProperties}>
+  return <div className={styles.arrive} data-view={view} data-dark={dark} data-picked={Boolean(county)} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
-      {view !== "flat" && <picture className={styles.still}>
-        <source media="(max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-tall.webp`} width={780} height={1688} />
-        <img src={`/arrive/${still}-wide.webp`} width={1600} height={1000} alt="" fetchPriority="high" />
-      </picture>}
+      <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
+        <source media="(max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-tall.webp`} />
+        <img src={`/arrive/${still}-wide.webp`} alt="" fetchPriority="high" />
+      </picture>}</div>
       {view === "flat" && map && <FlatMap map={map} towns={towns} feet={feet} ms={ms} picked={picked} names={names} gauges={rivers} riversHref={riversHref} onPick={fips => pick(fips)} />}
     </div>
     <div className={styles.tags} ref={tags} aria-hidden="true">
@@ -181,24 +182,24 @@ function PlaceField({ ref, counties, towns, onPick }: { ref: React.RefObject<HTM
   </form>;
 }
 
-// Low ground is dim and high ground bright, ember in the west and green in the east, as in the 3D view.
-const HEIGHTS = ["#26301a", "#38371b", "#523f1c", "#6b431c", "#8a5423"];
+// Bluestem green on the low ground in the east, wheat gold and then clay red as the land climbs west, as in the 3D view.
+const HEIGHTS = ["#5f6f22", "#8b7d2b", "#b8923a", "#bf8936", "#b47134"];
 /** The same choice without 3D: the same land, rivers, town lights and names, drawn flat. */
 function FlatMap({ map, towns, feet, ms, picked, names, gauges, riversHref, onPick }: { names: readonly { id: string; name: string; degrees: number | null; lon: number; lat: number }[]; gauges: ReturnType<typeof gaugesNow>; riversHref: string; map: ArriveMap; towns: readonly Town[]; feet: Record<string, number>; ms: number; picked: string | null; onPick: (fips: string) => void }) {
-  const [rivers, setRivers] = useState<Rivers | null>(null), own = map.counties.find(county => county.fips === picked), power = 0.55 + 0.45 * lightsOn(sunFrom(ms).altitude);
+  const [rivers, setRivers] = useState<Rivers | null>(null), own = map.counties.find(county => county.fips === picked), night = lightsOn(sunFrom(ms).altitude), power = 0.55 + 0.45 * night;
   useEffect(() => { let gone = false; void fetch(riversHref).then(response => response.json()).then((value: Rivers) => { if (!gone) setRivers(value); }).catch(() => { /* The map is whole without its rivers. */ }); return () => { gone = true; }; }, [riversHref]);
   const lit = useMemo(() => drawnLights(map, towns.filter(town => town[5]).map(([, , , lon, lat, people]) => { const [x, y] = drawn(map, lon, lat); return { x, y, people: people! }; })), [map, towns]);
   const streams = useMemo(() => (rivers?.rivers ?? []).flatMap(river => river.lines).map(line => `M${line.map(([lon, lat]) => drawn(map, lon, lat).map(value => value.toFixed(1)).join(" ")).join("L")}`).join(""), [map, rivers]);
   const outline = useMemo(() => map.counties.map(county => county.path).join(""), [map]);
   return <svg className={styles.flat} viewBox={`-8 -40 ${map.width + 16} ${map.height + 70}`} aria-hidden="true">
     <path d={outline} transform="translate(0 16)" className={styles.edge} />
-    {map.counties.map(county => <path key={county.fips} d={county.path} fill={HEIGHTS[Math.min(4, Math.max(0, Math.floor((feet[county.fips] - 800) / 580)))]} opacity={own && own !== county ? 0.45 : 1} onClick={() => onPick(county.fips)}><title>{county.name}</title></path>)}
+    {map.counties.map(county => <path key={county.fips} d={county.path} fill={HEIGHTS[Math.min(4, Math.max(0, Math.floor((feet[county.fips] - 800) / 580)))]} opacity={own && own !== county ? 0.45 : 1} style={{ filter: `brightness(${1.05 - 0.62 * night})` }} onClick={() => onPick(county.fips)}><title>{county.name}</title></path>)}
     {own && <path d={own.path} className={styles.own} />}
     <g className={styles.marks} pointerEvents="none">
       <path d={streams} stroke="#2f9fd0" strokeWidth={5} opacity={0.22} /><path d={streams} stroke="#8fe0f7" strokeWidth={1.3} />
       <g opacity={power}><path d={lit.hundreds} stroke="#ff9d2e" strokeWidth={7} opacity={0.06} /><path d={lit.hundreds} stroke="#ffd79a" strokeWidth={1.5} opacity={0.85} />{lit.hearts.map((d, i) => <g key={i}><path d={d} stroke="#ff9d2e" strokeWidth={HEART_WIDTHS[i] * 3.6} opacity={0.2} /><path d={d} stroke="#fff0cf" strokeWidth={HEART_WIDTHS[i]} /></g>)}</g>
       {gauges.map(gauge => { const [x, y] = drawn(map, gauge.lon, gauge.lat); return <circle key={gauge.site} cx={x} cy={y} r={gaugeLight(gauge.flow) / 2.6} className={styles.water} />; })}
     </g>
-    <g pointerEvents="none">{names.map(item => { const [x, y] = drawn(map, item.lon, item.lat); if (names.slice(0, names.indexOf(item)).some(other => { const [ox, oy] = drawn(map, other.lon, other.lat); return Math.abs(ox - x) < 120 && Math.abs(oy - y) < 60; })) return null; const half = item.name.length * 10 + 8, middle = Math.max(half, Math.min(map.width - half, x)); return <text key={item.id} x={middle} y={Math.max(20, y - 6)}>{item.degrees !== null && <tspan x={middle} dy="-1.05em" className={styles.degrees}>{item.degrees}°</tspan>}<tspan x={middle} dy={item.degrees === null ? 0 : "1.05em"}>{item.name}</tspan></text>; })}</g>
+    <g pointerEvents="none">{names.map(item => { const [x, y] = drawn(map, item.lon, item.lat); if (names.slice(0, names.indexOf(item)).some(other => { const [ox, oy] = drawn(map, other.lon, other.lat); return Math.abs(ox - x) < 200 && Math.abs(oy - y) < 60; })) return null; const half = item.name.length * 10 + 8, middle = Math.max(half, Math.min(map.width - half, x)); return <text key={item.id} x={middle} y={Math.max(20, y - 6)}>{item.degrees !== null && <tspan x={middle} dy="-1.05em" className={styles.degrees}>{item.degrees}°</tspan>}<tspan x={middle} dy={item.degrees === null ? 0 : "1.05em"}>{item.name}</tspan></text>; })}</g>
   </svg>;
 }
