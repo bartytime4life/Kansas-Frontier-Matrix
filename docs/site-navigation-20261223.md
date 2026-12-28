@@ -10,7 +10,8 @@ the map, and pages added in December could be reached from only one or two place
   choices and then every page.
 - **A small Menu button on full-screen pages** (`<SiteMenu small />`): the map, its welcome, the county arrivals, the journey, Kansas through
   time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The opening view
-  gets it later.
+  has it too. It answers at `/`, the map's own address, so on the way out it renames its step in the history to `/arrive`: that is how Back
+  returns to it. `tests/opening-menu.browser.mjs` checks this.
 - **One list and one name for each page.** `app/site-pages.ts` fills the menu, All pages (`/all-pages`) and the footer. A page's browser
   title starts with the same name.
 - **A page's own tools** sit in one row below its title (`<PageTools>`, and `<LabTools>` on the labs).

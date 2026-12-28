@@ -14,6 +14,7 @@
 .arrive::before { content: ""; position: absolute; inset: 0 0 auto; height: 58%; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgb(3 8 22 / .62), rgb(3 8 22 / .42) 62%, transparent); }
 .arrive::before { opacity: 0; transition: opacity 1s ease; } .arrive[data-picked=true]::before { opacity: 1; }
 
+.menu { position: absolute; z-index: 4; left: clamp(12px, 1.6vw, 24px); top: 12px; }
 .words { position: absolute; z-index: 3; inset: 0 0 auto; display: grid; justify-items: center; padding: clamp(14px, 3.2vh, 34px) 20px 0; text-align: center; pointer-events: none; }
 .words > * { pointer-events: auto; }
 .name { margin: 0 0 clamp(8px, 3vh, 34px); font-size: 15px; font-weight: 600; color: #fff; }
@@ -69,7 +70,9 @@
 
 @media (max-width: 760px) {
   .words { padding-top: clamp(12px, 3svh, 26px); }
-  .name { font-size: 14px; margin-bottom: clamp(8px, 3svh, 26px); }
+  /* The name shares the menu button's row, so the button takes no room from the land. */
+  .words { padding-top: 12px; }
+  .name { justify-self: end; font-size: 14px; line-height: 44px; margin-bottom: clamp(0px, 1.6svh, 14px); }
   .words h1 { font-size: clamp(38px, min(15vw, 6.7svh), 64px); }
   .words .county { font-size: clamp(44px, 15vw, 84px); }
   .words .time { font-size: 18.5vw; white-space: nowrap; }
@@ -85,7 +88,7 @@
 /* A tablet held upright has room for larger words, and the land comes up closer to them. */
 @media (max-aspect-ratio: 4/5) and (min-width: 700px) { .arrive { --line: 50; } .frame { top: 56%; } .words h1 { font-size: 8vw; } }
 /* Short, wide windows: words on the left, land on the right. */
-@media (max-height: 560px) and (min-width: 600px) {
+@media (max-height: 560px) and (min-width: 540px) {
   .arrive { --line: 40; } .frame { left: 76%; top: 50%; width: min(43vw, 62svh * var(--wide)); }
   .arrive::before { opacity: .7; height: 100%; width: 60%; background: linear-gradient(90deg, rgb(3 8 22 / .7), rgb(3 8 22 / .5) 60%, transparent); }
   .words { justify-items: start; text-align: left; width: min(54%, 460px); padding-top: 14px; }
@@ -93,9 +96,16 @@
   .words .county { font-size: clamp(36px, 6vw, 58px); }
   .words .time { font-size: 72px; }
   .act { justify-content: flex-start; }
-  .name { margin-bottom: 8px; }
+  .words { padding-top: 8px; } .menu { top: 8px; }
+  .name { justify-self: start; margin: 0 0 4px 112px; line-height: 44px; }
   .field input { height: 50px; } .field button { top: 3px; } .field ul { top: 54px; }
   .foot { padding: 14px 14px 8px; } .note { font-size: 12.5px; }
   .flat { left: 73%; width: 48vw; bottom: 24%; max-height: 60%; }
+}
+/* A small phone held sideways: the note goes under the land, clear of the search box. */
+@media (max-height: 560px) and (min-width: 540px) and (max-width: 760px) {
+  .frame { top: 40%; } .flat { bottom: 38%; }
+  .foot { padding-top: 0; background: none; pointer-events: none; } .foot > * { pointer-events: auto; }
+  .note { margin-left: 52%; font-size: 12px; line-height: 1.35; }
 }
 @media (prefers-reduced-motion: reduce) { .arrive[data-view="3d"] .still { transition: none; } .stage canvas, .words .county, .tags b { animation: none; } }
