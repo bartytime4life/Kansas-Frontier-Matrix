@@ -32,7 +32,7 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     assert.equal(sideways, false);
     const clear = await page.evaluate(() => document.querySelector('main form input').getBoundingClientRect().bottom <= document.querySelector('[class*="_note_"]').getBoundingClientRect().top || document.querySelector('main form input').getBoundingClientRect().right <= document.querySelector('[class*="_note_"]').getBoundingClientRect().left);
     assert.ok(clear, 'the note is clear of the search box');
-    await page.locator('main form button').click({ trial: true, timeout: 3000 });
+    assert.ok(await page.evaluate(() => { const button = document.querySelector('main form button'), box = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)); }), 'nothing lies over the search arrow');
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
