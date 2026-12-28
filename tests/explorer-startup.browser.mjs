@@ -196,7 +196,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
     new Function('exports', ts.transpileModule(await readFile('app/category-maps.ts', 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText)(looks);
-    const css = await readFile('app/globals.css', 'utf8') + await readFile('app/category-map-dock.css', 'utf8');
+    const css = await readFile('app/globals.css', 'utf8') + await readFile('app/category-map-dock.css', 'utf8') + await readFile('app/kansas-sky.css', 'utf8');
     const b = await browser(t), { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params = {}) => b.call(method, params, sessionId);
@@ -214,7 +214,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
         look: looks.CATEGORY_MAPS[topic], mode, depth: 2.5, azimuth: 235, terrainAvailable: true,
       }));
       const header = height < 500 ? 62 : width < 800 ? 126 : 110;
-      await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body style="margin:0"><main class="map-stage" style="position:relative;margin-top:${header}px;height:calc(100dvh - ${header + 28}px)">${markup}<nav class="map-mobile-actions"><button>Map layers<b>6</b></button><button>Places<b>0</b></button><button>Sources</button><button>Time<b>2026</b></button><button>Style</button></nav></main></body></html>` });
+      await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body style="margin:0"><main class="map-stage" style="position:relative;margin-top:${header}px;height:calc(100dvh - ${header + 28}px)">${markup}<nav class="map-mobile-actions" data-sky="${topic === 'aviation'}">${topic === 'aviation' ? '<button class="sky-mobile-launch">Aircraft</button>' : ''}<button>Map layers<b>6</b></button><button>Topics<b>1</b></button><button>Time<b>2026</b></button><button>Style</button></nav></main></body></html>` });
       const selectors = ['.category-map-dock-close', ...[1, 2, 3].map(n => `.category-map-dock-modes button:nth-child(${n})`), ...[1, 2].map(n => `.category-map-dock-actions button:nth-child(${n})`)];
       if (mode !== 'globe') selectors.push('.category-map-dock-range input');
       for (const selector of selectors) {
@@ -627,7 +627,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       // Guide lenses use native links. Wait for the exact replacement document
       // before calling Runtime.evaluate in its new renderer context.
       await p.documentAfter(new URL('/labs/river-flow', origin).href, () => labsCardClick(p, `document.querySelector(${JSON.stringify(card)})`));
-      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
+      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River flow'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
       const state = labsScrollState();
       const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
       assert.ok(initial.max > height / 2, 'real River Flow content extends beyond the viewport');
@@ -1701,7 +1701,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
         window.__releaseStartup=()=>{hold=false;for(const fn of window.__startupTasks.splice(0))fn();};
       })();
     `});
-    await p.call('Page.navigate',{url:new URL('/?',origin).href});
+    await p.call('Page.navigate',{url:new URL('/?welcome=1',origin).href});
     await p.wait(`document.querySelector('.atlas-studio')?.dataset.startup==='pending' && window.__startupTasks?.length>0`, 'restoration is deliberately held');
     assert.equal(await p.evaluate(`document.querySelector('.topbar').inert && document.querySelector('.explorer-shell').inert && document.querySelector('.skip-link').inert`),true,'pending startup disables every map entry point');
     await p.key('Tab','Tab',9);
@@ -5918,7 +5918,7 @@ test('science follow-up: farm questions open the assumption-based planner on 390
     const card = await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').closest('article').textContent`);
     assert.match(card, /Farm season planner/); assert.match(card, /assumptions|scenario/i);
     await enter('document.querySelector(\'#find-a-lab a[href="/farm-season"]\')');
-    await p.wait(`location.pathname==='/farm-season'&&document.querySelector('main h1')?.textContent==='Plan a Kansas farm season'`, 'the directory link opens the real planning route');
+    await p.wait(`location.pathname==='/farm-season'&&document.querySelector('main h1')?.textContent==='Farm season planner'`, 'the directory link opens the real planning route');
     assert.equal(await p.evaluate(`document.querySelectorAll('#pumping input').length`), 5);
     assert.equal(await p.evaluate(`document.querySelectorAll('#forage input').length`), 6);
     assert.ok((await p.evaluate('document.querySelector(\'main header\').textContent')).includes('Reloading clears them'));

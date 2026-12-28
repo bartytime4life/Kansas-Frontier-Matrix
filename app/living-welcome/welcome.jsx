@@ -297,6 +297,8 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   useLayoutEffect(()=>{
     const keyboard=event=>{
       if(!root.current?.contains(event.target)&&!dialog.current?.contains(event.target))return;
+      // The site menu opens over the welcome and closes itself.
+      if(event.target?.closest?.('[data-site-panel]'))return;
       if(event.key==='Escape'){
         event.preventDefault();event.stopImmediatePropagation();
         if(!modal){
