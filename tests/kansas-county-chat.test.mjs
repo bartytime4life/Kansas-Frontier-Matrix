@@ -66,6 +66,45 @@ test('a follow-up goes on from the question before it',async()=>{
  ]);
 });
 
+test('a follow-up keeps the limit, the count or the decade of the question before it',async()=>{
+ await talk([
+  ['Which counties have more than 100,000 people?',LOOKED_UP,'5 of the 105 counties had more than 100,000 people on July 1, 2025'],
+  ['And in 1950?',LOOKED_UP,'3 of the 105 counties had more than 100,000 people in the 1950 census: Sedgwick (222,290), Wyandotte (165,318) and Shawnee (105,418).'],
+  ['And fewer than 2,500?',LOOKED_UP,'2 of the 105 counties had fewer than 2,500 people in the 1950 census: Greeley (2,010) and Stanton (2,263).'],
+  ['And between 50,000 and 100,000?',LOOKED_UP,'2 of the 105 counties had between 50,000 and 100,000 people in the 1950 census: Johnson (62,783) and Reno (54,058).'],
+  ['Which one has the most cattle?',LOOKED_UP,'Haskell County had the most cattle on January 1, 2026'],
+ ]);
+ await talk([
+  ['How many counties are growing?',LOOKED_UP,'24 of the 105 counties gained people from July 1, 2020, to July 1, 2025, 80 lost people'],
+  ['And since 1950?',LOOKED_UP,'30 of the 105 counties gained people from 1950 to July 1, 2025, 75 lost people'],
+  ['And how many are shrinking?',LOOKED_UP,'80 of the 105 counties lost people from July 1, 2020, to July 1, 2025'],
+  ['Which ones?',LOOKED_UP,'The 5 counties that lost the most people','1. Montgomery County: 1,224'],
+  ['How many people live in Reno County?',LOOKED_UP,'Reno County had 61,539 people on July 1, 2025'],
+ ]);
+ await talk([
+  ['Which county grew the most wheat in the 1930s?',LOOKED_UP,'Reno County was first most often, in 7 of the 10 years on file from 1930 to 1939.'],
+  ['And in the 1950s?',LOOKED_UP,'Sumner County was first most often, in 7 of the 10 years on file from 1950 to 1959.'],
+  ['And from 1990 to 2000?',LOOKED_UP,'Sumner County was first most often, in 10 of the 11 years on file from 1990 to 2000.'],
+  ['And 50 years ago?',LOOKED_UP,'Reno County grew the most winter wheat in 1976'],
+ ]);
+ // Both counties that the answer names are meant: the one with the record and the one that is usually first.
+ await talk([
+  ['Which county had the wettest year on record?',LOOKED_UP,'Crawford County got 66.5 inches of rain and snow in 2019.','Cherokee County gets the most rain and snow'],
+  ['How many people live there?',LOOKED_UP,'Crawford County had 39,008 people','Cherokee County had 19,105 people'],
+ ]);
+ const {results:[two]}=await talk([['Is Reno County bigger than Ellis County?',LOOKED_UP,'Yes.','Reno County has more land','Reno County had more people']]);
+ assert.deepEqual(two.context.references.map(({url})=>url),['/counties?by=land#county-atlas','/counties?by=population#county-atlas','/counties/reno','/counties/ellis'],'each county has a link');
+});
+
+test('something heard, and what a visitor asks next',async()=>{
+ await talk([
+  ['I heard Decatur County grows the most wheat. Is that right?',LOOKED_UP,'No. Sumner County grew the most winter wheat in 2025','Decatur County grew 3,148,000 bushels','40th of the 71 counties'],
+  ['And Sumner County?',LOOKED_UP,'Sumner County grew 12,358,000 bushels'],
+  ['Isn’t Sumner County the top corn county too?',LOOKED_UP,'No. Thomas County grew the most corn in 2025'],
+  ['My uncle says Sumner County is a good place to farm.',FROM_AI],
+ ]);
+});
+
 test('one county, then another, then the two compared',async()=>{
  await talk([
   ['How many people live in Ellis County?',LOOKED_UP,'Ellis County','people'],

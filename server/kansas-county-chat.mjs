@@ -8,7 +8,7 @@
 import {COUNTY_SEATS,COUNTY_SEATS_SOURCE,countyElsewhere,countySeatAnswer,readQuestion} from './kansas-county-seats.mjs';
 import {FACTS_INTRO,countyFacts} from './kansas-county-facts.mjs';
 import {answerPlan,comparisonFacts,countyComparison} from './kansas-county-rankings.mjs';
-import {comparisonIn} from './kansas-county-questions.mjs';
+import {comparisonIn,spelled} from './kansas-county-questions.mjs';
 
 const SEAT_OF=new Map(COUNTY_SEATS.map(row=>[row.county,row]));
 /** What a reply stands on, instead of the map context that it does not use. */
@@ -36,11 +36,19 @@ const superlative=shape=>/\b(?:most|least|fewest|more|fewer|less|worst)\b/.test(
 const NATION=new Set('united states us usa u s america american country nation national nationally nationwide world'.split(' '));
 /** Words that only narrow a question to some counties: "Which county in western Kansas has the most people?" */
 const PART_OF_STATE=/^(?:(?:north|south|east|west|central)(?:ern|east|west|eastern|western|central)?|part|parts|half|corner|region|regions|area|rural|urban|plains|hills|flint)$/;
+/** Measures that stay close to what is asked when a word is added: "irrigated corn", "wheat per person", "rain in July". */
+const STAYS_NEAR=/^(?:wheat|corn|sorghum|soybeans|cattle|beefCows|milkCows|feedlots|rain|heat|july|january|warming|growth|gain|quakes|strongestQuake|income|homeValue|rent|age|degrees)/;
+/** What may come right after a measure without making it another thing. "The wheat price" and "tornado shelters" are other things. */
+const GOES_ON=/^(?:above|after|before|below|but|during|except|growers|near|only|outside|over|per|per-square-mile|record-temperature|risk|risks|since|under|until|when|while|with|within|without)$/;
 /**
- * Whether the nearest answer is near enough. The most people over 100, or the most people with a pilot's license, is no
- * nearer to the most people than to anything else.
+ * Whether the nearest answer is near enough. The most people with a pilot's license is no nearer to the most people than to
+ * anything else, and neither is the biggest lake to the largest county.
  */
-const isNear=({measures:[id],left})=>!/^(?:people|density|older|young)$/.test(id)||left.every(word=>PART_OF_STATE.test(word));
+const isNear=({measures:[id],left,parts})=>left.every(word=>PART_OF_STATE.test(word))
+ ||STAYS_NEAR.test(id)&&!parts.some((part,n)=>part==='='+id&&left.includes(parts[n+1])&&!GOES_ON.test(parts[n+1]));
+
+/** "Which counties grow wheat?" and "Which county doesn't?" No table has these lists: the USDA leaves out who grows little. */
+const wantsList=({measures,comparesOnly,left},shape)=>/\b(?:which|what) (?:kansas )?count(?:y|ies)\b/.test(shape)&&measures.length===1&&STAYS_NEAR.test(measures[0])&&!comparesOnly&&left.every(word=>word==='without-any');
 
 /** "How hot is it in Reno County right now?" The tables hold averages and past years, and the AI has no weather at all. */
 const NOW=/\b(?:right now|now|today|tonight|tomorrow|yesterday|current(?:ly)?|at the moment|this (?:afternoon|evening|month|morning|week|weekend)|(?:last|next) (?:few days|month|night|week|weekend)|raining|snowing)\b/;
@@ -71,15 +79,16 @@ function countyNote(question,{earlier,now}){
  if(asked.elsewhere||!asked.has('county','counties')||asked.names.some(name=>name.as==='county'))return null;
  if(NOT_RANKED.test(shape)&&COMPARES.test(shape)&&!/\b(?:why|explain|history)\b/.test(shape))return {
   text:`KFM does not rank counties by crime, poverty, deaths or damage.${ABOUT_POVERTY.test(shape)?' To compare what households earn, ask which county has the lowest or the highest household income.':'\n\n'+CAN_COMPARE}`};
- if(!ASKS_COUNTY.test(shape)||!superlative(shape)||FOR_THE_AI.test(shape))return null;
  // The question before may have settled what this one is about, and then countyComparison() has answered it.
  const plan=comparisonIn(question);
+ const lists=Boolean(plan)&&!plan.counties.length&&(plan.countsCounties||Boolean(plan.bound)||wantsList(plan,shape));
+ if(FOR_THE_AI.test(shape)||!lists&&!(ASKS_COUNTY.test(shape)&&superlative(shape)))return null;
  // "What is the median income in the county with the most cattle?" and "Is the county with the most people also the one with
- // the most jobs?" go to the AI with the figures.
- if(plan?.led.length&&(plan.led.length<plan.measures.length||REFERS.test(shape))||plan?.measures.length>1&&!plan.left.length)return null;
+ // the most jobs?" go to the AI with the figures. "The highest income growth" is one thing, and no table has it.
+ if(!plan?.compound&&!plan?.bound&&(plan?.led.length&&(plan.led.length<plan.measures.length||REFERS.test(shape))||plan?.measures.length>1&&!plan.left.length))return null;
  // "What do people do in the largest county?"
  if(plan&&!plan.asksFigure)return null;
- const near=plan?.measures.length===1&&['first','list','place'].includes(plan.kind)?answerPlan(plan,now):null;
+ const kind=plan?.kind??(lists&&!plan.countsCounties?asked.has('counties')?'list':'first':null),near=plan?.measures.length===1&&['first','list','place','over'].includes(kind)?answerPlan({...plan,kind},now):null;
  if(near&&plan.left.length&&plan.left.every(word=>NATION.has(word)))return {...near,near:true,text:'KFM covers Kansas only, so this is the answer for the 105 Kansas counties.\n\n'+near.text};
  return near&&isNear(plan)?{...near,near:true,text:'The chat cannot look up exactly that, so it will not guess. This is the nearest answer in KFM’s tables, for the whole state.\n\n'+near.text}
   :{text:'The chat cannot look that up in KFM’s tables, so it will not guess.\n\n'+CAN_COMPARE};
@@ -108,7 +117,8 @@ function countiesMeant(question,{selected,facts,before}){
  * A reply that needs no AI, or null. `selected` is the county picked on the map, `earlier` the last turn of the same
  * conversation and `before` the facts of the one before it. The reply carries what the next question can go on from.
  */
-export function countyReply(question,{selected=null,earlier=null,before=null,now=Date.now()}={}){
+export function countyReply(typed,{selected=null,earlier=null,before=null,now=Date.now()}={}){
+ const question=spelled(typed);
  const about=countiesMeant(question,{selected,facts:earlier?.facts,before}),seats=countySeatAnswer(question,about?.rows.length===1?about.rows[0]:selected);
  if(seats)return {reason:'CHECKED_LIST_ONLY',text:seats,context:SEATS,facts:countyFacts(question,{selected,earlier:earlier?.facts}),comparison:null,
   followUp:'Would you like to ask about the history of this county, or about another county seat?'};
@@ -130,7 +140,8 @@ function compared(question,{text,references,counties,plan},selected){
   followUp:'Would you like to see the top ten, another year, or how one county ranks?'};
 }
 /** The checked facts that go to the AI with any other question, and the cards that the visitor sees under its reply. */
-export function countyFactsFor(question,{selected=null,earlier=null,before=null,now=Date.now()}={}){
+export function countyFactsFor(typed,{selected=null,earlier=null,before=null,now=Date.now()}={}){
+ const question=spelled(typed);
  const about=countiesMeant(question,{selected,facts:earlier,before}),compared=comparisonFacts(question,{about,now});
  // "Which one is the better place to live in?" is about both counties before it, and countyFacts() knows only the last reply.
  const facts=countyFacts(question,{selected,earlier,also:[...about?.rows.length>1?about.rows:[],...seatRows(compared.leaders)]});

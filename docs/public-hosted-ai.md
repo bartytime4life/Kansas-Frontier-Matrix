@@ -23,20 +23,36 @@ moment, and the model does not see them.
 | Earthquakes | Number (also for each year since 1973) and the strongest |
 | Other | Jobs (since 1998), founding date, bridges, largest town |
 
-**What a question may ask.** Which county has the most or the least, the second or the
-tenth, the top five, whether one county is the first, how one county ranks, which of two
-or three has more, and any of these for one year, "last year", "this year" or "ever". A
-question may go on from the one before: "And corn?", "Which one grows the least?", "In
-1990?", "What about Reno County?", "How many people live there?".
+**What a question may ask.**
 
-**Questions about many years are settled by every year on file**, and never by the latest
-one alone. "Is Sumner always the top wheat county?" gets a no: it led in 64 of 99 years.
-"Has Reno ever been first?" gets a yes: in 16 years, most recently in 1996. "Always" means
-all of the years, "ever" at least one and "usually" more than half. "From 1990 to 2000",
-"since 2000" and "in the last 10 years" count the years in that stretch. Where the words or
-the tables leave it open, the answer has the count, or the latest figure and a line that
-says it is only that, and no yes or no. That is so for land and tornado records, which have
-one figure for all the years.
+- Which county has the most or the least, the second or the tenth, or the top five.
+- Whether one county is the first, how it ranks, and which of two or three has more, with
+  the difference.
+- Which counties are past a limit, or between two: "more than 100,000 people" leaves out a
+  county with exactly that many, and "at least 100,000" and "between 100,000 and 200,000"
+  count it.
+- How many counties gained or lost people, and whether one county did.
+- Any of these for one year, "last year", "50 years ago", a decade, "the 1800s" or "ever".
+- What somebody heard: "I heard Decatur grows the most wheat, is that right?" gets a no.
+
+A question may go on from the one before: "And corn?", "Which one grows the least?", "In
+1990?", "What about Reno County?", "Which ones?", "How many people live there?". Common
+misspellings are read as the word that was meant.
+
+**Questions about many years are settled by every year on file**, and never by the
+latest one alone. "Is Sumner always the top wheat county?" gets a no: it led in 64 of 99
+years. "Has Reno ever been first?" gets a yes: in 16 years, most recently in 1996.
+"Always" means all of the years, "ever" at least one and "usually" more than half. "From
+1990 to 2000", "since 2000", "in the 1930s" and "in the last 10 years" count the years
+in that stretch. "The most ever grown" and "the wettest year" get the record: Sumner
+grew 22,077,000 bushels of wheat in 1997. Where the words or the tables leave it open,
+the answer has the count, or the latest figure and a line that says it is only that, and
+no yes or no. That is so for land and tornado records, which have one figure for all the
+years, and for "the coldest winter ever", because January has only an average.
+
+The number of people has a figure for each year since 1980 and one census in ten years
+before that, so the two are counted apart: Johnson County led in 26 of the 46 years since
+1980, and Wyandotte County in 6 of the 12 censuses from 1860 to 1970.
 
 **Every answer says how good it is.** It gives the year, the source and how many of the
 105 counties have a figure, such as 71 for wheat in 2025. It says when counties tie: 32
@@ -64,8 +80,10 @@ facts and figures go along, and the visitor sees the same ones under the reply, 
 where a reply is held back. A question about a town goes to the model too, because the
 county's figure is not the town's.
 
-**Not covered:** part of the state ("the most people in western Kansas") and limits ("over
-100,000 people"). Those get the nearest statewide answer, which says that it is only the
+**Not covered:** part of the state ("the most people in western Kansas"), two limits at once
+("over 100,000 people and 50,000 cattle"), which and how many counties grow a crop or
+don't, and what only sounds like a measure ("wheat farms", "income growth", "cattle per
+square mile"). Those get the nearest statewide answer, which says that it is only the
 nearest, or the note.
 
 | To do this | Change this |
