@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { COUNTY_PAGES, countyPath } from "../../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
 import countyMap from "../../kansas-county-map.generated.json";
 import { OilGasMap } from "./oil-gas-map";
 import { OIL_GAS } from "./oil-gas-model";
+import { PageTools } from "../../page-tools";
 
 const [first, last] = OIL_GAS.years;
 const title = "Kansas oil and gas by county", description = `Play Kansas oil and natural gas production by county, ${first} to ${last}, with statewide totals since ${OIL_GAS.state.years[0]}.`;
@@ -14,10 +14,10 @@ export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`,
 export default function Page() {
   const paths = new Map(COUNTY_PAGES.map(county => [county.fips, countyPath(county)]));
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><a href="/labs/source-records?study=black-gold">Lease record table</a></header>
     <article className={explore.article}>
       <p className={explore.kicker}>Production map and timeline</p>
       <h1>{title}</h1>
+      <PageTools><a href="/labs/source-records?study=black-gold">Lease record table</a></PageTools>
       <p>Move the slider, or press play, to see where Kansas oil and natural gas came from each year from {first} to {last}. Pick a county to follow its own line.</p>
     </article>
     <OilGasMap data={OIL_GAS} width={countyMap.width} height={countyMap.height} counties={countyMap.counties.map(({ fips, name, path }) => ({ fips, name, path, href: paths.get(fips)! }))} />

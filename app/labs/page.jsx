@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { anyText, oneOf, useKept } from '../kept-in-address';
 import Link from 'next/link';
 import { STORIES, storyById } from '../living-welcome/stories/registry.mjs';
 import { useStoryBundle } from '../living-welcome/stories/useStoryBundle.js';
@@ -39,7 +40,7 @@ function ConnectedWorkspaces() {
 
 export default function LabsPage(){
  const [labId,setLabId]=useState(null),[reduced,setReduced]=useState(true),[workspacePreviews,setWorkspacePreviews]=useState(false);
- const [query,setQuery]=useState(''),[group,setGroup]=useState('All'),[availability,setAvailability]=useState('all'),[notice,setNotice]=useState('');
+ const [query,setQuery]=useKept('find','',anyText(80)),[group,setGroup]=useKept('field','All',oneOf(RECORD_GROUPS)),[availability,setAvailability]=useKept('records','all',oneOf(['snapshot','guided','archive','provider'])),[notice,setNotice]=useState('');
  const trigger=useRef(null),catalogue=useRef(null),previousLabId=useRef(null);
  useEffect(()=>{
   const media=window.matchMedia('(prefers-reduced-motion: reduce)'),update=()=>setReduced(media.matches);
@@ -53,7 +54,6 @@ export default function LabsPage(){
  const story=labId?storyById(labId):null;
  const shown=RECORD_FAMILIES.filter(f=>matchesRecordFamily(f,{query,group,availability}));
  return <div className="kfm-research-page kfm-atlas-page"><div className="kfm-research-frame">
-  <header className="kfm-research-nav"><Link href="/" prefetch={false}>← Kansas map</Link><strong>KANSAS FRONTIER MATRIX / THE RESEARCH ATLAS</strong><nav aria-label="Atlas navigation"><Link href="/science" prefetch={false}>Science &amp; Labs</Link><Link href="/labs/notebook" prefetch={false}>Notebook</Link><Link href="/data-library" prefetch={false}>Data library</Link></nav></header>
   <main>
    <section className="kfm-research-hero"><div><span className="kfm-research-kicker">The Kansas record</span><h1>Find a question.<br/>Follow the data.</h1><p>Explore {RECORD_COUNTS.instruments} research perspectives in {RECORD_COUNTS.families} collections, from deep time to the living landscape. Related experiments share a card, but retain their own sources and methods.</p><div className="kfm-research-actions"><Link className="kfm-action kfm-primary" href="/labs/reports" prefetch={false}>Create a research report</Link><Link className="kfm-action" href="/labs/source-records?study=research-literature" prefetch={false}>Find scientific literature</Link></div></div><aside className="kfm-research-scope kfm-featured-plate"><span>Featured record · NOAA nClimDiv</span><strong>Kansas annual temperature</strong><a href="/labs?story=climate-stripes" className="kfm-featured-figure" aria-label="Open Climate Stripes"><FigureMarks chart={featuredClimate} compact wide/><small>Annual means · {featuredClimate.values[0].label}–{featuredClimate.values.at(-1).label} · {featuredClimate.unit} · open Climate Stripes</small></a><strong>{RECORD_COUNTS.snapshots} snapshot labs</strong><small>{RECORD_COUNTS.guided} guided investigations · {RECORD_COUNTS.archive} connected archive perspectives · {RECORD_COUNTS.provider} provider lookups. A configured connection is not a successful read; live and archive checks run only when a lab is opened.</small></aside></section>
    <section className="kfm-research-panel" id="research-labs" aria-labelledby="research-title" tabIndex={-1} ref={catalogue}><h2 id="research-title">Research collections</h2><div className="kfm-research-controls"><label>Search by topic or source<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Water, fossils, railroads, NOAA…"/></label><label>Field<select value={group} onChange={e=>setGroup(e.target.value)}><option value="All">All fields</option>{RECORD_GROUPS.map(g=><option key={g}>{g}</option>)}</select></label><label>Source mode<select aria-label="Data availability" value={availability} onChange={e=>setAvailability(e.target.value)}><option value="all">All perspectives</option><option value="snapshot">Bundled snapshots</option><option value="guided">Guided investigations</option><option value="archive">Connected archive</option><option value="provider">Provider lookup</option></select></label><button type="button" onClick={()=>{setQuery('');setGroup('All');setAvailability('all');}}>Reset filters</button></div><p className="kfm-research-status" role="status">{notice||`${shown.length} of ${RECORD_COUNTS.families} collections. Search includes all linked perspectives.`}</p></section>

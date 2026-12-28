@@ -493,11 +493,11 @@ export default function HeatAndRain({ manifest }) {
 
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <ScienceNav active="weather" selection={selection} sourceHref="#climate-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/observatory/sources", label: "Research & sources ↗" }]} />
       <header className={styles.hero}>
-        <div><span className={styles.eyebrow}>Kansas field notebook · 01</span><h1>Heat <span>&</span> Rain Lab</h1><p>Turn daily weather observations into useful questions about growing seasons, heat exposure and water.</p></div>
+        <div><span className={styles.eyebrow}>Kansas field notebook · 01</span><h1>Heat and rain</h1><p>Turn daily weather observations into useful questions about growing seasons, heat exposure and water.</p></div>
         <div className={styles.scope}><span className={styles.badge}><i />NOAA station snapshots</span><strong>2020–2025</strong><span>{manifest.stations.length} Kansas stations · daily observations</span></div>
       </header>
+      <ScienceNav active="weather" selection={selection} sourceHref="#climate-evidence" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/observatory/sources", label: "Research & sources ↗" }]} />
 
       <section className={styles.setup} aria-labelledby="climate-setup-heading">
         <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>01 / Choose your observations</span><h2 id="climate-setup-heading">Start with a place and a year.</h2></div><button type="button" className={styles.shareButton} onClick={copyLink}>Copy analysis link ↗</button></div>

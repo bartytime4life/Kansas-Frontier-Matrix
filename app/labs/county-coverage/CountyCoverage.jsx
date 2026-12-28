@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { anyText, oneOf, useKept } from '../../kept-in-address';
 import Link from 'next/link';
 import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
 import { buildCountyCoverage, COVERAGE_STATES, coverageCsv } from './coverage-model.mjs';
@@ -78,8 +79,8 @@ export default function CountyCoverage({ droughtManifest }) {
   const conditions = useCoverageSource('county-conditions', droughtManifest);
   const drought = useCoverageSource('county-drought', droughtManifest);
   const air = useCoverageSource('air-and-health', droughtManifest);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useKept('county', '', anyText(60));
+  const [filter, setFilter] = useKept('show', 'all', oneOf(['gaps', 'unavailable']));
   const descriptors = useMemo(() => coverageDescriptors(droughtManifest), [droughtManifest]);
   const model = useMemo(() => buildCountyCoverage({
     'census-mosaic': population.result, 'county-conditions': conditions.result,
@@ -95,16 +96,10 @@ export default function CountyCoverage({ droughtManifest }) {
     return true;
   });
   return <div className={styles.page}>
-    <nav className={styles.nav} aria-label="County coverage navigation">
-      <Link href="/science">KFM · Science &amp; Labs</Link>
-      <Link href="/labs/observatory">County Observatory</Link>
-      <Link href="/labs/county-drought">County Drought &amp; Winter Wheat</Link>
-      <Link href="/data-library">Data Library</Link>
-    </nav>
     <main className={styles.main}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>105 KANSAS COUNTIES · CAPTURED PUBLIC DATA</p>
-        <h1>County coverage</h1>
+        <h1>County data coverage</h1>
         <p className={styles.lead}>See which counties have records in four public datasets, how many reporting periods they cover, and when the files were captured.</p>
         <p className={styles.scope}>Coverage is based on these four captured public files. It does not show current intake or the full catalog. Reporting periods and capture dates are shown separately.</p>
         <a className={styles.jump} href="#county-coverage-table">Go to the county table ↓</a>

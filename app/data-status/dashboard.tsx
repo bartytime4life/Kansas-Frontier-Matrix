@@ -44,7 +44,7 @@ export default function DataStatus() {
   };
   const coverage = local?.intake.coverage;
   return <main className={styles.page}>
-    <Link href="/?layers=sources">← Sources on the map</Link>
+    <Link href="/?layers=sources">Source status in Layers</Link>
     <h1>Database &amp; intake status</h1>
     <p className={styles.intro}>Check hosted storage and capture review separately from the data on your PC. Each measurement keeps its own date and scope.</p>
     <div className={styles.grid}>

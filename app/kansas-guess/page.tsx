@@ -37,7 +37,6 @@ export default function Page() {
   const { boundaries, population } = COUNTY_HISTORY_SOURCE;
   const today = puzzleNumber(kansasDay(new Date().getTime()));
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
     <GuessGame counties={COUNTIES} today={today} map={{ width: KANSAS_MAP.width, height: KANSAS_MAP.height }} url={url} />
     <article className={explore.article}>
       <h2>How it works</h2>

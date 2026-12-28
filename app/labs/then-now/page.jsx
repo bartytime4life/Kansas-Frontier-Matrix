@@ -4,7 +4,7 @@ import { bridgeInventoryHref, bridgeMarker } from './crossing.mjs';
 import pair from './pair.json';
 
 export const metadata = {
-  title: 'Kansas Then & Now | Garden City',
+  title: 'Garden City then and now · Kansas Frontier Matrix',
   description: 'Compare two aligned aerial imagery editions of the Arkansas River crossing at Garden City, Kansas.',
 };
 

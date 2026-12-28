@@ -53,7 +53,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sheet = SIZES.find(item => item.id === size)!, svg = posterSvg(posterCounty(slug), design, size, historyDate(kansasDay(new Date().getTime())));
   const { boundaries, population } = COUNTY_HISTORY_SOURCE, { noaa } = KANSAS_CLIMATE_SOURCE;
   return <main className={explore.page}>
-    <header className={explore.header} style={{ maxWidth: 1112 }}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
     <div className={styles.wide}>
       <p className={explore.kicker}>FREE TO PRINT</p>
       <h1>{title}</h1>

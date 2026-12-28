@@ -176,7 +176,7 @@ async function pageSession(b, { width, height, touch, motion }, observatory = fa
     await call('Page.navigate', { url: new URL(calendar ? '/observatory?start=2025-06-07T00:00&hours=1&station=&layers=river' : '/observatory?start=2025-06-02T23:30&hours=1&station=&layers=river&resolution=daily', origin).href });
     return { evaluate, wait, activate, rect, windows };
   }
-  await call('Page.navigate', { url: new URL('?l=&ctx=usgs-streamflow,nws-radar', origin).href });
+  await call('Page.navigate', { url: new URL('?welcome=1&l=&ctx=usgs-streamflow,nws-radar', origin).href });
   await wait(`history.state?.kfmExplorerView && document.querySelector('.map-chrome-dock')`, 'hydration');
   const waitForRiverResponseAfter=async count=>{
     const deadline=Date.now()+15000;

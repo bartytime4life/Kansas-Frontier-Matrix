@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { COUNTY_PAGES, countyPath } from "../../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
 import countyMap from "../../kansas-county-map.generated.json";
 import { PaperTownsMap } from "./paper-towns-map";
 import { DOWNLOAD, officeCheck, TOWNS } from "./paper-towns-model";
+import { PageTools } from "../../page-tools";
 
 const title = "Paper towns of Kansas", description = `Find ${TOWNS.length} Kansas towns that were planned or legally cancelled and never show up in the later population counts held here.`;
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/paper-towns` } };
@@ -14,10 +14,10 @@ export default function Page() {
   const paths = new Map(COUNTY_PAGES.map(county => [county.fips, countyPath(county)])), named = TOWNS.filter(town => town.evidence === "called-paper-town").length;
   const office = (check: string) => TOWNS.filter(town => officeCheck(town) === check).length;
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><a href="/labs/ghost-towns">Boom and ghost towns</a></header>
     <article className={explore.article}>
       <p className={explore.kicker}>Lost town sites</p>
       <h1>{title}</h1>
+      <PageTools><a href="/labs/ghost-towns">Boom and ghost towns</a></PageTools>
       <p>Many Kansas towns got no further than a map or a charter. Others had a few good years. These {TOWNS.length} were planned or legally cancelled, and none has a population count in the tables this site holds.</p>
     </article>
     <PaperTownsMap width={countyMap.width} height={countyMap.height} counties={countyMap.counties.map(({ fips, name, path }) => ({ fips, name, path, href: paths.get(fips)! }))} />

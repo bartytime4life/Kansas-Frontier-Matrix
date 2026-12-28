@@ -3,21 +3,40 @@
 A crawl of the live site found no broken page links, but over 20 lab and history pages had no link back to
 the map, and pages added in December could be reached from only one or two places.
 
-## What there is now
+## What there is now (since 2026-12-28)
 
-- **All pages** (`/all-pages`) lists every page by subject. `app/site-pages.ts` is the one list behind it.
-- **The same links under every page** (`app/site-footer.tsx`): map, counties, labs, games, search and help. Pages that
-  scroll inside their own frame place it themselves; `FRAMED_PAGES` names them. The map and the Event
-  Observatory fill the screen, so their menus link to All pages instead.
+- **One menu on every page** (`app/site-menu.tsx`, placed by `app/layout.tsx`). Five choices: Map, Counties, Stories, Labs, Data, with
+  Search and Ask KFM beside them. The bar marks the choice a page belongs to. On a phone it is one Menu button that opens the five
+  choices and then every page.
+- **A small Menu button on full-screen pages** (`<SiteMenu small />`): the map, its welcome, the county arrivals, the journey, Kansas through
+  time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The opening view
+  gets it later.
+- **One list and one name for each page.** `app/site-pages.ts` fills the menu, All pages (`/all-pages`) and the footer. A page's browser
+  title starts with the same name.
+- **A page's own tools** sit in one row below its title (`<PageTools>`, and `<LabTools>` on the labs).
+- **The map opens as the map.** The welcome opens from the "?" button or from `/?welcome=1`. The setting that kept it from opening is gone.
+- **Back, Forward and Reload return to the same spot** (`app/keep-place.tsx`), also on pages that fill in after they open.
+- **Filters, year and county are in the address** (`useKept` in `app/kept-in-address.ts`). The address is replaced, so a slider leaves no
+  trail of Back steps. A value the page does not have falls back to the page as it opens.
+- **Mistyped addresses** such as `/map`, `/games`, `/counties/Johnson` go to the right page (`server/friendly-addresses.mjs`). The
+  "not found" page has a search box.
 - **Skip to content** is the first Tab stop on each page and moves focus to the page heading.
-- The welcome screen's "Options" button is now "Menu" and holds links to All pages, Kansas counties and Today in my county.
 
 ## Adding a page
 
 Add it to `app/site-pages.ts`, and to `PUBLIC_PAGES` in `app/crawler-discovery.ts` if search engines should see it.
-`tests/site-navigation.test.mjs` fails until it is listed.
+`tests/site-navigation.test.mjs` fails until it is listed. A page that works but has nothing to show yet goes in `QUIET_PAGES`, which
+keeps it out of the menu. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
+changes what the page shows a name in the address with `useKept`.
 
-## Accessibility repairs
+## Testing it
+
+`tests/site-menu.browser.mjs` uses the built site like a visitor, on a desktop, on a phone and with the keyboard only. It needs Playwright:
+
+    npm run build && PORT=5182 HOST=127.0.0.1 node server/start.mjs &
+    NODE_PATH=$(npm root -g) node --test tests/site-menu.browser.mjs
+
+## Accessibility repairs (2026-12-23)
 
 Checked with axe (WCAG 2.2 A and AA, plus its best-practice rules) on every page at 1280 and 360 pixels wide.
 

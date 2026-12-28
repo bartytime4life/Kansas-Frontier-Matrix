@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { COUNTY_PAGES } from "../county-pages";
 import { KANSAS_MAP, mapCounty } from "../kansas-county-map";
@@ -19,7 +18,6 @@ const RIVERS: readonly KeepableRiver[] = COUNTY_PAGES.flatMap(({ fips }) => (cou
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
     <PlacesBoard counties={COUNTIES} rivers={RIVERS} map={{ width: KANSAS_MAP.width, height: KANSAS_MAP.height }} />
     <article className={explore.article}>
       <h2>About this page</h2>

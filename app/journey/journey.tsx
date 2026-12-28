@@ -14,6 +14,7 @@ import { useFeed } from "../today/use-feed";
 import { SharePicture } from "../share-picture/share-picture";
 import type { Journey3D } from "./scene";
 import styles from "./journey.module.css";
+import { SiteMenu } from "../site-menu";
 
 const PICTURES: Partial<Record<ChapterId, string>> = { rush: "nicodemus", dust: "dust-bowl", storms: "greensburg" };
 /** Seconds Play spends on each chapter. */
@@ -166,7 +167,7 @@ export function Journey({ data, initial, share, url }: { data: JourneyData; init
     </div>
 
     <div className={styles.over}><header className={styles.bar}>
-      <Link href="/" className={styles.home}>← <span>Kansas map</span></Link>
+      <SiteMenu small />
       {picker("journey-county-bar", "Following")}
       <button type="button" className={styles.play} data-play onClick={play}>{playing ? "Pause" : ends ? "Play again" : "Play"}</button>
     </header>

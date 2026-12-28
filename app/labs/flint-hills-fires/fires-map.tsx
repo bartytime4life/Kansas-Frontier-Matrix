@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { oneOf, useKept, wholeNumber } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import { StepPlayer } from "../history-timelines/player";
 import styles from "../history-timelines/timelines.module.css";
@@ -36,12 +37,12 @@ function YearBars({ fips, name, year, onYear }: { fips: string | null; name: str
 }
 
 export function FiresMap({ links }: { links: Record<string, string> }) {
-  const [year, setYear] = useState<number | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [year, setYear] = useKept<number | null>("year", null, wholeNumber(FIRST, LAST));
+  const [picked, setPicked] = useKept<string | null>("county", null, oneOf(BURNED_COUNTIES.map(county => county.fips)));
   const [hover, setHover] = useState<Hover | null>(null);
   const chosen = BURNED_COUNTIES.find(county => county.fips === picked), hovered = hover && FIRES.counties.find(county => county.fips === hover.id);
   const row = year === null ? null : yearRow(year), image = year === null ? `${FOLDER}/frequency.png` : yearImage(year);
-  const onStep = useCallback((step: number) => setYear(FIRST + step), []);
+  const onStep = useCallback((step: number) => setYear(FIRST + step), [setYear]);
   // Fetch the next drawing early so playing does not blink.
   useEffect(() => {
     const next = year === null ? null : [year + 1, year + 2].map(yearImage).find(Boolean);

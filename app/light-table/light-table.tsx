@@ -12,6 +12,7 @@ import { FAIR_MAGNITUDE, censusOf, depthIn, FIRST_YEAR, LAST_YEAR, PLAY_SECONDS,
 import { FlatTable } from "./flat";
 import type { GroundFiles, Label, LightTable as Scene, Risen, Touch } from "./scene";
 import styles from "./light-table.module.css";
+import { SiteMenu } from "../site-menu";
 
 type Props = { map: ArriveMap; groundHref: string; ground: GroundFiles; hrefs: { surface: string; below: string; rivers: string; people: string; wells: string }; counts: Counts; feet: Record<string, number>; heading: string };
 type Spot = { x: number; y: number; chosen: Touch | null };
@@ -144,7 +145,7 @@ export function LightTable({ map, groundHref, ground: files, hrefs, counts, feet
     </div>
 
     <header className={styles.head}>
-      <Link href="/" className={styles.back}>← Kansas map</Link>
+      <div className={styles.back}><SiteMenu small /></div>
       <h1>{heading}</h1>
       <p className={styles.caption} role="status">{caption}</p>
     </header>

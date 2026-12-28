@@ -1,0 +1,7 @@
+/* One row under a page's title for what belongs to that page only. Going elsewhere is the menu's job. */
+.tools.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; margin: 4px 0 16px; padding: 0; border: 0; background: none; color: inherit; font: 15px/1.35 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: normal; text-transform: none; }
+.tools.tools :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 4px; cursor: pointer; }
+.tools.tools :is(a, button):hover { text-decoration-color: currentcolor; }
+.tools.tools :is(a, button):focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
+.tools.tools p { flex-basis: 100%; margin: 4px 0; }
+@media print { .tools.tools { display: none; } }

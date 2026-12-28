@@ -1,4 +1,4 @@
-.page { height: 100dvh; overflow-y: auto; color: var(--ink); background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 24px; }
+.page { height:calc(100dvh - var(--site-bar, 0px)); overflow-y: auto; color: var(--ink); background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 24px; }
 .page * { box-sizing: border-box; }
 .page a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .page button, .page input, .page select { font: inherit; }

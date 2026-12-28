@@ -6,6 +6,7 @@ import type { FieldNotePage } from "../field-notes";
 import pages from "../field-notes-pages.json";
 import { FieldNotesDesk } from "./field-notes-desk";
 import styles from "./field-notes.module.css";
+import { PageTools } from "../page-tools";
 
 const title = "Read the surveyors' field notes", description = "Help type out handwritten notes from the surveyors who first measured Kansas land, one line at a time.";
 const url = `${PUBLIC_SITE_ORIGIN}/field-notes`;
@@ -17,9 +18,9 @@ const PAGES = pages as unknown as readonly FieldNotePage[];
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/labs/treaty-lands">Treaty lands</Link></header>
     <article className={explore.article}>
       <h1>{title}</h1>
+      <PageTools><Link href="/labs/treaty-lands">Treaty lands of Kansas</Link></PageTools>
       <p>From the 1850s, federal surveyors walked Kansas section by section and wrote down the creeks, trees, trails, soil and houses they passed. Computers can&rsquo;t read this handwriting well yet. Type out a page and you help fix that.</p>
       <p>There are {PAGES.length} pages to read. Most have about 40 short lines, and you can stop and come back.</p>
     </article>

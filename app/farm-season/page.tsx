@@ -3,7 +3,7 @@ import SeasonScenarios from "./season-scenarios";
 import styles from "./farm-season.module.css";
 
 export const metadata = {
-  title: "Kansas farm season planning | Kansas Frontier Matrix",
+  title: "Farm season planner · Kansas Frontier Matrix",
   alternates: { canonical: "https://kansasfrontiermatrix.com/farm-season" },
   description: "Estimate irrigation energy and forage balance from your own numbers. Compare Kansas seasonal planning references for water, pasture, weather and frost.",
 };
@@ -38,12 +38,8 @@ const seasonalChecks = [
 export default function FarmSeasonPage() {
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <nav className={styles.nav} aria-label="Farm season navigation">
-        <Link href="/">← KFM Explorer</Link>
-        <Link href="/science">Kansas science tools</Link>
-      </nav>
       <header className={styles.hero}>
-        <h1>Plan a Kansas farm season</h1>
+        <h1>Farm season planner</h1>
         <p>Estimate irrigation electricity and forage balance, then compare your assumptions with Kansas water records, pasture outlooks and frost history.</p>
         <p className={styles.note}>Your entries stay on this page. Reloading clears them.</p>
         <nav className={styles.nav} aria-label="On this page">

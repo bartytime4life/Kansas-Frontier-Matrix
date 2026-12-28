@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { oneOf, useKept } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import styles from "../history-timelines/timelines.module.css";
 import { birthplaces, BORN_LEADERS, bornLeader, bornLeaderColor, bornName, bornShare, cameFrom, elsewhere, FEWEST, SETTLED, SHORT, WHERE_BORN, type Born } from "./where-born-model";
@@ -11,7 +12,7 @@ const percent = (value: number) => value > 0 && value < 0.1 ? "under 0.1%" : `${
 const NOW: Record<string, string> = { Davis: "Davis County is now Geary County.", Arapahoe: "Arapahoe is now part of Haskell County.", Buffalo: "Buffalo is now mostly part of Finney County.", Foote: "Foote is now part of Gray County.", Kansas: "Kansas County is now Morton County.", Sequoyah: "Sequoyah is now part of Finney County." };
 
 export function WhereBornMap({ width, height, links, picked, setPicked }: MapProps) {
-  const [view, setView] = useState(LEADING);
+  const [view, setView] = useKept("born", LEADING, oneOf(WHERE_BORN.places.map(item => item.code)));
   const [hover, setHover] = useState<Hover | null>(null);
   const leading = view === LEADING, chosen = WHERE_BORN.counties.find(county => county.name === picked), hovered = hover && WHERE_BORN.counties.find(county => county.name === hover.id);
   const ranked = [...SETTLED].sort((a, b) => leading ? a.name.localeCompare(b.name) : bornShare(b, view) - bornShare(a, view));

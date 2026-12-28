@@ -10,6 +10,7 @@ import {
   waterBrief, waterComparison, waterCsvRecords, waterLimits, waterRecordSelection,
 } from './water-model.mjs';
 import styles from './water.module.css';
+import LabTools from '../lab-tools.jsx';
 
 const significant = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
 const mapArea = '/?c=-97.42,37.88&z=11&topic=water';
@@ -132,15 +133,10 @@ export default function WaterChemistry({ snapshot }) {
 
   return <main className={styles.page}>
     <div className={styles.container}>
-      <nav className={styles.nav} aria-label="Water Chemistry navigation">
-        <Link href="/labs" prefetch={false}>All Labs</Link>
-        <a href="#water-comparison">Compare samples</a>
-        <a href="#water-sources">Sources</a>
-      </nav>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Kansas Frontier Matrix · Water Chemistry</p>
-          <h1>One river, two sample windows.</h1>
+          <h1>One river, two sample windows.</h1><LabTools><a href="#water-comparison">Compare samples</a><a href="#water-sources">Sources</a></LabTools>
           <p>Follow dissolved nitrate results from a single Kansas station. Compare samples reported in the same units, with the same collection equipment and calculation method.</p>
         </div>
         <aside className={styles.station} aria-label="Study station">

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { COUNTY_PAGES } from "../../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
 import crops from "../harvest-since-1866/crops.module.css";
 import { FIRST_YEAR, LAST_FULL_YEAR, LAST_YEAR, LATEST_MONTHS, MONTHS, readView, REGIONS, regionSlug, WEATHER } from "./twin-model";
 import { WeatherTwin, type Place } from "./weather-twin";
+import { PageTools } from "../../page-tools";
 
 const title = "Weather twin", description = `Find the past year whose weather was most like this one in Kansas, or in your part of it, from monthly temperature and rain since ${FIRST_YEAR}.`;
 const url = `${PUBLIC_SITE_ORIGIN}/labs/weather-twin`;
@@ -20,10 +20,10 @@ const PLACES = [...REGIONS.map(regionSlug), ...COUNTIES.map(county => county.slu
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const view = readView(await searchParams, PLACES);
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false}>← Labs</Link><a href="/labs?story=climate-stripes">Climate Stripes</a></header>
     <article className={explore.article}>
       <p className={explore.kicker}>Monthly weather since {FIRST_YEAR}</p>
       <h1>{title}</h1>
+      <PageTools><a href="/labs?story=climate-stripes">Climate Stripes</a></PageTools>
       <p>Which past year had weather most like this one? Pick a place and a year to find out. It looks back only. It is not a forecast.</p>
     </article>
     <WeatherTwin counties={COUNTIES} initial={view} />

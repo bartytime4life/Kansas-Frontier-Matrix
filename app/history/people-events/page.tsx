@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { anyText, oneOf, pageNumber, useKept } from "../../kept-in-address";
 import {
   filterHistoryResearch, historyPerspective, historyResearchKnowledgeLink, HISTORY_PERSPECTIVES, loadHistoryResearchCatalog, historySourceTier, sourcesByTier,
   HISTORY_RESEARCH_KINDS, HISTORY_SOURCE_TIER_LABELS, hiddenByDefault, HISTORY_RESEARCH_PAGE_SIZE, type HistoryResearchCatalog, type HistoryResearchRecord,
@@ -8,6 +9,7 @@ import { SCIENTIFIC_REPORT_CSS, historyReportMarkup, downloadScientificReport } 
 import s from "../../downloads/workspace.module.css";
 import h from "../../history-research.module.css";
 import SiteFooter from '../../site-footer';
+import { PageTools } from "../../page-tools";
 const kindLabels = { person: "Person", event: "Event", topic: "Topic", organization: "Organization", fictional: "Fictional character" };
 const accessLabels = { readable: "Readable", partial: "Partially accessible", blocked: "Blocked — not acquired" };
 
@@ -17,13 +19,13 @@ export default function PeopleEventsResearch() {
   const [catalog, setCatalog] = useState<HistoryResearchCatalog | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [query, setQuery] = useState("");
-  const [sourceId, setSourceId] = useState("all");
-  const [kind, setKind] = useState("all");
-  const [includeHidden, setIncludeHidden] = useState(false);
+  const [query, setQuery] = useKept("find", "", anyText(300));
+  const [sourceId, setSourceId] = useKept("source", "all", anyText(80));
+  const [kind, setKind] = useKept<string>("kind", "all", oneOf(HISTORY_RESEARCH_KINDS));
+  const [includeHidden, setIncludeHidden] = useKept<boolean>("ranker", false, text => text === "true");
   const reportHeading = useRef<HTMLHeadingElement>(null);
   const [report, setReport] = useState<{ records: readonly HistoryResearchRecord[]; scope: string } | null>(null);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useKept("page", 0, pageNumber, page => String(page + 1));
   useEffect(() => { if (report) reportHeading.current?.focus(); }, [report]);
   useEffect(() => {
     const controller = new AbortController();
@@ -46,8 +48,7 @@ export default function PeopleEventsResearch() {
   const reportMarkup = useMemo(() => catalog && report ? historyReportMarkup(catalog, report.records, report.scope) : "", [catalog, report]);
   const reportScope = `Entries ${first + 1}–${Math.min(first + HISTORY_RESEARCH_PAGE_SIZE, records.length)} of ${records.length} matches · page ${current + 1} of ${pages}. Search: ${query || "all entries"}. Source: ${sources.get(sourceId)?.title ?? "all sources"}. Kind: ${kindLabels[kind as keyof typeof kindLabels] ?? "all kinds"}.`;
   return <main className={s.page}><div className={`${s.wrap} ${h.wrap}`} style={catalog || error ? undefined : LOADING_SPACE}>
-    <nav className={h.navigation} aria-label="History navigation"><a href="/topics#history">← History sources &amp; tools</a><a href="/knowledge">Search KFM datasets</a><a href="#research-sources">Source catalogue</a></nav>
-    <header className={h.intro}><p className={s.eyebrow}>KANSAS HISTORY · SOURCE RESEARCH</p><h1>People, events &amp; historical context</h1>
+    <header className={h.intro}><p className={s.eyebrow}>KANSAS HISTORY · SOURCE RESEARCH</p><h1>People and events</h1><PageTools><a href="#research-sources">Source catalogue</a><a href="/topics#history">History sources and tools</a></PageTools>
       <p>Explore entries from the supplied history and biography pages. Each entry preserves source metadata and context; repeated names remain separate source assertions.</p>
     </header>
     <p className={s.alert}>Research candidates · source admission: not admitted · review: pending · map activation: none. Dates and places retain their stated context; a place is not automatically a birthplace or an exact location. These entries are separate from reviewed KFM knowledge.</p>

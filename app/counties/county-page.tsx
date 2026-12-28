@@ -31,6 +31,7 @@ import { countyPreview } from "../share-pictures";
 import { KeepButton } from "../my-places/keep-button";
 import { CountyLocator } from "./county-locator";
 import { CountyHighlights, countyJumpLinks } from "./county-highlights";
+import { SiteMenu } from "../site-menu";
 
 const description = (name: string, period: string) =>
   `${name}, Kansas at a glance: history since its founding, census population since 1860, its towns, watersheds and stream gauges, climate since 1895, storm history since 1950, farms, earthquakes since 1973, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
@@ -54,7 +55,7 @@ export function CountyPage({ slug }: { slug: string }) {
   const position = COUNTY_PAGES.indexOf(county);
   const before = COUNTY_PAGES[(position + COUNTY_PAGES.length - 1) % COUNTY_PAGES.length], after = COUNTY_PAGES[(position + 1) % COUNTY_PAGES.length];
   return <main className={`${explore.page} ${styles.countyPage}`}>
-    <header className={`${explore.header} ${styles.over}`}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
+    <header className={styles.over}><SiteMenu small /></header>
     <CountyArrival fips={county.fips} />
     <article id="county-everything" className={`${explore.article} ${styles.countyArticle}`}>
       <p className={explore.kicker}>Kansas county · FIPS {county.fips}</p>

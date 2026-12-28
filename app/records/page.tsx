@@ -17,7 +17,6 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
     <article className={explore.article}>
       <p className={explore.kicker}>The extremes in the data</p>
       <h1>Kansas records</h1>

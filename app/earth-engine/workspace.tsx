@@ -10,6 +10,7 @@ import { SourceHistory } from "../source-history";
 import EarthEngineDownloads from "../earth-engine-downloads";
 import styles from "./workspace.module.css";
 import SiteFooter from '../site-footer';
+import { PageTools } from "../page-tools";
 const topics = ["All", ...new Set(EARTH_ENGINE_DATASETS.map((d) => d.topic))];
 const listenToLocation = (notify: () => void) => { window.addEventListener("popstate", notify); return () => window.removeEventListener("popstate", notify); };
 const browserSearch = () => window.location.search;
@@ -87,12 +88,8 @@ export default function EarthEngineWorkspace() {
   }
 
   return <main className={styles.page}>
-    <header className={styles.header}>
-      <Link href="/" className={styles.brand}>KFM <span>Kansas Frontier Matrix</span></Link>
-      <nav aria-label="Earth Engine navigation"><Link href="/">Explorer map</Link><Link href="/earth-engine" aria-current="page">Earth Engine</Link><Link href="/?layers=sources">Source status in Layers</Link><Link href="/acquisition">Receipts</Link></nav>
-    </header>
     <section className={styles.intro} aria-labelledby="earth-engine-title">
-      <div><p className={styles.eyebrow}>KANSAS / SOURCE DISCOVERY</p><h1 id="earth-engine-title">Earth Engine datasets & recipes</h1><p>Find a dataset, compare its limits, and prepare a Kansas analysis for review.</p></div>
+      <div><p className={styles.eyebrow}>KANSAS / SOURCE DISCOVERY</p><h1 id="earth-engine-title">Earth Engine catalogue</h1><PageTools><Link href="/?layers=sources">Source status in Layers</Link></PageTools><p>Find a dataset, compare its limits, and prepare a Kansas analysis for review.</p></div>
       <div className={styles.access}><strong>{!context.enabled ? "Dataset discovery & export recipes" : context.loading ? "Checking reviewed imagery · live Earth Engine disconnected" : context.error ? "Display inventory unavailable · live Earth Engine disconnected" : context.manifest ? "Processed snapshots available · live Earth Engine disconnected" : "Discovery available · Earth Engine not connected"}</strong><p>{!context.enabled ? "Choose a source and year to prepare a script for your registered Earth Engine project. Running the script and reviewing its outputs are separate steps." : context.loading || context.error ? "Recipes run in the owner's registered Earth Engine project. Installed coverage cannot be confirmed until the display inventory loads." : context.manifest ? "Reviewed visual snapshots are available in the map layer controls. They are not KFM claim evidence." : "Recipes run in the owner's registered Earth Engine project. No reviewed Earth Engine display set is installed in this Site."}</p><a href={EARTH_ENGINE_ACCESS} target="_blank" rel="noreferrer">Earth Engine access guide ↗</a></div>
     </section>
     <div className={styles.layout}>

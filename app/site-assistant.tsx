@@ -1,5 +1,5 @@
 'use client';
-import {Suspense,useState} from 'react';
+import {Suspense,useEffect,useState} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {assistantSurfaceForPath,assistantSurfaceLabel} from './assistant-surfaces.mjs';
 import AssistantPanel from './assistant-panel';
@@ -9,6 +9,8 @@ import styles from './assistant-panel.module.css';
 export function PageAssistant({inlineQuestion,observatoryToolbar=false}:{inlineQuestion?:string;observatoryToolbar?:boolean}={}){
  const pathname=usePathname(),params=useSearchParams(),[dialog,setDialog]=useState<{draftQuestion?:string}|null>(null);
  const surface=assistantSurfaceForPath(pathname??'');
+ // Ask KFM in the shared menu opens this same panel.
+ useEffect(()=>{if(inlineQuestion!==undefined||observatoryToolbar)return;const ask=()=>setDialog({});window.addEventListener('kfm:ask',ask);return()=>window.removeEventListener('kfm:ask',ask);},[inlineQuestion,observatoryToolbar]);
  const inline=inlineQuestion!==undefined;
  if(!surface||(surface.id==='archive-search')!==inline||(surface.id==='observatory')!==observatoryToolbar)return null;
  const embedded=inline||observatoryToolbar;

@@ -1,4 +1,5 @@
 import { stampClientAddress } from './client-address.mjs';
+import { sendToRightPage } from './friendly-addresses.mjs';
 import { chooseOpening } from './opening-view.mjs';
 import { withRequestBodyTransport } from './request-body-transport.mjs';
 // Browser policy for this separate GoDaddy Node composition. Resource origins
@@ -102,6 +103,7 @@ export function installPublicDelivery(server) {
       response.writeHead(308,{Location:'https://kansasfrontiermatrix.com'+target});
       response.end();request.resume();return;
     }
+    if(sendToRightPage(request,response))return;
     chooseOpening(request,response);
     welcomeVideoHeaders(request,response);
     keepHashedData(request,response);

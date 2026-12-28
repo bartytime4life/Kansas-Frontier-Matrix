@@ -32,7 +32,7 @@ async function welcome(reduced=false,globals={}){
   './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./FocusShowcase.jsx':{FocusShowcase:'focus-showcase',FocusFacts:'focus-facts'},'./card-stills.mjs':cardStills,'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,
   './FeatureGuide.jsx':{WelcomeFeatureGuide:'feature-guide'},'../modal-background':{isolateModalBackground:()=>{env.isolated=true;return()=>{env.isolated=false;};},modalFocusableElements:panel=>env.focusCandidates?.(panel)||[]},
  },env);
- const props={onClose:value=>calls.push(['close',value]),onAction:value=>calls.push(['action',value]),onMore:()=>calls.push(['help']),onSearch:value=>calls.push(['search',value]),onTopic:value=>calls.push(['topic',value]),onMap:value=>calls.push(['map',value])};
+ const props={onClose:()=>calls.push(['close']),onAction:value=>calls.push(['action',value]),onMore:()=>calls.push(['help']),onSearch:value=>calls.push(['search',value]),onTopic:value=>calls.push(['topic',value]),onMap:value=>calls.push(['map',value])};
  const render=()=>{const tree=harness.render(harness.exports.default,props);harness.commit();return tree;};
  return {harness,props,calls,render,env};
 }
@@ -51,7 +51,7 @@ test('cards can combine topics and a rapid open performs only one departure',asy
   assert.equal(addCard(tree,'agriculture').props['aria-pressed'],true);
   const open=findNode(tree,n=>n.props?.className==='welcome-primary selection-open');
   open.props.onClick();open.props.onClick();
-  assert.deepEqual(h.calls,[['maps',['science','agriculture']],['close',false]]);
+  assert.deepEqual(h.calls,[['maps',['science','agriculture']],['close']]);
  }finally{h.harness.dispose();}
 });
 
@@ -64,7 +64,7 @@ test('opening a map from source notes releases modal isolation before navigation
   assert.equal(h.env.isolated,true);
   const open=findNode(tree,n=>n.props?.className==='welcome-primary welcome-open-map');
   open.props.onClick();
-  assert.deepEqual(h.calls,[['maps',['aviation']],['close',false]]);
+  assert.deepEqual(h.calls,[['maps',['aviation']],['close']]);
   assert.equal(h.env.isolated,false);
  }finally{h.harness.dispose();}
  assert.equal(h.env.isolated,false,'unmount must not reapply the old isolation');
@@ -101,7 +101,7 @@ test('scientific-only previews can compare their overlays and still open the sam
    byText(tree,'Show starter layers').props.onClick();tree=h.render();
    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.layersVisible,true);
    byText(tree,'Open this category’s map →').props.onClick();
-   assert.deepEqual(h.calls,[['map',id],['close',false]]);
+   assert.deepEqual(h.calls,[['map',id],['close']]);
   }finally{h.harness.dispose();}
  }
 });
@@ -123,7 +123,7 @@ test('expanded map failure beats missing or stale category identity and hidden-l
    byText(tree,'Preview in the welcome window →').props.onClick();tree=h.render();
    assert.match(expandedStatus(tree).props.children,/Map preview unavailable/,'reopening details preserves failure guidance');
    byText(tree,'Open this category’s map →').props.onClick();
-   assert.deepEqual(h.calls,[[fallback?'topic':'map','history'],['close',false]]);
+   assert.deepEqual(h.calls,[[fallback?'topic':'map','history'],['close']]);
   }finally{h.harness.dispose();}
  }
 });
@@ -304,7 +304,7 @@ test('every category advertises its own glimpse and the expanded guide opens tha
     assert.equal(rootOf(tree).props['data-fullscreen'],true);
    }
    findNode(guide,n=>n.type==='button'&&n.props.children===(topic.id==='terrain'?'Open Kansas terrain & layers →':'Open this category’s map →')).props.onClick();
-   assert.deepEqual(h.calls,[['map',topic.id],['close',false]]);
+   assert.deepEqual(h.calls,[['map',topic.id],['close']]);
   }finally{h.harness.dispose();}
  }
 });
@@ -328,7 +328,7 @@ test('visual welcome owns focus and Escape before passive effects run',async()=>
   let prevented=false,stopped=false;
   keyboard({target:input,key:'Escape',preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});
   assert.equal(prevented,true);assert.equal(stopped,true);
-  assert.deepEqual(h.calls,[['close',false]]);
+  assert.deepEqual(h.calls,[['close']]);
  }finally{h.harness.dispose();}
  assert.equal(h.env.listeners.has('keydown'),false);
 });
@@ -348,7 +348,7 @@ test('Escape from expanded Pause restores a persistent control before the next k
   assert.equal(findNode(tree,node=>node.props?.className==='welcome-preview-pause'),undefined);
   h.env.document.activeElement=h.env.document.body;h.harness.commitLayout();
   assert.equal(h.env.document.activeElement,expand,'the removed Pause button cannot strand focus on body');
-  assert.deepEqual(h.calls,[]);escape();assert.deepEqual(h.calls,[['close',false]]);
+  assert.deepEqual(h.calls,[]);escape();assert.deepEqual(h.calls,[['close']]);
  }finally{h.harness.dispose();}
 });
 
@@ -387,7 +387,7 @@ test('nested welcome dialogs own and return keyboard focus in the layout commit'
   assert.equal(h.env.isolated,false,'background isolation is restored before returning focus');
   assert.deepEqual(h.calls,[],'first Escape dismisses only the nested dialog');
   escape();
-  assert.deepEqual(h.calls,[['close',false]],'a second immediate Escape reaches the welcome owner');
+  assert.deepEqual(h.calls,[['close']],'a second immediate Escape reaches the welcome owner');
  }finally{h.harness.dispose();}
 });
 
@@ -419,12 +419,12 @@ test('welcome uses real search and draft actions without requests or implicit di
  const input=findNode(tree,node=>node.type==='input'&&node.props.placeholder==='A county, town or topic');
  input.props.onChange({target:{value:'Douglas County'}});tree=h.render();
  findNode(tree,node=>node.type==='form').props.onSubmit({preventDefault(){}});
- assert.deepEqual(h.calls.splice(0),[['search','Douglas County'],['close',false]]);
+ assert.deepEqual(h.calls.splice(0),[['search','Douglas County'],['close']]);
  h.harness.dispose();
  const next=await welcome();tree=next.render();
- findNode(tree,node=>node.type==='input'&&node.props.type==='checkbox').props.onChange({target:{checked:true}});tree=next.render();
+ assert.equal(findNode(tree,node=>node.type==='input'&&node.props.type==='checkbox'),undefined,'nothing to switch off: the welcome only opens when asked');
  const ask=byText(tree,'Ask the atlas');ask.props.onClick();
- assert.deepEqual(next.calls,[['action','qwen'],['close',true]]);
+ assert.deepEqual(next.calls,[['action','qwen'],['close']]);
  next.harness.dispose();
 });
 
@@ -442,7 +442,7 @@ test('each topic links to its actual source workspace and preview selection does
   assert.equal(rootOf(tree).props['data-active'],id,'explicit pin beats passive focus');
   previewCard(tree,id).props.onClick();tree=h.render();tree=openDetails(h,tree);
   findNode(tree,node=>node.type==='button'&&[node.props.children].flat(Infinity).filter(x=>typeof x==='string').join('')===`Explore ${TOPIC_STRUCTURE.find(t=>t.id===id).title.toLowerCase()} sources →`).props.onClick();
-  assert.deepEqual(h.calls,[['topic',target],['close',false]]);
+  assert.deepEqual(h.calls,[['topic',target],['close']]);
   h.harness.dispose();
  }
 });
@@ -607,7 +607,7 @@ test('all shared domains expose their facets and actual destination without moun
   assert.equal(facets.props.children.length,topic.facets.length);
   assert.equal(findNode(tree,node=>node.type==='video'),undefined);
   findNode(tree,node=>node.type==='button'&&[node.props.children].flat(Infinity).filter(x=>typeof x==='string').join('')===`Explore ${welcomeTopicTitle(topic).toLowerCase()} sources →`).props.onClick();
-  assert.deepEqual(h.calls.splice(0),[['topic',topic.id],['close',false]]);
+  assert.deepEqual(h.calls.splice(0),[['topic',topic.id],['close']]);
   h.harness.dispose();
  }
 });
@@ -733,7 +733,7 @@ test('Geology keeps its specimen in the explicit preview, and Underground opens 
     assert.equal(findNode(tree,node=>node.type==='domain-stage').props.expanded,true);
    }
    byText(tree,'Open Underground Explorer →').props.onClick();
-   assert.deepEqual(h.calls,[['action','underground'],['close',false]]);
+   assert.deepEqual(h.calls,[['action','underground'],['close']]);
   }finally{h.harness.dispose();}
  }
 });
@@ -863,7 +863,7 @@ test('Return restores the original card and grid scroll before another Escape di
   byText(tree,'Return to categories').props.onClick();tree=h.render();
   assert.equal(focus.at(-1),'card');assert.equal(root.scrollTop,680);assert.equal(scroller.scrollTop,420);assert.equal(rootOf(tree).props['data-active'],null);
   h.env.listeners.get('keydown')({target:card,key:'Escape',preventDefault(){},stopImmediatePropagation(){}});
-  assert.deepEqual(h.calls,[['close',false]]);
+  assert.deepEqual(h.calls,[['close']]);
  }finally{h.harness.dispose();}
 });
 
@@ -890,7 +890,7 @@ test('every primary card opens its working map immediately and only once', async
    gridCard(tree,topic.id).props.onClick();
    gridCard(tree,topic.id).props.onClick();
    tree=h.render();
-   assert.deepEqual(h.calls,[['map',topic.id],['close',false]],'the map action applies the choice once');
+   assert.deepEqual(h.calls,[['map',topic.id],['close']],'the map action applies the choice once');
   }finally{h.harness.dispose();}
  }
 });
@@ -969,7 +969,7 @@ test('research filters choose a matching map after Weather or source inspection 
    assert.equal(focusPanel(tree).props['data-topic'],chosen);
    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,chosen);
    findNode(focusPanel(tree),n=>n.props?.className==='welcome-primary').props.onClick();
-   assert.deepEqual(h.calls,[['map',chosen],['close',false]],'the chosen-map action opens the matching visible map');
+   assert.deepEqual(h.calls,[['map',chosen],['close']],'the chosen-map action opens the matching visible map');
   }finally{h.harness.dispose();}
  }
 });
@@ -1003,7 +1003,7 @@ test('Escape closes an open welcome disclosure before dismissing the welcome',as
    const tree=h.render();rootOf(tree).props.ref.current={contains:()=>true,querySelector:query=>query.includes(selector)&&disclosure.open?disclosure:null};
    const key=()=>h.env.listeners.get('keydown')({key:'Escape',target:{closest:()=>null},preventDefault(){},stopImmediatePropagation(){}});
    key();assert.equal(disclosure.open,false);assert.equal(focused,1);assert.deepEqual(h.calls,[]);
-   key();assert.deepEqual(h.calls,[['close',false]]);
+   key();assert.deepEqual(h.calls,[['close']]);
   }finally{h.harness.dispose();}
  }
 });
@@ -1013,7 +1013,7 @@ test('opening a primary card replaces the combined choice with that category alo
  h.props.onMaps=value=>h.calls.push(['maps',Array.from(value)]);
  try{
   const tree=h.render();gridCard(tree,'engineering').props.onClick();
-  assert.deepEqual(h.calls,[['maps',['engineering']],['close',false]]);
+  assert.deepEqual(h.calls,[['maps',['engineering']],['close']]);
  }finally{h.harness.dispose();}
 });
 
@@ -1053,7 +1053,7 @@ test('mobile carousel previews the settled center, supports arrows, and does not
   track(tree).props.onPointerDown({clientX:150,clientY:550});track(tree).props.onPointerUp();
   track(tree).props.onClickCapture({detail:1,preventDefault(){prevented++;},stopPropagation(){prevented++;}});
   assert.equal(prevented,2,'a new intentional tap is allowed');
-  gridCard(tree,'aviation').props.onClick();assert.deepEqual(h.calls,[['map','aviation'],['close',false]]);
+  gridCard(tree,'aviation').props.onClick();assert.deepEqual(h.calls,[['map','aviation'],['close']]);
  }finally{h.harness.dispose();}
 });
 
@@ -1095,7 +1095,7 @@ test('the desktop atlas shows the chosen map from the start and describes it in 
  assert.equal(addCard(tree,'water').props['aria-pressed'],true);
  assert.equal(findNode(panel,node=>node.type==='button'&&node.props['aria-pressed']===true).props.children,'✓ In my map');
  findNode(panel,node=>node.props?.className==='welcome-primary').props.onClick();
- assert.equal(h.calls.length,2);assert.ok(JSON.stringify(h.calls[0]).includes('water'));assert.deepEqual(h.calls[1],['close',false]);
+ assert.equal(h.calls.length,2);assert.ok(JSON.stringify(h.calls[0]).includes('water'));assert.deepEqual(h.calls[1],['close']);
  h.harness.dispose();
 });
 test('the desktop atlas has no selection tray; its toolbar opens the chosen topics once',async()=>{
@@ -1111,7 +1111,7 @@ test('the desktop atlas has no selection tray; its toolbar opens the chosen topi
   assert.equal(open.props['aria-label'],'Open my map with 2 selected topics');
   assert.equal(findNode(open,n=>n.props?.className==='selection-count').props.children,2);
   open.props.onClick();open.props.onClick();
-  assert.deepEqual(h.calls,[['maps',['water','weather']],['close',false]],'the toolbar opens the combined map once');
+  assert.deepEqual(h.calls,[['maps',['water','weather']],['close']],'the toolbar opens the combined map once');
  }finally{h.harness.dispose();}
 });
 test('narrow non-carousel screens keep the card layout and the static default map',async()=>{
@@ -1197,7 +1197,7 @@ test('phones have no tray: Open my map stands in for Explore freely while topics
   assert.equal(explore(tree),undefined,'the phone toolbar has room for one primary');
   assert.equal(opener(tree).props['aria-label'],'Open my map with 2 selected topics');
   opener(tree).props.onClick();opener(tree).props.onClick();
-  assert.deepEqual(h.calls,[['maps',['water','weather']],['close',false]],'opens the combined map once');
+  assert.deepEqual(h.calls,[['maps',['water','weather']],['close']],'opens the combined map once');
  }finally{h.harness.dispose();}
 });
 test('the one question opens a single matching map, narrows the cards for several, and searches places otherwise',async()=>{
@@ -1208,13 +1208,13 @@ test('the one question opens a single matching map, narrows the cards for severa
   else{findNode(form(),node=>node.type==='input').props.onChange({target:{value}});tree=h.render();form().props.onSubmit({preventDefault(){}});}
   tree=h.render();const status=findNode(tree,node=>node.props?.id==='topic-search-results');const flat=node=>node==null||node===false?'':typeof node!=='object'?String(node):Array.isArray(node)?node.map(flat).join(''):flat(node.props?.children);
   const calls=h.calls;h.harness.dispose();return {calls,status:flat(status)};};
- assert.deepEqual((await ask('Rivers',true)).calls,[['map','water'],['close',false]],'one matching map opens');
- assert.deepEqual((await ask('Drought',true)).calls,[['search','Drought'],['close',false]],'drought goes to the map page, which opens the Drought Monitor');
+ assert.deepEqual((await ask('Rivers',true)).calls,[['map','water'],['close']],'one matching map opens');
+ assert.deepEqual((await ask('Drought',true)).calls,[['search','Drought'],['close']],'drought goes to the map page, which opens the Drought Monitor');
  const bridges=await ask('Bridges',true);
  assert.deepEqual(bridges.calls,[],'several matches stay on the welcome');
  assert.match(bridges.status,/2 of \d+ topics match/,'and narrow the cards');
- assert.deepEqual((await ask('Sedgwick County',true)).calls,[['search','Sedgwick County'],['close',false]],'a place goes to the map search');
- assert.deepEqual((await ask('  Abilene  ')).calls,[['search','Abilene'],['close',false]],'typed text is trimmed');
+ assert.deepEqual((await ask('Sedgwick County',true)).calls,[['search','Sedgwick County'],['close']],'a place goes to the map search');
+ assert.deepEqual((await ask('  Abilene  ')).calls,[['search','Abilene'],['close']],'typed text is trimmed');
  assert.deepEqual((await ask('   ')).calls,[],'blank text does nothing');
 });
 test('the record search routes a place to the map and words to the data library, and the record links are well formed',async()=>{
@@ -1223,14 +1223,14 @@ test('the record search routes a place to the map and words to the data library,
  findNode(form,node=>node.type==='input').props.onChange({target:{value:'dust storm'}});tree=h.render();
  findNode(findNode(tree,node=>node.props?.className==='welcome-record-search'),node=>node.type==='form'||node.props?.onSubmit).props.onSubmit({preventDefault(){}});
  assert.deepEqual(visited,['/data-library?q=dust%20storm&source=newspapers#archive-text-search']);
- assert.deepEqual(h.calls,[['close',false]]);
+ assert.deepEqual(h.calls,[['close']]);
  h.harness.dispose();
  const g=await welcome(false,{window:{...wideWindow,location:{assign:url=>visited.push(url)}}});tree=g.render();tree=g.render();
  let search=findNode(tree,node=>node.props?.className==='welcome-record-search');
  findNode(search,node=>node.type==='select').props.onChange({target:{value:'place'}});tree=g.render();search=findNode(tree,node=>node.props?.className==='welcome-record-search');
  findNode(search,node=>node.type==='input').props.onChange({target:{value:'Abilene'}});tree=g.render();search=findNode(tree,node=>node.props?.className==='welcome-record-search');
  search.props.onSubmit({preventDefault(){}});
- assert.deepEqual(g.calls,[['search','Abilene'],['close',false]]);
+ assert.deepEqual(g.calls,[['search','Abilene'],['close']]);
  assert.equal(visited.length,1,'a place never leaves the Explorer');
  g.harness.dispose();
  assert.equal(recordLinks.RECORD_COUNTS.collections,186);assert.equal(recordLinks.RECORD_COUNTS.mapped,55);
@@ -1246,7 +1246,7 @@ test('preview and source-note map actions open only their named category with ot
    let tree=h.render();previewCard(tree,'aviation').props.onClick();tree=h.render();
    if(surface==='notes'){tree=openDetails(h,tree);findNode(tree,n=>n.props?.className==='welcome-primary welcome-open-map').props.onClick();}
    else byText(tree,'Open this category’s map →').props.onClick();
-   assert.deepEqual(h.calls,[['maps',['aviation']],['close',false]],surface);
+   assert.deepEqual(h.calls,[['maps',['aviation']],['close']],surface);
   }finally{h.harness.dispose();}
  }
 });
@@ -1267,7 +1267,7 @@ test('expanded preview Escape ignores background disclosures but retains their l
    assert.equal(disclosure.open,true,'background choice is preserved while hidden');
    assert.equal(h.env.document.activeElement,card);
    escape();tree=h.render();assert.equal(disclosure.open,false);assert.equal(h.env.document.activeElement,summary);assert.deepEqual(h.calls,[]);
-   escape();assert.deepEqual(h.calls,[['close',false]]);
+   escape();assert.deepEqual(h.calls,[['close']]);
   }finally{h.harness.dispose();}
  }
 });
@@ -1344,7 +1344,7 @@ test('existing combined selections retain evidence and satellite ids after homep
   assert.equal(categoryModule.CATEGORY_MAPS.science.starters.includes('noaa-goes-geocolor'),true);
   const open=findNode(tree,node=>node.props?.className==='welcome-primary selection-open');
   open.props.onClick();open.props.onClick();
-  assert.deepEqual(h.calls,[['maps',['evidence','science']],['close',false]],'presentation changes preserve a saved selection and single departure');
+  assert.deepEqual(h.calls,[['maps',['evidence','science']],['close']],'presentation changes preserve a saved selection and single departure');
  }finally{h.harness.dispose();}
 });
 
@@ -1423,7 +1423,7 @@ test('the Terrain card opens generic Kansas layers without sample links or acqui
   addCard(tree,'water').props.onClick();addCard(tree,'terrain').props.onClick();tree=h.render();assert.equal(addCard(tree,'terrain').props['aria-pressed'],true);assert.deepEqual(h.calls,[],'plus still changes combined selection only');
   previewCard(tree,'terrain').props.onClick();tree=h.render();assert.equal(rootOf(tree).props['data-fullscreen'],true);assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'terrain');assert.deepEqual(h.calls,[],'arrow still previews continuous ground');
   byText(tree,'Return to categories').props.onClick();tree=h.render();assert.equal(addCard(tree,'terrain').props['aria-pressed'],true);
-  findNode(topicChoice(tree,'terrain'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onClick();assert.deepEqual(h.calls,[['maps',['terrain']],['close',false]]);
+  findNode(topicChoice(tree,'terrain'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onClick();assert.deepEqual(h.calls,[['maps',['terrain']],['close']]);
   assert.equal(requests,0,'render, combine, preview and map entry introduce no native layer acquisition');
  }finally{h.harness.dispose();}
 });
@@ -1437,7 +1437,7 @@ test('Terrain chosen-map and full-screen primary actions reach the same generic 
    if(surface==='fullscreen'){previewCard(tree,'terrain').props.onClick();tree=h.render();}
    const panel=surface==='chosen'?focusPanel(tree):findNode(tree,n=>n.props?.className==='welcome-layer-demo');
    assert.match(visibleCopy(panel),/Ground, Surface, Canopy height and LiDAR points open in the map controls/);assert.match(visibleCopy(panel),/Native layers load only when you select them/);assert.equal(pilotDestination(panel),undefined);assert.doesNotMatch(visibleCopy(panel),/Konza|NEON|Historical/);
-   const open=findNode(panel,n=>n.type==='button'&&n.props.className===(surface==='chosen'?'welcome-primary':'welcome-open-category'));assert.match(visibleCopy(open),/Open Kansas terrain & layers/);open.props.onClick();open.props.onClick();assert.deepEqual(h.calls,[['maps',['terrain']],['close',false]],surface+' uses one ordinary category handoff');
+   const open=findNode(panel,n=>n.type==='button'&&n.props.className===(surface==='chosen'?'welcome-primary':'welcome-open-category'));assert.match(visibleCopy(open),/Open Kansas terrain & layers/);open.props.onClick();open.props.onClick();assert.deepEqual(h.calls,[['maps',['terrain']],['close']],surface+' uses one ordinary category handoff');
   }finally{h.harness.dispose();}
  }
 });
@@ -1545,7 +1545,7 @@ test('satellite product choice drives the welcome map without replacing the sele
   assert.equal(findNode(tree,node=>node.type==='satellite-product-control').props.product,'water-vapor');
   byText(tree,'Open this category’s map →').props.onClick();
   assert.equal(h.props.satelliteProduct,'water-vapor','the parent keeps the chosen product on map entry');
-  assert.deepEqual(h.calls,[['map','science'],['close',false]]);
+  assert.deepEqual(h.calls,[['map','science'],['close']]);
  }finally{h.harness.dispose();}
 });
 

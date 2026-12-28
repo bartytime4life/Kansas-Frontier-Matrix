@@ -184,7 +184,7 @@ test('a restored query and Back preserve a committed place; editing or clearing 
   assert.ok(findNode(tree, node => node.props?.href === '/labs/daily-air-quality'));
 });
 
-test('existing navigation previews the carried place and provides a context-preserving route back to the directory', async t => {
+test('existing navigation previews the carried place into the next tool', async t => {
   const styles = new Proxy({}, { get: (_, key) => String(key) });
   const h = await componentHarness('app/science/science-nav.jsx', {
     'next/link': { default: 'a' }, './science-handoff.mjs': handoff, './science-nav.module.css': { default: styles },
@@ -196,6 +196,5 @@ test('existing navigation previews the carried place and provides a context-pres
   tree = h.render(h.exports.default, props);
   const expected = handoff.scienceHandoff('weather', 'air', weather);
   assert.ok(findNode(tree, node => node.props?.href === expected.href));
-  assert.ok(findNode(tree, node => node.props?.href === handoff.scienceDirectoryPath('weather', weather)));
   assert.ok(findNode(tree, node => node.props?.role === 'status'));
 });

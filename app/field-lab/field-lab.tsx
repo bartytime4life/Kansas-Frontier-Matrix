@@ -2,11 +2,11 @@
 
 // The Field Lab: a front screen, then one instrument at a time, each loaded only when it is picked up.
 import { lazy, Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import type { DrillFiles } from "./drill";
 import { Front, type Instrument } from "./front";
 import { labSearch, readLab } from "./lab-state.mjs";
 import styles from "./field-lab.module.css";
+import { SiteMenu } from "../site-menu";
 
 const TOOLS = { drill: "The Drill", rain: "The Rain Window" } as const;
 type Held = ReturnType<typeof readLab>;
@@ -31,8 +31,8 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
   const take = (next: Instrument | null) => { if (next === tool) return; setNote(""); history.pushState(null, "", next ? `${location.pathname}?tool=${next}` : location.pathname); setHeld(readLab(next ? `?tool=${next}` : "")); setTurn(turn + 1); };
   const waiting = <p className={styles.loading}>Getting the instrument ready</p>;
   return <div className={styles.lab}>
-    <nav className={styles.bar} aria-label="Field Lab">{tool ? <button type="button" className={styles.back} onClick={() => take(null)}>← Field Lab</button> : <Link href="/science" className={styles.back}>← Science</Link>}
-      {tool ? <div className={styles.tools} role="group" aria-label="Instruments">{(Object.keys(TOOLS) as Instrument[]).map(id => <button key={id} type="button" aria-pressed={tool === id} onClick={() => take(id)}>{TOOLS[id]}</button>)}</div> : <Link href="/all-pages" className={styles.back}>All pages</Link>}</nav>
+    <nav className={styles.bar} aria-label="Field Lab"><div className={styles.lead}><SiteMenu small />{tool && <button type="button" className={styles.back} onClick={() => take(null)}>← Field Lab</button>}</div>
+      {tool && <div className={styles.tools} role="group" aria-label="Instruments">{(Object.keys(TOOLS) as Instrument[]).map(id => <button key={id} type="button" aria-pressed={tool === id} onClick={() => take(id)}>{TOOLS[id]}</button>)}</div>}</nav>
     {!tool ? <Front onTake={take} /> : live ? <Suspense fallback={waiting}>{tool === "drill" ? <Drill key={turn} {...files} start={held.state?.tool === "drill" ? held.state.at : null} /> : <RainWindow key={turn} start={held.state?.tool === "rain" ? held.state : null} />}</Suspense> : waiting}
     {note && <p className={styles.note} role="status">{note} <button type="button" onClick={() => setNote("")}>Close</button></p>}
     <noscript><p className={styles.loading}>The Field Lab needs JavaScript. The same records are on the dataset pages.</p></noscript>

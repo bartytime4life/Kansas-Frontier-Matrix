@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import type { FeatureCollection } from 'geojson';
 import { loadMapLibre, type Map as MapLibreMap } from '../maplibre-seam';
 import { ORIENTATION_SOURCE_ID, orientationSource, orientationLayers } from '../kansas-orientation';
@@ -114,8 +113,7 @@ export default function CuratedWorkspace() {
     : product.state === 'partial' ? 'This partial snapshot supplies no records; coverage may be incomplete.'
     : 'No records in this snapshot.';
   return <main className="curated-workspace">
-    <Link href="/">← Kansas Frontier Matrix</Link>
-    <h1>Curated source snapshots</h1>
+    <h1>Curated snapshots</h1>
     <p>Dated provider context prepared by KFM. These snapshots are not admitted evidence or an emergency notification service.</p>
     <div className="curated-toolbar"><label>Source <select value={source} onChange={e => { setSource(e.target.value); setRelease(''); setHistory([]); setRecordQuery(''); setRecordPage(0); }}><option value="usgs-streamflow">USGS streamflow</option><option value="nws-alerts">NWS Kansas alerts</option></select></label>
       <label>Snapshot <select value={release} onChange={e => { setRelease(e.target.value); setRecordPage(0); }}><option value="">Latest approved</option>{history.map(h => <option key={h.releaseId} value={h.releaseId}>{h.publishedAt}</option>)}</select></label>

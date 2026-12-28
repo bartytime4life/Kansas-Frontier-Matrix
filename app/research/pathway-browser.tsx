@@ -48,7 +48,7 @@ export function ResearchPathways() {
       </article>)}
     </div>
 
-    <div className={styles.directoryLinks}><p>Ready to choose a specific tool or layer?</p><Link href="/science" prefetch={false}>Browse Science &amp; Labs <span aria-hidden="true">↗</span></Link><Link href="/topics" prefetch={false}>Browse all topics <span aria-hidden="true">↗</span></Link></div>
+    <div className={styles.directoryLinks}><p>Ready to choose a specific tool or layer?</p><Link href="/science" prefetch={false}>Browse Labs <span aria-hidden="true">↗</span></Link><Link href="/topics" prefetch={false}>Browse all topics <span aria-hidden="true">↗</span></Link></div>
   </section>;
 }
 

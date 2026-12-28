@@ -12,6 +12,7 @@ import type { TimeScene, TimeShape } from "./time-scene";
 import type { TimeSound } from "./time-sound";
 import { RULES, stand, statewide, mostOf } from "./time-stand";
 import styles from "./time-stage.module.css";
+import { SiteMenu } from "../site-menu";
 
 export const MAIN: readonly { id: TimeLayerId; label: string }[] = [{ id: "temp", label: "Heat" }, { id: "rain", label: "Rain" }, { id: "people", label: "People" }, { id: "wheat", label: "Wheat" }];
 export type Reading = { value: number | null; period: string } | null;
@@ -168,7 +169,7 @@ export function TimeStage({ data, map, groundHref, year, layerId, playing, view,
 
   return <section ref={root} className={styles.stage} data-view={flat ? "map" : state} data-story={open} aria-label="Hold time in your hand">
     <div className={styles.bar}>
-      <Link href="/">← Kansas map</Link>
+      <SiteMenu small />
       <span className={styles.tools}>
         <select aria-label="Your county" value={picked ?? ""} onChange={event => onPick(event.target.value || null)}><option value="">Your county</option>{data.counties.map(item => <option key={item.fips} value={item.fips}>{item.name.replace(/ County$/, "")}</option>)}</select>
         <button type="button" aria-pressed={sound} aria-label="Sound" disabled={!rule.higher} title={rule.higher ? undefined : "This measure is not played as sound"} onClick={listen}>♪<span> {sound ? "Sound on" : "Sound"}</span></button>

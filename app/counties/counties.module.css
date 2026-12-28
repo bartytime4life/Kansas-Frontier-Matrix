@@ -217,5 +217,4 @@
 /* The county page opens on the arrival (arrival.module.css), edge to edge, with the way back lying over it. */
 .countyPage { position: relative; padding-top: 0; }
 .over { position: absolute; z-index: 6; inset: 10px clamp(16px, 4vw, 72px) auto; max-width: none; }
-.over a { color: #fff; text-shadow: 0 1px 10px #000; }
 .everything { margin: 8px 0 14px !important; font-size: clamp(26px, 4vw, 40px) !important; line-height: 1.12; letter-spacing: -.02em; color: #e6edf5 !important; }

@@ -10,9 +10,10 @@ import { nativeScienceDirectory } from "./science-directory.mjs";
 import ScienceDataCoverage from "./science-data-coverage";
 import ScienceLauncher from "./science-launcher";
 import styles from "./science.module.css";
+import { PageTools } from "../page-tools";
 
 export const metadata = {
-  title: "Science & Labs | Kansas Frontier Matrix",
+  title: "Labs · Kansas Frontier Matrix",
   description: "Find Kansas science labs, data workspaces, and reports in one searchable catalogue.",
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/science` },
 };
@@ -21,15 +22,8 @@ export default function SciencePage() {
   const manifests = { climate, drought, soil, air, sunlight };
   const entries = atlasScienceDirectory(nativeScienceDirectory(manifests));
   return <main className={styles.page}><div className={styles.frame}>
-    <nav className={styles.navigation} aria-label="Science and Labs navigation">
-      <Link href="/">← KFM Explorer</Link>
-      <a href="#find-a-lab">Find a lab</a>
-      <a href="#data-coverage">Data coverage</a>
-      <Link href="/labs#research-labs">Research atlas</Link>
-      <Link href="/research">Data sources</Link>
-    </nav>
     <header className={styles.hero}>
-      <h1>Science &amp; Labs</h1>
+      <h1>Labs</h1><PageTools><a href="#find-a-lab">Find a lab</a><a href="#data-coverage">Data coverage</a></PageTools>
       <p>Find a Kansas question, check where the data reach, and open a lab with the right records.</p>
       <div className={styles.shortcuts}>
         <Link href="/field-lab">Open the Field Lab <span aria-hidden="true">↗</span></Link>

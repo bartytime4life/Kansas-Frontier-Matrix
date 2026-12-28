@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { anyText, useKept } from "../kept-in-address";
 import Link from "next/link";
 import styles from "./counties.module.css";
 
 type CountyEntry = { name: string; href: string };
 
 export function CountyDirectory({ counties }: { counties: readonly CountyEntry[] }) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useKept("find", "", anyText(60));
   const input = useRef<HTMLInputElement>(null);
   const query = search.trim().toLowerCase().replace(/\s+/g, " ").replace(/[, ]+(?:ks|kansas)$/, "");
   const matches = query ? counties.filter(county => county.name.toLowerCase().includes(query)) : counties;

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { COUNTY_PAGES, countyPath } from "../../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../../crawler-discovery";
 import explore from "../../explore/explore.module.css";
@@ -7,6 +6,7 @@ import countyMap from "../../kansas-county-map.generated.json";
 import { OriginMaps } from "./origin-maps";
 import { BORN_DOWNLOAD, SETTLED, WHERE_BORN } from "./where-born-model";
 import { COUNTED, DOWNLOAD, gap, MOVED, PEOPLE, WHERE_FROM } from "./where-from-model";
+import { PageTools } from "../../page-tools";
 
 const title = "Where Kansans came from, 1875 and 1880", description = "See where people in each Kansas county moved from in 1875, and where they were born in 1880.";
 export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/where-from-1875` } };
@@ -15,10 +15,10 @@ const whole = new Intl.NumberFormat("en-US");
 export default function Page() {
   const links = Object.fromEntries(COUNTY_PAGES.map(county => [county.fips, countyPath(county)])), off = COUNTED.filter(county => gap(county) !== 0).length;
   return <main className={explore.page}>
-    <header className={explore.header}><Link href="/labs" prefetch={false} style={{ whiteSpace: "nowrap" }}>← Labs</Link><span><a href={DOWNLOAD} download>Download 1875 (CSV)</a> · <a href={BORN_DOWNLOAD} download>Download 1880 (CSV)</a></span></header>
     <article className={explore.article}>
       <p className={explore.kicker}>State census of 1875 and federal census of 1880</p>
       <h1>{title}</h1>
+      <PageTools><a href={DOWNLOAD} download>Download 1875 (CSV)</a><a href={BORN_DOWNLOAD} download>Download 1880 (CSV)</a></PageTools>
       <p>In 1875 the state asked people where they had come to Kansas from. {whole.format(MOVED)} of the {whole.format(PEOPLE)} people in these tables named another state or country. In 1880 the federal census asked a different question: where they were born. Switch between the two, pick a place, or click a county.</p>
     </article>
     <OriginMaps width={countyMap.width} height={countyMap.height} links={links} />

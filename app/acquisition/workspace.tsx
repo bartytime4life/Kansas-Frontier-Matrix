@@ -10,6 +10,7 @@ import { NeonLidarPanel } from "../neon-lidar-panel";
 import { parseAcquisitionTerrain, type AcquisitionTerrain } from "../acquisition-terrain";
 import styles from "./workspace.module.css";
 import SiteFooter from '../site-footer';
+import { PageTools } from "../page-tools";
 export default function AcquisitionWorkspace() {
   const [inventory, setInventory] = useState<AcquisitionInventory | null>(null);
   const [notice, setNotice] = useState("Import a local inventory JSON to inspect its recorded status.");
@@ -41,8 +42,7 @@ export default function AcquisitionWorkspace() {
   }
   const jobs = inventory?.jobs.filter((job) => (scope === "all" || job.scope === scope) && `${job.label} ${job.source_id} ${job.dataset_id} ${job.reason}`.toLowerCase().includes(query.toLowerCase())) ?? [];
   return <main className={styles.page}>
-    <header><Link href="/">KFM / Explorer</Link><nav aria-label="Acquisition navigation"><Link href="/earth-engine">History & recipes</Link><Link href="/?layers=sources">Source status &amp; files</Link><Link href="/acquisition" aria-current="page">Acquisition</Link></nav></header>
-    <section className={styles.intro}><p className={styles.eyebrow}>LOCAL KANSAS DATA / RECEIPT REVIEW</p><h1>Data acquisition & terrain history</h1><p>Explore an available terrain preview, or inspect saved acquisition receipts and terrain metadata. The Konza pilot comes from the configured data workstation through KFM; receipt imports stay in this tab and do not start acquisition jobs.</p></section>
+    <section className={styles.intro}><p className={styles.eyebrow}>LOCAL KANSAS DATA / RECEIPT REVIEW</p><h1>How data is collected</h1><PageTools><Link href="/?layers=sources">Source status and files</Link></PageTools><p>Explore an available terrain preview, or inspect saved acquisition receipts and terrain metadata. The Konza pilot comes from the configured data workstation through KFM; receipt imports stay in this tab and do not start acquisition jobs.</p></section>
     <section className={styles.available}><p className={styles.eyebrow}>AVAILABLE DATA / FREE PREVIEW</p><h2>Konza Prairie terrain &amp; vegetation</h2><p>One historical 1 km NEON tile. Compare ground, surface and canopy, then use distributions, relationships and source-linked exports. Scientific review remains pending.</p><Link href="/labs/terrain">Open Terrain Science →</Link><a href="#neon-raster">Inspect the raster here ↓</a></section>
     <LidarSourcePanel anchorId="lidar-sources" />
     <div id="neon-raster"><NeonLidarPanel /></div>
