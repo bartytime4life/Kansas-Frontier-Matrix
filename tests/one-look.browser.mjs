@@ -100,3 +100,20 @@ test('tablet: the whole bar fits, Menu included', { timeout: 60000 }, async t =>
     await page.close();
   }
 });
+
+test('paper: pages with their own print layout come out in dark ink', { timeout: 90000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {});
+  t.after(() => browser.close());
+  for (const path of ['/labs/signals', '/labs/observatory', '/labs/notebook', '/science/compare']) {
+    const page = await browser.newPage({ viewport: { width: 800, height: 1000 } });
+    await page.route(url => url.origin !== origin.origin, route => route.abort());
+    await page.goto(new URL(path, origin).href, { waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    await page.emulateMedia({ media: 'print' });
+    const read = await page.evaluate(() => [...document.querySelectorAll('.kfm-look :is(h1, h2, h3, p, th, td, dt)')].filter(e => e.checkVisibility() && e.textContent.trim())
+      .map(e => ({ text: e.textContent.trim().slice(0, 40), light: Math.max(...getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number)) })));
+    assert.ok(read.length > 3, `${path}: something prints`);
+    assert.deepEqual(read.filter(item => item.light > 140), [], `${path}: no pale text on white paper`);
+    await page.close();
+  }
+});

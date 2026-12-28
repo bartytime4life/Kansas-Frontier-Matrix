@@ -173,7 +173,7 @@ export default function SignalStudio() {
     if (finite(from) && finite(to) && from <= to) { setControls(current => ({ ...current, from, to })); setPreset(''); setShareURL(''); setNotice('Analysis period set to the overlapping source years. Annual eligibility rules still apply.'); }
   };
   const restoreNotebook = entry => { setControls({ ...INITIAL, ...entry.state }); setSelectedYear(entry.state.selectedYear ?? null); setPreset(''); setNotice('Saved investigation restored from this browser.'); setShareURL(''); };
-  return <div className={styles.page}>
+  return <div className={`kfm-paper ${styles.page}`}>
     <main><section className={styles.hero} aria-labelledby="signal-title"><div><h1 id="signal-title">Signal Studio</h1><p>Put two yearly Kansas records side by side to see whether they rise and fall together.</p></div></section>
       <div className={styles.workbench}>
         <section aria-label="Named investigations" className={styles.presets}><span>START WITH A QUESTION</span>{SIGNAL_PRESETS.map(item => <button key={item.id} type="button" className={styles.preset} aria-pressed={preset === item.id} onClick={() => changePreset(item)} title={item.description}>{item.title}</button>)}</section>
