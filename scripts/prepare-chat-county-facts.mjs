@@ -2,7 +2,7 @@
 // about a Kansas county (server/kansas-county-facts.mjs): its part of the state, founding date, largest town and
 // latest population. Every value is copied from a released dataset in data/, whose checksums are checked first:
 //   part of the state   kansas-county-farms-v1, the USDA crop-reporting district that the county page names
-//   founding date       county-history-v1, the date of the law that created the county, with later renewals
+//   founding date       county-history-v2, the date of the law that created the county, with later renewals
 //   largest town        kansas-places-v1, the place with the most people in the latest census
 //   latest population   kansas-county-population-estimates-v1, the latest Census Bureau estimate
 // No network. Run after one of these datasets changes: node scripts/prepare-chat-county-facts.mjs

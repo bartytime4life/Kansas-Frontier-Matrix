@@ -1,7 +1,7 @@
 import { COUNTY_PAGES } from "../../../county-pages";
 import { answerCountyQuestion } from "../../../county-history-answers";
 
-// Fixed answers from Kansas county history v1. No model, no network, no storage: the answer is computed from the
+// Fixed answers from Kansas county history v2. No model, no network, no storage: the answer is computed from the
 // released table bundled with the site, and every ANSWER names the release and the checksum of its county file.
 const HEADERS = { "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" };
 

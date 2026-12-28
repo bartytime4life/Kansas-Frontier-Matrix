@@ -1,6 +1,6 @@
 // Builds app/kansas-county-map.generated.json: one statewide drawing of Kansas counties for the county pages'
 // locator map and the /counties map, plus every dated boundary version for the "counties through time" view.
-// Input: data/county-history-v1/ (Kansas county history v1; checksums checked by readHistoryInputs).
+// Input: data/county-history-v2/ (Kansas county history v2; checksums checked by readHistoryInputs).
 // No network. Run after the dataset changes: node scripts/prepare-kansas-county-map.mjs
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';

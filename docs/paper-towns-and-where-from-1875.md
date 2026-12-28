@@ -17,7 +17,7 @@ the README files in `data/lab-sources/paper-towns-1912/`, `where-from-1875/` and
 - **Birthplace is not last residence.** Do not subtract one year from the other or call the difference a flow.
 - The book lists ten states and ten foreign places. "Most common" always means most common of those listed.
 - `prepare-where-born-1880.mjs` stops unless every column equals the printed state total and every county equals the 1880
-  population in `data/county-history-v1/`. Errors that cancel out inside one column would still pass.
+  population in `data/county-history-v2/`. Errors that cancel out inside one column would still pass.
 - Counties under 200 people are left grey. Arapahoe, Buffalo, Foote, Kansas and Sequoyah no longer exist.
 
 ## Paper towns (`/labs/paper-towns`)

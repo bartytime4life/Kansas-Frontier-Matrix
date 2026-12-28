@@ -142,7 +142,7 @@ export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props)
             <span className={styles.rankTrack}><span style={{ width: `${barShare(item.value)}%` }} /></span>
             <b>{atlasValue(item.value, metric.format)}</b>
           </li>)}</ol>
-          <p className={styles.source}>Source: {metric.source}. County outlines: Newberry Library Atlas of Historical County Boundaries (CC BY-NC-SA 2.5), simplified. Click a county to open its page.</p>
+          <p className={styles.source}>Source: {metric.source}. County outlines: Newberry Library Atlas of Historical County Boundaries, simplified. Click a county to open its page.</p>
         </aside>
       </div>
       <details className={styles.atlasTable}>
@@ -207,6 +207,6 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
       <li><i className={styles.swatchNone} aria-hidden="true" />{ERA_KIND_LABELS.noncounty}</li>
       <li><i className={styles.swatchGhost} aria-hidden="true" />Today&rsquo;s lines</li>
     </ul>
-    <p className={styles.source}>Boundaries from the Newberry Library&rsquo;s Atlas of Historical County Boundaries (CC BY-NC-SA 2.5), simplified for drawing. The atlas runs to 2000. Most of today&rsquo;s lines were in place by the 1890s; later changes were small adjustments along a few of them.</p>
+    <p className={styles.source}>Boundaries from the Newberry Library&rsquo;s Atlas of Historical County Boundaries, simplified for drawing. The atlas runs to 2000. Most of today&rsquo;s lines were in place by the 1890s; later changes were small adjustments along a few of them.</p>
   </div>;
 }

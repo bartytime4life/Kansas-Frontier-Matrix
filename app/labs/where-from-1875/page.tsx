@@ -37,7 +37,7 @@ export default function Page() {
       <p>Every table was added up and compared with the book’s own counts. {COUNTED.length - off} of {COUNTED.length} agree exactly. The other {off} were read again and are kept as printed. Most are off by fewer than 30 people. The largest gap is in Ellis County, where the table is 108 people short of 940.</p>
       <p>The 1880 figures are Table XIV of the federal census volume <a href="https://www2.census.gov/library/publications/decennial/1880/vol-01-population/1880_v1-14.pdf">Statistics of the Population of the United States</a> (1883), copied the same way. All {WHERE_BORN.counties.length} counties are there, and every column adds up to the state total printed elsewhere in the volume. The scan is poor. Three figures were settled partly by that total: people born in Missouri in Cloud and Franklin counties, and in Tennessee in Cowley.</p>
       <p>Later state censuses, 1885 and 1895 among them, asked the same question. No printed county tables for them have been found yet.</p>
-      <p>Boundaries: <a href="https://publications.newberry.org/ahcb/">Newberry Library, Atlas of Historical County Boundaries</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/2.5/">CC BY-NC-SA 2.5</a>.</p>
+      <p>Boundaries: <a href="https://publications.newberry.org/ahcb/">Newberry Library, Atlas of Historical County Boundaries</a>, <a href="https://publications.newberry.org/ahcb/downloads/states.html">free for any lawful use</a>.</p>
     </article>
   </main>;
 }

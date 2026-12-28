@@ -49,7 +49,7 @@ test("the pictures were drawn from today's facts and words", async () => {
 test("a county's picture carries its name, its fact, its figure and its source", () => {
   for (const { fips, name, slug } of counties.counties) for (const { id } of poster.SHARE_SIZES) {
     const fact = arrivals.facts[fips], said = words(poster.shareSvg(poster.countyCard(fact, "data:,"), id)).replaceAll("&amp;", "&");
-    for (const part of [name.replace(/ County$/, ""), "County, Kansas", fact.sentence, fact.show, fact.unit, `Source: ${fact.source.label}`, "CC BY-NC-SA 2.5", "kansasfrontiermatrix.com"]) assert.ok(said.includes(part), `${slug} ${id}: ${part}`);
+    for (const part of [name.replace(/ County$/, ""), "County, Kansas", fact.sentence, fact.show, fact.unit, `Source: ${fact.source.label}`, "Newberry Library atlas", "kansasfrontiermatrix.com"]) assert.ok(said.includes(part), `${slug} ${id}: ${part}`);
   }
 });
 

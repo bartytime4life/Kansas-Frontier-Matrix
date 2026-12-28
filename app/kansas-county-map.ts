@@ -1,6 +1,6 @@
 // Statewide county drawing for the locator map on each county page and the map on /counties.
 // app/kansas-county-map.generated.json is written by scripts/prepare-kansas-county-map.mjs from
-// data/county-history-v1/ (Kansas county history v1, Newberry atlas boundaries, CC BY-NC-SA 2.5).
+// data/county-history-v2/ (Kansas county history v2, Newberry atlas boundaries).
 import map from "./kansas-county-map.generated.json";
 
 export type MapCounty = { fips: string; name: string; path: string; label: [number, number] };

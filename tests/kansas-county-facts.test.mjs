@@ -18,7 +18,7 @@ const INTRO='Checked facts from this website. Use them if the question needs the
 const about=(question,options)=>{const {counties,towns}=countyFacts(question,options);return [...counties.map(item=>item.county),...towns.map(item=>item.seat+' town')];};
 
 // The lines as a reader of the source tables would write them, without the code that builds the chat's copy.
-const [farms,versions,places,censuses,estimates]=await Promise.all(['kansas-county-farms-v1/county_farms.csv','county-history-v1/county_versions.csv','kansas-places-v1/places.csv',
+const [farms,versions,places,censuses,estimates]=await Promise.all(['kansas-county-farms-v1/county_farms.csv','county-history-v2/county_versions.csv','kansas-places-v1/places.csv',
  'kansas-places-v1/place_population.csv','kansas-county-population-estimates-v1/county_population_years.csv'].map(table));
 const inWords=value=>{const [year,month,day]=value.split('-').map(Number);return `${['January','February','March','April','May','June','July','August','September','October','November','December'][month-1]} ${day}, ${year}`;};
 const withCommas=value=>String(value).replace(/\B(?=(\d{3})+$)/g,',');

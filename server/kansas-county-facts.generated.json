@@ -1,4 +1,4 @@
-{"sources":{"part":"release:agriculture:kansas-county-farms:v1","founded":"release:settlements-infrastructure:kansas-county-history:v1","town":"release:settlements-infrastructure:kansas-places:v1","people":"release:settlements-infrastructure:kansas-county-population-estimates:v1"},"census":2020,"estimate":"2025-07-01","counties":{
+{"sources":{"part":"release:agriculture:kansas-county-farms:v1","founded":"release:settlements-infrastructure:kansas-county-history:v2","town":"release:settlements-infrastructure:kansas-places:v1","people":"release:settlements-infrastructure:kansas-county-population-estimates:v1"},"census":2020,"estimate":"2025-07-01","counties":{
 "Allen":{"fips":"20001","part":"Southeast","founded":"1855-08-25","foundedAs":null,"again":[],"town":"Iola","townPeople":5396,"people":12302},
 "Anderson":{"fips":"20003","part":"East Central","founded":"1855-08-25","foundedAs":null,"again":[],"town":"Garnett","townPeople":3242,"people":8018},
 "Atchison":{"fips":"20005","part":"Northeast","founded":"1855-08-25","foundedAs":null,"again":[],"town":"Atchison","townPeople":10885,"people":16172},

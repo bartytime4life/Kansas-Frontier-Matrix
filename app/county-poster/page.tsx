@@ -31,7 +31,7 @@ const EXAMPLE = "riley";
 
 function posterCounty(slug: string): PosterCounty {
   const county = countyPage(slug)!, history = countyHistory(county.fips)!, climate = countyClimate(county.fips)!, summary = climateSummary(climate);
-  const { boundaries, population } = COUNTY_HISTORY_SOURCE, { years, baseline, edition, noaa } = KANSAS_CLIMATE_SOURCE;
+  const { population } = COUNTY_HISTORY_SOURCE, { years, baseline, edition, noaa } = KANSAS_CLIMATE_SOURCE;
   const counted = countyPlaces(county.fips).filter(place => place.latest?.[0] === 2020), day = edition.slice(-8);
   return {
     name: county.name, fips: county.fips, created: historyDate(history.created), areaSqMi: history.versions.at(-1)!.areaSqMi,
@@ -42,7 +42,7 @@ function posterCounty(slug: string): PosterCounty {
       edition: `edition of ${historyDate(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`)}`,
     },
     people: history.population, peopleSource: population.publisher,
-    shape: history.versions.at(-1)!.path, boundarySource: "Atlas of Historical County Boundaries, Newberry Library", license: boundaries.license,
+    shape: history.versions.at(-1)!.path, boundarySource: "Atlas of Historical County Boundaries, Newberry Library",
     map: { width: KANSAS_MAP.width, height: KANSAS_MAP.height, counties: KANSAS_MAP.counties.map(({ fips, path }) => ({ fips, path })) },
   };
 }
@@ -94,7 +94,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <h2>Printing</h2>
       <p>The poster is drawn for 18 by 24 inches and shrinks to fit letter paper. For a print shop, save the SVG file, which stays sharp at any size. The postcard prints at 6 by 4 inches on any sheet. Heavy paper works best, and the back is left blank for a note.</p>
       <h2>What you can do with them</h2>
-      <p>They are free to print, share and hang up. The county shape poster comes from a library atlas licensed <a href={boundaries.licenseUrl}>{boundaries.license}</a>, so it may be shared with its credit line but not sold.</p>
+      <p>They are free to print, share and use in paid work. Please keep the source line on each one. The county shape comes from a library atlas that is <a href={boundaries.termsUrl}>free for any lawful use</a>.</p>
       <h2>Where the pictures come from</h2>
       <p>The stripes use the <a href={noaa.url}>{noaa.title}</a>, {noaa.publisher}. They are estimates for the whole county, made from weather station records, not readings from one thermometer.</p>
       <p>The population poster uses the <a href={population.url}>{population.title}</a>, {population.publisher}.</p>

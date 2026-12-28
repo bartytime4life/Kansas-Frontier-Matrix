@@ -1,7 +1,7 @@
 // Builds app/labs/where-from-1875/where-born.json and the public CSV from data/lab-sources/where-born-1880/.
 // No network. Run after the inputs change: node scripts/prepare-where-born-1880.mjs
 // Stops unless every column adds up to the state total printed elsewhere in the same census volume, and every county's
-// native and foreign-born people add up to the 1880 population already held in data/county-history-v1/.
+// native and foreign-born people add up to the 1880 population already held in data/county-history-v2/.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { parseCsv } from './prepare-county-history.mjs';
@@ -56,7 +56,7 @@ export function whereBornCsv(table) {
 export async function readWhereBornInputs() {
   const read = async path => parseCsv(await readFile(path, 'utf8'));
   return { birthplaces: await read(`${DIR}/birthplaces.csv`), totals: await read(`${DIR}/county_totals.csv`), stateTotals: await read(`${DIR}/state_totals.csv`),
-    population: await read('data/county-history-v1/county_population.csv'), eras: JSON.parse(await readFile('app/kansas-county-map.generated.json', 'utf8')).eras };
+    population: await read('data/county-history-v2/county_population.csv'), eras: JSON.parse(await readFile('app/kansas-county-map.generated.json', 'utf8')).eras };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

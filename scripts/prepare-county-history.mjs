@@ -1,25 +1,28 @@
 // Builds app/county-history.generated.json, the small table behind the History section of the county pages.
-// Input: data/county-history-v1/, a copy of Kansas Frontier Matrix's first released dataset
-// (monorepo data/processed/settlements-infrastructure/kansas-county-history/v1, built by
+// Input: data/county-history-v2/, a copy of Kansas Frontier Matrix's first released dataset
+// (monorepo data/processed/settlements-infrastructure/kansas-county-history/v2, built by
 // pipelines/domains/settlements-infrastructure/kansas_county_history.py). Its checksums are checked first.
+// Version 2 corrects the terms of the boundaries and nothing else. Version 1's files in public/data/county-history/v1 stay as
+// released, so links to them keep working; this script never writes there.
 // No network. Run after the dataset changes: node scripts/prepare-county-history.mjs
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const HISTORY_DIR = 'data/county-history-v1';
+export const HISTORY_DIR = 'data/county-history-v2';
 export const HISTORY_SOURCE = {
-  release: 'release:settlements-infrastructure:kansas-county-history:v1',
-  dataset: 'Kansas county history v1',
-  monorepoPath: 'data/processed/settlements-infrastructure/kansas-county-history/v1',
-  monorepoCommit: 'bacc96f6410e1aac544893546525a5222b36815f',
+  release: 'release:settlements-infrastructure:kansas-county-history:v2',
+  dataset: 'Kansas county history v2',
+  monorepoPath: 'data/processed/settlements-infrastructure/kansas-county-history/v2',
+  monorepoCommit: '8286a60c01049788971365af5bfe713dd635b8e4',
   boundaries: {
     title: 'Atlas of Historical County Boundaries: Kansas',
     publisher: 'Dr. William M. Scholl Center for American History and Culture, The Newberry Library',
     url: 'https://publications.newberry.org/ahcb/',
-    license: 'CC BY-NC-SA 2.5',
-    licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/2.5/',
+    license: 'CC0 1.0',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    termsUrl: 'https://publications.newberry.org/ahcb/downloads/states.html',
     through: '2000-12-31',
   },
   population: {
@@ -31,8 +34,8 @@ export const HISTORY_SOURCE = {
 // SVG viewBox size for each boundary drawing. Whole-number coordinates keep the paths free of dotted number runs
 // that look like network addresses to the repository's personal-context guard.
 const BOX = 1200;
-export const DOWNLOAD_DIR = 'public/data/county-history/v1';
-export const DOWNLOAD_URL = '/data/county-history/v1';
+export const DOWNLOAD_DIR = 'public/data/county-history/v2';
+export const DOWNLOAD_URL = '/data/county-history/v2';
 const sha256 = text => createHash('sha256').update(text).digest('hex');
 
 export function parseCsv(text) {
@@ -97,12 +100,12 @@ export function buildCountyDownloads({ population, versions, boundaries, raw }) 
     '@context': { dcat: 'http://www.w3.org/ns/dcat#', dct: 'http://purl.org/dc/terms/', spdx: 'http://spdx.org/rdf/terms#', foaf: 'http://xmlns.com/foaf/0.1/' },
     '@id': `${base}/catalog.json`, '@type': 'dcat:Dataset',
     'dct:identifier': source.release,
-    'dct:title': 'Kansas county history v1: county boundaries 1855–2000 and census population 1860–2020',
+    'dct:title': 'Kansas county history v2: county boundaries 1855–2000 and census population 1860–2020',
     'dct:description': 'Dated boundary versions for every Kansas county from the Atlas of Historical County Boundaries, and decennial census population for the 105 current counties, checked so that each decade’s county counts add up to the state total.',
     'dct:publisher': { '@type': 'foaf:Organization', 'foaf:name': 'Kansas Frontier Matrix' },
-    'dct:issued': '2026-12-17', 'dct:spatial': 'Kansas, United States', 'dct:temporal': '1855/2020',
+    'dct:issued': '2026-12-28', 'dct:spatial': 'Kansas, United States', 'dct:temporal': '1855/2020',
     'dct:source': [{ '@id': source.boundaries.url }, { '@id': source.population.url }],
-    'dct:rights': `Boundaries: ${source.boundaries.publisher}, ${source.boundaries.license}; derivatives share alike. Population: U.S. Census counts as tabulated by ${source.population.publisher}.`,
+    'dct:rights': `Boundaries: ${source.boundaries.publisher}, free for any lawful use, commercial or not (${source.boundaries.termsUrl}); please credit the library. Population: U.S. Census counts as tabulated by ${source.population.publisher}.`,
     'dcat:landingPage': { '@id': 'https://kansasfrontiermatrix.com/counties' },
     'dcat:distribution': [
       distribution('county_population.csv', 'Census population by county, 1860–2020 (CSV)', 'text/csv', 'https://creativecommons.org/publicdomain/mark/1.0/'),

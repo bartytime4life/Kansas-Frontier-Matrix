@@ -19,7 +19,7 @@ const counties = facts.counties.map(({ fips, name, slug }) => {
   const past = history.counties.find(county => county.fips === fips), { temp } = climateTable.counties[fips], base = mean(temp.slice(6, 106)), recent = mean(temp.slice(-30));
   return { slug, fips, name, created: past.created, areaSqMi: past.versions.at(-1).areaSqMi, largest: null, people: past.population, peopleSource: history.source.population.publisher,
     climate: { first: 1895, last: 2025, departures: temp.map(value => Math.round((value - base) * 10) / 10), baseline: "1901–2000", recent: "1996–2025", recentTemp: recent, warming: recent - base, edition: "edition", publisher: "NOAA" },
-    shape: past.versions.at(-1).path, boundarySource: "Atlas", license: "CC BY-NC-SA 2.5", map };
+    shape: past.versions.at(-1).path, boundarySource: "Atlas", map };
 });
 
 test("every county, picture and size draws a sheet with its source and date, inside the page", () => {
@@ -30,7 +30,7 @@ test("every county, picture and size draws a sheet with its source and date, ins
     // Lines wrap, so join them before reading the source line.
     const words = [...svg.matchAll(/<text [^>]*>([^<]*)</g)].map(match => match[1]).join(" ");
     assert.match(words, /Made December 23, 2026/, label);
-    assert.match(words, design === "climate" ? /NOAA nClimDiv/ : design === "people" ? /University of Kansas/ : /CC BY-NC-SA 2\.5/, label);
+    assert.match(words, design === "climate" ? /NOAA nClimDiv/ : design === "people" ? /University of Kansas/ : /free to use with this credit/, label);
     for (const [, x, y, fontSize, anchor, line] of svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-family="[^"]+" font-size="([^"]+)"[^>]*text-anchor="([^"]+)"[^>]*>([^<]*)</g)) {
       const wide = line.length * fontSize * 0.5, left = anchor === "start" ? +x : anchor === "end" ? x - wide : x - wide / 2;
       assert.ok(left >= 0 && left + wide <= size.width && y - fontSize >= 0 && +y < size.height, `${label}: ${line}`);

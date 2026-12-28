@@ -46,7 +46,7 @@ export default function Page() {
       <p>For another game, try <Link href="/older-map">Which map is older?</Link></p>
       <h2>Where the clues come from</h2>
       <p>The line is the census count every ten years from 1860 to 2020, from the <a href={population.url}>{population.title}</a>, {population.publisher}. Each census counted the county as it was drawn that year, so an early rise or fall can come from a boundary change. A line that starts late means the source has no earlier count.</p>
-      <p>Shapes are simplified from the <a href={boundaries.url}>{boundaries.title}</a>, {boundaries.publisher}, licensed <a href={boundaries.licenseUrl}>{boundaries.license}</a>.</p>
+      <p>Shapes are simplified from the <a href={boundaries.url}>{boundaries.title}</a>, {boundaries.publisher}, <a href={boundaries.termsUrl}>free for any lawful use</a>.</p>
     </article>
   </main>;
 }
