@@ -497,10 +497,13 @@ copy, a bounding box over 2.26 million OSM elements took 11.7 s by scan and
 0.01 s through the sidecar. This does not qualify an operational PC installation.
 
 - `kfm_spatial_index` records the `file_id` values each sidecar covers and the
-  table's greatest `file_id`. `sql_feeds.py run FEED` refreshes the written
-  database's sidecars after a successful run: superseded files' entries are
-  deleted by key range, new files' entries added. A failure is logged as
-  `spatial_index_failed` and does not fail the feed.
+  table's greatest `file_id`. After a successful run, `sql_feeds.py run FEED`
+  compares that record with the tables without taking the pipeline lock, and
+  refreshes only the sidecars that are out of date, under the lock: superseded
+  files' entries are deleted, new files' entries added. How long that takes
+  depends on what changed, not on the size of the table. A run that changed no
+  geometry leaves the lock free and logs no `spatial_index`. A failure is logged
+  as `spatial_index_failed` and does not fail the feed.
 - USGS Daily stores observation values, series metadata, and site coordinates
   in tables without R-tree sidecars. Its scheduled run skips the database-wide
   spatial reconciliation and takes the shared writer lock for its ingestion

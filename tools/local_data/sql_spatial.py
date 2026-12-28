@@ -18,7 +18,8 @@ area" without scanning the table: a bounding-box question over 2.26 million OSM 
 
 ``build`` reconciles every geometry table under the pipeline lock; ``check`` reports each sidecar's
 state read-only and exits 1 when any is missing or stale. After a successful feed run,
-``sql_feeds.py run FEED`` refreshes the written database's sidecars unless the feed has no sidecar tables.
+``sql_feeds.py run FEED`` looks, without the lock, which of the written database's sidecars are out of date
+and refreshes those.
 """
 from __future__ import annotations
 
@@ -103,7 +104,14 @@ def bbox_of(text: str | None) -> tuple[float, float, float, float] | None:
 
 
 def _file_ids(db: sqlite3.Connection, table: str) -> list[int]:
-    return [int(row[0]) for row in db.execute(f"SELECT DISTINCT file_id FROM {_q(table)} ORDER BY file_id")]
+    """The file ids a table holds, in order. Every geometry table's key starts with file_id, so each step is one look into
+    that index. SELECT DISTINCT would read an index entry for every row: millions of them, for minutes on a busy disk."""
+    found: list[int] = []
+    row = db.execute(f"SELECT MIN(file_id) FROM {_q(table)}").fetchone()
+    while row[0] is not None:
+        found.append(int(row[0]))
+        row = db.execute(f"SELECT MIN(file_id) FROM {_q(table)} WHERE file_id>?", (row[0],)).fetchone()
+    return found
 
 
 def _recorded(db: sqlite3.Connection, table: str) -> dict | None:
@@ -161,17 +169,22 @@ def reconcile(db: sqlite3.Connection, ctx: Context, table: str, info: dict) -> d
             # No record of what the sidecar covers: start it clean.
             db.execute(f"DELETE FROM {rt}")
             known: list[int] = []
+            total = 0
         else:
             known = [int(f) for f in recorded["file_ids"]]
+            total = recorded["entries"]
         removed = [f for f in known if f not in set(current)]
         added = [f for f in current if f not in set(known)]
+        # An R-tree looks up a single id quickly but walks the whole tree for a range of ids or a count, and the lock is
+        # held meanwhile. So a file's ids come from the R-tree's own list of them, and the total follows from the record.
         for file_id in removed:
-            db.execute(f"DELETE FROM {rt} WHERE id >= ? AND id < ?", (key(file_id, 0), key(file_id + 1, 0)))
+            total -= db.execute(f"DELETE FROM {rt} WHERE id IN (SELECT rowid FROM {_q(sidecar(table) + '_rowid')} WHERE rowid >= ? AND rowid < ?)",
+                                (key(file_id, 0), key(file_id + 1, 0))).rowcount
         entries = skipped = 0
         for file_id in added:
             e, s = _add_file(db, table, info, file_id)
             entries, skipped = entries + e, skipped + s
-        total = db.execute(f"SELECT COUNT(*) FROM {rt}").fetchone()[0]
+        total += entries
         db.execute(f"INSERT OR REPLACE INTO {STATE_TABLE} VALUES (?,?,?,?,?)",
                    (table, canonical(current), max(current) if current else None, total, ctx.now().strftime("%Y-%m-%dT%H:%M:%SZ")))
         db.execute("COMMIT")
@@ -199,7 +212,10 @@ def refresh(ctx: Context, db: sqlite3.Connection, tables: list[str] | None = Non
 
 
 def refresh_after_feed(ctx: Context, feed: str) -> None:
-    """After a feed wrote its database, bring that database's sidecars up to date; a failure is noted, never fatal."""
+    """After a feed wrote its database, bring that database's sidecars up to date; a failure is noted, never fatal.
+
+    Which sidecars are out of date is found without the pipeline lock, and only those are reconciled under it. Most runs
+    change no geometry, and reconciling every table regardless once kept the lock for hours after a run that loaded nothing."""
     if feed in {"usgs-daily", "census-acs-full", "captures"}:
         # These feeds store tabular values, metadata, or capture JSON without sidecar columns.
         # Avoid locking the pipeline to reconcile tables written by other feeds.
@@ -208,7 +224,9 @@ def refresh_after_feed(ctx: Context, feed: str) -> None:
         db = sqlite3.connect(ctx.db_path, timeout=120, isolation_level=None)
         try:
             db.execute("PRAGMA busy_timeout=120000")
-            refresh(ctx, db)
+            due = [report["table"] for report in check(db) if report["state"] != "current"]
+            if due:
+                refresh(ctx, db, due)
         finally:
             db.close()
     except (FeedError, sqlite3.Error) as error:
