@@ -584,7 +584,9 @@ time is `PRAGMA quick_check` walking the b-trees on a spinning disk: 1,192 of th
 
     python -m tools.local_data.sql_chunks snapshot --db kfm-bulk.sqlite --dest DEST [--keep 2]
     python -m tools.local_data.sql_chunks check --dest DEST [--level quick|integrity]
+    python -m tools.local_data.sql_chunks verify --dest DEST
     python -m tools.local_data.sql_chunks restore --dest DEST --manifest NAME --to FILE [--level integrity|quick]
+    python -m tools.local_data.sql_chunks cat --dest DEST --manifest NAME > FILE
 
 `snapshot` (`tools/local_data/sql_chunks.py`) works like this:
 
@@ -604,6 +606,13 @@ time is `PRAGMA quick_check` walking the b-trees on a spinning disk: 1,192 of th
   is not read at all.
 - It does **not** run `quick_check`. Until the next `check`, a copy is known to hold
   the bytes that were read, not that they form a healthy database.
+
+`verify` is the light weekly check. It reads every chunk of the newest copy and
+proves each chunk and the whole file still have their recorded SHA-256. It needs no
+scratch copy, reads only the compressed chunks, and does not take `.snapshot.lock`,
+so a backup can start and finish while it runs. The receipt goes to `DEST/hashes/`,
+and the newest copy with one is kept whatever `--keep` says. It proves the copy holds
+the bytes that were backed up, not that the database in it is healthy.
 
 `check` rebuilds the newest copy in `DEST/staging/` (it needs the database's size
 free), re-hashes every chunk and the whole file, runs `quick_check` and compares
@@ -638,6 +647,23 @@ file its name only if that passes. The file is a standalone rollback-journal
 database. To put it back, stop the feeds and the local-data gateway, remove
 `kfm-bulk.sqlite-wal` and `-shm`, and move it over `kfm-bulk.sqlite`; the feeds
 switch it back to WAL on their next open.
+
+#### Copies on a second local disk, and the slow check
+
+    python -m tools.local_data.sql_local_copies nightly --copy DATABASE=DEST [--copy ...] [--keep 2] [--min-free-percent 20] [--status FILE]
+    python -m tools.local_data.sql_local_copies image-check --dest DEST --work DIR [--level quick|integrity]
+
+`nightly` takes a chunked copy of each database and runs `verify` on it. It takes no
+pipeline lock. A failure of one database does not stop the next, the command exits 1,
+and `--status` records what happened. It stops with `SNAPSHOT_SPACE_FLOOR` rather than
+leave the disk under the floor, and earlier copies stay.
+
+`image-check` is the slow monthly check. It streams the newest copy into a compressed
+squashfs image in `DIR`, mounts it through udisks (no root), proves the file inside has
+the recorded SHA-256, then runs `quick_check` or `integrity_check` and compares the
+counts. Put `DIR` on a solid-state disk: the image takes about a fifth of the database's
+size, and the b-tree walk no longer competes with the feeds for the spinning disk. It
+holds no lock. The image is removed at the end, whether the check passes or not.
 
 ## Failure and recovery
 
