@@ -1,4 +1,5 @@
 """Spatial sidecars: an R-tree per geometry table, kept in step with the files each table holds."""
+import importlib
 import json
 import io
 import sqlite3
@@ -211,6 +212,53 @@ class BuildTests(SpatialCase):
         spatial.refresh_after_feed(broken, "demo")
         self.assertEqual(self.logs[-1]["event"], "spatial_index_failed")
         self.assertEqual(self.logs[-1]["feed"], "demo")
+
+    def test_a_feed_that_changed_no_geometry_leaves_the_pipeline_lock_free(self):
+        spatial.refresh_after_feed(self.ctx, "demo")
+        self.logs.clear()
+        db = self.connect()
+        db.execute("INSERT INTO kfm_demo_plain VALUES (2,1,'a new file without geometry')")
+        with patch.object(spatial, "pipeline_lock", wraps=spatial.pipeline_lock) as lock:
+            spatial.refresh_after_feed(self.ctx, "census-decennial-full")
+            lock.assert_not_called()
+            self.assertEqual(self.logs, [])
+            # New geometry takes the lock once, for the one table that changed.
+            db.execute("INSERT INTO kfm_demo_sites VALUES (9,1,'New',?)", (POINT,))
+            spatial.refresh_after_feed(self.ctx, "demo")
+            lock.assert_called_once()
+        self.assertEqual([(r["table"], r["added"], r["removed"]) for r in self.logs], [("kfm_demo_sites", 1, 0)])
+        # So does a file that is gone.
+        db.execute("DELETE FROM kfm_demo_boxes WHERE file_id=3")
+        spatial.refresh_after_feed(self.ctx, "demo")
+        self.assertEqual([(r["table"], r["added"], r["removed"]) for r in self.logs[1:]], [("kfm_demo_boxes", 0, 1)])
+        self.assertEqual({r["state"] for r in spatial.check(db)}, {"current"})
+
+    def test_file_ids_take_one_look_per_file_and_not_one_per_row(self):
+        db = self.connect()
+        self.assertEqual(spatial._file_ids(db, "kfm_demo_sites"), [1, 2])
+        db.execute("DELETE FROM kfm_demo_sites")
+        self.assertEqual(spatial._file_ids(db, "kfm_demo_sites"), [])
+        db.execute("BEGIN")
+        db.executemany("INSERT INTO kfm_demo_sites VALUES (?,?,NULL,NULL)", [(f, n) for f in (4, 7, 900) for n in range(5000)])
+        db.execute("COMMIT")
+        steps = []
+        db.set_progress_handler(lambda: steps.append(1) and None, 100)
+        self.assertEqual(spatial._file_ids(db, "kfm_demo_sites"), [4, 7, 900])
+        db.set_progress_handler(None, 0)
+        self.assertLess(len(steps), 10, "about 15,000 rows, so one look per row takes hundreds of these")
+
+    def test_the_key_of_every_real_geometry_table_starts_with_its_file(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        for module in {target.split(":")[0] for target in core.FEEDS.values()}:
+            for value in vars(importlib.import_module(module)).values():
+                if isinstance(value, str) and "CREATE TABLE" in value:
+                    db.executescript(value)
+        tables = spatial.geometry_tables(db)
+        self.assertGreater(len(tables), 50)
+        for table in tables:
+            plan = db.execute(f"EXPLAIN QUERY PLAN SELECT MIN(file_id) FROM {table} WHERE file_id>?", (1,)).fetchone()[3]
+            self.assertRegex(plan, r"^SEARCH .*\(file_id>\?\)$", table)
 
     def test_feeds_without_sidecars_skip_the_shared_spatial_refresh(self):
         for feed in ("usgs-daily", "census-acs-full", "captures"):
