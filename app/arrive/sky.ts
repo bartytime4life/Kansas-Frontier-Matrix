@@ -27,8 +27,8 @@ export function skyCanvas(host: HTMLElement, onReady: () => void) {
         pen.globalAlpha = 1;
       }
       // The sun is drawn while it is low. Higher up it would stand behind the words, and the whole sky is bright then.
-      const low = Math.max(0, Math.min(1, (sun.altitude + 3) / 3)) * Math.max(0, Math.min(1, (16 - sun.altitude) / 8)), small = Math.min(width, height * 1.2);
-      if (low > 0) { const [x, y] = at(sun.direction), { sun: color } = openingSky(sun.altitude, sun.morning), reach = small * 0.34, glow = pen.createRadialGradient(x, y, 0, x, y, reach); for (const [stop, force] of [[0, 0.75], [0.07, 0.5], [0.25, 0.2], [0.6, 0.05], [1, 0]] as const) glow.addColorStop(stop, rgb(color, force * low)); pen.fillStyle = glow; pen.fillRect(x - reach, y - reach, reach * 2, reach * 2); pen.fillStyle = rgb([1, 0.95, 0.84], low); pen.beginPath(); pen.arc(x, y, small * 0.017, 0, 7); pen.fill(); }
+      const low = Math.max(0, Math.min(1, (sun.altitude + 3) / 3)) * Math.max(0, Math.min(1, (24 - sun.altitude) / 5)), small = Math.min(width, height * 1.2);
+      if (low > 0) { const [x, y] = at(sun.direction), { sun: color } = openingSky(sun.altitude, sun.morning), reach = small * 0.34, glow = pen.createRadialGradient(x, y, 0, x, y, reach); for (const [stop, force] of [[0, 0.75], [0.07, 0.5], [0.25, 0.2], [0.6, 0.05], [1, 0]] as const) glow.addColorStop(stop, rgb(color, force * low)); pen.fillStyle = glow; pen.fillRect(x - reach, y - reach, reach * 2, reach * 2); pen.fillStyle = rgb([1, 0.96, 0.86], low); pen.beginPath(); pen.arc(x, y, small * 0.017, 0, 7); pen.fill(); }
       const moonAt = moonPosition(ms), toMoon = towards(moonAt.ra, moonAt.dec, ms, KANSAS_CENTRE.lon, KANSAS_CENTRE.lat);
       if (altitudeOf(toMoon) > 0) {
         const { fraction, waxing } = moonIllumination(ms), [x, y] = at(toMoon), r = small * 0.017; pen.globalAlpha = 0.3 + 0.7 * dark;

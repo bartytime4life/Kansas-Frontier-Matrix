@@ -4,7 +4,7 @@
 // it is ready. Without 3D, a flat map of the same counties does the same job.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { COUNTY_STRETCH, FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
-import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, OPENING_PICTURE, parseRemembered, readingNear, sceneAt, openingSky, spreadReadings, sunFrom, type ArriveMap, type Choice, type SceneName, type Town } from "../arrive-model";
+import { ARRIVE_KEY, drawn, FROM_OPENING, findPlaces, gaugeLight, gaugesNow, kansasTime, lightsOn, OPENING_PICTURE, parseRemembered, readingNear, sceneAt, openingSky, spreadReadings, sunFrom, type ArriveMap, type Choice, type Town } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { useFeed } from "../today/use-feed";
@@ -13,7 +13,7 @@ import type { Rivers } from "../light-table-model";
 import type { ArriveScene } from "./scene";
 import styles from "./arrive.module.css";
 
-type Props = { startedAt: number; scene: SceneName; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; counties: readonly { fips: string; name: string; slug: string }[] };
+type Props = { startedAt: number; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; counties: readonly { fips: string; name: string; slug: string }[] };
 type Weather = { retrievedAt: string; records: MetarObservation[] };
 const QUIET = "(prefers-reduced-motion: reduce)", DAY = 86_400_000;
 /** Seconds the whole day takes when the visitor taps the clock. */
@@ -26,7 +26,7 @@ const isRivers = (value: unknown): value is { data: { features: Parameters<typeo
 const remember = (change: object) => { try { localStorage.setItem(ARRIVE_KEY, JSON.stringify({ ...parseRemembered(localStorage.getItem(ARRIVE_KEY)), ...change })); } catch { /* storage is blocked: nothing is kept */ } };
 const rgb = (color: readonly number[]) => `rgb(${color.map(value => Math.round(value * 255)).join(" ")})`;
 
-export function Arrive({ startedAt, scene, ground, riversHref, feet, counties }: Props) {
+export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props) {
   const [now, setNow] = useState(startedAt), [day, setDay] = useState<{ from: number; at: number } | null>(null);
   const [picked, setPicked] = useState<string | null>(null), [town, setTown] = useState<string | null>(null), [last, setLast] = useState<string | null>(null);
   const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]);
@@ -119,7 +119,7 @@ export function Arrive({ startedAt, scene, ground, riversHref, feet, counties }:
       "Gold lights are towns, one light for every 100 people.", rivers.length ? "Blue dots are river gauges, larger where more water is moving." : "",
       flow.failed && !rivers.length ? "Live river readings aren't available right now." : "",
       view === "flat" ? "" : `Hills are drawn ${picked ? COUNTY_STRETCH : OPENING_STRETCH} times taller than life.`].filter(Boolean).join(" ");
-  const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), sky = openingSky(sun.altitude, sun.morning), still = view === "still" ? scene : sceneAt(ms);
+  const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(ms);
 
   return <div className={styles.arrive} data-view={view} data-dark={dark} data-picked={Boolean(county)} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
