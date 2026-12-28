@@ -27,7 +27,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked 
   const [layer, setLayer] = useState(-1), [running, setRunning] = useState(false), [surface, setSurface] = useState<Surface | null>(null), [trouble, setTrouble] = useState(""), [beside, setBeside] = useState<"guess" | "last">("guess"), [deeper, setDeeper] = useState<Found | null>(null), [moved, setMoved] = useState(false), [busy, setBusy] = useState(false), [ready, setReady] = useState(false);
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), count = useRef<HTMLSpanElement>(null), labels = useRef<HTMLDivElement>(null), chalk = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null), feetNames = useRef<HTMLDivElement>(null), panel = useRef<HTMLElement>(null), controls = useRef<HTMLDivElement>(null), scene = useRef<DrillScene | null>(null), go = useRef<HTMLButtonElement>(null);
   const latest = useRef({ phase, found, layer, beside, last }); useEffect(() => { latest.current = { phase, found, layer, beside, last }; });
-  const reduced = useRef(false), job = useRef(0), nearName = useRef("");
+  const depth = useRef(0), free = useRef<Inset | null>(null), reduced = useRef(false), job = useRef(0), nearName = useRef("");
 
   // ---- Choosing a place ----
   const settle = useCallback(async (next: Place, given?: Found) => {
@@ -38,7 +38,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked 
       if (!log) { setTrouble("No driller's log was found near there. Try another spot."); setBusy(false); return; }
       const before = latest.current; if (before.found && before.phase === "table") setLast({ found: before.found, near: nearName.current });
       await scene.current?.descend(log.log); if (turn !== job.current) return;
-      setFound(log); setLayer(-1); setGuess([]); setDeeper(null); setBeside("guess"); setPhase("guess"); setBusy(false);
+      depth.current = 0; setFound(log); setLayer(-1); setGuess([]); setDeeper(null); setBeside("guess"); setPhase("guess"); setBusy(false);
     } catch { if (turn === job.current) { setTrouble("The drill logs did not load. Check your connection and touch the spot again."); setBusy(false); } }
   }, [index]);
   const pick = useCallback((x: number, y: number) => { if (latest.current.phase !== "where") return; const [lon, lat] = undrawn(map, x, y); void settle({ lon, lat, x, y }); }, [map, settle]);
@@ -73,6 +73,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked 
     }
   }, []);
   const onFeet = useCallback((feet: number, at: number, done: boolean) => {
+    depth.current = feet;
     if (latest.current.layer !== at) { latest.current.layer = at; setLayer(at); }
     if (done) { setRunning(false); setTimeout(() => { setPhase("table"); const next = latest.current.last ? "last" : "guess"; setBeside(next); scene.current?.table(next); }, reduced.current ? 0 : 900); }
   }, []);
@@ -83,9 +84,10 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked 
       const top = await fetch(surfaceHref).then(response => response.json() as Promise<Surface>).catch(() => null); if (gone) return; setSurface(top);
       const cities = CITIES.flatMap(name => { const town = top?.towns.find(item => item[3] === name); return town ? [[name, ...drawn(map, town[0], town[1])] as const] : []; });
       const options = { host: stage.current!, map, ground, spots: index.spots, cities, reduced: reduced.current, onPick: pick, onFeet, onLayout: place3d };
-      const flat = async () => (await import("./drill-flat")).startFlatDrill(options);
+      // If the 3D graphics stop, the flat drill takes over at the same depth, or with the same columns on the table.
+      const flat = async () => { const { startFlatDrill } = await import("./drill-flat"); return startFlatDrill({ ...options, from: () => { const { found: own, phase: at, beside: what, last: other } = latest.current; return own && at !== "where" ? { log: own.log, last: other?.found.log ?? null, feet: depth.current, table: at === "table" ? what : null, inset: free.current } : null; } }); };
       let made: DrillScene;
-      try { made = await (await import("./drill-scene")).startDrill({ ...options, onLost: () => { scene.current?.dispose(); scene.current = null; void flat().then(next => { if (gone) next.dispose(); else { scene.current = next; const log = latest.current.found?.log; if (log && latest.current.phase !== "where") void next.descend(log); } }); } }); } catch { made = await flat(); }
+      try { made = await (await import("./drill-scene")).startDrill({ ...options, onLost: () => { scene.current?.dispose(); scene.current = null; void flat().then(next => { if (gone) next.dispose(); else { scene.current = next; setRunning(false); } }); } }); } catch { made = await flat(); }
       if (gone) { made.dispose(); return; } scene.current = made; setReady(true);
       if (start) { const [x, y] = drawn(map, ...start); if (map.counties.some(item => inside(item.path, x, y))) void settle({ lon: start[0], lat: start[1], x, y }); }
     })();
@@ -97,7 +99,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked 
     const measure = () => {
       const box = root.current?.getBoundingClientRect(); if (!box) return; const phone = box.width < 760, card = panel.current?.getBoundingClientRect(), foot = controls.current?.offsetHeight ?? 0;
       const inset: Inset = phase === "where" ? { top: phone ? 150 : 148, right: phone ? 4 : 20, bottom: foot + (phone ? 40 : 10), left: phone ? 4 : 20 } : phase === "table" ? phone ? { top: 78, right: 132, bottom: (card ? box.bottom - card.top : 260) + 44, left: 6 } : { top: 110, right: (card ? box.right - card.left : 380) + 230, bottom: 84, left: 30 } : { top: phone ? 150 : 120, right: phone && phase === "drill" ? 134 : phone ? 8 : 30, bottom: foot + 16, left: phone && phase === "drill" ? 24 : phone ? 8 : 30 };
-      scene.current?.inset(inset);
+      free.current = inset; scene.current?.inset(inset);
     };
     measure(); const watch = new ResizeObserver(measure); for (const node of [root.current, panel.current, controls.current]) if (node) watch.observe(node); return () => watch.disconnect();
   }, [phase, ready, found]);

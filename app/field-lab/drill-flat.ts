@@ -1,15 +1,17 @@
 // The Drill without 3D graphics: the same steps, drawn flat, with the same ground tiles, clock and hands. It answers the
 // same calls as the 3D scene, so the page around it does not change.
 import { inside } from "./place";
-import { feetAfter, GROUNDS, layerAt, planRun, type DrillLog, type Run } from "./drill-model";
+import { feetAfter, GROUNDS, layerAt, planRun, secondsTo, type DrillLog, type Run } from "./drill-model";
 import { columnPainter } from "./column-paint";
 import { radiusOf, windowOf } from "./drill-size";
 import type { DrillScene, Inset, Layout, startDrill } from "./drill-scene";
 
-type Options = Omit<Parameters<typeof startDrill>[0], "onLost">;
+/** Where the visitor was when the 3D graphics stopped, so the flat drill carries on from there. */
+export type DrillMoment = Readonly<{ log: DrillLog; last: DrillLog | null; feet: number; table: "guess" | "last" | null; inset: Inset | null }>;
+type Options = Omit<Parameters<typeof startDrill>[0], "onLost"> & { from?: () => DrillMoment | null };
 const clamp = (value: number) => Math.min(1, Math.max(0, value)), smooth = (t: number) => { const x = clamp(t); return x * x * (3 - 2 * x); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export async function startFlatDrill({ host, map, ground, spots, cities, reduced, onPick, onFeet, onLayout }: Options): Promise<DrillScene> {
+export async function startFlatDrill({ host, map, ground, spots, cities, reduced, onPick, onFeet, onLayout, from: asked }: Options): Promise<DrillScene> {
   const canvas = document.createElement("canvas"), draw = canvas.getContext("2d")!; canvas.setAttribute("aria-hidden", "true"); host.appendChild(canvas);
   const wells = await fetch(spots).then(async response => response.ok ? new Uint8Array(await response.arrayBuffer()) : null).catch(() => null);
   // Kansas once, on its own canvas: a quiet land with gold where the logs are.
@@ -45,6 +47,8 @@ export async function startFlatDrill({ host, map, ground, spots, cities, reduced
   const size = () => { width = Math.max(1, host.clientWidth); height = Math.max(1, host.clientHeight); const ratio = Math.min(2, devicePixelRatio || 1); canvas.width = width * ratio; canvas.height = height * ratio; wake(); }, watch = new ResizeObserver(size);
   const fit = () => { const wide = width - inset.left - inset.right, tall = height - inset.top - inset.bottom, zoom = Math.min(wide / map.width, tall / map.height); return { zoom, x: inset.left + (wide - map.width * zoom) / 2, y: inset.top + (tall - map.height * zoom) / 2 }; };
   canvas.addEventListener("click", event => { if (stage !== "map") return; const box = canvas.getBoundingClientRect(), { zoom, x: left, y: top } = fit(), x = (event.clientX - box.left - left) / zoom, y = (event.clientY - box.top - top) / zoom; if (map.counties.some(county => inside(county.path, x, y))) onPick(x, y); });
+  const from = asked?.();
+  if (from) { now = from.log; last = from.last; run = planRun(now); if (from.inset) inset = from.inset; feet = from.table ? now.depth : Math.min(now.depth, from.feet); ran = secondsTo(run, feet); if (from.table) { stage = "table"; beside = from.table; lift = 1; } else stage = "hole"; }
   size(); watch.observe(host);
   return {
     aim(spot) { aimed = spot; wake(); },
