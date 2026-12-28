@@ -15,7 +15,7 @@ HINTS = {
     "towers": "Check FCC archive readiness separately from the SQL import. The next time is a readiness check.",
     "idigbio-fossils": "Legacy iDigBio data stopped updating in May 2026. Review GBIF coverage and rights separately.",
     "newspaper-directory": "The Thursday job checks for work. A full directory refresh has a separate 28-day cycle.",
-    "eia-seds": "Check the EIA bulk manifest and ZIP separately. This importer uses public files.",
+    "eia-seds": "HTTP 403 means EIA refused the bulk file or the key. See 'Add an EIA key' in the SQL feeds runbook.",
     "nrhp": "Review NPS access policy and layer availability. Preserve location restrictions.",
     "bridges": "Verify the FHWA Kansas release and schema before importing any replacement.",
     "captures": "Check the pipeline lock owner and intake queue. Never break an active lock.",

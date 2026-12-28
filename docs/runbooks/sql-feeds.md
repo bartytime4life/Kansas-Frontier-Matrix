@@ -128,7 +128,7 @@ They follow the rules above. Two core helpers in `sql_feeds.py` serve them:
 | `cdc-places` | CDC PLACES county and tract datasets | `kfm_cdc_places_county`, `kfm_cdc_places_tract` | Every 28 days. Each release is keyed by dataset id and year |
 | `census-acs` | ACS 5-year table-based summary files on `www2.census.gov` | `kfm_census_acs_values`, `kfm_census_acs_geographies`, `kfm_census_acs_variables` | Each table's national file is cut to the 9,944 Kansas geographies, plus 704 ZCTAs with ZIP prefix 66 or 67. A file is loaded again when its listed time changes. At most 40 tables or 2 GB a run. `ACS_TABLES` holds 76 curated tables (`None` loads all 1,198); `ACS_VINTAGES` holds 2024 |
 | `census-decennial` | 2020 Census: P.L. 94-171 and DHC Kansas files | `kfm_census_decennial_values`, `kfm_census_decennial_geographies`, `kfm_census_decennial_variables` | Loads state through block group, places and districts, 24 segments a run. Block values are left out, but the PL block rows are kept in the geography table. After loading it rechecks yearly |
-| `eia-seds` | EIA State Energy Data System bulk file | `kfm_eia_seds_series`, `kfm_eia_seds_values`, `kfm_eia_seds_categories`, `kfm_eia_seds_category_series` | Loaded again when SEDS's `last_updated` changes, at most every 30 days. One key replaces all four tables at once |
+| `eia-seds` | EIA State Energy Data System: EIA's API with a [free key](#add-an-eia-key), or the bulk file without one | `kfm_eia_seds_series`, `kfm_eia_seds_values`, `kfm_eia_seds_categories`, `kfm_eia_seds_category_series` | With a key, read every 30 days. Without one, loaded again when SEDS's `last_updated` changes, at most every 30 days. All four tables are replaced at once |
 
 **USGS services.** USGS retires all remaining legacy WaterServices and NWISWeb
 pages between November 2026 and February 2027, so these feeds use only the OGC
@@ -157,6 +157,37 @@ API.
 | `drought` | 3 |
 | `census-acs` | 3 |
 | `census-decennial` | 2 |
+
+### Add an EIA key
+
+In December 2026 `www.eia.gov` answered this feed with HTTP 403, so the bulk file
+did not arrive. EIA's [API](https://www.eia.gov/opendata/documentation.php) serves
+the same Kansas series to anyone with a free key.
+
+1. Ask EIA for a key on its [registration page](https://www.eia.gov/opendata/register.php).
+   It arrives by email.
+2. On the pipeline PC, put the key in a private file. This waits for you to paste
+   the key and shows nothing while you do:
+
+   ```bash
+   mkdir -p ~/.config/kfm
+   read -rsp "EIA key: " key && (umask 077; printf '%s\n' "$key" > ~/.config/kfm/eia-api-key); unset key
+   chmod 600 ~/.config/kfm/eia-api-key
+   ```
+
+3. Run `pc-pipeline-data/runtime/sql-feed.sh run eia-seds`. The last line should
+   say `"state": "loaded"`. An installed release from before this section ignores the
+   key: [update it](#updating-an-existing-pinned-release) first.
+
+Keep the key out of chats, commits and the launcher. The feed reads it from that
+file alone, and leaves it out of its log, receipts and kept copies.
+
+With a key the feed asks only `api.eia.gov`, in about 10 requests every 30 days.
+The API gives each series' name, unit and yearly values. The other series columns,
+such as `description` and `last_updated`, stay empty, and the two category tables
+keep the tree of the last bulk file. Delete the key file to go back to the bulk
+file. If that is the same file as before the key, the feed stops with
+`SOURCE_CONTENT_SHARED SEDS` and the API's figures stay until EIA's next release.
 
 ## Feeds recovered after the November 3 PC rebuild
 
@@ -763,6 +794,14 @@ scheduled run resumes from the retained checkpoints. Common reasons:
 - `SEDS_ARCHIVE_UNREADABLE`: EIA returned an unreadable ZIP on both download
   attempts. SQL retains the previous validated release. `SEDS_FORMAT_CHANGED`
   identifies a readable ZIP whose member or data layout needs review.
+- `HTTP_403` with `www.eia.gov`: EIA refused the bulk file. [Add a key](#add-an-eia-key).
+  With `api.eia.gov`: EIA refused the key, or the feed itself. This shows EIA's own
+  reason: `curl -s "https://api.eia.gov/v2/seds?api_key=$(cat ~/.config/kfm/eia-api-key)"`.
+- `EIA_KEY_FILE_UNSAFE`: the key file is a link, or other users can read it. Run
+  `chmod 600` on it. `EIA_KEY_FILE_INVALID`: it holds something other than one key.
+- `SEDS_API_INCOMPLETE`: the pages of the API did not add up to EIA's own total. The
+  next run reads them again. `SEDS_API_CHANGED` and `SEDS_COLUMNS_CHANGED` mean a new
+  layout that needs review; the second lists the columns EIA sent.
 - `STORM_COLUMNS_CHANGED`: NCEI removed or renamed a column.
 - `RAW_OBJECT_CHANGED`: a provider's bytes changed under a name already kept.
 - `CACHED_RAW_PATH_INVALID`: a migrated water capture's receipt path cannot safely

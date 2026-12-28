@@ -52,6 +52,7 @@ STUDIO_PROGRAM = (
     (".config/kfm-intake-studio", "Studio settings"),
 )
 STUDIO_FILES = ".local/share/kfm-intake-studio"
+KEYS = ".config/kfm"
 STORE_MARKER = ".kfm-local-store.json"
 
 # User services that this repository ships or installs. Others named kfm-* are reported, never removed.
@@ -248,8 +249,10 @@ def show(entries: list[Item], root: Path) -> None:
     print(f"  {readable(sum(entry.bytes for entry in entries)):>9}  in all")
 
 
-def last_step(root: Path) -> None:
+def last_step(root: Path, home: Path) -> None:
     """Say how to remove the folder itself, and warn about work that exists nowhere else."""
+    if present(home / KEYS):
+        print(f"\nYour private keys and service settings are still in ~/{KEYS}. Delete that folder yourself when nothing here needs them.")
     print(f"\nTo remove KFM completely, delete this folder yourself: {root}")
     questions = {
         "changed or new file(s)": ("status", "--porcelain"),
@@ -299,7 +302,7 @@ def main(arguments: list[str] | None = None) -> int:
     if not entries:
         print("Nothing to remove." if yours else "Nothing to remove. The installers have left nothing here.")
         show_kept(yours)
-        last_step(root)
+        last_step(root, home)
         return 0
     print("About to remove:" if args.yes else "This would remove:")
     show(entries, root)
@@ -326,7 +329,7 @@ def main(arguments: list[str] | None = None) -> int:
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=False, capture_output=True)
     print(f"\nRemoved {len(entries) - failed} of {len(entries)} items.")
     show_kept(yours)
-    last_step(root)
+    last_step(root, home)
     return 1 if failed else 0
 
 
