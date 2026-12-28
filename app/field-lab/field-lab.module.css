@@ -64,7 +64,7 @@ button.back { padding: 0; border: 0; background: none; font-family: inherit; cur
 .panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #efe6d4; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; } .panel ol { margin: 0 0 10px; padding: 0; list-style: none; } .panel li button { width: 100%; padding: 7px 0; border: 0; background: none; color: #efe6d4; font: inherit; text-align: left; cursor: pointer; } .panel li i { display: inline-block; min-width: 92px; font-style: normal; color: #c9bfa9; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 759px) {
-  .bar { gap: 4px; padding-inline: 8px; } .lead { gap: 4px; } .back { justify-content: center; min-width: 32px; font-size: 20px; text-decoration: none; } .back span { display: none; } .tools { gap: 0; } .tools button { padding: 0 9px; font-size: 14px; }
+  .bar { gap: 4px; padding-inline: 8px; } .lead { gap: 4px; } .back { padding-inline: 8px; white-space: nowrap; }
   .head { padding-top: 60px; } .head p { font-size: 16px; } .cities span { font-size: 12.5px; } .cities :is([data-name="Dodge City"], [data-name="Emporia"], [data-name="Salina"]) { visibility: hidden; }
   .drill[data-phase=drill] .head { padding-top: 60px; } .drill[data-phase=drill] .head::before { height: 160px; background: linear-gradient(#050403 80%, rgb(5 4 3 / 0)); }
   .drill[data-phase=drill] .head, .drill[data-phase=table] .head { justify-items: start; text-align: left; padding-left: 16px; } .drill[data-phase=table] .head::before { height: 88px; }
@@ -75,4 +75,4 @@ button.back { padding: 0; border: 0; background: none; font-family: inherit; cur
 }
 @media (max-height: 520px) and (min-width: 760px) { .head { padding-top: 8px; } .head h1 { font-size: 26px; } .controls { gap: 6px; padding-bottom: 8px; } .hold { min-height: 48px; } .tray i { height: 26px; } }
 @media (prefers-reduced-motion: reduce) { .lab * { animation: none !important; transition: none !important; } }
-@media (max-width: 374px) { .bar { padding-inline: 4px; } .lead a[data-site-menu] { padding-inline: 12px; } .lead a[data-site-menu] svg { display: none; } .bar .tools button { padding: 0 6px; font-size: 13px; } }
+@media (max-width: 374px) { .bar { padding-inline: 4px; } .lead a[data-site-menu] { padding-inline: 12px; } .lead a[data-site-menu] svg { display: none; } }
