@@ -2,7 +2,7 @@
 doc_id: kfm://doc/help/work-with-kfm
 title: Use KFM for a project
 type: guide
-version: v1.0
+version: v1.1
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
@@ -10,7 +10,7 @@ updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Tell a client or partner what KFM can show them, what is free, what can be ordered, and what they may reuse."
-truth_posture: "CONFIRMED: services as described on the public website and license terms as recorded in each release, read 2026-12-28. A plain summary, not legal advice."
+truth_posture: "CONFIRMED: services as described on the public website and license terms as recorded in each release, read 2026-12-28; results computed from data/published/. A plain summary, not legal advice."
 related:
   - docs/help/README.md
   - docs/gallery/README.md
@@ -20,16 +20,40 @@ related:
 
 # Use KFM for a project
 
-KFM turns public records about Kansas into maps, charts and tables that say where every number came from. Use it free in
-your own work, or ask for something made to answer your question.
+Bring a question about Kansas. Get an answer you can print, defend and check, with the source beside every number.
+
+## See a finished answer
+
+<table>
+<tr>
+<td width="42%" valign="top"><a href="samples/sumner-county-wheat.pdf"><img src="samples/sumner-county-wheat.webp" width="100%" alt="The first page of the sample brief. It answers yes, shows 12.4 million bushels, 38 percent more than second place, and a chart of Sumner County's harvests from 1926 to 2025."></a></td>
+<td valign="top"><strong>Is Sumner County still the top wheat county in Kansas?</strong><br><br>Yes. In 2025 it harvested 12.4 million bushels, 38% more than the county in second place.<br><br>It wins on acres, not on yield: 52 of the 71 counties with a figure got more wheat from an acre.<br><br><strong><a href="samples/sumner-county-wheat.pdf">Open the two-page brief (PDF)</a></strong><br><br>It has the chart, the sources, the limits and the rows used. All 99 years are in <a href="samples/sumner-county-wheat.csv">one table</a>.<br><br><sub>A sample made by KFM. It was not ordered by a client.</sub></td>
+</tr>
+</table>
+
+## More results from the same records
+
+- **77 of 105 counties have fewer people than in 1980,** while Kansas as a whole grew 26%.
+  [See the map](../gallery/README.md#population-change)
+- **The last 30 years ran 1.9 °F warmer than the first 30** on a record that starts in 1895.
+  [See all 105 counties](../gallery/README.md#climate-quilt)
+- **71% of recorded Kansas earthquakes came in three years,** 2014 to 2016. [See where](../gallery/README.md#earthquakes)
+- **Household income in the top county is twice that of the lowest.** It is mapped here:
+
+<!-- gallery:start chart household-income -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../gallery/charts/household-income-dark.svg"><img src="../gallery/charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Chautauqua’s. Map of median household income by Kansas county in 2024, from $54,122 in Chautauqua County to $109,357 in Johnson County."></picture>
+
+In 2024 the median household income was $75,402 statewide, from $54,122 in Chautauqua County to $109,357 in Johnson County. Every figure in the dataset keeps its published margin of error.
+[Get the data: household income and poverty](../gallery/data-catalog.md#kansas-county-income).
+
+<!-- gallery:end -->
 
 <!-- gallery:start picture numbers -->
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../gallery/pictures/numbers-dark.svg"><img src="../gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,769 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 429 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
 
 <!-- gallery:end -->
-
-[Ask about a project](https://kansasfrontiermatrix.com/science/services) · [See all 19 charts](../gallery/README.md) · [Browse the data](../gallery/data-catalog.md)
 
 ## Questions it can answer today
 
@@ -43,16 +67,28 @@ your own work, or ask for something made to answer your question.
 | Emergency planning | Storm records since 1950, earthquakes and disaster declarations | [Tornadoes](../gallery/README.md#tornado-records), [earthquakes](../gallery/README.md#earthquakes) |
 | News, schools and museums | Charts ready to print, county pages and 160 years of crops | [The website tour](website.md) |
 
-Here is one of them, drawn from the released data:
+## What you can order
 
-<!-- gallery:start chart household-income -->
+The website, the released data, the charts and the code are free. They stay free. If you need something made for you, there
+are three ways to start:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../gallery/charts/household-income-dark.svg"><img src="../gallery/charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Chautauqua’s. Map of median household income by Kansas county in 2024, from $54,122 in Chautauqua County to $109,357 in Johnson County."></picture>
+| | For | You receive |
+|---|---|---|
+| **Custom evidence brief** | A focused question about Kansas | Source-linked figures, notes on coverage and uncertainty, and a data appendix you can reproduce, like [the sample](samples/sumner-county-wheat.pdf) |
+| **Reusable data pack** | A team that needs a documented starting table | A table with consistent fields and units, its sources, missing values and quality flags, and the steps used to make it |
+| **Guided team walkthrough** | A team that wants to use the public tools with confidence | A session built around your question, and a short reading guide with next steps |
 
-In 2024 the median household income was $75,402 statewide, from $54,122 in Chautauqua County to $109,357 in Johnson County. Every figure in the dataset keeps its published margin of error.
-[Get the data: household income and poverty](../gallery/data-catalog.md#kansas-county-income).
+## How to start
 
-<!-- gallery:end -->
+**[Start a conversation](https://kansasfrontiermatrix.com/science/services).** The page helps you write a short message, and
+nothing is sent until you send it.
+
+1. **Say what you want to know.** Describe the question, who will use the answer and the part of Kansas it covers.
+2. **Agree on the scope.** Before any work begins, you know what the sources can support, what you will receive, what it
+   costs and when it can be done.
+3. **Keep the evidence.** The finished work carries its sources, methods and limits, so others can follow it later.
+
+A project does not include scientific certification, an agency's endorsement, or a place among KFM's released datasets.
 
 ## Why people can rely on it
 
@@ -64,33 +100,6 @@ In 2024 the median household income was $75,402 statewide, from $54,122 in Chaut
 
 [How KFM works](how-it-works.md) follows one number the whole way.
 
-## What is free, and what you can order
-
-The website, the released data, the charts and the code are free. They stay free.
-
-If you need something made for you, there are three ways to start:
-
-| | For | You receive |
-|---|---|---|
-| **Custom evidence brief** | A focused question about Kansas | Source-linked figures, notes on coverage and uncertainty, and a data appendix you can reproduce |
-| **Reusable data pack** | A team that needs a documented starting table | A table with consistent fields and units, its sources, missing values and quality flags, and the steps used to make it |
-| **Guided team walkthrough** | A team that wants to use the public tools with confidence | A session built around your question, and a short reading guide with next steps |
-
-**How it goes**
-
-1. **Say what you want to know.** Describe the question, who will use the answer and the part of Kansas it covers.
-2. **Agree on the scope.** Before any work begins, you know what the sources can support, what you will receive, what it
-   costs and when it can be done.
-3. **Keep the evidence.** The finished work carries its sources, methods and limits, so others can follow it later.
-
-To see how a finished comparison reads, open the free
-[Topeka report](https://kansasfrontiermatrix.com/science/compare), which sets two years side by side from four sources.
-
-[Start a conversation](https://kansasfrontiermatrix.com/science/services). The page helps you write a short message, and
-nothing is sent until you send it.
-
-A project does not include scientific certification, an agency's endorsement, or a place among KFM's released datasets.
-
 ## What you may reuse
 
 | What | In paid work? | What to do |
@@ -99,7 +108,7 @@ A project does not include scientific certification, an agency's endorsement, or
 | All 37 released data files | Yes | Name the source shown in the [catalog](../gallery/data-catalog.md) |
 | Flat county maps, county posters and county pictures on the website | Yes | Credit "Newberry Library, Atlas of Historical County Boundaries" for the lines, and keep the source line of any figures shown |
 | KFM's code | Yes | [Apache License 2.0](../../LICENSE): keep the license and notices, and say what you changed |
-| Pictures of the map, including the recorded tours | Ask first | The imagery and map tiles belong to other services, named in each picture |
+| Pictures of the live map, including the older recorded tours | Ask first | The imagery and map tiles belong to other services, named in each picture |
 
 **About the county lines.** They come from the Newberry Library, which says they may be reused
 [for any lawful purpose, commercial or non-commercial](https://publications.newberry.org/ahcb/downloads/states.html). The

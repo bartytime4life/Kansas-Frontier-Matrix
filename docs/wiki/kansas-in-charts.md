@@ -3,7 +3,7 @@ KFM_WIKI_SOURCE
 page_id: Kansas-in-Charts
 title: Kansas in charts
 status: public guide
-updated: 2026-12-23
+updated: 2026-12-28
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/kansas-in-charts.md
 made_from: docs/gallery/README.md
@@ -16,10 +16,25 @@ publication_effect: none until reviewed source is separately synchronized
 Nineteen charts, drawn from the 17 datasets KFM has released. Each one has its source under it and a link to
 the data behind it.
 
-Nothing here is an illustration. Every line, dot and number comes from the released files, and where an agency
+No chart here is an illustration. Every line, dot and number comes from the released files, and where an agency
 published nothing, the chart shows a gap.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/wall-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/wall.svg" width="100%" alt="17 released datasets at a glance. A wall of small charts, one for each released dataset: climate, population, towns, county history, age, river flow, earthquakes, storms, groundwater, household income, health insurance, jobs, homes permitted, farm size, watersheds, crops and cattle."></picture>
+
+## Kansas in motion
+
+The same released figures, moving. Select a picture to watch it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="website-tour.md#drag-time"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/through-time.jpg" width="100%" alt="A solid blue model of Kansas under the year 1912, the coldest on record."></a><br><strong>Drag time</strong><br>From the warmest year on record to the coldest.</td>
+<td width="50%" valign="top"><a href="website-tour.md#a-county-arrives"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/county-arrival.jpg" width="100%" alt="Haskell County raised out of the land in one solid piece, with its towns and river named."></a><br><strong>A county arrives</strong><br>Haskell County and its 395,000 cattle.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="website-tour.md#the-light-table"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/light-table.jpg" width="100%" alt="Kansas seen from below, with wells as blue threads and earthquakes as red lights."></a><br><strong>The Light Table</strong><br>Wells and earthquakes under the land.</td>
+<td width="50%" valign="top"><a href="website-tour.md#the-kansas-journey"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/journey.jpg" width="100%" alt="A 3D map of Kansas in 2025, green where people were gained since 1980 and orange where they were lost."></a><br><strong>The Kansas journey</strong><br>Who gained and lost people after 1980.</td>
+</tr>
+</table>
 
 [Browse the data catalog](data-catalog.md) · [How KFM works](how-it-works.md) · [Use KFM for a project](work-with-kfm.md)
 

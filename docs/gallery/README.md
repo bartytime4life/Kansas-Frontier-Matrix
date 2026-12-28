@@ -6,7 +6,7 @@ version: v1.0
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Show what the released datasets say, with charts drawn from the released files."
@@ -23,7 +23,7 @@ related:
 Nineteen charts, drawn from the 17 datasets KFM has released. Each one has its source under it and a link to
 the data behind it.
 
-Nothing here is an illustration. Every line, dot and number comes from the released files, and where an agency
+No chart here is an illustration. Every line, dot and number comes from the released files, and where an agency
 published nothing, the chart shows a gap.
 
 <!-- gallery:start picture wall -->
@@ -31,6 +31,21 @@ published nothing, the chart shows a gap.
 <picture><source media="(prefers-color-scheme: dark)" srcset="pictures/wall-dark.svg"><img src="pictures/wall.svg" width="100%" alt="17 released datasets at a glance. A wall of small charts, one for each released dataset: climate, population, towns, county history, age, river flow, earthquakes, storms, groundwater, household income, health insurance, jobs, homes permitted, farm size, watersheds, crops and cattle."></picture>
 
 <!-- gallery:end -->
+
+## Kansas in motion
+
+The same released figures, moving. Select a picture to watch it.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="../help/website.md#drag-time"><img src="motion/through-time.jpg" width="100%" alt="A solid blue model of Kansas under the year 1912, the coldest on record."></a><br><strong>Drag time</strong><br>From the warmest year on record to the coldest.</td>
+<td width="50%" valign="top"><a href="../help/website.md#a-county-arrives"><img src="motion/county-arrival.jpg" width="100%" alt="Haskell County raised out of the land in one solid piece, with its towns and river named."></a><br><strong>A county arrives</strong><br>Haskell County and its 395,000 cattle.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="../help/website.md#the-light-table"><img src="motion/light-table.jpg" width="100%" alt="Kansas seen from below, with wells as blue threads and earthquakes as red lights."></a><br><strong>The Light Table</strong><br>Wells and earthquakes under the land.</td>
+<td width="50%" valign="top"><a href="../help/website.md#the-kansas-journey"><img src="motion/journey.jpg" width="100%" alt="A 3D map of Kansas in 2025, green where people were gained since 1980 and orange where they were lost."></a><br><strong>The Kansas journey</strong><br>Who gained and lost people after 1980.</td>
+</tr>
+</table>
 
 [Browse the data catalog](data-catalog.md) · [How KFM works](../help/how-it-works.md) · [Use KFM for a project](../help/work-with-kfm.md)
 

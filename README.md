@@ -2,16 +2,16 @@
 doc_id: kfm://doc/root-readme
 title: Kansas Frontier Matrix — Project Home
 type: repository-readme
-version: v4.0.0
+version: v4.1.0
 status: active
 owners: ["@bartytime4life"]
 created: 2026-05-11
-updated: 2026-12-23
+updated: 2026-12-28
 policy_label: public
 current_path: README.md
 owning_root: repository-root
 responsibility: show what KFM is, what its data says, and where to go next
-truth_posture: "CONFIRMED: charts and counts are computed from data/published/; commands were run from a clean copy on 2026-12-23; screenshots carry their dates"
+truth_posture: "CONFIRMED: charts and counts are computed from data/published/; commands were run from a clean copy on 2026-12-23; screenshots and recordings carry their dates"
 base_commit: 4bf2e4e9198281b106e3b55e0bd1a83ee6f0f1fb
 related:
   - docs/help/README.md
@@ -26,20 +26,53 @@ notes:
   - "The dated readbacks this page carried from October to December 2026 are in docs/reports/project-home-autumn-2026.md."
 [/KFM_META_BLOCK_V2] -->
 
-<!-- gallery:start picture hero -->
-
-<img src="docs/gallery/pictures/hero.svg" width="100%" alt="Kansas Frontier Matrix. Kansas on one map, with the source behind every number. Beside the name is a map of Kansas made of 2,057 watersheds, each joined to the one it drains into: blue for water bound for the Missouri River, brown for the Arkansas River.">
-
-<!-- gallery:end -->
-
 # Kansas Frontier Matrix
 
-Public records about Kansas, on one map and in plain charts, with the source beside every number. KFM covers people, water,
-weather, farms, land and history in all 105 counties.
+**Drag a hundred years of Kansas with your hand.** Public records about people, water, weather, farms and land in all 105
+counties, with the source beside every number.
+
+<a href="https://kansasfrontiermatrix.com/kansas-through-time"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/gallery/motion/through-time.jpg"><img src="docs/gallery/motion/through-time.webp" width="100%" alt="A hand drags the year back from 2012, the warmest on record, to 1912, the coldest. A solid model of Kansas sinks and turns from orange to blue as it goes, and each county stands at its own temperature."></picture></a>
+
+<sub>[Kansas through time](https://kansasfrontiermatrix.com/kansas-through-time), recorded from the live website on December 27, 2026. Each county's height is its yearly temperature against its own 1901 to 2000 average, from NOAA.</sub>
 
 **[Open the website](https://kansasfrontiermatrix.com)** · [See the charts](docs/gallery/README.md) · [Get the data](docs/gallery/data-catalog.md) · [Help](docs/help/README.md) · [Wiki](https://github.com/bartytime4life/Kansas-Frontier-Matrix/wiki) · [Use it for a project](docs/help/work-with-kfm.md)
 
 It is free, needs no account and works on a phone.
+
+## See it in action
+
+<a id="take-the-tour"></a>
+
+Select one of the first four to watch it move.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/help/website.md#the-light-table"><img src="docs/gallery/motion/light-table.jpg" width="100%" alt="Kansas seen from below. Blue threads hang under the land where wells were measured, and red lights mark earthquakes deeper down."></a><br><strong>Pull Kansas apart</strong><br>Lift the land to see the wells and earthquakes under it.</td>
+<td width="50%" valign="top"><a href="docs/help/website.md#a-county-arrives"><img src="docs/gallery/motion/county-arrival.jpg" width="100%" alt="Haskell County raised out of the land in one solid piece, with its towns, its river and the words: more cattle live here than in any other Kansas county."></a><br><strong>Watch a county arrive</strong><br>Each of the 105 opens with a fact of its own.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/help/website.md#the-opening"><img src="docs/gallery/motion/opening.jpg" width="100%" alt="Riley County outlined in light on a night view of Kansas, with a button that leads to its page."></a><br><strong>Kansas, right now</strong><br>The sky as it is this minute, and one question.</td>
+<td width="50%" valign="top"><a href="docs/help/website.md#the-kansas-journey"><img src="docs/gallery/motion/journey.jpg" width="100%" alt="A 3D map of Kansas in 2025. Counties that grew since 1980 stand up in green and those that shrank sink in orange."></a><br><strong>Follow your county</strong><br>One county through eleven chapters of Kansas.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/counties/ford#county-jobs"><img src="docs/gallery/screens/county-page.webp" width="100%" alt="The jobs section of the Ford County page, with a line chart since 1998 and a table of industries."></a><br><strong>A page for every county</strong><br>People, jobs, homes, farms, climate and more.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/harvest-since-1866"><img src="docs/gallery/screens/crops-since-1866.webp" width="100%" alt="Acres of wheat, corn, sorghum and soybeans harvested from 1866 to 2025."></a><br><strong>160 years of crops</strong><br>Move the year and watch wheat give way.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/flint-hills-fires"><img src="docs/gallery/screens/flint-hills-fires.webp" width="100%" alt="A map of the Flint Hills from Manhattan to El Dorado, colored by how many of 17 springs each piece of ground burned, beside a chart of acres burned each year."></a><br><strong>Flint Hills fires</strong><br>Where the prairie burned each spring, seen from space.</td>
+<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/county-poster"><img src="docs/gallery/screens/county-poster.webp" width="100%" alt="The county poster maker with a Riley County poster of climate stripes from 1895 to 2025."></a><br><strong>A poster of any county</strong><br>Climate stripes, population or its shape, ready to print.</td>
+</tr>
+</table>
+
+[Take the full tour](docs/help/website.md) for the rest, with the date of every picture.
+
+### Things to try
+
+1. Open [your county](https://kansasfrontiermatrix.com/counties) and jump to **Climate** or **Jobs**.
+2. Check [today's warnings, rivers and drought](https://kansasfrontiermatrix.com/today) where you live.
+3. Look up the [largest, smallest and oldest](https://kansasfrontiermatrix.com/records) in Kansas, then follow one to its source.
+4. Make [a poster of your county](https://kansasfrontiermatrix.com/county-poster) to print or keep.
+5. Guess [the county of the day](https://kansasfrontiermatrix.com/kansas-guess).
 
 ## Kansas in charts
 
@@ -69,43 +102,6 @@ Kansas grew 26% between 1980 and 2025, but 77 of 105 counties shrank. Johnson Co
 [Get the data: population by year](docs/gallery/data-catalog.md#kansas-county-population-estimates).
 
 <!-- gallery:end -->
-
-## See it in action
-
-<a id="take-the-tour"></a>
-
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/readme/kfm-tour-terrain.jpg"><img src="docs/brand/readme/kfm-tour-terrain.webp" width="100%" alt="Recording of the KFM map moving over the Flint Hills with real elevation. Credits for the imagery and elevation are along the bottom."></picture>
-
-<sub>The Flint Hills in 3D, recorded from the map on October 20, 2026. Heights are not exaggerated.</sub>
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/counties/ford#county-jobs"><img src="docs/gallery/screens/county-page.webp" width="100%" alt="The jobs section of the Ford County page, with a line chart since 1998 and a table of industries."></a><br><strong>A page for every county</strong><br>People, jobs, homes, farms, climate and more.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/harvest-since-1866"><img src="docs/gallery/screens/crops-since-1866.webp" width="100%" alt="Acres of wheat, corn, sorghum and soybeans harvested from 1866 to 2025."></a><br><strong>160 years of crops</strong><br>Move the year and watch wheat give way.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/explore/frontier-trails"><img src="docs/brand/readme/live-20261123/kfm-live-trails.jpg" width="100%" alt="The map of Kansas with historic trail routes and numbered trail sites."></a><br><strong>Frontier trails</strong><br>National Park Service routes and trail sites.</td>
-<td width="50%" valign="top"><a href="docs/brand/readme/kfm-tour-water.webp"><img src="docs/brand/readme/kfm-tour-water.jpg" width="100%" alt="Tuttle Creek Lake in 3D with every mapped stream around it."></a><br><strong>Tuttle Creek in 3D</strong><br>Mapped streams over real terrain. Click to play.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/observatory"><img src="docs/brand/readme/live-20261123/kfm-live-observatory.jpg" width="100%" alt="The Event Observatory with radar over Kansas and a clock along the bottom."></a><br><strong>Replay a day of weather</strong><br>Radar, storm cells and rivers on one clock.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/labs/flint-hills-fires"><img src="docs/gallery/screens/flint-hills-fires.webp" width="100%" alt="A map of the Flint Hills from Manhattan to El Dorado, colored by how many of 17 springs each piece of ground burned, beside a chart of acres burned each year."></a><br><strong>Flint Hills fires</strong><br>Where the prairie burned each spring, seen from space.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/county-poster"><img src="docs/gallery/screens/county-poster.webp" width="100%" alt="The county poster maker with a Riley County poster of climate stripes from 1895 to 2025."></a><br><strong>A poster of any county</strong><br>Climate stripes, population or its shape, ready to print.</td>
-<td width="50%" valign="top"><a href="https://kansasfrontiermatrix.com/older-map"><img src="docs/gallery/screens/which-map-is-older.webp" width="100%" alt="Which map is older? Two old survey maps of Newton side by side."></a><br><strong>Which map is older?</strong><br>Two old survey maps, one question.</td>
-</tr>
-</table>
-
-[Take the full tour](docs/help/website.md) for the rest, with the date of every picture.
-
-### Things to try
-
-1. Open [your county](https://kansasfrontiermatrix.com/counties) and jump to **Climate** or **Jobs**.
-2. Check [today's warnings, rivers and drought](https://kansasfrontiermatrix.com/today) where you live.
-3. Look up the [largest, smallest and oldest](https://kansasfrontiermatrix.com/records) in Kansas, then follow one to its source.
-4. Make [a poster of your county](https://kansasfrontiermatrix.com/county-poster) to print or keep.
-5. Guess [the county of the day](https://kansasfrontiermatrix.com/kansas-guess).
 
 ## How one number gets here
 
@@ -207,6 +203,9 @@ The website, data, charts and code are free. If you need something made for your
 evidence brief**, a **reusable data pack** or a **guided team walkthrough**. You see the scope and the cost before any work
 begins.
 
+**Hold one first.** [Is Sumner County still the top wheat county in Kansas?](docs/help/samples/sumner-county-wheat.pdf) is
+a finished two-page sample.
+
 [See what KFM can answer today](docs/help/work-with-kfm.md) · [Start a conversation](https://kansasfrontiermatrix.com/science/services)
 
 > [!TIP]
@@ -247,7 +246,7 @@ them runs or endorses it.
 **Can I trust the chat?** Use it to find and understand things. It can be wrong, and its answers are not released data.
 Check any number against the source it names.
 
-**Are the moving pictures live?** No. They are recordings of the map, dated in each caption.
+**Are the moving pictures live?** No. They are recordings of the website, made on December 27, 2026.
 
 [More questions and answers](docs/help/faq.md)
 

@@ -1,91 +1,55 @@
 <!--
 KFM_WIKI_SOURCE
 page_id: Visual-Tour
-title: Visual tour — recorded Explorer map views
-status: source-grounded documentation candidate; independent review pending
-updated: 2026-12-23
+title: Visual tour
+status: public guide
+updated: 2026-12-28
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/visual-tour.md
-evidence_checkpoint: main@17f106d558674ec92a11809bcf3a06c82453777e; hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+recorded: kansasfrontiermatrix.com, 2026-12-27; method in docs/gallery/motion/README.md
 publication_effect: none until reviewed source is separately synchronized
 -->
 
 # Visual tour
 
-**Five views. Real renderer output. Dates and limits in the frame.**
+Five views, recorded from the live website on December 27, 2026. Each plays once, and shows a still picture if your device
+asks for less motion. For every part of the website, see [Tour the website](website-tour.md).
 
-This page is about five recordings of the map. For every part of the website, with newer screenshots, see
-[Tour the website](website-tour.md).
+## Drag time
 
-These are excerpts from the program's existing October 20 rendered map tours,
-rechecked and converted for this documentation edition. Camera poses are assembled
-from source-ready frames; wind trails are illustrative. They are not real-time speed
-recordings, live conditions, or evidence of a released KFM dataset.
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/through-time.jpg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/through-time.webp" width="100%" alt="A hand drags the year back from 2012, the warmest on record, to 1912, the coldest. A solid model of Kansas sinks and turns from orange to blue as it goes, and each county stands at its own temperature."></picture>
 
-[Home](Home.md) · [Build and tests](Project-Status.md) · [Engineering cases](engineering-case-studies.md)
+Every county stands at its own yearly temperature. [Open Kansas through time](https://kansasfrontiermatrix.com/kansas-through-time).
 
-## Read the Flint Hills in 3D
+## Pull Kansas apart
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.webp" alt="Recorded Explorer map tour: Flint Hills elevation relief. Attributed October 20 display; seven-second finite playback." width="100%" /></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/light-table.jpg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/light-table.webp" width="100%" alt="A hand pulls a handle up. The land of Kansas lifts away to show measured wells as blue threads and earthquakes as red lights below."></picture>
 
-Mixed-source terrain at 1.0× vertical display. Imagery and elevation reveal landform
-context; they do not establish survey accuracy or dated landform change.
-[Still](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg) · [Replay the seven-second tour](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.webp) · [Terrain guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/terrain-surface.md).
+Every light is a record: a hundred people, a measured well or an earthquake. [Open the Light Table](https://kansasfrontiermatrix.com/light-table).
 
-## Follow the water
+## Watch a county arrive
 
-[![Recorded water map display. Select to watch the seven-second tour.](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-water.jpg)](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-water.webp)
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/county-arrival.jpg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/county-arrival.webp" width="100%" alt="Counties rise as solid columns, taller for more cattle. Haskell County rises last and highest, at 395,000, and then its land lifts out in one piece with its towns, river and heights named."></picture>
 
-USGS hydrography above Tuttle Creek terrain. Mapped channels and waterbodies are distinct from station discharge, current lake level, flood extent and lake-bed depth.
+Haskell County has more cattle than any other in Kansas. [Find your county](https://kansasfrontiermatrix.com/counties).
 
-[Watch the motion](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-water.webp) · [Source and controls](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/water-flow-paths.md).
+## See Kansas right now
 
-## Look beneath the plains
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/opening.jpg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/opening.webp" width="100%" alt="Light crosses a dark Kansas from east to west and the towns come on. Someone types Manhattan, and the view flies down to Riley County and traces its border."></picture>
 
-[![Recorded groundwater map display. Select to watch the seven-second tour.](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-groundwater.jpg)](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-groundwater.webp)
+The sky, the temperatures and the rivers as they are this minute. [Open the first page](https://kansasfrontiermatrix.com/arrive).
 
-KGS High Plains saturated-thickness classes for 2022–2024. Regional estimates are not parcel measurements; monitoring locations do not themselves provide water-level readings.
+## Follow one county
 
-[Watch the motion](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-groundwater.webp) · [Source and controls](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/aquifers-groundwater.md).
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/journey.jpg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/motion/journey.webp" width="100%" alt="A 3D map of Kansas from 1980 to 2025. Counties that gained people rise in green and those that lost people sink in orange, while Ford County is followed with its own figure."></picture>
 
-## Trace an earlier network
+Ford County among those that gained and lost people after 1980. [Take the journey](https://kansasfrontiermatrix.com/journey).
 
-[![Recorded history map display. Select to watch the seven-second tour.](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-history.jpg)](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-history.webp)
+## How these were made
 
-KDOT routes digitized from 1918 references, on explicitly modern imagery. Approximate alignment is not a historic landscape reconstruction or proof of public access.
+They are the website itself, recorded frame by frame. Movement between two years is animation; the resting heights are the
+figures. [Sources and method](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/gallery/motion/README.md).
 
-[Watch the motion](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-history.webp) · [Source and controls](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/transport-construction-history.md).
+Five map tours from October 2026 are kept with their [sources and limits](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/brand/readme/README.md#recorded-map-tours--october-27-2026).
 
-## Read the atmosphere
-
-[![Recorded wind map display. Select to watch the seven-second tour.](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-wind.jpg)](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-wind.webp)
-
-Open-Meteo NCEP GFS 10 m forecast grid valid October 20. Trail motion is illustrative, not measured parcels, and the displayed forecast is not current.
-
-[Watch the motion](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-wind.webp) · [Source and controls](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/governed-weather.md).
-
-## From a view to an investigation
-
-| In the program | Look for |
-|---|---|
-| Choose a category | A map style, relevant layers and honest source/display limits |
-| Open a source or observation | Attribution, dates, units and the distinction between reference, model and observation |
-| Change time or compare | The period of each source; unavailable coverage must remain unavailable |
-| Ask or export | Interpretive/draft labels, citations, redaction and applicable review boundaries |
-
-This table is an exploration agenda. The [qualification record](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/a27c45354b461cd2fd5978efe7a7aacfc5f064ac/docs/reports/documentation-showcase-qualification-20261027.md)
-separates exercised behavior from unperformed acceptance.
-
-## How these visuals were checked
-
-Five source WebM hashes match the existing derivative provenance at hosted
-[`bbcec824fe57`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/scripts/welcome-demos/runtime-assets.json).
-Each input has a complete 120-frame capture record. The new previews preserve source
-captions and attribution, play once for seven seconds and contain multiple distinct
-decoded frames. The hero offers a reduced-motion still; the remaining tours load as
-JPEG gallery links. A still is always available independently of GitHub image behavior.
-
-[Source/delivery hash inventory](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/showcase-media.json) ·
-[Capture method and rights boundary](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/README.md#recorded-map-tours--october-27-2026).
-The older SVG artwork remains illustrative. Provider imagery remains subject to its
-original terms; this update does not certify broader reuse rights.
+[Home](Home.md) · [Tour the website](website-tour.md) · [Use KFM for a project](work-with-kfm.md)
