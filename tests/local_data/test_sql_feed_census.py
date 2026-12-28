@@ -3,8 +3,10 @@ from datetime import datetime, timezone
 import gzip
 import io
 import json
+import os
 import unittest
 from unittest.mock import patch
+import urllib.parse
 from xml.sax.saxutils import escape
 import zipfile
 
@@ -414,11 +416,18 @@ def manifest(updated="2026-06-26T15:32:24-04:00"):
     return json.dumps({"dataset": {"SEDS": {"last_updated": updated, "accessURL": census.SEDS_URL, "name": "State Energy Data System (SEDS)"}}}).encode()
 
 
-class SedsTests(FeedCase):
+class SedsCase(FeedCase):
     def setUp(self):
         super().setUp()
         self.web.routes = {census.SEDS_MANIFEST: manifest(), census.SEDS_URL: seds_zip()}
+        # Never the key file of the person running the tests.
+        self.key_file = self.root / "eia-api-key"
+        key_file = patch.object(census, "EIA_KEY_FILE", self.key_file)
+        key_file.start()
+        self.addCleanup(key_file.stop)
 
+
+class SedsTests(SedsCase):
     def test_a_first_run_loads_the_kansas_series_and_categories(self):
         result = census.eia_seds(self.ctx)
         self.assertEqual((result["state"], result["series"], result["values"]), ("loaded", 2, 5))
@@ -498,6 +507,148 @@ class SedsTests(FeedCase):
                                 "(SELECT COUNT(*) FROM kfm_eia_seds_categories), (SELECT COUNT(*) FROM kfm_sql_sources)"), [(0, 0, 0, 0)])
         self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_feed_state WHERE feed='eia-seds'"), [(0,)])
         self.assertEqual(census.eia_seds(self.ctx)["state"], "loaded")
+
+
+KEY = "TestKey0123456789abcdefTestKey0123456789"
+
+
+def api_row(code, period, value, description="Total end-use energy consumption", **extra):
+    return {"period": period, "seriesId": code, "seriesDescription": description, "stateId": "KS", "stateDescription": "Kansas",
+            "value": value, "unit": "Billion Btu", **extra}
+
+
+def api_rows(ks_2024="1000"):
+    industrial = "Total energy consumption in the industrial sector"
+    return [api_row("TEICB", "2023", "352054", industrial), api_row("TEICB", "2024", "349716", industrial),
+            api_row("TETXB", "2022", None), api_row("TETXB", "2023", "990.5"), api_row("TETXB", "2024", ks_2024)]
+
+
+class SedsKeyTests(SedsCase):
+    def setUp(self):
+        super().setUp()
+        self.rows, self.total = api_rows(), None
+        self.web.routes[census.SEDS_API] = self.api
+
+    def api(self, url):
+        """EIA's API as documented: a page of rows, every value and the total as text, and the request repeated, key included."""
+        asked = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        if asked["api_key"] != KEY:
+            raise core.FeedError(f"HTTP_403 {url}")
+        start = int(asked["offset"])
+        page = self.rows[start:start + int(asked["length"])]
+        return json.dumps({"response": {"total": str(self.total or len(self.rows)), "dateFormat": "YYYY", "frequency": "annual", "data": page},
+                           "request": {"command": "/v2/seds/data/", "params": asked}, "apiVersion": "2.1.10"}).encode()
+
+    def add_key(self, text=KEY + "\n", mode=0o600):
+        self.key_file.write_text(text)
+        self.key_file.chmod(mode)
+
+    def stored(self):
+        return b"".join(path.read_bytes() + (gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else b"")
+                        for path in self.root.rglob("*") if path.is_file() and path != self.key_file)
+
+    def test_a_key_reads_the_api_and_nothing_from_the_website(self):
+        self.add_key()
+        with patch.object(census, "SEDS_PAGE", 2):
+            result = census.eia_seds(self.ctx)
+        self.assertEqual((result["state"], result["series"], result["values"]), ("loaded", 2, 5))
+        self.assertTrue(all(url.startswith(census.SEDS_API) for url in self.web.calls))
+        asked = [dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query)) for url in self.web.calls]
+        self.assertEqual([(a["offset"], a["length"]) for a in asked], [("0", "2"), ("2", "2"), ("4", "2")])
+        self.assertEqual({(a["facets[stateId][]"], a["frequency"], a["data[0]"], a["sort[0][column]"], a["sort[1][column]"]) for a in asked},
+                         {("KS", "annual", "value", "seriesId", "period")})
+        self.assertEqual(self.q('SELECT series_id, name, units, f, geography, "start", "end", last_updated FROM kfm_eia_seds_series ORDER BY series_id'),
+                         [("SEDS.TEICB.KS.A", "Total energy consumption in the industrial sector, Kansas", "Billion Btu", "A", "USA-KS", "2023", "2024", None),
+                          ("SEDS.TETXB.KS.A", "Total end-use energy consumption, Kansas", "Billion Btu", "A", "USA-KS", "2022", "2024", None)])
+        self.assertEqual(self.q("SELECT period, value, typeof(value) FROM kfm_eia_seds_values WHERE series_id='SEDS.TETXB.KS.A' ORDER BY period"),
+                         [("2022", None, "null"), ("2023", 990.5, "real"), ("2024", 1000, "integer")])
+        kept = next((self.root / "data/raw/sql-feeds/eia-seds/seds").glob("kansas-SEDS-api-*.txt.gz"))
+        self.assertEqual([json.loads(line) for line in gzip.decompress(kept.read_bytes()).splitlines()], self.rows)
+
+    def test_the_key_goes_into_the_request_and_nowhere_else(self):
+        self.add_key()
+        result = census.eia_seds(self.ctx)
+        self.assertIn(f"&api_key={KEY}", self.web.calls[0])
+        self.assertNotIn(KEY, repr((result, self.logs)))
+        self.assertNotIn(KEY.encode(), self.stored())
+        receipt = core.receipt_for(self.ctx, next(self.root.rglob("kansas-SEDS-api-*.txt.gz")))
+        self.assertTrue(receipt["source_url"].startswith(census.SEDS_API))
+        self.assertNotIn("api_key", json.dumps(receipt))
+
+    def test_an_error_from_the_api_never_shows_the_key(self):
+        self.add_key("Another" + KEY)
+        with self.assertRaises(core.FeedError) as refused:
+            census.eia_seds(self.ctx)
+        self.assertTrue(str(refused.exception).startswith("HTTP_403 " + census.SEDS_API))
+        self.assertNotIn(KEY, str(refused.exception))
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources"), [(0,)])
+
+    def test_the_first_read_with_a_key_replaces_the_bulk_file_and_keeps_its_categories(self):
+        census.eia_seds(self.ctx)
+        self.add_key()
+        self.rows = api_rows(ks_2024="1012")
+        result = census.eia_seds(self.ctx)
+        self.assertEqual((result["state"], result["superseded"]), ("loaded", 1))
+        self.assertEqual(self.q("SELECT value FROM kfm_eia_seds_values WHERE series_id='SEDS.TETXB.KS.A' AND period='2024'"), [(1012,)])
+        self.assertEqual(self.q("SELECT category_id, parent_category_id, name FROM kfm_eia_seds_categories ORDER BY category_id"),
+                         [("40203", "371", "State Energy Data System (SEDS)"), ("40208", "40203", "Total End-Use Sectors")])
+        self.assertEqual(self.q("SELECT category_id, series_id FROM kfm_eia_seds_category_series"), [("40208", "SEDS.TETXB.KS.A")])
+        self.assertEqual(self.q("SELECT COUNT(DISTINCT file_id) FROM (SELECT file_id FROM kfm_eia_seds_series UNION ALL SELECT file_id FROM kfm_eia_seds_values "
+                                "UNION ALL SELECT file_id FROM kfm_eia_seds_categories UNION ALL SELECT file_id FROM kfm_eia_seds_category_series)"), [(1,)])
+
+    def test_the_api_is_asked_once_a_month(self):
+        self.add_key()
+        census.eia_seds(self.ctx)
+        self.web.calls.clear()
+        self.assertEqual(census.eia_seds(self.ctx)["state"], "current")
+        self.assertEqual(self.web.calls, [])
+        self.ctx.now = lambda: datetime(2026, 12, 5, 15, 0, tzinfo=timezone.utc)
+        self.assertEqual(census.eia_seds(self.ctx)["state"], "unchanged")
+        self.assertEqual(len(self.web.calls), 1)
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_eia_seds_values"), [(5,)])
+
+    def test_without_its_key_the_feed_goes_back_to_the_bulk_file(self):
+        self.add_key()
+        census.eia_seds(self.ctx)
+        self.key_file.unlink()
+        self.assertEqual(census.eia_seds(self.ctx)["state"], "loaded")
+        self.assertEqual(self.q("SELECT (SELECT COUNT(*) FROM kfm_eia_seds_series), (SELECT COUNT(*) FROM kfm_eia_seds_values), "
+                                "(SELECT COUNT(*) FROM kfm_eia_seds_categories)"), [(2, 5, 2)])
+
+    def test_an_answer_that_does_not_add_up_leaves_the_last_good_release(self):
+        census.eia_seds(self.ctx)
+        self.add_key()
+        saved = self.q("SELECT * FROM kfm_feed_state WHERE feed='eia-seds'")
+        renamed = [{**row, "units": row["unit"]} for row in api_rows()]
+        for row in renamed:
+            del row["unit"]
+        for rows, total, code in [(api_rows(), 6, "SEDS_API_INCOMPLETE"), (api_rows() + api_rows()[:1], None, "SEDS_API_INCOMPLETE"),
+                                  ([], None, "SEDS_KANSAS_EMPTY"), (renamed, None, "SEDS_COLUMNS_CHANGED .*units"),
+                                  (api_rows() + [api_row("TERCB", "2024", "1", stateId="NE")], None, "SEDS_STATE_MISMATCH TERCB")]:
+            with self.subTest(code=code):
+                self.rows, self.total = rows, total
+                with self.assertRaisesRegex(core.FeedError, code):
+                    census.eia_seds(self.ctx)
+                self.assertEqual(self.q("SELECT * FROM kfm_feed_state WHERE feed='eia-seds'"), saved)
+                self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_eia_seds_values"), [(5,)])
+        self.web.routes[census.SEDS_API] = b'{"error": "Something else"}'
+        with self.assertRaisesRegex(core.FeedError, "SEDS_API_CHANGED"):
+            census.eia_seds(self.ctx)
+
+    def test_a_key_file_that_others_can_read_or_that_holds_no_key_is_refused(self):
+        self.add_key(mode=0o644)
+        with self.assertRaisesRegex(core.FeedError, "^EIA_KEY_FILE_UNSAFE$"):
+            census.eia_seds(self.ctx)
+        for text in ["", "too-short", KEY + " and more", "k" * 200]:
+            with self.subTest(text=text[:20]):
+                self.add_key(text)
+                with self.assertRaisesRegex(core.FeedError, "^EIA_KEY_FILE_INVALID$"):
+                    census.eia_seds(self.ctx)
+        self.key_file.unlink()
+        os.symlink(self.root / "elsewhere", self.key_file)
+        with self.assertRaisesRegex(core.FeedError, "^EIA_KEY_FILE_UNSAFE$"):
+            census.eia_seds(self.ctx)
+        self.assertEqual(self.web.calls, [])
 
 
 class ListingTests(unittest.TestCase):

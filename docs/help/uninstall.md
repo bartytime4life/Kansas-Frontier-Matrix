@@ -6,7 +6,7 @@ version: v1.0
 status: active
 owners: ["project-owner"]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 policy_label: public
 owning_root: docs/
 responsibility: "Remove everything KFM installed, keep what belongs to the reader, and say how to put it back."
@@ -117,6 +117,7 @@ The script refuses to touch:
 | Download caches for Python and Node | Your other projects share them | `pip cache purge`, `pnpm store prune`, `npm cache clean --force` |
 | Python, Node.js, pnpm and Git | Your other projects use them | Use the tool you installed them with |
 | Your `.env` files and `configs/local/` | They may hold your settings | Delete them by hand |
+| `~/.config/kfm/` | It may hold private keys, such as the one for the energy feed, and settings of background services. The script tells you if the folder is there | Delete it by hand |
 | Site data in your browser | It belongs to the browser | Delete the site data for `127.0.0.1` in your browser's settings |
 | The security review image, if you built it | Docker keeps its own copies | `docker image rm kfm/governed-api:security-scan` (not tested) |
 
@@ -140,7 +141,7 @@ find . -name __pycache__ -type d -not -path './.git/*' -prune -exec rm -rf {} +
 
 Data the site copy saved is in `apps/site/source/.wrangler`. Delete that folder too if you do not want to keep it.
 
-The Studio and the data store keep their files in your home folder:
+The Studio, the data store and background services keep their files in your home folder:
 
 | Folder | What it holds |
 |---|---|
@@ -148,6 +149,7 @@ The Studio and the data store keep their files in your home folder:
 | `~/.local/share/kfm-intake-runtime/` | Reading tools |
 | `~/.local/state/kfm-intake-studio/` | Logs |
 | `~/.config/kfm-intake-studio/` | Settings |
+| `~/.config/kfm/` | **Private.** Keys, such as the one for the energy feed, and settings of background services |
 | `~/KFM-data/`, or the folder in `KFM_DATA_ROOT` | **Private.** Your data store |
 
 If you set `KFM_DATA_ROOT` in your shell's startup file, remove that line too.

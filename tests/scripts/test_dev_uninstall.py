@@ -104,6 +104,20 @@ def test_what_stays_is_named_with_the_option_that_removes_it(copy, capsys, monke
     assert "Kept until you ask" not in capsys.readouterr().out, "nothing of yours is left to name"
 
 
+def test_private_keys_stay_and_are_named(copy, capsys) -> None:
+    root, home = copy
+    assert run(copy, "--yes") == 0
+    assert "private keys" not in capsys.readouterr().out
+    key = home / ".config/kfm/eia-api-key"
+    key.parent.mkdir(parents=True)
+    key.write_text("secret")
+    for options in ((), ("--yes", "--site-data", "--services", "--studio-files", "--confirm", uninstall.STUDIO_PHRASE)):
+        assert run(copy, *options) == 0
+        said = capsys.readouterr().out
+        assert "private keys and service settings are still in ~/.config/kfm" in said and "secret" not in said
+        assert key.read_text() == "secret"
+
+
 def test_a_clean_folder_says_so(copy, capsys, monkeypatch) -> None:
     monkeypatch.delenv("KFM_DATA_ROOT", raising=False)
     assert run(copy, "--yes", "--site-data") == 0

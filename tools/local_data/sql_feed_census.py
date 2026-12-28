@@ -101,6 +101,13 @@ changes, and at least every ``min_days`` (30) days to compare digests. EIA revis
 release (June). Revisions: one ``key`` ("SEDS") whose new version replaces the old in one transaction across the four
 tables. Tables: ``kfm_eia_seds_series`` (the 13 series fields), ``kfm_eia_seds_values`` (series_id, period, value),
 ``kfm_eia_seds_categories`` and ``kfm_eia_seds_category_series`` (the category tree and its Kansas series).
+With a key: in December 2026 www.eia.gov answered this feed with HTTP 403. EIA's documented way in for programs is its
+API, https://www.eia.gov/opendata/documentation.php, with a free key. When the private file
+``~/.config/kfm/eia-api-key`` holds one, the feed reads the same Kansas series from ``v2/seds/data``, 5,000 rows a request
+(about 10 requests), every ``min_days``, and asks www.eia.gov for nothing. The API gives id, description, unit, year and
+value, so the other series fields are NULL, and the category tree is carried over from the last bulk file. The kept copy is
+the API's rows, one JSON object per line. The key goes only into the request: EIA reads it from the URL alone and may
+repeat it in its answer, so receipts, errors and the kept copy hold neither that URL nor the answer's request block.
 """
 from __future__ import annotations
 
@@ -109,12 +116,15 @@ from contextlib import ExitStack, contextmanager
 from datetime import date
 import gzip
 import io
-from itertools import islice
+from itertools import groupby, islice
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import time
+import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
@@ -1189,6 +1199,12 @@ def census_decennial_full(ctx, run_seconds: float = FULL_RUN_SECONDS, run_rows=N
 
 SEDS_URL = "https://www.eia.gov/opendata/bulk/SEDS.zip"
 SEDS_MANIFEST = "https://www.eia.gov/opendata/bulk/manifest.txt"
+SEDS_API = "https://api.eia.gov/v2/seds/data/"
+SEDS_QUERY = {"frequency": "annual", "data[0]": "value", "facets[stateId][]": "KS",
+              "sort[0][column]": "seriesId", "sort[0][direction]": "asc", "sort[1][column]": "period", "sort[1][direction]": "asc"}
+SEDS_COLUMNS = {"period", "seriesId", "seriesDescription", "stateId", "unit", "value"}
+SEDS_PAGE, SEDS_PAGE_LIMIT = 5_000, 20_000_000   # rows, the most EIA returns for one JSON request; and bytes
+EIA_KEY_FILE = Path("~/.config/kfm/eia-api-key")
 SEDS_SERIES = ("series_id", "name", "units", "f", "description", "copyright", "source", "iso3166", "geography", "start", "end",
                "last_updated", "geoset_id")
 SEDS_LIMIT = 200_000_000
@@ -1250,12 +1266,88 @@ def _seds_cut(archive: Path, kept_path: Path) -> tuple[list, list, list, list]:
     return series, values, categories, [c for c in children if c[1] in kansas_ids]
 
 
+def _eia_key() -> str | None:
+    """The owner's EIA API key, or None without a key file. The rules are those of the website's USGS key file."""
+    try:
+        handle = os.open(EIA_KEY_FILE.expanduser(), os.O_RDONLY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        raise FeedError("EIA_KEY_FILE_UNSAFE") from None
+    with open(handle, "rb") as source:
+        info = os.fstat(handle)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 256:
+            raise FeedError("EIA_KEY_FILE_UNSAFE")
+        key = source.read().decode("ascii", "replace").strip()
+    if not re.fullmatch("[A-Za-z0-9_-]{20,128}", key):
+        raise FeedError("EIA_KEY_FILE_INVALID")
+    return key
+
+
+def _seds_rows(ctx, key: str) -> list[dict]:
+    """Every Kansas row of the API, by series and year. A read that does not add up to EIA's own total is refused."""
+    rows, total = [], 1
+    while len(rows) < total:
+        url = f"{SEDS_API}?{urllib.parse.urlencode({**SEDS_QUERY, 'offset': len(rows), 'length': SEDS_PAGE})}"
+        try:
+            body = ctx.fetch(f"{url}&api_key={key}", limit=SEDS_PAGE_LIMIT, timeout=300).body
+        except FeedError as error:
+            raise FeedError(str(error).replace(key, "KEY")) from None
+        try:
+            answer = json.loads(body)["response"]
+            total, page = int(answer["total"]), list(answer["data"])
+        except (ValueError, KeyError, TypeError):
+            raise FeedError("SEDS_API_CHANGED") from None
+        for row in page:
+            if not SEDS_COLUMNS <= row.keys():
+                raise FeedError(f"SEDS_COLUMNS_CHANGED {' '.join(sorted(row))}")
+            if row["stateId"] != "KS":
+                raise FeedError(f"SEDS_STATE_MISMATCH {row['seriesId']}")
+        if not page:
+            break
+        rows += page
+    if not rows:
+        raise FeedError("SEDS_KANSAS_EMPTY")
+    if not len(rows) == len({(row["seriesId"], str(row["period"])) for row in rows}) == total:
+        raise FeedError("SEDS_API_INCOMPLETE")
+    return sorted(rows, key=lambda row: (row["seriesId"], str(row["period"])))
+
+
+def _seds_from_api(ctx, db, state: dict, key: str, min_days: int) -> dict:
+    # The state of a bulk load has last_updated, which the API does not give. The first read with a key is always due.
+    checked = _days_since(ctx, state.get("checked"))
+    if "last_updated" not in state and checked is not None and checked < min_days:
+        return {"state": "current", "checked": state["checked"]}
+    rows, series = _seds_rows(ctx, key), []
+    for code, group in groupby(rows, key=lambda row: row["seriesId"]):
+        years = list(group)
+        item = {"series_id": f"SEDS.{code}.KS.A", "name": f"{years[0]['seriesDescription']}, Kansas", "units": years[0]["unit"],
+                "f": "A", "geography": "USA-KS", "start": str(years[0]["period"]), "end": str(years[-1]["period"])}
+        series.append(tuple(item.get(c) for c in SEDS_SERIES))
+    values = [(f"SEDS.{row['seriesId']}.KS.A", str(row["period"]), row["value"]) for row in rows]
+    body, url = core.gz("".join(core.canonical(row) + "\n" for row in rows).encode()), f"{SEDS_API}?{urllib.parse.urlencode(SEDS_QUERY)}"
+    path, digest = core.store_raw(ctx, "eia-seds", f"seds/kansas-SEDS-api-{core.sha256(body)[:12]}.txt.gz", body, url=url,
+                                  extra={"key": "SEDS", "kansas_series": len(series), "kansas_values": len(values)})
+    with core.pipeline_lock(ctx):
+        # The API has no category tree, so the loaded one moves to the new version.
+        categories = db.execute("SELECT category_id, parent_category_id, name, notes FROM kfm_eia_seds_categories ORDER BY row_number").fetchall()
+        members = db.execute("SELECT category_id, series_id FROM kfm_eia_seds_category_series ORDER BY row_number").fetchall()
+        result = _replace(db, ctx, source_id="eia-seds", key="SEDS", path=path, digest=digest, url=url,
+                          tables=[("kfm_eia_seds_series", len(SEDS_SERIES), series), ("kfm_eia_seds_values", 3, values),
+                                  ("kfm_eia_seds_categories", 4, categories), ("kfm_eia_seds_category_series", 2, members)])
+        core.set_state(db, ctx, "eia-seds", {"checked": str(ctx.now().date())})
+    return {**result, "series": len(series), "values": len(values)}
+
+
 def eia_seds(ctx, min_days: int = 30) -> dict:
+    key = _eia_key()
     db = core.open_db(ctx)
     try:
         with core.pipeline_lock(ctx):
             db.executescript(SEDS_SCHEMA)
         state = core.get_state(db, "eia-seds")
+        if key:
+            return _seds_from_api(ctx, db, state, key, min_days)
         try:
             updated = json.loads(ctx.fetch(SEDS_MANIFEST, limit=4_000_000).body)["dataset"]["SEDS"]["last_updated"]
         except (ValueError, KeyError, TypeError):
