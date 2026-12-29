@@ -7,6 +7,7 @@ import { countyCard } from "../county-poster";
 import { PUBLIC_SITE_ORIGIN } from "../public-site-origin";
 import { sharePictures } from "../share-pictures";
 import { Arrival, type Beside } from "./arrival";
+import { CountyFirstFacts } from "./county-first-facts";
 import { StillFact } from "./still-fact";
 import { columnHeights, FIRST_VISIT, shownLike, type CountyFact, type Figure } from "./arrival-model";
 
@@ -29,7 +30,7 @@ export function CountyArrival({ fips }: { fips: string }) {
   if (fact.kind === "river") scale = `Measured at one gauge, ${fact.from}–${fact.from! + fact.flows!.length - 1}. Years it missed are left out.`;
   if (fact.kind === "first") scale = "Where a light stands is not a record. The census counted people by county.";
   return <>
-    <Arrival key={fips} fips={fips} name={fact.name} slug={page.slug} fact={fact} caption={figure?.caption ?? caption} scale={scale} beside={beside} ahead={ahead} share={{ pictures: sharePictures(page.slug), url: `${PUBLIC_SITE_ORIGIN}${countyPath(page)}`, source: countyCard(fact).source }} still={<StillFact fips={fips} fact={fact} figure={figure} counties={data.counties} beside={beside[0]} />} order={figure ? data.counties : []} values={figure?.values ?? null}
+    <Arrival key={fips} fips={fips} name={fact.name} slug={page.slug} fact={fact} caption={figure?.caption ?? caption} scale={scale} beside={beside} ahead={ahead} share={{ pictures: sharePictures(page.slug), url: `${PUBLIC_SITE_ORIGIN}${countyPath(page)}`, source: countyCard(fact).source }} facts={<CountyFirstFacts fips={fips} name={page.name} headline={fact.figure ?? fact.kind} />} center={page.center} still={<StillFact fips={fips} fact={fact} figure={figure} counties={data.counties} beside={beside[0]} />} order={figure ? data.counties : []} values={figure?.values ?? null}
       files={{ surface: records.hrefs.surface, rivers: records.hrefs.rivers, state: ground.small, county: { href: `/data/light-table/ground/${fips}-${hash}.bin`, step: ground.countyStep, width, height, x, y } }} />
     <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT(fips) }} />
   </>;

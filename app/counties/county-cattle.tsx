@@ -36,7 +36,7 @@ export function CountyCattleSection({ fips, name }: { fips: string; name: string
       {beefYear !== undefined && <li><span>Beef cows, {beefYear}</span><strong>{NUMBER.format(cattleValue(county, "beef", beefYear)!)}</strong><em>the herd that raises the calves</em></li>}
     </ul>
 
-    <h3>Cattle on hand each January 1</h3>
+    <h4>Cattle on hand each January 1</h4>
     <CountyChart
       kind="line" format="head" dots={false} labelEvery={5} height={240}
       label={`Line chart of all cattle and calves, beef cows, milk cows and cattle on feed in ${name} each January 1, ${CATTLE_FIRST} to ${CATTLE_LAST}; years NASS did not publish are gaps in the lines`}

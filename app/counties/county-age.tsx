@@ -69,10 +69,10 @@ export function CountyAgeSection({ fips, name }: { fips: string; name: string })
       <li><span>85 and older, {AGE_LAST}</span><strong>{NUMBER.format(county.oldest[last])}</strong><em>{NUMBER.format(county.oldest[0])} in {AGE_FIRST}</em></li>
     </ul>
 
-    <h3>Who lives here, by age, {AGE_FIRST} and {AGE_LAST}</h3>
+    <h4>Who lives here, by age, {AGE_FIRST} and {AGE_LAST}</h4>
     <AgePyramid name={name} groups={groups} before={before} first={AGE_FIRST} last={AGE_LAST} />
 
-    <h3>Young and old, each year</h3>
+    <h4>Young and old, each year</h4>
     <CountyChart
       kind="line" format="percent" dots={false} labelEvery={5} height={220}
       label={`Line chart of the share of ${name}'s people under 20 and 65 or older each year from ${AGE_FIRST} to ${AGE_LAST}: under 20 went from ${county.young[0].toFixed(1)}% to ${young.toFixed(1)}%, 65 and older from ${county.older[0].toFixed(1)}% to ${older.toFixed(1)}%`}

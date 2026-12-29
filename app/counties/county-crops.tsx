@@ -38,13 +38,13 @@ export function CountyCropsSection({ fips, name }: { fips: string; name: string 
       })}
     </ul>}
 
-    <h3>Acres harvested each year</h3>
+    <h4>Acres harvested each year</h4>
     <CountyChart
       kind="line" format="acres" dots={false} labelEvery={10} height={240}
       label={`Line chart of the acres of winter wheat, corn for grain, grain sorghum and soybeans harvested in ${name} each year, ${CROPS_FIRST} to ${CROPS_LAST}; years NASS did not publish are gaps in the lines`}
       series={series} rows={rowsFor("harvested")}
     />
-    <h3>Yield, bushels per harvested acre</h3>
+    <h4>Yield, bushels per harvested acre</h4>
     <CountyChart
       kind="line" format="yield" dots={false} labelEvery={10} height={220}
       label={`Line chart of the yield of each crop in ${name}, bushels per harvested acre, ${CROPS_FIRST} to ${CROPS_LAST}; years NASS did not publish are gaps in the lines`}

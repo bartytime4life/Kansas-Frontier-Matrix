@@ -104,5 +104,5 @@ test("times use the county's own zone and the season turns over in April", () =>
 test("the page is public, linked from the county pages and says it is not a warning service", async () => {
   assert.match(await readFile("app/today/page.tsx", "utf8"), /This page is not a warning service/);
   assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/today"/);
-  assert.match(await readFile("app/counties/county-page.tsx", "utf8"), /\/today\?county=\$\{county\.slug\}/);
+  assert.match(await readFile("app/counties/county-now.tsx", "utf8"), /\/today\?county=\$\{slug\}/);
 });

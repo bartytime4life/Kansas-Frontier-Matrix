@@ -8,7 +8,7 @@ import styles from "./counties.module.css";
 const STORE = "kfm.county-sections.v1", LIMIT = 40;
 type Kept = Record<string, string[]>;
 const sections = () => [...document.querySelectorAll<HTMLDetailsElement>("details[data-county-section]")];
-const nameOf = (section: HTMLDetailsElement) => section.querySelector("h2")?.id ?? "";
+const nameOf = (section: HTMLDetailsElement) => section.querySelector("h2, h3")?.id ?? "";
 const entryKey = () => (window as unknown as { navigation?: { currentEntry?: { key?: string } | null } }).navigation?.currentEntry?.key ?? window.location.href;
 const read = (): Kept => { try { return JSON.parse(sessionStorage.getItem(STORE) ?? "{}") as Kept; } catch { return {}; } };
 

@@ -31,7 +31,7 @@ export function CountyInsuranceSection({ fips, name }: { fips: string; name: str
       <li><span>Since {INSURANCE_FIRST}</span><strong>{change > 0 ? "+" : change < 0 ? "−" : ""}{Math.abs(change).toFixed(1)} points</strong><em>{pct(first)} → {pct(rate)}</em></li>
     </ul>
 
-    <h3>Share of people without health insurance</h3>
+    <h4>Share of people without health insurance</h4>
     <CountyChart
       kind="line" format="percent" dots={false} labelEvery={4} height={220}
       label={`Line chart of the share without health insurance in ${name}: everyone under 65, children under 19, and adults 18 to 64 at or below 138% of the poverty line, with Kansas under 65, ${INSURANCE_FIRST} to ${INSURANCE_LAST}`}

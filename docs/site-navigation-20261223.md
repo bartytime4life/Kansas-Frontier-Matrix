@@ -29,9 +29,10 @@ the map, and pages added in December could be reached from only one or two place
   then the first real result. Notes about sources and method come after the results. They are moved, not removed.
 - **The guided labs share one opening** (`app/labs/lab-start.module.css`). The switch to another lab, saving and sources sit in
   "Other tools, saving and sources".
-- **County pages show the main facts, then sections that open** (`app/counties/county-fold.tsx`). They are the browser's own
-  `<details>`, so its page search can look inside. `app/counties/county-sections.tsx` opens the section a link points to, opens
+- **County pages show five or six facts, then the six topics of the map, closed until tapped** (`app/counties/county-fold.tsx`,
+  sections listed in `app/counties/county-topics.ts`). A new section goes inside a topic. They are the browser's own `<details>`, so its page search can look inside. `app/counties/county-sections.tsx` opens the section a link points to, opens
   all of them for printing, and remembers which were open for Back. A new section needs a title and one line saying what is in it.
+  The page ends with three choices: compare it, print or share it, or go back to Kansas.
 - **The map opens on the whole state** at any screen size when the address names no place. `app/map-start.tsx` holds the short list of
   starting maps. Nothing pops up over the map by itself.
 - **An empty page says what to do next** and offers one example to tap.

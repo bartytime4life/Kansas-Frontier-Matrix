@@ -24,7 +24,7 @@ export function CountyEarthquakesSection({ fips, name }: { fips: string; name: s
       ? <p>The U.S. Geological Survey&rsquo;s catalog lists no earthquake centered in {name} from {first} to {last}. Earthquakes centered in nearby counties or states can still be felt here.</p>
       : <p>The U.S. Geological Survey located {plural(quakes.earthquakes, "earthquake", "earthquakes")} centered in {name} from {first} to {last}, {quakes.since2014 === quakes.earthquakes ? "all of them" : quakes.since2014 === 0 ? "none of them" : number(quakes.since2014)} since 2014. {quakes.m3 > 0 ? <>{plural(quakes.m3, "was", "were")} magnitude 3 or larger, the size people often feel.</> : <>None reached magnitude 3, the size people often feel.</>} {largest && <>The largest was <a href={quakeHref(largest.id)} target="_blank" rel="noopener noreferrer">{magnitude(largest.magnitude)} on {historyDate(largest.date)}, {largest.place} ↗</a>.</>}</p>}
     {quakes.strongest.length > 1 && <>
-      <h3>Strongest on record</h3>
+      <h4>Strongest on record</h4>
       <ol className={styles.newspapers}>{quakes.strongest.map(quake => <li key={quake.id}>
         <a href={quakeHref(quake.id)} target="_blank" rel="noopener noreferrer">{historyDate(quake.date)}: {magnitude(quake.magnitude)} ({quake.magnitudeType}) ↗</a> {quake.place}
       </li>)}</ol>

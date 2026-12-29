@@ -83,7 +83,7 @@ test("the Keep button toggles, and explains a full list", async () => {
 
 test("the page is public and linked from the pages people keep places on", async () => {
   assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/my-places"/);
-  for (const file of ["app/counties/county-page.tsx", "app/today/today-board.tsx"]) assert.match(await readFile(file, "utf8"), /<KeepButton kind="counties"/);
+  for (const file of ["app/counties/arrival.tsx", "app/today/today-board.tsx"]) assert.match(await readFile(file, "utf8"), /<KeepButton kind="counties"/);
   for (const file of ["app/counties/page.tsx", "app/page.tsx"]) assert.match(await readFile(file, "utf8"), /href="\/my-places"/);
   assert.match(await readFile("app/my-places/page.tsx", "utf8"), /This page is not a warning service/);
 });

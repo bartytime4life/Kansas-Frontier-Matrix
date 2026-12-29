@@ -96,7 +96,7 @@ export const gaugeLight = (flow: number) => 4 + 2.6 * Math.max(0, Math.min(5, Ma
 
 const whole = (value: number) => Math.round(value);
 /** "Hays Rgnl, KS, US" is said as "Hays". */
-const airport = ({ name, station }: MetarObservation) => name?.replace(/[,/].*$/, "").replace(/\s+(Rgnl|Regional|Muni|Municipal|Intl|International|Arpt|Airport|Fld|Field|Co|County)\b.*$/i, "").trim() || station;
+export const airport = ({ name, station }: Pick<MetarObservation, "name" | "station">) => name?.replace(/[,/].*$/, "").replace(/\s+(Rgnl|Regional|Muni|Municipal|Intl|International|Arpt|Airport|Fld|Field|Co|County)\b.*$/i, "").trim() || station;
 export type Reading = Readonly<{ station: string; place: string; lon: number; lat: number; degrees: number; observedAt: string }>;
 /** Stations spread as evenly as they can be, starting from the middle of the state, each with its own reading. */
 export function spreadReadings(records: readonly MetarObservation[], count: number): Reading[] {

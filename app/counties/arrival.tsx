@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeepButton } from "../my-places/keep-button";
 import { SharePicture } from "../share-picture/share-picture";
+import { CountyNow } from "./county-now";
 import { FROM_OPENING, OPENING_PICTURE } from "../arrive-model";
 import { ARRIVED_KEY, BEATS, counted, counting, eraYear, isFirstVisit, openingPicture, redrawnBy, riverMoment, type CountyFact } from "./arrival-model";
 import type { Arrival as Live } from "./arrival-load";
@@ -17,6 +18,7 @@ import styles from "./arrival.module.css";
 export type Beside = Readonly<{ fips: string; name: string; slug: string; show: string }>;
 export type ArrivalProps = Readonly<{
   /** The fact as one flat, still picture, drawn on the server. */ still: React.ReactNode;
+  /** Six facts, each with its change over time, drawn on the server. */ facts: React.ReactNode; /** Its middle, as longitude and latitude. */ center: readonly [number, number];
   /** The county's own picture to send. */ share: Readonly<{ pictures: Readonly<{ tall: string; wide: string }>; url: string; source: string }>;
   fips: string; name: string; slug: string; fact: CountyFact; caption: string; scale: string; beside: readonly Beside[]; ahead: string | null;
   /** Every county's figure, in the order of `order`, or null for a fact that isn't a ranking. */ order: readonly string[]; values: readonly (number | null)[] | null;
@@ -58,12 +60,12 @@ export function Arrival(props: ArrivalProps) {
 
   const measure = useCallback(() => {
     const own = section.current, panel = words.current, low = foot.current; if (!own || !panel || !low) return;
-    const box = own.getBoundingClientRect(), at = (node: Element) => { const rect = node.getBoundingClientRect(); return [rect.left - box.left, rect.top - box.top, rect.right - box.left, rect.bottom - box.top]; };
+    const box = stage.current!.getBoundingClientRect(), at = (node: Element) => { const rect = node.getBoundingClientRect(); return [rect.left - box.left, rect.top - box.top, rect.right - box.left, rect.bottom - box.top]; };
     // What the words really cover: each line of them, not the column they stand in.
     const texts = [...panel.children].filter(node => node.clientHeight > 0), source = panel.querySelector("[data-end]")!, tall = box.width < box.height, side = tall ? 0 : at(panel)[2] * 0.9, busy = now.current === "playing" || now.current === "waiting";
-    room.current = { width: box.width, height: box.height, blocked: [...texts.map(at), ...(busy ? [] : [at(low)])], line: tall ? { top: at(panel)[3], right: 0, bottom: busy ? 50 : box.height - at(low)[1], left: 0 } : { top: 40, right: 0, bottom: 30, left: side }, end: tall ? { top: at(source)[3], right: 0, bottom: box.height - at(low)[1], left: 0 } : { ...NONE, left: side } };
+    room.current = { width: box.width, height: box.height, blocked: [...texts.map(at), ...(busy ? [] : [at(low)])], line: tall ? { top: at(panel)[3], right: 0, bottom: busy ? 50 : box.height - at(low)[1], left: 0 } : { top: 40, right: 0, bottom: 30, left: side }, end: tall ? { top: at(source)[3], right: 0, bottom: box.height - at(low)[1], left: 0 } : { ...NONE, left: side, bottom: box.height - at(low)[1] } };
   }, []);
-  useEffect(() => { const watch = new ResizeObserver(measure); watch.observe(section.current!); return () => watch.disconnect(); }, [measure]);
+  useEffect(() => { const watch = new ResizeObserver(measure); watch.observe(section.current!); watch.observe(stage.current!); watch.observe(words.current!); return () => watch.disconnect(); }, [measure]);
 
   /** Moves the clock toward where it is going, draws one moment, and stops asking for frames once everything is still. */
   const step = useRef<(time: number) => void>(() => {});
@@ -151,20 +153,20 @@ export function Arrival(props: ArrivalProps) {
       onPointerMove={event => { const from = hold.current; if (!from || now.current === "playing") return; const dx = event.clientX - from.x, dy = event.clientY - from.y; from.x = event.clientX; from.y = event.clientY; from.moved += Math.abs(dx) + Math.abs(dy); if (from.moved > 5) turn(-dx * 0.3, event.pointerType === "mouse" ? dy * 0.2 : 0); }}
       onPointerUp={event => { const from = hold.current; hold.current = null; if (!from || from.moved > 5 || now.current !== "lineup") return; const box = event.currentTarget.getBoundingClientRect(), other = live.current?.slugAt(event.clientX - box.left, event.clientY - box.top); if (other && other !== slug) router.push(`/counties/${other}`); }} onPointerCancel={() => { hold.current = null; }} />
     <div className={styles.still}>{props.still}</div>
-    <noscript><style>{`#county-arrival{--still:block}#county-arrival button{display:none}`}</style></noscript>
+    <noscript><style>{`#county-arrival{--still:block}#county-arrival button,#county-arrival [role=status]>span{display:none}`}</style></noscript>
     <div ref={tags} className={styles.tags} aria-hidden="true" />
     <div ref={words} className={styles.words}>
       <h1 id="county-name" className={styles.name} data-long={kind}>{name}<span> County</span></h1>
       <p className={styles.fact}>{fact.sentence}</p>
       <p className={styles.figure}><b>{fact.show}<i ref={number as React.RefObject<HTMLElement>} aria-hidden="true" /></b> <span>{fact.unit}</span>{(act === "borders" || act === "river") && <em aria-hidden="true"><strong ref={year as React.RefObject<HTMLElement>} /><small ref={note as React.RefObject<HTMLElement>} /></em>}</p>
-      <p className={styles.source} data-end><a href={fact.source.section ? `#${fact.source.section}` : fact.source.href}>{fact.source.label}{ranked && fact.year ? `, ${fact.year}` : ""}</a></p>
+      <p className={styles.source}><a href={fact.source.section ? `#${fact.source.section}` : fact.source.href}>{fact.source.label}{ranked && fact.year ? `, ${fact.year}` : ""}</a></p>
+      <CountyNow fips={fips} name={`${name} County`} slug={slug} center={props.center} />
       <p className={styles.caption} aria-hidden="true"><strong>{caption}</strong><span>{scale}</span></p>
     </div>
     <div ref={foot} className={styles.foot}>
       <div className={styles.lined} hidden={!lined}>{ranked && next && <Link className={styles.go} href={`/counties/${next.slug}`}>{next.name} County, {next.show} →</Link>}<button type="button" onClick={() => void recall()}>Back to {name}</button>{!flat && <span>Or tap any county.</span>}</div>
       <div className={styles.act} hidden={lined}>
-        <Link className={styles.go} href={`/journey?county=${slug}`}>Follow this county through time</Link>
-        <a className={styles.more} href="#county-everything">See everything about it</a>
+        {props.facts}
         <span className={styles.small}>
           <KeepButton kind="counties" id={fips} name={`${name} County`} compact />
           <SharePicture label="Share" title={`A picture of ${name} County`} alt={`The land of ${name} County, Kansas, with the words: ${fact.sentence} ${fact.show} ${fact.unit}. ${share.source}`} file={`${slug}-county-kansas`} words={`${name} County, Kansas. ${fact.sentence}`} url={share.url} pictures={{ tall: { src: share.pictures.tall }, wide: { src: share.pictures.wide } }} />

@@ -15,7 +15,7 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
   const harm = casualties(storms.deaths, storms.injuries);
   return <CountyFold id="county-storms" title="Storm history" gist={`${number(storms.events)} records since ${first}`}>
     <p>NOAA recorded {number(storms.events)} severe-weather events in {name} from {first} to {last}, among them {number(groups.tornado)} tornado, {number(groups.hail)} hail, {number(groups.thunderstorm_wind)} thunderstorm wind and {number(groups.flood)} flood records. {harm ? <>Together they caused {harm}{storms.deadliestYear && storms.deaths > 0 ? <>, with the most deaths in {storms.deadliestYear}</> : null}.</> : <>None of them recorded a death or injury.</>} {strongestTornado && <>The strongest rated tornado was <a href={stormEventHref(strongestTornado.eventId)} target="_blank" rel="noopener noreferrer">{strongestTornado.rating} on {historyDate(strongestTornado.date)} ↗</a>.</>}</p>
-    <h3>Records by decade</h3>
+    <h4>Records by decade</h4>
     <CountyChart
       kind="stacked" label={`Stacked bar chart of NOAA severe-weather records in ${name} by decade and type, ${first} to ${last}`}
       series={STORM_COLUMN_LABELS.map(([key, label]) => ({ key, label }))}
@@ -38,13 +38,13 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
       </table></div>
     </details>
     {storms.notable.length > 0 && <>
-      <h3>Most harmful events on record</h3>
+      <h4>Most harmful events on record</h4>
       <ol className={styles.newspapers}>{storms.notable.map(event => <li key={event.eventId}>
         <a href={stormEventHref(event.eventId)} target="_blank" rel="noopener noreferrer">{historyDate(event.date)}: {event.type}{event.magnitude && ` (${event.magnitude})`} ↗</a>
         {" "}{[casualties(event.deaths, event.injuries), event.damageProperty ? `${damage(event.damageProperty)} property damage` : "", event.damageCrops ? `${damage(event.damageCrops)} crop damage` : ""].filter(Boolean).join("; ")}
       </li>)}</ol>
     </>}
-    <h3>Federal disaster declarations</h3>
+    <h4>Federal disaster declarations</h4>
     <p>{declarations.length === 0
       ? <>FEMA&rsquo;s records list no federal declaration naming {name}.</>
       : <>{name} was named in {declarations.length} federal {declarations.length === 1 ? "declaration" : "declarations"}, {majors} of {declarations.length === 1 ? "it a major disaster" : "them major disasters"}. The latest: <a href={declarationHref(declarations[0])} target="_blank" rel="noopener noreferrer">{declarations[0].id}, {sentenceCase(declarations[0].title)}, {historyDate(declarations[0].date)} ↗</a>.</>}</p>

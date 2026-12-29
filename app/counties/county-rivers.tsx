@@ -39,7 +39,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
       {lead.drainageSqMi !== null && <li><span>Drains</span><strong>{number(lead.drainageSqMi)}</strong><em>square miles upstream</em></li>}
     </ul>}
 
-    <h3>{leadName}, each water year</h3>
+    <h4>{leadName}, each water year</h4>
     <CountyChart
       kind="bars" format="cfs" label={`Bar chart of the yearly mean flow of the ${leadName}, water years ${FLOW_FIRST_YEAR} to ${FLOW_LAST_YEAR}; years without a complete record have no bar`}
       series={[{ key: "flow", label: "Mean flow" }]}
@@ -48,7 +48,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
     />
 
     {striped.length > 0 && <>
-      <h3>Wet and dry years at each gauge</h3>
+      <h4>Wet and dry years at each gauge</h4>
       <FlowStripes
         label={`Stripes for each water year ${FLOW_FIRST_YEAR} to ${FLOW_LAST_YEAR} at ${striped.length} ${striped.length === 1 ? "gauge" : "gauges"} in ${name}, colored by flow as a share of each gauge's ${n0}–${n1} median`}
         first={FLOW_FIRST_YEAR}

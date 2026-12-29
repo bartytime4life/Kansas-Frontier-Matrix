@@ -19,7 +19,7 @@ async function visit(t, screen) {
   return { page, context, errors, go: (path, on = page) => on.goto(new URL(path, origin).href, { waitUntil: 'load' }) };
 }
 const SECTION = 'details[data-county-section]';
-const openOnes = page => page.locator(`${SECTION}[open] > summary h2`).evaluateAll(items => items.map(item => item.id));
+const openOnes = page => page.locator(`${SECTION}[open] > summary :is(h2, h3)`).evaluateAll(items => items.map(item => item.id));
 const topOf = (page, id) => page.evaluate(name => Math.round(document.getElementById(name).getBoundingClientRect().top), id);
 
 // The page's title and the first result it exists to show.
@@ -46,25 +46,31 @@ for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
     assert.ok(screens < 9, `${screens.toFixed(1)} screens long`);
     assert.deepEqual(await openOnes(page), []);
-    await page.waitForFunction(() => Object.keys(document.querySelector('nav[aria-label="On this page"] ~ div button') ?? {}).some(key => key.startsWith('__reactProps')));
-    const list = page.locator('nav[aria-label="On this page"]').first(), jump = async id => { await list.locator(`a[href="#${id}"]`).click(); await page.waitForTimeout(400); };
-    await jump('county-jobs');
-    assert.deepEqual(await openOnes(page), ['county-jobs']);
-    const near = async (id, label) => { const top = await topOf(page, id); assert.ok(top >= 40 && top < 140, `${label}: ${top}`); };
-    await near('county-jobs', 'the section is in view under the list');
-    assert.ok((await list.boundingBox()).y < 10, 'the section list stays in reach');
-    await jump('county-storms'); await near('county-storms', 'second jump');
-    await page.goBack(); await page.waitForTimeout(400); await near('county-jobs', 'Back');
-    assert.deepEqual(await openOnes(page), ['county-jobs'], 'Back closes what was not open yet');
-    await jump('county-map');
+    await page.waitForFunction(() => Object.keys(document.querySelector('#county-everything button') ?? {}).some(key => key.startsWith('__reactProps')));
+    assert.equal(await page.locator('[data-county-topic]').count(), 6);
+    const tile = async id => { await page.locator(`#county-arrival a[href="#${id}"]`).first().click(); await page.waitForTimeout(400); };
+    const near = async (id, label) => { const top = await topOf(page, id); assert.ok(top >= 0 && top < 140, `${label}: ${top}`); };
+    // Any key ends the arrival.
+    await page.keyboard.press('Escape'); await page.locator('#county-arrival[data-mode=done]').waitFor();
+    // A fact on the first screen opens its topic and its section.
+    await tile('county-jobs');
+    assert.deepEqual(await openOnes(page), ['county-topic-people', 'county-jobs']);
+    await near('county-jobs', 'the section is in view');
+    await page.goBack(); await page.waitForTimeout(400);
+    assert.deepEqual(await openOnes(page), [], 'Back closes what was not open yet');
+    await page.goForward(); await page.waitForTimeout(400); await near('county-jobs', 'Forward');
+    await page.locator('#county-topic-history').click();
+    const family = page.locator('a[href^="/county-family-tree"]').first(); await family.scrollIntoViewIfNeeded();
     const spot = await page.evaluate(() => scrollY);
-    await page.locator('a[href^="/county-family-tree"]').first().click(); await page.waitForURL('**/county-family-tree**');
+    await family.click(); await page.waitForURL('**/county-family-tree**');
     await page.goBack(); await page.waitForURL('**/counties/johnson**');
     await page.waitForFunction(want => Math.abs(scrollY - want) < 40, spot);
-    assert.ok((await openOnes(page)).includes('county-jobs'), 'opened sections are still open');
+    assert.deepEqual(await openOnes(page), ['county-topic-people', 'county-jobs', 'county-topic-history'], 'opened sections are still open');
+    const last = page.getByRole('navigation', { name: 'What to do next' }).getByRole('listitem');
+    assert.deepEqual((await last.locator('strong').allInnerTexts()), ['Compare it', 'Print or share it', 'Back to Kansas']);
     // A link from another page.
     const other = await context.newPage(); await go('/counties/sumner#county-crops', other);
-    await other.waitForFunction(() => document.getElementById('county-crops').closest('details').open);
+    await other.waitForFunction(() => document.getElementById('county-crops').closest('details').open && document.getElementById('county-topic-farms').closest('details').open);
     // Paper and the browser's own search reach every section; closing them again is one tap.
     await other.emulateMedia({ media: 'print' });
     assert.equal(await other.locator(`${SECTION} > div`).evaluateAll(items => items.filter(item => item.getBoundingClientRect().height < 20).length), 0, 'every section prints');

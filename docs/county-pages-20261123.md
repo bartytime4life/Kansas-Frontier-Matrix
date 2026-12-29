@@ -5,6 +5,9 @@ Each of the 105 Kansas counties now has a plain page at `/counties/<name>` (for 
 the guide cards. The directory can filter by county name after the page loads. Its initial
 HTML contains links to all 105 profiles.
 
+Since 2026-12-29 the page opens with five or six facts chosen by one rule ([county-arrival.md](county-arrival.md)), holds
+everything below under the map's six topics, and ends with three choices. All old section addresses still work.
+
 ## What a county page shows
 
 Eight Census Bureau estimates for 2020–2024, each with its 90% margin of error: median

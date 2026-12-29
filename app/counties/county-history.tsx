@@ -21,7 +21,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
       : `Its boundary moved ${moves} ${moves === 1 ? "time" : "times"} after that; the current boundary dates from ${historyDate(currentSince)}.`}{otherChanges > 0 && ` The atlas also records ${otherChanges === 1 ? "one change" : `${otherChanges} changes`}, such as a new name, that left the boundary where it was.`}</p>
     <p>The census first counted {name} in {first[0]}, at {number(first[1])} people. It counted {number(last[1])} in {last[0]}.{peak[0] !== last[0] && ` The highest count was ${number(peak[1])} in ${peak[0]}.`}</p>
 
-    <h3>Boundaries through time</h3>
+    <h4>Boundaries through time</h4>
     <p className={styles.source}>Each drawing shows one boundary, shaded, with the current boundary as a dashed line. All drawings for {name} share one scale.</p>
     <ol className={styles.boundaries}>
       {versions.map((version, index) => <li key={version.start}>
@@ -37,7 +37,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
       </li>)}
     </ol>
 
-    <h3>Census population, 1860–2020</h3>
+    <h4>Census population, 1860–2020</h4>
     <CountyChart
       kind="bars" format="people" label={`Bar chart of ${name} census population from 1860 to 2020. Highest: ${number(peak[1])} in ${peak[0]}`}
       series={[{ key: "people", label: "people counted" }]}
@@ -52,7 +52,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
       </table></div>
     </details>
 
-    <h3>Questions this release answers</h3>
+    <h4>Questions this release answers</h4>
     <p className={styles.source}>These answers are computed from the released table, not written by AI. Each names the release and the checksum of the file it came from. Ask the same questions for any county at <code>/api/county-history/answer?fips={fips}&amp;q=formed</code> (questions: formed, boundary, peak, population with a census year).</p>
     <dl className={styles.answers}>
       {[answerCountyQuestion(fips, name, "formed"), answerCountyQuestion(fips, name, "boundary"), answerCountyQuestion(fips, name, "peak"), answerCountyQuestion(fips, name, "population", 1900)].map(item => <div key={item.question}>
@@ -61,7 +61,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
       </div>)}
     </dl>
 
-    <h3>Newspapers</h3>
+    <h4>Newspapers</h4>
     <p>Read pages printed in {papers.county} County, decade by decade, at the Library of Congress&rsquo;s Chronicling America. Most digitized Kansas papers are from before 1923, so later decades may show nothing.</p>
     <ul className={styles.decades} aria-label={`Chronicling America pages from ${papers.county} County by decade`}>
       {papers.decades.map(decade => <li key={decade.label}><a href={decade.href} target="_blank" rel="noopener noreferrer">{decade.label} ↗</a></li>)}
@@ -73,7 +73,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
     </ul>
     <p className={styles.source}>These are links to the libraries that hold the papers. KFM does not copy or store any newspaper pages.</p>
 
-    <h3>Download and cite</h3>
+    <h4>Download and cite</h4>
     <ul className={styles.downloads}>
       <li><a href={history.downloads.population.href} download>Population, 1860–2020 (CSV, {fileSize(history.downloads.population.bytes)})</a><code title={`sha256:${history.downloads.population.sha256}`}>sha256 {history.downloads.population.sha256.slice(0, 16)}…</code></li>
       <li><a href={history.downloads.boundaries.href} download>Boundaries, every version (GeoJSON, {fileSize(history.downloads.boundaries.bytes)})</a><code title={`sha256:${history.downloads.boundaries.sha256}`}>sha256 {history.downloads.boundaries.sha256.slice(0, 16)}…</code></li>
