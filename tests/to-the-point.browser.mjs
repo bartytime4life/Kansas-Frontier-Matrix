@@ -130,7 +130,7 @@ test('two counties can be compared without hunting for the second list', { timeo
 test('the search leads to pages as well as figures', { timeout: 60000 }, async t => {
   const { page, go } = await visit(t, PHONE);
   await go('/knowledge?term=weather+warnings');
-  await page.getByRole('navigation', { name: 'Pages that match' }).getByRole('link', { name: 'Today in my county' }).click();
+  await page.locator('main section', { has: page.getByRole('heading', { name: 'Pages', exact: true }) }).getByRole('link', { name: 'Today in my county' }).click();
   await page.waitForURL('**/today');
 });
 

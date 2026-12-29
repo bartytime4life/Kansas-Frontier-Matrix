@@ -92,7 +92,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
   { id: "data", title: "Data", href: "/datasets", about: "The records themselves, and where they come from.", sections: [
     { id: "research", title: "Search and download", about: "Find a record, read it and take it with you.", pages: [
       page("/datasets", "Data", "Download every released dataset, free, as CSV and map files."),
-      page("/knowledge", "Knowledge search", "Search the site's public datasets."),
+      page("/knowledge", "Search", "Find a place, a topic, a page or a record, answer first."),
       page("/latest", "Latest Kansas numbers", "Road work, fires, drought, crime and more, updated from each source."),
       page("/data-library", "Data library", "Browse and search every collection, and old newspapers."),
       page("/data-lab", "Data lab", "Look at one collection's records closely."),

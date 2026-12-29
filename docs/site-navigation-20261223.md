@@ -65,7 +65,7 @@ the map, and pages added in December could be reached from only one or two place
 
 ## Checked like a visitor (2026-12-28)
 
-- The search (`/knowledge`) lists matching pages above the dataset results. It reads titles and descriptions in `app/site-pages.ts`, so write a
+- The search (`/knowledge`, `docs/site-search.md`) gives the answer or the page first. It reads titles and descriptions in `app/site-pages.ts`, so write a
   description with the words a visitor would type.
 - County Observatory starts with both county lists side by side. County pages link to it with their own county chosen.
 - A list that opens another view when picked uses `PickSelect` (`app/pick-select.tsx`): a hand or mouse choice shows at once, the keyboard keeps the button.
