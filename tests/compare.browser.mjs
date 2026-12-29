@@ -76,3 +76,29 @@ test('phone: with a wide typeface the bar shortens its word, so the page still f
     assert.equal(await page.evaluate(() => innerWidth), 390, `${what}: the phone does not zoom out to fit`);
   }
 });
+
+test('a saved comparison survives Reload whole, and a new pick starts a new one', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, DESKTOP);
+  await go('/compare?what=places&county=20055&with=20177'); await page.locator('#two-places').waitFor();
+  await page.locator('summary', { hasText: 'Change the years' }).click();
+  await page.getByLabel('People counted in').selectOption('2021');
+  await page.locator('summary', { hasText: 'Save this on your device' }).click();
+  await page.getByRole('button', { name: 'Save investigation +' }).click();
+  const id = await page.evaluate(() => JSON.parse(localStorage.getItem('kfm-science-notebook-v1')).entries[0].id);
+  await go(`/labs/observatory?investigation=${id}`);
+  const people = page.locator('[data-measure=population]');
+  for (const step of ['opened', 'reloaded']) {
+    await people.getByText('July 1, 2021').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('investigation'), id, step);
+    assert.equal(await page.getByLabel('First county').inputValue(), '20055', step);
+    if (step === 'opened') await page.reload();
+  }
+  await page.getByLabel('First county').selectOption('20001');
+  assert.equal(address(page), '/compare?what=places&county=20001&with=20177');
+});
+
+test('a record that never changes is not blamed on too few years', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, DESKTOP);
+  await go('/compare?what=records&a=energy:SEDS.GETCB.KS.A&b=tornado:count&from=1960&to=1980');
+  await page.getByText('Over 21 years, at least one of the two never changed').waitFor();
+});

@@ -25,7 +25,8 @@ Do not rename the keys in saved views or the names of the download files: work s
 4. Closed parts (`app/compare/fold.tsx`). What is inside is drawn when it is opened. A link sent for one part opens it.
    Sources and method is always the last.
 
-The picks stay in the address, so Back, Reload and a copied address keep them. In two places, choosing the county that is already on the
+The picks stay in the address, so Back, Reload and a copied address keep them. A saved entry keeps its own name there until a new pick
+is made, so Reload brings back its years, notes and private figures too. In two places, choosing the county that is already on the
 other side swaps the two.
 
 ## What the page says, and when
@@ -36,7 +37,8 @@ other side swaps the two.
 - **A change between two years** is given only where no day is missing in either year.
 - **Two records**: the sentence follows the straight-line link (Pearson r) without its sign. Below 0.2, no clear pattern; from 0.2, they
   "sometimes" moved together; from 0.4, "often"; from 0.7, "mostly". These words are ours, not a test against chance, and the page
-  says that moving together does not show a cause. Under ten years, it adds that chance could explain it.
+  says that moving together does not show a cause. Under ten years, it adds that chance could explain it. A record that never changes
+  gets its own sentence, because more years would not help.
 
 ## Adding a measure
 

@@ -65,6 +65,7 @@ function RecordPick({ side, label, selected, catalog, onChange }) {
 function reading(analysis, years, { transform, lag }) {
   const link = analysis.pearson;
   if (!years) return 'No year has both figures. Choose other years or another record.';
+  if (!finite(link) && /variation/.test(analysis.reason ?? '')) return `Over ${years} years, at least one of the two never changed, so there is no pattern to look for.`;
   if (!finite(link)) return `Only ${years} ${years === 1 ? 'year has' : 'years have'} both figures, too few to say.`;
   const what = transform === 'difference' ? 'the changes from one year to the next' : transform === 'detrended' ? 'the two, with each one’s long climb or fall taken out,' : 'the two';
   const size = Math.abs(link), often = size >= .7 ? 'mostly' : size >= .4 ? 'often' : 'sometimes';
@@ -198,7 +199,7 @@ export default function SignalStudio() {
     const from = Math.max(Number(analysis.x.from), Number(analysis.y.from)), to = Math.min(Number(analysis.x.to), Number(analysis.y.to));
     if (finite(from) && finite(to) && from <= to) { setControls(current => ({ ...current, from, to })); setPreset(''); setShareURL(''); setNotice('Now using every year both records have.'); }
   };
-  const restoreNotebook = entry => { setControls({ ...INITIAL, ...entry.state }); setSelectedYear(entry.state.selectedYear ?? null); setPreset(''); setNotice('This is the comparison you saved.'); setShareURL(''); };
+  const restoreNotebook = entry => { setControls({ ...INITIAL, ...entry.state }); setSelectedYear(entry.state.selectedYear ?? null); setPreset(''); setNotice('This is the comparison you saved.'); setShareURL(''); tellAddress({ investigation: entry.id }); };
   return <div className={styles.page}>
       <section className={compare.pick} aria-label="Two records">
         <label><span>Start with a question</span><select aria-label="Start with a question" value={preset} onChange={event => { const item = SIGNAL_PRESETS.find(entry => entry.id === event.target.value); if (item) changePreset(item); }}>{!preset && <option value="">Your own pair</option>}{SIGNAL_PRESETS.map(item => <option key={item.id} value={item.id}>{QUESTIONS[item.id] || item.title}</option>)}</select></label>
