@@ -41,8 +41,7 @@ The empty former data container was removed; no payload was deleted. Historical
 receipts retain their original bytes and acquire relocation mappings in the
 private catalog. Active source, actual D1/R2 storage, PRISM and unresolved or
 other-chat checkouts were preserved. Private receipts and absolute workstation
-locators remain in the external owner catalog. See [local files](LOCAL_PC_SITE_FILES.md)
-and [consolidation](local-pc-consolidation.md).
+locators remain in the external owner catalog.
 
 A separate stopped-writer rehearsal subsequently copied the actual local state
 into an immutable backup and isolated rehearsal store: **17,156 files,

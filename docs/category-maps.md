@@ -946,8 +946,6 @@ committed to the site's MySQL database (`server/pipeline-*.mjs`), read through
 - Earthquakes draw as the live catalog does (colour and size by magnitude),
   ringed amber for an automatic USGS solution and white once an analyst has
   reviewed it (`REVIEWED_EARTHQUAKE_KEY`). Retracted events are not published.
-  See `docs/second-pc-pipeline.md` for what the release keeps and the owner
-  steps before it publishes.
 - Selecting a gauge, alert area or earthquake in a shown snapshot shows it in
   the dock in its own source's terms (discharge with unit and approval status;
   alert severity, urgency, certainty, effective and expiry times and areas;

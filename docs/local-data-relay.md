@@ -295,29 +295,10 @@ hosting origins in `server/hosted-ai-origins.mjs`; Live is
 | `KFM_LOCAL_DATA_GATEWAY_KEY_ID` / `KFM_LOCAL_DATA_GATEWAY_SECRET` | the PC gateway key |
 | `KFM_LOCAL_DATA_WORKER_KEY_ID` / `KFM_LOCAL_DATA_WORKER_SECRET` | the PC worker key; must differ |
 
-## PC services (dev)
+## Updating both sides
 
-`pc-pipeline-data/run/install-local-data.sh SOURCE_CHECKOUT [WORKER_SITE]`:
-
-- copies every `scripts/local-data/*.mjs` file, plus the four shared
-  home-inference modules, into
-  `pc-pipeline-data/runtime/releases/local-data-<digest>/`, with a
-  `release.json` (source commit, branch, whether the source was uncommitted,
-  file digests);
-- makes the two owner-only keys once, in `pc-pipeline-data/transfer-access/`;
-- writes `pc-pipeline-data/runtime/local-data.env`: the observations database,
-  the TIGER and NWM GeoPackages, the key files and the worker's site;
-- installs two user units:
-  - `kfm-local-data-gateway.service`, enabled; it mounts the data disk first;
-  - `kfm-local-data-worker.service`, enabled since Live was switched on.
-
-`node pc-pipeline-data/run/check-local-data.mjs` makes a signed health check
-(datasets ready, and any that are not, with the reason) and one sample query. It
-prints only the result.
-
-The site and the PC must agree on the routes. Update the PC first: a phase 1
-site never asks the new routes, but a phase 2 site's new datasets would be
-refused by a phase 1 worker.
+The site and the data computer must agree on the routes. Update the data computer first: an
+older site never asks for new routes, but an older worker refuses the datasets of a newer site.
 
 ## Verification
 
@@ -424,8 +405,6 @@ refused by a phase 1 worker.
 
 ### Focused acceptance follow-up — 2026-11-01
 
-See [the acceptance report](local-data-acceptance-2026-11-01.md) for exact
-production requests, application digest, limitations and controlled failure tests.
 Reproduce the public check with `node scripts/verify-local-data.mjs`; it issues
 sequential GET requests with small pages and exits nonzero for discrepancies.
 

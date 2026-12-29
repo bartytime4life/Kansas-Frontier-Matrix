@@ -1,7 +1,7 @@
 // Owner-only, one-time additive pipeline tables, applied by the app itself because the hosting
 // dashboard's SQL tools cannot reach this app. It acts only when KFM_PIPELINE_SCHEMA_APPLY_SHA256
 // names this exact SQL, runs after the server listens, and never stops it. One log line carries
-// counts and codes only: no table names, credentials or driver text. See docs/second-pc-pipeline.md.
+// counts and codes only: no table names, credentials or driver text.
 import { readFile } from 'node:fs/promises';
 import { sha } from './pipeline-contract.mjs';
 import { pipelinePoolOptions } from './pipeline-store.mjs';
