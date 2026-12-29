@@ -4,7 +4,7 @@
 // on screen first and the 3D land takes its place when it is ready. Without 3D, a flat map of the same counties does the
 // same job. The address remembers what is shown, so Back, reload and a sent link show the same thing.
 import type { FeatureCollection } from "geojson";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ARRIVE_KEY, FROM_OPENING, gaugesNow, kansasTime, OPENING_PICTURE, openingSky, parseRemembered, readingNear, sceneAt, spreadReadings, sunFrom, type ArriveMap, type Town } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
 import { alertInForce, WHOLE_STATE, type CountyAlert } from "../county-alerts";
@@ -15,7 +15,6 @@ import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { useFeed } from "../today/use-feed";
 import { answerFor, type Era } from "./answers";
 import { Card, type CardPanel } from "./card";
-import { FlatMap } from "./flat-map";
 import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
 import { fromAddress, START, toAddress, type Shown } from "./model-address";
@@ -24,6 +23,8 @@ import type { ArriveScene, Named, Paint } from "./scene";
 import { big, isLive, LOOKS, NO_FIGURE, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
 import styles from "./model.module.css";
 
+// Only a device without 3D asks for the flat map.
+const FlatMap = lazy(() => import("./flat-map").then(({ FlatMap }) => ({ default: FlatMap })));
 /** What the server sends along for the address asked for. Everything else is fetched when it is chosen. */
 export type Loaded = Readonly<{ tables: Readonly<Record<string, Table>>; eras: readonly Era[] | null }>;
 type Props = { startedAt: number; first: Shown; loaded: Loaded; edition: string; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; counties: readonly { fips: string; name: string; slug: string }[] };
@@ -221,7 +222,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         <source media="(max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-tall.webp`} />
         <img src={`/arrive/${still}-wide.webp`} alt="" fetchPriority="high" />
       </picture>}</div>
-      {view === "flat" && map && <FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} />}
+      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
     </div>
     <div className={styles.tags} ref={tags} aria-hidden="true">
       {view === "3d" && names.map(item => <span key={item.id} data-tag data-own={item.id === picked || item.id === other}><b>{item.value && <strong>{item.value}</strong>}{item.name}</b></span>)}

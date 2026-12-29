@@ -44,12 +44,14 @@ function build(): Record<string, Table> {
     homes: { years: run(HOUSING_FIRST, HOUSING_LAST), by: each(fips => countyHousing(fips)?.units ?? run(HOUSING_FIRST, HOUSING_LAST).map(() => null)), state: KANSAS_HOUSING.units },
     levels: levels(),
     logs: { years: run(wells.years[0], wells.years[1]), by: wells.counties, state: null },
-    quakes: { years: run(...time.quakeYears), by: time.quakes, state: sum(time.quakes) },
+    quakes: fromFirst({ years: run(...time.quakeYears), by: time.quakes, state: sum(time.quakes) }),
   };
 }
 /** Winters with too few counties measured to draw a map of the state are left off the line of years. */
 const ENOUGH = 20;
 const levels = () => { const all = run(GROUNDWATER_FIRST, GROUNDWATER_LAST); return measured(all, each(fips => countyGroundwater(fips)?.change ?? all.map(() => null)), ENOUGH); };
+/** The line of years starts at the first one with anything recorded. */
+const fromFirst = ({ years, by, state }: Table): Table => { const from = state!.findIndex(value => value! > 0); return { years: years.slice(from), by: Object.fromEntries(Object.entries(by).map(([fips, row]) => [fips, row.slice(from)])), state: state!.slice(from) }; };
 /** Only the years in which at least so many counties have a figure. */
 function measured(all: readonly number[], by: Readonly<Record<string, readonly (number | null)[]>>, enough: number): Table {
   const keep = all.map((_, i) => Object.values(by).filter(row => row[i] !== null).length >= enough), only = <T,>(row: readonly T[]) => row.filter((_, i) => keep[i]);

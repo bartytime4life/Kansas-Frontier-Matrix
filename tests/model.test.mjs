@@ -50,7 +50,7 @@ test('every table has all 105 counties, only years with figures, and never a zer
     years.forEach((year, i) => assert.ok(Object.values(by).some(row => row[i] !== null), `${id} ${year}`)); if (state) assert.equal(state.length, years.length);
     for (const row of Object.values(by)) for (const value of row) if (value !== null) assert.ok(stepOf(LOOKS[id], value) >= 0, `${id} ${value} has a color`);
   }
-  assert.equal(tables.warmth.years[0], 1895); assert.equal(tables.flow.years[0], 1896); assert.equal(tables.wheat.years[0], 1926); assert.equal(tables.cattle.years[0], 1975); assert.equal(tables.people.years[0], 1860);
+  assert.equal(tables.warmth.years[0], 1895); assert.equal(tables.flow.years[0], 1896); assert.equal(tables.wheat.years[0], 1926); assert.equal(tables.cattle.years[0], 1975); assert.equal(tables.people.years[0], 1860); assert.equal(tables.quakes.years[0], 1981);
   assert.ok(Object.values(tables.homes.by).some(row => row.every(value => value === null)), 'a county with no permit office has no figure, not zero');
 });
 

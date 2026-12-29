@@ -1,52 +1,76 @@
-# The opening view
+# The Kansas model
 
-A direct visit to `/` starts with one screen: Kansas as one solid block of land, lit from the side the sun or moon is on at that moment, under the sky of that hour, and one question, "Which county is yours?" The full map is one link away and unchanged.
+The front door is one screen: Kansas as one solid block of land, with three controls. **Place** finds or taps a county or town. **Topic** changes what the whole state shows. **Time** goes from the first record to now. The older map, with every layer, is the "Expert map" in the menu.
 
-## Who sees it
+## Which address shows what
 
-`server/opening-view.mjs` answers `/` with the page in `app/arrive/` only when a browser loads the bare address directly or from another site. Everything else gets the full map at `/`, as before:
+| Address | Page |
+| --- | --- |
+| `/` with nothing after it | The model (`server/opening-view.mjs` hands it to `app/kansas/page.tsx`) |
+| `/kansas`, `/map`, `/arrive` | The model |
+| `/?map=expert`, `/explorer` | The expert map (`app/page.tsx`) |
+| `/?` and anything after it: saved, shared and embedded views of the older map | The expert map, exactly as before |
 
-- links inside the site
-- any address with a question mark, including saved and shared map views. `/?` is the full map itself, which is what browser tests use
-- page data requests, crawlers, scripts and browsers too old to send `Sec-Fetch-Site`
+The model keeps what it shows in its address: `topic`, `show` (the choice inside a topic), `year`, `place` and `with` (the county it is compared with). `app/arrive/model-address.ts` reads and writes it. A latest year is left out, so a kept link moves on when new figures come out. A word it doesn't know is ignored. People keep these addresses, so the ids in `app/arrive/topics.ts` must not change. A step inside the model at `/` first gives that step the address `/kansas`, because Back to a bare `/` could otherwise be answered with the expert map's data.
 
-A direct visit shows the opening for returning visitors too. Opening the full map, dismissing an older welcome or keeping a saved workspace does not skip it. Existing saved places, workspaces and the last chosen county stay in the browser; no storage is cleared or migrated. The last county can still appear as a return link. The page is also listed as `/arrive`.
+## The six topics
 
-## What is real
+| Topic | Now | Over time |
+| --- | --- | --- |
+| Weather | Airport temperatures and National Weather Service alerts, smoke drawn in the past 24 hours | Warmth and rain since 1895 |
+| Water | River gauges, drought | River flow since 1896, winter water levels in wells since 1961 |
+| Farms | | Wheat since 1926, soybeans since 1940, corn since 1958, cattle since 1975 |
+| People | | People since 1860, jobs since 1998, new homes since 1990 |
+| Ground | Hills | Water well records since 1975, earthquakes since 1981 |
+| History | Today's counties | County lines since 1855, and a link to Kansas through time |
+
+Only one topic is ever on the land. `app/arrive/topics.ts` holds each choice's colors, words and source. The yearly figures come from the site's released tables (`app/arrive/figures.ts`). The page carries only the table its address asks for; the others come one at a time from `/api/kansas-figures`, under an address that changes when a figure does.
+
+Rules the words and colors keep:
+
+- A missing figure is gray and reads "No figure". It is never zero. Years without a figure for any county are not on the line of years, and winters with fewer than 20 counties measured are left out of the wells.
+- A county takes the driest drought level that covers at least half of it, and the thickest smoke drawn over any part of it.
+- Temperatures older than two hours are shown as the last ones, with their time. When a source is down the page says so in plain words.
+- Without an answer from the alerts source the card says nothing about alerts. Silence is not an all-clear.
+- Two counties get a "times" sentence only where a ratio means something. Warmth, river flow and well levels are only shown side by side.
+- History says when lines were drawn. It never says whose land a county was.
+- A color belongs to the legend. The hills shade it a little; the time of day does not change it.
+
+`node scripts/prepare-well-records.mjs` rebuilds the well records per county and year from the Kansas Geological Survey's WWC5 file.
+
+## The card
+
+One large figure, one or two sentences with the date, the county's whole record as a line, the source, and three buttons: See the county, Compare, Save or share. `app/arrive/answers.ts` writes all of it from the records. Compare takes a second county from the search box or from a tap on the land. Save keeps the county in My places, in this browser. Share sends the address.
+
+## What is real in the live view
 
 | On screen | Source |
 | --- | --- |
 | Height of the sun, moon and stars, the moon's phase, light and shadow | Calculated for the current minute (`app/night-sky.ts`, `app/moon.ts`) |
-| Ground | USGS 3DEP heights, the Light Table's smaller file. Drawn 34 times taller than life, and 56 times, as on the county pages, once a county is chosen. The page says so |
-| Color of the land | How far east it is: green in the east, wheat gold, then clay red in the west, lighter on ridges than in valleys. Mood, not a map of crops |
+| Ground | USGS 3DEP heights, drawn 34 times taller than life. The page says so |
+| Color of the land without a topic | How far east it is: green in the east, wheat gold, then clay red in the west. Mood, not a map of crops |
 | Blue lines | Named rivers from the Light Table's rivers file |
-| City names | Ten cities people can place, each standing on its own land. A name that would cover another is left out |
-| Gold lights | Towns with a census count, one light for every 100 people (`app/city-lights.ts`). They lie on the land around the town; where one light falls is not a record. Each town is low by day and comes up when the sun has set at that town |
-| Temperatures | The latest airport readings, no more than two hours old, with their time |
+| Gold lights | Towns with a census count, one light for every 100 people (`app/city-lights.ts`). Where one light falls is not a record |
 | Blue dots | River gauges that measured a flow in the past day |
 
-The colors of the sky and of the light are mood (`openingSky` in `app/arrive-model.ts`): a morning and an evening of their own, one noon and one night. White words on them pass a contrast of 4.5 to 1 at every hour, which a test checks. The sun is drawn only while it is low. When a live source is down the page says that its readings aren't available, and nothing else changes.
-
-The clock is a button. It plays the next 24 hours in 20 seconds, or eight still steps with reduced motion.
+The colors of the sky and of the light are mood (`openingSky` in `app/arrive-model.ts`). White words on them pass a contrast of 4.5 to 1 at every hour, which a test checks.
 
 ## What moves
 
-The land is lit from the first picture. Light then crosses it from the east, the rivers run in, the town lights come up and the names and readings appear, in that order, over in about four seconds (`BEATS` in `app/arrive/scene.ts`). Nothing waits for it: typing and tapping work from the start. Choosing a county dims the rest of the state, flies the camera down to `CHOSEN_VIEW` (`app/county-rise-3d.ts`) and traces the county's border. The link to the county page then keeps the county's number in `sessionStorage` as `kfm-from-opening`, so that page can start from the same picture. With reduced motion every one of these is a cut.
+The land is lit from the first picture. Light then crosses it from the east, the rivers run in, the town lights come up and the names appear, over in about four seconds (`BEATS` in `app/arrive/scene.ts`). Nothing waits for it. Choosing a county keeps the whole state in sight beside the card, turns it a little and traces the border. From the live view, "See the county" hands its last picture to the county page, which flies down out of it. With reduced motion every one of these is a cut.
+
+## Without 3D
+
+The page draws a flat map with the same colors, borders, rivers, names and choices (`app/arrive/flat-map.tsx`, loaded only then). Without scripts it offers the search and the list of counties.
 
 ## Speed
 
-The HTML carries a finished picture for the current light (`public/arrive/`: an AVIF under 25 KB, or a WebP under 60 KB for older browsers). The county shapes, the 3D code and the star catalog load after it has been painted. When frames come slowly the scene draws fewer pixels, never fewer towns or readings. It draws nothing while nothing changes.
+The HTML carries a finished picture for the current light (`public/arrive/`: an AVIF under 25 KB, or a WebP under 60 KB), asked for before any script. The county shapes, the 3D code and the star catalog load after it has been painted. When frames come slowly the scene draws fewer pixels, never fewer records. It draws nothing while nothing changes.
 
-Without 3D graphics the page draws a flat map in the same colors, with the same towns, rivers, temperatures, gauges and choices.
-
-## How the picture becomes the map
-
-The finished picture holds only the land, clear around it, because the page paints the sky. The picture and the 3D land are both fitted to one box on the page, `.frame` in `app/arrive/arrive.module.css`, whose shape comes from `app/arrive/frame.ts`. Both are drawn from the same camera place, so one takes over from the other without a jump at any window size. `app/arrive/prairie.ts` draws the land and `app/arrive/sky.ts` the sun, moon and stars.
-
-The opening no longer shares its light with `app/ground-of-light.ts`, which the Light Table, the county pages and Kansas through time still use.
+The picture and the 3D land are both fitted to one box on the page, `.frame` in `app/arrive/model.module.css`, whose shape comes from `app/arrive/frame.ts`, so one takes over from the other without a jump at any window size.
 
 ## Changing it
 
 - `node scripts/prepare-arrive.mjs` rebuilds the county shapes and the outside edge of the state.
-- `node scripts/prepare-arrive-stills.mjs` redraws the pictures from a running build. Run it after changing the land, its light or the camera, so the picture and the 3D view still line up.
-- `tests/arrive.test.mjs` covers the sun, lights, readings, search and routing. The `opening view` tests in `tests/explorer-startup.browser.mjs` check that every control is in reach at seven screen sizes and that a county is two actions away.
+- `node scripts/prepare-arrive-stills.mjs` redraws the pictures from a running build. Run it after changing the land, its light or the camera.
+- `tests/model.test.mjs` covers the address, the tables and the card's words. `tests/arrive.test.mjs` covers the sun, the lights, search and routing. `tests/opening-menu.browser.mjs` and the `opening view` tests in `tests/explorer-startup.browser.mjs` use it as a visitor does, at seven screen sizes, with a keyboard, with less motion and without 3D.

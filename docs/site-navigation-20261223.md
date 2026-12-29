@@ -9,13 +9,13 @@ the map, and pages added in December could be reached from only one or two place
   Search and Ask KFM beside them. The bar marks the choice a page belongs to. On a phone it is one Menu button that opens the five
   choices and then every page.
 - **A small Menu button on full-screen pages** (`<SiteMenu small />`): the map, its welcome, the county arrivals, the journey, Kansas through
-  time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The opening view
-  has it too. It answers at `/`, the map's own address, so on the way out it renames its step in the history to `/arrive`: that is how Back
-  returns to it. `tests/opening-menu.browser.mjs` checks this.
+  time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The Kansas
+  model at `/` and `/kansas` has it too, and its steps keep the address `/kansas` ([the Kansas model](opening-view.md)).
+  `tests/opening-menu.browser.mjs` checks this.
 - **One list and one name for each page.** `app/site-pages.ts` fills the menu, All pages (`/all-pages`) and the footer. A page's browser
   title starts with the same name.
 - **A page's own tools** sit in one row below its title (`<PageTools>`, and `<LabTools>` on the labs).
-- **The map opens as the map.** The welcome opens from the "?" button or from `/?welcome=1`. The setting that kept it from opening is gone.
+- **"Map" opens the Kansas model.** The older map with every layer is "Expert map", at `/?map=expert`. The welcome opens from the "?" button or from `/?welcome=1`. The setting that kept it from opening is gone.
 - **Back, Forward and Reload return to the same spot** (`app/keep-place.tsx`), also on pages that fill in after they open.
 - **Filters, year and county are in the address** (`useKept` in `app/kept-in-address.ts`). The address is replaced, so a slider leaves no
   trail of Back steps. A value the page does not have falls back to the page as it opens.

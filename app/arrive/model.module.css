@@ -14,7 +14,7 @@
 .head { position: absolute; z-index: 4; inset: 0 0 auto; pointer-events: none; } .head > * > * { pointer-events: auto; }
 .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 12px clamp(12px, 1.6vw, 24px) 0; }
 .name { margin: 0; font-size: 15px; font-weight: 600; } .name button { min-height: 44px; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
-.words { padding: clamp(6px, 1.6vh, 16px) 20px 0; text-align: center; } .words h1 { animation: show .5s ease; } .words > * { pointer-events: none; }
+.words { padding: clamp(6px, 1.6vh, 16px) 20px 0; text-align: center; } .model:not([data-topic=none]) .words h1 { animation: show .5s ease; } .words > * { pointer-events: none; }
 .words h1 { margin: 0; font-size: clamp(30px, 4.6vw, 64px); line-height: 1.02; font-weight: 700; letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 2px 26px rgb(4 12 34 / .4); }
 .words p { margin: 10px 0 0; font-size: 18px; line-height: 1.4; text-shadow: 0 1px 10px rgb(4 12 34 / .6); text-wrap: balance; }
 @media (min-width: 761px) { .model[data-picked=true] .words { padding-right: 400px; } }
