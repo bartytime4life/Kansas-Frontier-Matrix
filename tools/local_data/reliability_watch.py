@@ -167,7 +167,8 @@ def check_live(config: dict, get=fetch) -> dict:
         return {}
     after = 60 * config.get("live_minutes", 10)
     try:
-        if get(config["answer_url"]).get("cache", {}).get("state") == "fresh":
+        # "live" was fetched for this request, "fresh" within the last 15 minutes with the PC still connected.
+        if get(config["answer_url"]).get("cache", {}).get("state") in {"live", "fresh"}:
             return {}
         body = "The site is up, but it is not getting answers from this PC."
     except (OSError, ValueError):

@@ -149,7 +149,7 @@ def test_backup_age_failure_and_the_backup_drive(tmp_path):
 
 def test_live_needs_a_current_answer():
     ask = lambda state: rw.check_live({"answer_url": "a"}, get=lambda url: {"cache": {"state": state}})
-    assert ask("fresh") == {}
+    assert ask("fresh") == ask("live") == {}
     assert "not getting answers" in ask("stale")["live"]["body"]
 
     def offline(url):
