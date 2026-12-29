@@ -120,8 +120,8 @@ export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props)
   const out = (event: React.MouseEvent) => {
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
     if (!link || link.hasAttribute("data-site-menu") || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    // The menu's links load a page in full, like the others here. Map is remembered like the link at the foot.
-    if (link.closest("[data-site-panel]")) { event.stopPropagation(); if (link.getAttribute("href") === "/") remember({ map: true }); }
+    // The menu's links load a page in full, like the others here. Opening Map does not skip future opening visits.
+    if (link.closest("[data-site-panel]")) event.stopPropagation();
     comeBackHere();
   };
 
@@ -168,7 +168,7 @@ export function Arrive({ startedAt, ground, riversHref, feet, counties }: Props)
         <i aria-hidden="true" data-night={dark} />{playing ? "Back to now" : kansasTime(now)}</button>
       <p className={styles.note}>{note}</p>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load, so the server answers with the map */}
-      <a className={styles.map} href="/" onClick={() => remember({ map: true })}>Full map and topics</a>
+      <a className={styles.map} href="/">Full map and topics</a>
     </div>
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- only shown without JavaScript */}
     <noscript><p className={styles.noscript}><a href="/counties">Choose from all 105 counties</a></p></noscript>
