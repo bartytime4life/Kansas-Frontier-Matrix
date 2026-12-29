@@ -119,8 +119,9 @@ test("the game still plays when storage is full but holds an earlier log", async
   assert.match(text(page.render()), /It was .* County/);
 });
 
-test("the page is in the sitemap, linked from the county pages, and never served from an old day", async () => {
+test("the page is in the sitemap, linked from the county list and the menu, and never served from an old day", async () => {
   assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/kansas-guess"/);
-  for (const file of ["app/counties/page.tsx", "app/counties/county-page.tsx"]) assert.match(await readFile(file, "utf8"), /href="\/kansas-guess"/);
+  assert.match(await readFile("app/counties/page.tsx", "utf8"), /href="\/kansas-guess"/);
+  assert.match(await readFile("app/site-pages.ts", "utf8"), /page\("\/kansas-guess"/);
   assert.match(await readFile("app/kansas-guess/page.tsx", "utf8"), /dynamic = "force-dynamic"/);
 });

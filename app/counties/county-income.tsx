@@ -34,14 +34,14 @@ export function CountyIncomeSection({ fips, name }: { fips: string; name: string
       {shareFirst !== null && <li><span>Against the Kansas median</span><strong>{shareFirst}% → {shareLast}%</strong><em>of the state&rsquo;s median income, {INCOME_FIRST} to {year}</em></li>}
     </ul>
 
-    <h3>Median household income</h3>
+    <h4>Median household income</h4>
     <CountyChart
       kind="line" format="dollars" dots={false} labelEvery={5} height={220}
       label={`Line chart of median household income in ${name} and in Kansas, ${INCOME_FIRST} to ${INCOME_LAST}, in dollars of each year; ${missing} have no county estimate and are gaps`}
       series={[{ key: "county", label: name }, { key: "kansas", label: "Kansas" }]}
       rows={years.map(y => ({ x: String(y), values: [incomeValue(county, "income", y), incomeValue(KANSAS_INCOME, "income", y)] }))}
     />
-    <h3>Share of people in poverty</h3>
+    <h4>Share of people in poverty</h4>
     <CountyChart
       kind="line" format="percent" dots={false} labelEvery={5} height={220}
       label={`Line chart of the share of all people and of children under 18 in poverty in ${name}, and of all people in Kansas, ${INCOME_FIRST} to ${INCOME_LAST}; ${missing} are gaps`}

@@ -34,7 +34,7 @@ export function CountyPopulationSection({ fips, name }: { fips: string; name: st
       {parts && <li><span>Net migration, {c0}–{c1}</span><strong>{signed(abroad + domestic)}</strong><em>{signed(abroad)} from abroad, {signed(domestic)} with the rest of the U.S.</em></li>}
     </ul>
 
-    <h3>People each year</h3>
+    <h4>People each year</h4>
     <CountyChart
       kind="line" format="people" dots={false} labelEvery={5} height={220}
       label={`Line chart of ${name}'s population each year from ${POPULATION_FIRST} to ${POPULATION_LAST}: the ${POPULATION_FIRST} census count, then Census Bureau estimates for July 1; the lowest figure is ${NUMBER.format(county.people[lowIndex])} in ${years[lowIndex]} and the highest ${NUMBER.format(county.people[peakIndex])} in ${years[peakIndex]}`}

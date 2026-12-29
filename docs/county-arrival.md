@@ -34,6 +34,27 @@ for the sake of any one county.
 
 Never used as a county's fact: whose land it was, a removal, a massacre or a disaster.
 
+## The five or six facts under it
+
+One rule covers all 105 counties (`app/county-picks.ts`). Nobody picks a fact by hand.
+
+- The page looks at sixteen records, in the six topics of the map: rain, warmth; water in the wells, river flow; wheat,
+  cattle, corn, soybeans; people, ages, jobs, new homes; earthquakes, water well records; borders, census peak.
+- For each record it puts all the counties that have a figure in order. **From each topic the county shows the record where
+  its place is farthest from the middle of that order,** at either end. When two are equally far, the one listed first is
+  shown. Earthquakes count only toward the high end, because most counties have few.
+- A record needs a figure for at least 40 counties in the year compared, or 20 for the wells, where fewer are measured.
+- A topic with no record for the county is left out. If that leaves fewer than five facts, the county's next farthest
+  record joins them.
+- The record in the large sentence is not told again. The people count and the census peak are never both shown.
+- Each fact shows its whole record as a small line, says how it changed in words, and leads to its own section. A place such
+  as "2nd highest of the 42 compared" is written only for the ten counties nearest an end, and never for a shared figure.
+
+Never used: poverty, income, health insurance, crime, deaths, storm damage, drought or disasters. Their tables are not read.
+
+**Today** is the newest temperature from the nearest reporting airport and any weather alert that names the county, both from
+the feeds of `/today`. They load after the page. When a source is down the line says so.
+
 ## What the picture means
 
 - Every point of ground is a measured height (USGS 3D Elevation Program), as on the Light Table.
@@ -66,6 +87,6 @@ opens from the same button for less motion and without 3D, and it is simply ther
 
 `scripts/prepare-county-arrival-stills.mjs` draws the pictures from the running page.
 
-Tests: `tests/county-arrival-facts.test.mjs` checks every number against its source, `tests/county-arrival.test.mjs` the
-timing, scales and pictures, `tests/county-pages-http.test.mjs` the finished pages, and `tests/county-arrival.browser.mjs`
+Tests: `tests/county-arrival-facts.test.mjs` checks every number against its source, `tests/county-picks.test.mjs` the rule for the
+facts under it, `tests/county-arrival.test.mjs` the timing, scales and pictures, `tests/county-pages-http.test.mjs` the finished pages, and `tests/county-arrival.browser.mjs`
 the behavior in a real browser.

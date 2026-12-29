@@ -25,7 +25,7 @@ export function CountyTownsSection({ fips, name }: { fips: string; name: string 
       </tr>)}</tbody>
     </table></div>}
     {historical.length > 0 && <>
-      <h3>Historical towns and military posts</h3>
+      <h4>Historical towns and military posts</h4>
       <ul className={styles.places}>{historical.map(place => <li key={place.name}>{place.name} <em>{PLACE_KIND_LABELS[place.kind].toLowerCase()}</em></li>)}</ul>
       <p className={styles.source}>USGS records these as historical features without dates, so the page cannot say when they were founded or abandoned.</p>
     </>}

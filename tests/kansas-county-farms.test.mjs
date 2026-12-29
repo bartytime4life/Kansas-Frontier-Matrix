@@ -53,9 +53,9 @@ test('Shawnee County shows its farms, and a withheld county says so', async () =
   assert.equal(h.render(h.exports.CountyFarmsSection, { fips: '99999', name: 'Nowhere' }), null);
 });
 
-test('the county page shows farms after storm history', async () => {
+test('the county page shows farms, crops and cattle under Farms', async () => {
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
-  assert.match(page, /<CountyStormsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyFarmsSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
+  assert.match(page, /<CountyTopic id="farms"[^>]*>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyFarmsSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyCropsSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyCattleSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
 });
 
 test('the public download files are the release files unchanged, and their checksums hold', async () => {

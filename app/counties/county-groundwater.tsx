@@ -30,7 +30,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
     </ul>}
 
     {water.change && <>
-      <h3>The water table each winter, against {r0}–{r1}</h3>
+      <h4>The water table each winter, against {r0}–{r1}</h4>
       <FlowStripes
         label={`Stripes for each winter ${GROUNDWATER_FIRST} to ${GROUNDWATER_LAST}, colored by how far the water table in ${name}'s wells had fallen or risen from their ${r0}–${r1} levels`}
         first={GROUNDWATER_FIRST}
@@ -48,7 +48,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
     </>}
 
     {lead && <>
-      <h3>Depth to water at well {lead.name}, each winter</h3>
+      <h4>Depth to water at well {lead.name}, each winter</h4>
       <CountyChart
         kind="bars" format="feet" label={`Bar chart of the depth to water below land surface at well ${lead.name} in ${name}, winters ${GROUNDWATER_FIRST} to ${GROUNDWATER_LAST}; a taller bar means the water was farther down; winters without a reading have no bar`}
         series={[{ key: "depth", label: "Feet below land surface" }]}

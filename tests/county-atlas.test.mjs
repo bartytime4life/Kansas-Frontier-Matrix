@@ -222,30 +222,7 @@ test('chart helpers: rounded axis steps and baseline-anchored bars', async () =>
   assert.match(text(findNode(chart, node => node.type === 'figcaption')), /AB/, 'two series get a legend');
 });
 
-test('the county page leads with a locator map, headline figures and section links', async () => {
-  const highlights = await componentHarness('app/counties/county-highlights.tsx', {
-    '../county-history': history, '../county-pages': pages, '../kansas-county-storms': storms, '../kansas-county-earthquakes': quakes,
-    '../kansas-county-farms': farms, '../kansas-places': places, '../kansas-watersheds': water, '../kansas-river-flow': rivers, '../kansas-groundwater': groundwater, '../kansas-county-crops': crops, '../kansas-county-cattle': cattle, '../kansas-county-income': income, '../kansas-county-population': population, '../kansas-county-age': age, '../kansas-county-jobs': jobs, '../kansas-county-housing': housing, '../kansas-county-insurance': insurance, '../kansas-county-climate': climate, './counties.module.css': css,
-  });
-  const tiles = highlights.exports.countyHighlightTiles('20191');
-  assert.deepEqual([...tiles.map(tile => tile.label)], ['Created', 'Census peak', 'Warmest year', 'Storm records', 'Earthquakes', 'Farms, 2022', 'Stream gauges']);
-  assert.equal(tiles.find(tile => tile.label === 'Earthquakes').value, '1,316');
-  assert.equal(tiles.find(tile => tile.label === 'Earthquakes').href, '#county-earthquakes');
-  for (const county of pages.COUNTY_PAGES) {
-    const links = highlights.exports.countyJumpLinks(county.fips);
-    assert.equal(links[0][0], 'county-glance');
-    assert.ok(links.some(([id]) => id === 'county-history'), county.name);
-    assert.equal(links.some(([id]) => id === 'county-groundwater'), Boolean(groundwater.countyGroundwater(county.fips)), county.name);
-    assert.equal(links.some(([id]) => id === 'county-crops'), Boolean(crops.countyCrops(county.fips)), county.name);
-    assert.ok(links.some(([id]) => id === 'county-income'), county.name);
-    assert.equal(links[links.findIndex(([id]) => id === 'county-income') + 1][0], 'county-insurance', county.name);
-    assert.equal(links[links.findIndex(([id]) => id === 'county-insurance') + 1][0], 'county-jobs', county.name);
-    assert.equal(links[links.findIndex(([id]) => id === 'county-jobs') + 1][0], 'county-housing', county.name);
-    assert.equal(links[links.findIndex(([id]) => id === 'county-history') + 1][0], 'county-population', county.name);
-    assert.equal(links[links.findIndex(([id]) => id === 'county-population') + 1][0], 'county-age', county.name);
-    assert.equal(links.some(([id]) => id === 'county-cattle'), Boolean(cattle.countyCattle(county.fips)?.latest), county.name);
-    assert.equal(links.some(([id]) => id === 'county-rivers'), rivers.countyFlowGauges(county.fips).length > 0, county.name);
-  }
+test('the county page keeps its locator map and names its topics and sections', async () => {
   const locator = await componentHarness('app/counties/county-locator.tsx', { 'next/link': { default: 'a' }, '../county-pages': pages, '../kansas-county-map': map, './counties.module.css': css });
   const svg = locator.render(locator.exports.CountyLocator, { fips: '20173', name: 'Sedgwick County' });
   assert.equal(svg.props['aria-label'], 'Map of Kansas with Sedgwick County highlighted');
@@ -255,9 +232,9 @@ test('the county page leads with a locator map, headline figures and section lin
   assert.equal(locator.render(locator.exports.CountyLocator, { fips: '99999', name: 'Nowhere' }), null);
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
   assert.match(page, /<CountyLocator fips=\{county\.fips\} name=\{county\.name\} \/>/);
-  assert.match(page, /<nav className=\{styles\.jump\} aria-label="On this page">/);
-  assert.match(page, /className=\{`kfm-look \$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the sticky bar offset applies to the headings it links to');
-  assert.match(await readFile('app/counties/counties.module.css', 'utf8'), /\.countyArticle h2\[id\] \{ scroll-margin-top/);
+  assert.match(page, /<nav [^>]*aria-label="What to do next">/);
+  assert.match(page, /className=\{`kfm-look \$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the offset applies to the headings that links lead to');
+  assert.match(await readFile('app/counties/counties.module.css', 'utf8'), /\.countyArticle :is\(h2, h3\)\[id\] \{ scroll-margin-top/);
   for (const id of ['county-glance', 'county-bridges', 'county-map']) assert.match(page, new RegExp(`id="${id}"`));
   const index = await readFile('app/counties/page.tsx', 'utf8');
   assert.match(index, /<CountyAtlasMap counties=\{counties\} metrics=\{metrics\}/);

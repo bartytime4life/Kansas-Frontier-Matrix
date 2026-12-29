@@ -65,9 +65,9 @@ test('Riley County lists its towns with census spans, and the page names what th
   assert.ok(sedgwick.counted.length > 20);
 });
 
-test('the county page shows the towns section after the history, yearly population and age sections', async () => {
+test('the county page shows the towns, jobs, new homes, income and health insurance under People', async () => {
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
-  assert.match(page, /<CountyHistorySection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyPopulationSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyAgeSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyTownsSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
+  assert.match(page, /<CountyTopic id="people"[^>]*>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyPopulationSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyAgeSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyTownsSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyJobsSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyHousingSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyIncomeSection fips=\{county\.fips\} name=\{county\.name\} \/>(?:(?!<\/CountyTopic>)[\s\S])*?<CountyInsuranceSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
 });
 
 test('the public download files are the release files unchanged, and their checksums hold', async () => {

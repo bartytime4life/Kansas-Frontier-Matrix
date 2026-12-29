@@ -38,7 +38,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
       <li><span>Deepest drought</span><strong>{summary.worstDrought.year}</strong><em>drought index {pdsiText(summary.worstDrought.value)} at its lowest month</em></li>
     </ul>
 
-    <h3>Each year&rsquo;s temperature, against {b0}–{b1}</h3>
+    <h4>Each year&rsquo;s temperature, against {b0}–{b1}</h4>
     <ClimateStripes
       label={`Stripes for each year ${first} to ${last}, colored by how much warmer or cooler ${name} was than its ${b0}–${b1} average`}
       first={first}
@@ -47,7 +47,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     />
     <ScaleKey colors={TEMP_RAMP} labels={TEMP_LABELS} label="Temperature stripe colors" />
 
-    <h3>Precipitation each year</h3>
+    <h4>Precipitation each year</h4>
     <CountyChart
       kind="bars" format="inches" label={`Bar chart of ${name}'s total precipitation each year, ${first} to ${last}`}
       series={[{ key: "precip", label: "Precipitation" }]}
@@ -55,7 +55,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
       labelEvery={20} height={220}
     />
 
-    <h3>Drought and wet spells</h3>
+    <h4>Drought and wet spells</h4>
     <ClimateStripes
       label={`Stripes for each year ${first} to ${last}, colored by ${name}'s average Palmer Drought Severity Index`}
       first={first}
@@ -65,7 +65,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <ScaleKey colors={PDSI_RAMP} labels={PDSI_LABELS} label="Drought stripe colors" />
     <p className={styles.source}>The Palmer Drought Severity Index weighs rain against the water that heat and plants draw out of the soil. Zero is normal for the county; −3 or lower is severe drought. {name} averaged severe drought or worse in {summary.droughtYears} of the {years.length} years.</p>
 
-    <h3>A typical year, {n0}–{n1}</h3>
+    <h4>A typical year, {n0}–{n1}</h4>
     <div className={styles.chartPair}>
       <CountyChart
         kind="line" format="degrees" label={`Line chart of ${name}'s average daily high and average temperature by month, ${n0} to ${n1}`}

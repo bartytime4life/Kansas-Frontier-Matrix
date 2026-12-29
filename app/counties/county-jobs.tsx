@@ -31,7 +31,7 @@ export function CountyJobsSection({ fips, name }: { fips: string; name: string }
       {pay !== null && <li><span>Payroll per employee, {JOBS_LAST}</span><strong>{DOLLARS.format(pay)}</strong><em>a year, in {JOBS_LAST} dollars</em></li>}
     </ul>
 
-    <h3>Paid employees each March</h3>
+    <h4>Paid employees each March</h4>
     <CountyChart
       kind="line" format="people" dots={false} labelEvery={5} height={220}
       label={`Line chart of paid private employees in ${name} each March from ${JOBS_FIRST} to ${JOBS_LAST}${withheldYears.length ? `; the line breaks in ${withheldYears.join(", ")}, when the Census Bureau withheld the total` : ""}`}
@@ -39,7 +39,7 @@ export function CountyJobsSection({ fips, name }: { fips: string; name: string }
       rows={years.map((year, i) => ({ x: String(year), values: [county.emp[i]], ...(county.ranges[year] ? { note: `withheld (${county.ranges[year]})` } : {}) }))}
     />
 
-    <h3>Where people work, {JOBS_LAST}</h3>
+    <h4>Where people work, {JOBS_LAST}</h4>
     <div className={styles.tableScroll} role="group" aria-label="Jobs by industry table" tabIndex={0}><table className={`${styles.table} ${styles.sectorTable}`}>
       <thead><tr><th scope="col">Sector</th><th scope="col">Employees, {JOBS_LAST}</th><th scope="col"><span className={styles.visuallyHidden}>Share</span></th><th scope="col">{JOBS_FIRST}</th><th scope="col">Establishments</th></tr></thead>
       <tbody>{sectors.map(item => {

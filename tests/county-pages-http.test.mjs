@@ -36,7 +36,7 @@ test('the production server links to the directory and renders all county profil
     // The framework's error boundary can also return 200. Require the actual page heading.
     const heading = html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1].replaceAll('<!-- -->', '').replace(/<[^>]+>/g, '');
     assert.equal(heading, name, slug);
-    assert.ok(html.replaceAll('<!-- -->', '').includes(`Everything about ${name}, Kansas`), slug);
+    assert.ok(html.replaceAll('<!-- -->', '').includes(`More about ${name}`), slug);
     // The arrival is whole before any script runs: the fact, its figure, its source, the finished picture and the still version.
     const { sentence, show, source } = arrivals.facts[fips], top = html.slice(html.indexOf('id="county-arrival"'), html.indexOf('id="county-everything"'));
     for (const words of [sentence, show, source.label, `/county-arrival/${slug}-wide.webp`, `/county-arrival/${slug}-tall.webp`, 'role="img"', '<noscript>']) assert.ok(top.includes(words.replaceAll("'", '&#x27;').replaceAll('&', words.includes("'") ? '&' : '&amp;')), `${slug} arrival: ${words}`);
@@ -46,8 +46,10 @@ test('the production server links to the directory and renders all county profil
     for (const tag of [`<meta property="og:image" content="${image}"/>`, `<meta name="twitter:image" content="${image}"/>`, '<meta name="twitter:card" content="summary_large_image"/>']) assert.ok(html.includes(tag), `${slug} link picture: ${tag}`);
     assert.ok(!html.includes('og-guided.png'), `${slug} general picture`);
     assert.ok(html.includes('people lived in'), `${slug} population`);
-    assert.ok(html.includes('<h2 id="county-bridges">Bridges</h2>'), `${slug} bridge inventory`);
-    assert.ok(html.includes(`highlighted`) && html.includes('aria-label="On this page"'), `${slug} locator map and section links`);
+    assert.ok(html.includes('<h3 id="county-bridges">Bridges</h3>'), `${slug} bridge inventory`);
+    assert.ok(html.includes(`highlighted`) && html.includes('aria-label="What to do next"'), `${slug} locator map and the choices at the end`);
+    assert.ok([5, 6].includes([...top.matchAll(/<li><a href="#(county-[a-z]+)"/g)].filter(([, id]) => html.includes(`<h3 id="${id}"`)).length), `${slug} has five or six facts, each leading to its section`);
+    assert.equal([...html.matchAll(/data-county-topic="/g)].length, 6, `${slug} has the six topics`);
     assert.ok(html.includes('Census Bureau comparison method'), `${slug} survey methodology`);
     assert.ok(html.includes(`href="/labs/observatory?county=${fips}"`), `${slug} Observatory link`);
     if (slug === 'anderson') {

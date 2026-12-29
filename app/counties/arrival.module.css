@@ -1,5 +1,5 @@
 /* A county's arrival: one screen, the words on the left of a wide screen or above on a tall one, and the land beside them. */
-.arrival { --glow: #ffb45c; position: relative; height: 100vh; height: 100svh; min-height: 560px; margin: 0 calc(-1 * clamp(16px, 4vw, 72px)); overflow: hidden; background: #000; color: #fff; isolation: isolate; scroll-margin-top: 0; }
+.arrival { --glow: #ffb45c; position: relative; height: 100vh; height: 100svh; min-height: 720px; margin: 0 calc(-1 * clamp(16px, 4vw, 72px)); overflow: hidden; background: #000; color: #fff; isolation: isolate; scroll-margin-top: 0; }
 .arrival[data-light=crops] { --glow: #ffcf4a; } .arrival[data-light=water] { --glow: #6fd0ff; } .arrival[data-light=sky] { --glow: #ff9fa8; } .arrival[data-light=land] { --glow: #f6e6c4; }
 .arrival :focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
 .end, .start, .stage, .stage canvas, .tags { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -19,12 +19,12 @@
 .arrival::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / .82), rgb(0 0 0 / .66) 26%, transparent 54%), linear-gradient(0deg, rgb(0 0 0 / .6), transparent 22%); transition: opacity .9s; }
 /* The first picture is the opening's own, so nothing is laid over it until it moves. */
 .arrival[data-opening=true]:is([data-first=true], [data-mode=waiting], [data-beat=find][data-mode=playing])::after { opacity: 0; }
-.words { position: absolute; z-index: 3; left: clamp(16px, 4vw, 72px); top: 0; bottom: 118px; width: min(37vw, 660px); display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+.words { position: absolute; z-index: 3; left: clamp(16px, 4vw, 72px); top: 0; bottom: 262px; width: min(37vw, 660px); display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
 .words a { pointer-events: auto; }
-.name { margin: 0; font-size: min(calc(37vw / var(--letters) * 1.72), 15.5vh, 170px); line-height: .84; font-weight: 750; letter-spacing: -.055em; }
+.name { margin: 0; font-size: min(calc(37vw / var(--letters) * 1.72), 13vh, 150px); line-height: .84; font-weight: 750; letter-spacing: -.055em; }
 .name span { display: block; margin-top: .3em; font-size: max(.3em, 22px); line-height: 1; font-weight: 500; letter-spacing: -.02em; color: rgb(255 255 255 / .8); }
-.fact { margin: clamp(16px, 3.4vh, 34px) 0 0; font-size: clamp(21px, 1.95vw, 33px); line-height: 1.22; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
-.figure { position: relative; margin: clamp(10px, 2.2vh, 22px) 0 0; font-size: clamp(16px, 1.15vw, 20px); color: rgb(255 255 255 / .82); }
+.fact { margin: clamp(10px, 2vh, 26px) 0 0; font-size: clamp(20px, 1.8vw, 31px); line-height: 1.22; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+.figure { position: relative; margin: clamp(6px, 1.2vh, 16px) 0 0; font-size: clamp(16px, 1.15vw, 20px); color: rgb(255 255 255 / .82); }
 .figure b { position: relative; display: inline-block; margin-right: .1em; font-size: 2.3em; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; color: var(--glow); font-variant-numeric: tabular-nums; }
 /* While the columns rise, a running copy of the number stands where the real one is. */
 .figure i { position: absolute; left: 0; top: 0; font-style: normal; visibility: hidden; }
@@ -41,13 +41,16 @@
 .arrival[data-act=first][data-mode=playing]:is([data-beat=line], [data-beat=own]) .figure { visibility: visible; } .arrival[data-act=first][data-mode=playing] .figure span { opacity: 1; }
 .figure em { display: flex; align-items: baseline; gap: .28em; white-space: nowrap; } .figure em strong { font-weight: 700; } .figure em small { font-size: max(.26em, 18px); font-weight: 600; letter-spacing: -.01em; }
 .arrival[data-act=river] .figure em { color: #6fd0ff; }
-.source { margin: 10px 0 0; font-size: 14px; } .source a { color: rgb(255 255 255 / .74); display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+.source { margin: 2px 0 0; font-size: 14px; } .source a { color: rgb(255 255 255 / .74); display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+/* What is happening there now. It keeps its room while the readings come. */
+.now { margin: 12px 0 0; min-height: 4.1em; font-size: 16px; line-height: 1.4; color: rgb(255 255 255 / .9); pointer-events: auto; transition: opacity .45s; } .now b { margin-right: .35em; color: var(--glow); } .now strong { font-weight: 700; } .now a { white-space: nowrap; color: #fff; text-underline-offset: 3px; }
+.arrival[data-mode=playing] .now, .arrival[data-mode=waiting] .now, .arrival[data-first=true] .now, .arrival[data-mode=lineup] .now { opacity: 0; pointer-events: none; }
 .caption { position: absolute; left: 0; bottom: 0; display: grid; gap: 4px; margin: 0; opacity: 0; transition: opacity .3s; } .caption strong { text-wrap: balance; font-size: clamp(18px, 1.4vw, 23px); font-weight: 650; } .caption span { text-wrap: balance; font-size: 14px; color: rgb(255 255 255 / .76); }
 .arrival[data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .caption, .arrival[data-mode=lineup] .caption { opacity: 1; }
 
 .arrival[data-flat=true] .caption span, .arrival[data-flat=true]:not([data-act=line]) .caption { display: none; }
 /* The fact as a flat, still picture. It stands beside the words over the darkened land. */
-.still { position: absolute; z-index: 2; display: var(--still, none); left: 43%; right: clamp(16px, 4vw, 72px); top: 96px; bottom: 150px; background: rgb(0 0 0 / .78); } .arrival[data-flat=true] .still { display: block; } .arrival[data-flat=true] .end { filter: brightness(.22); }
+.still { position: absolute; z-index: 2; display: var(--still, none); left: 43%; right: clamp(16px, 4vw, 72px); top: 96px; bottom: 286px; background: rgb(0 0 0 / .78); } .arrival[data-flat=true] .still { display: block; } .arrival[data-flat=true] .end { filter: brightness(.22); }
 .bars { position: relative; height: calc(100% - 34px); } .bars svg { display: block; width: 100%; height: 100%; overflow: visible; border-bottom: 1px solid rgb(255 255 255 / .5); }
 .still .others { fill: #4c6b80; } .still .own { fill: var(--glow); } .still .leader { stroke: var(--glow); vector-effect: non-scaling-stroke; stroke-width: 1px; } .people { fill: none; stroke: var(--glow); stroke-linecap: round; }
 .bars span { position: absolute; display: grid; justify-items: center; transform: translate(-50%, -8px); white-space: nowrap; } .bars span[data-edge=right] { transform: translate(-100%, -8px); justify-items: end; } .bars span[data-edge=left] { transform: translate(0, -8px); justify-items: start; }
@@ -59,11 +62,14 @@
 
 .foot { position: absolute; z-index: 4; left: clamp(16px, 4vw, 72px); right: clamp(16px, 4vw, 72px); bottom: clamp(18px, 3.4vh, 34px); transition: opacity .45s; }
 .arrival[data-mode=playing] .foot, .arrival[data-mode=waiting] .foot, .arrival[data-first=true] .foot { opacity: 0; pointer-events: none; }
-.act, .lined { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; } .act[hidden], .lined[hidden] { display: none; }
-.foot .go, .foot .more { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 26px; border-radius: 999px; font-size: 17px; font-weight: 700; text-decoration: none; }
-.foot .go { background: var(--glow); color: #14100a; } .foot .go:hover { filter: brightness(1.12); }
-.foot .more { border: 1px solid rgb(255 255 255 / .5); background: rgb(0 0 0 / .45); color: #fff; } .foot .more:hover { background: rgb(255 255 255 / .16); }
-.small { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-left: auto; }
+.lined { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; } .act[hidden], .lined[hidden] { display: none; }
+.foot .go { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 26px; border-radius: 999px; background: var(--glow); color: #14100a; font-size: 17px; font-weight: 700; text-decoration: none; } .foot .go:hover { filter: brightness(1.12); }
+/* Six facts in one row, each a link to its own section. */
+.facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.facts a { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; padding: 11px 13px 12px; border-radius: 14px; background: rgb(13 20 28 / .9); color: #fff; text-decoration: none; line-height: 1.3; } .facts a:hover { background: rgb(30 43 57 / .96); }
+.facts span { font-size: 14px; font-weight: 650; color: var(--glow); } .facts strong { font-size: clamp(20px, 1.75vw, 26px); line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .facts small { font-size: 14px; color: rgb(255 255 255 / .84); } .facts em { margin-top: 5px; font-style: normal; font-size: 14px; }
+.spark { display: block; margin-top: auto; padding-top: 7px; font-style: normal; } .spark svg { display: block; width: 100%; height: 26px; overflow: visible; } .spark path { fill: none; stroke: var(--glow); stroke-width: 1.6px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; } .spark b { display: flex; justify-content: space-between; font-weight: 400; font-size: 12px; color: rgb(255 255 255 / .74); } .spark u { text-decoration: none; }
+.small { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 6px; }
 .foot button { min-height: 48px; padding: 0 14px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .45); text-underline-offset: 5px; cursor: pointer; text-shadow: 0 1px 8px #000; } .foot button:hover { text-decoration-color: currentColor; }
 
 .tags { z-index: 2; pointer-events: none; overflow: hidden; }
@@ -74,14 +80,24 @@
 .tags [data-kind=end]::after { content: ""; position: absolute; left: calc(50% + var(--lean)); top: 100%; width: 1px; height: var(--drop); background: rgb(255 255 255 / .7); }
 
 @media (max-aspect-ratio: 1 / 1) {
+  /* On a phone the land keeps the first screen, with the first facts over its lower edge and the rest just below. */
+  .arrival { display: flow-root; height: auto; min-height: 0; } .end, .start, .stage, .tags, .arrival::after { height: 100vh; height: 100svh; bottom: auto; }
   .arrival::after { background: linear-gradient(180deg, rgb(0 0 0 / .8), rgb(0 0 0 / .62) 30%, transparent 52%), linear-gradient(0deg, rgb(0 0 0 / .72), transparent 30%); }
   .words { right: 16px; bottom: auto; top: 64px; width: auto; display: block; }
   .name { font-size: min(calc(92vw / (var(--letters) + 3.3) * 1.72), 17.4vw, 128px); } .name span { display: inline; margin: 0 0 0 .22em; font-size: max(.32em, 20px); line-height: .84; }
   .fact { margin-top: 14px; font-size: clamp(20px, 5.5vw, 34px); } .figure { margin-top: 8px; } .figure b { font-size: 1.9em; } .source { margin-top: 2px; }
   .figure em { font-size: 52px; }
   .caption { position: static; margin-top: 6px; } .caption strong { font-size: 18px; }
-  .still { left: 16px; right: 16px; top: 46%; bottom: 168px; } .bars b, .bars i { font-size: 15px; } .shapes ul { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; } .shapes li svg { height: 8vh; } .shapes[data-many=false] li svg { height: 26vh; } .shapes li b { font-size: 14px; }
-  .foot { left: 16px; right: 16px; bottom: 14px; } .act { gap: 10px; } .foot .go, .foot .more { flex: 1 1 100%; min-height: 52px; } .small { margin: 0; width: 100%; flex-wrap: wrap; gap: 2px 0; justify-content: space-between; } .foot button { padding: 0 3px; font-size: 15px; }
+  .still { left: 16px; right: 16px; top: 46svh; bottom: auto; height: calc(max(100svh - 212px, 540px) - 46svh - 12px); } .bars b, .bars i { font-size: 15px; } .shapes ul { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 8px; } .shapes li svg { height: 8vh; } .shapes[data-many=false] li svg { height: 26vh; } .shapes li b { font-size: 14px; }
+  .foot { position: relative; left: auto; right: auto; bottom: auto; margin-top: max(100svh - 212px, 540px); padding: 0 12px 8px; } .foot .go { flex: 1 1 100%; min-height: 52px; } .small { margin: 2px 0 0; width: 100%; flex-wrap: wrap; gap: 2px 0; justify-content: space-between; }
+  .now { margin-top: 5px; min-height: 2.7em; font-size: 14.5px; line-height: 1.32; }
+  .facts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .facts a { padding: 8px 9px; border-radius: 11px; } .facts strong { font-size: 18px; } .facts small, .facts em { font-size: 12.5px; line-height: 1.22; } .facts em { margin-top: 3px; } .spark svg { height: 20px; } .foot button { padding: 0 3px; font-size: 15px; }
 }
+/* Six facts still share one row on a phone held sideways and on a small tablet. */
+@media (min-aspect-ratio: 1 / 1) and (max-width: 1180px) {
+  .facts { gap: 6px; } .facts a { padding: 9px 9px 10px; } .facts strong { font-size: clamp(16px, 1.95vw, 22px); } .facts small, .facts em { font-size: 12.5px; line-height: 1.25; }
+  .words { bottom: 280px; } .now { font-size: 14.5px; } .name { font-size: min(calc(37vw / var(--letters) * 1.72), 78px); } .fact { font-size: 19px; }
+}
+@media (max-aspect-ratio: 1 / 1) and (max-height: 700px) { .arrival::after { background: linear-gradient(180deg, rgb(0 0 0 / .88), rgb(0 0 0 / .74) 40%, transparent 58%); } }
 @media (prefers-reduced-motion: reduce) { .arrival * { transition: none !important; } }
-@media print { .arrival { height: auto; min-height: 0; margin: 0; overflow: visible; background: none; color: #000; } .end, .start, .stage, .tags, .still, .foot, .caption, .figure em { display: none !important; } .words { position: static; width: auto; } .words * { color: #000 !important; } .figure i { display: none; } }
+@media print { .arrival { height: auto; min-height: 0; margin: 0; overflow: visible; background: none; color: #000; } .end, .start, .stage, .tags, .still, .small, .lined, .caption, .figure em { display: none !important; } .arrival::after { display: none; } .foot { position: static; margin: 12px 0 0; padding: 0; opacity: 1; } .facts a { background: none; border: 1px solid #999; } .facts * { color: #000 !important; } .spark path { stroke: #000; } .words { position: static; display: block; width: auto; } .now { opacity: 1; } .words * { color: #000 !important; } .figure i { display: none; } }

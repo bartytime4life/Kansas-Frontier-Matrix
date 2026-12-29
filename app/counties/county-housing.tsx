@@ -45,7 +45,7 @@ export function CountyHousingSection({ fips, name }: { fips: string; name: strin
       {valuePerHome !== null && <li><span>Building cost per home, {HOUSING_LAST}</span><strong>{DOLLARS.format(valuePerHome)}</strong><em>on the permits, without land</em></li>}
     </ul>
 
-    <h3>Homes permitted each year, by size of building</h3>
+    <h4>Homes permitted each year, by size of building</h4>
     <CountyChart
       kind="stacked" format="count" labelEvery={5} height={220}
       label={`Stacked bar chart of new homes permitted in ${name} each year from ${HOUSING_FIRST} to ${HOUSING_LAST}, split into single-family homes, buildings of two to four homes, and buildings of five or more${missing.length ? `; no bar in ${missing.join(", ")}, when no permit place reported` : ""}`}
