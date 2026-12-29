@@ -23,7 +23,7 @@ async function load(path) {
 const { fromAddress, toAddress, START } = await load('app/arrive/model-address.ts');
 const { TOPICS, LOOKS, stepOf, isLive } = await load('app/arrive/topics.ts');
 const { figures, borders, gaugeNames } = await load('app/arrive/figures.ts');
-const { answerFor, against } = await load('app/arrive/answers.ts');
+const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { COUNTY_PAGES } = await load('app/county-pages.ts');
 const { tables, edition } = figures(), fipsOf = slug => COUNTY_PAGES.find(item => item.slug === slug).fips;
@@ -88,4 +88,15 @@ test('a county takes the driest level over half its land, and no drawing means n
 test('gauges and older borders travel separately and stay small', () => {
   assert.equal(Object.keys(gaugeNames()).length, 105); assert.ok(borders().length > 105);
   assert.ok(borders().every(era => era.start && era.end && era.path && !('kind' in era)));
+});
+
+test('the history years are exactly the ones whose last day shows new county lines', () => {
+  const eras = borders(), drawn = year => JSON.stringify(eras.filter(era => era.start <= `${year}-12-31` && era.end >= `${year}-12-31`).map(era => era.path).sort());
+  const changed = []; for (let year = 1856; year <= 2000; year++) if (drawn(year) !== drawn(year - 1)) changed.push(year);
+  assert.deepEqual(yearsRedrawn(eras, 2026), [1855, ...changed, 2026]);
+  assert.ok(changed.includes(1978), 'Riley and Geary changed in April 1978');
+});
+
+test('the warmth sentence fits a cold year as well as a warm one', () => {
+  assert.doesNotMatch(LOOKS.warmth.most, /above|below/);
 });
