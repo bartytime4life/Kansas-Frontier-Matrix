@@ -6314,16 +6314,40 @@ for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [
   await p.key('Enter', 'Enter', 13);
   await p.wait(`location.pathname==='/counties/finney'`, 'the county page opens');
 });
-test('opening view sends people who use the full map straight to it', { timeout: 90000 }, async t => {
+for (const [label, stored] of [
+  ['old welcome dismissal', { 'kfm.explorer.guide.dismissed.v2': '1' }],
+  ['saved workspace', { 'kfm-map-workspaces-v1': '[]' }],
+  ['previous map visit and county', { 'kfm-arrive-v1': '{"map":true,"county":"20055"}' }],
+]) for (const [width, height] of [[1280, 800], [390, 844]]) test(`opening view welcomes a returning visitor with ${label} at ${width}x${height}`, { timeout: 90000 }, async t => {
+  const b = await browser(t), p = await pageSession(b, width, height);
+  const { identifier } = await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `if(location.origin===${JSON.stringify(origin.origin)}){for(const [key,value] of Object.entries(${JSON.stringify(stored)}))localStorage.setItem(key,value);}` });
+  await p.call('Page.navigate', { url: origin.href });
+  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.' && ['3d','flat'].includes(document.querySelector('[data-view]')?.dataset.view)`, 'saved browser state does not redirect away from the opening');
+  await p.call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  assert.equal(await p.evaluate('location.pathname+location.search'), '/');
+  for (const [key, value] of Object.entries(stored)) assert.equal(await p.evaluate(`localStorage.getItem(${JSON.stringify(key)})`), value, 'the original saved data stays intact');
+  if ('kfm-arrive-v1' in stored) assert.equal(await p.evaluate(`document.querySelector('a[href="/counties/finney"]')?.textContent`), 'Back to Finney County');
+});
+for (const entry of ['footer', 'menu']) test(`opening view keeps the full map one link away from the ${entry} without skipping the next visit`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, 1280, 800);
   await p.call('Page.navigate', { url: origin.href });
   await p.wait(`document.querySelector('[data-view]')?.dataset.view==='3d'`, 'opening view');
-  await p.evaluate(`[...document.querySelectorAll('main a')].find(node=>node.textContent==='Full map and topics').click()`);
+  if (entry === 'menu') {
+    await p.evaluate(`document.querySelector('[data-site-menu]').click()`);
+    await p.wait(`document.querySelector('[data-site-panel] nav[aria-label=Main] a[href="/"]')`, 'the opening menu exposes Map');
+    await p.evaluate(`document.querySelector('[data-site-panel] nav[aria-label=Main] a[href="/"]').click()`);
+  } else await p.evaluate(`[...document.querySelectorAll('main a')].find(node=>node.textContent==='Full map and topics').click()`);
   await p.wait(`document.querySelector('.atlas-studio')`, 'the link opens the full map at the same address');
   assert.equal(await p.evaluate('location.pathname+location.search'), '/');
+  const history = await p.call('Page.getNavigationHistory'), opening = history.entries[history.currentIndex - 1], map = history.entries[history.currentIndex];
+  assert.equal(new URL(opening.url).pathname, '/arrive', 'the opening keeps its own history entry');
+  await p.call('Page.navigateToHistoryEntry', { entryId: opening.id });
+  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.' && document.querySelector('[data-view]')?.dataset.view==='3d'`, 'Back returns to the opening');
+  await p.call('Page.navigateToHistoryEntry', { entryId: map.id });
+  await p.wait(`document.querySelector('.atlas-studio')`, 'Forward returns to the chosen full map');
   await p.call('Page.navigate', { url: 'about:blank' });
   await p.call('Page.navigate', { url: origin.href });
-  await p.wait(`document.querySelector('.atlas-studio')`, 'the next visit skips the opening');
+  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.' && document.querySelector('[data-view]')?.dataset.view==='3d'`, 'the next direct visit shows the opening again');
 });
 for (const [width, height, graphics] of [[1366, 768], [390, 844], [844, 390], [360, 740, 'none'], [1366, 768, 'none']]) test(`kansas through time is held in the hand at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);

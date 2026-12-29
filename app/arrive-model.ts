@@ -141,7 +141,7 @@ export function readingNear(records: readonly MetarObservation[], lon: number, l
   return best && { station: best.station, place: airport(best), lon: best.lon, lat: best.lat, degrees: whole(toF(best.tempC!)), observedAt: best.observedAt };
 }
 
-/** What the visitor did last time, kept on this device only: the county they chose, or that they use the full map. */
+/** The last county chosen here, kept on this device only. Old map flags are read for compatibility, not navigation. */
 export const ARRIVE_KEY = "kfm-arrive-v1";
 /** The county a visitor is on the way to, for this tab only, so its page can start from the picture the opening ended on. */
 export const FROM_OPENING = "kfm-from-opening";
@@ -154,5 +154,3 @@ export function parseRemembered(raw: string | null): Remembered {
     return { ...(value?.map === true ? { map: true as const } : {}), ...(typeof value?.county === "string" && /^20\d{3}$/.test(value.county) ? { county: value.county } : {}) };
   } catch { return {}; }
 }
-/** Runs before the page is drawn: someone who uses the full map goes straight to it. Pressing Back still returns here. */
-export const RETURNING = `try{var s=localStorage,w=JSON.parse(s.getItem("${ARRIVE_KEY}")||"{}"),n=performance.getEntriesByType("navigation")[0],t=sessionStorage;if(location.pathname==="/"&&(!n||n.type!=="back_forward")&&(w&&w.map===true||s.getItem("kfm.explorer.guide.dismissed.v2")==="1"||s.getItem("kfm-map-workspaces-v1"))&&!(Date.now()-t.getItem("kfm-arrive-sent")<5e3)){t.setItem("kfm-arrive-sent",Date.now());location.replace("/")}}catch(e){}`;

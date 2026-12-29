@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { RETURNING } from "../arrive-model";
 import { COUNTY_PAGES } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import averages from "../journey/ground.generated.json";
@@ -20,7 +19,6 @@ const moment = () => Date.now();
 export default function Page() {
   const now = moment();
   return <main>
-    <script dangerouslySetInnerHTML={{ __html: RETURNING }} />
     <Arrive startedAt={now} ground={ground.small} riversHref={records.hrefs.rivers} feet={averages.counties} counties={COUNTY_PAGES.map(({ fips, name, slug }) => ({ fips, name, slug }))} />
   </main>;
 }

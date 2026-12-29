@@ -10,7 +10,7 @@ A direct visit to `/` starts with one screen: Kansas as one solid block of land,
 - any address with a question mark, including saved and shared map views. `/?` is the full map itself, which is what browser tests use
 - page data requests, crawlers, scripts and browsers too old to send `Sec-Fetch-Site`
 
-Someone who has opened the full map, dismissed the old welcome screen or saved a map workspace goes straight to the map on the next visit. That is read from their own browser, and nothing is sent anywhere. The page is also listed as `/arrive`.
+A direct visit shows the opening for returning visitors too. Opening the full map, dismissing an older welcome or keeping a saved workspace does not skip it. Existing saved places, workspaces and the last chosen county stay in the browser; no storage is cleared or migrated. The last county can still appear as a return link. The page is also listed as `/arrive`.
 
 ## What is real
 
