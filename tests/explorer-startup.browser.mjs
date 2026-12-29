@@ -6288,7 +6288,8 @@ for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [
     const out=[...document.querySelectorAll('main h1,main label,main input,main button,main a')].flatMap(node=>{
       const r=node.getBoundingClientRect();if(!r.width)return[];
       const inside=r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-      return inside&&(node===hit||node.contains(hit)||hit?.contains(node))?[]:[(node.getAttribute('aria-label')||node.textContent||node.id).slice(0,40)];
+      // A tap on the title falls through to the land.
+      return inside&&(node.tagName==='H1'||node===hit||node.contains(hit)||hit?.contains(node))?[]:[(node.getAttribute('aria-label')||node.textContent||node.id).slice(0,40)];
     });
     if(document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight)out.push('page scrolls');return out;
   })()`).then(cut => assert.deepEqual(cut, [], label));

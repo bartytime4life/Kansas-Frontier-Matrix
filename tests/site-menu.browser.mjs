@@ -9,7 +9,7 @@ const origin = new URL(process.env.KFM_NODE_TEST_ORIGIN ?? 'http://127.0.0.1:518
 assert.equal(origin.protocol, 'http:');
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'never aimed at a hosted site');
 const SCREENS = { desktop: { viewport: { width: 1280, height: 800 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } };
-const CHOICES = [['Map', '/'], ['Counties', '/counties'], ['Stories', '/all-pages'], ['Labs', '/science'], ['Data', '/datasets']];
+const CHOICES = [['Map', '/kansas'], ['Counties', '/counties'], ['Stories', '/all-pages'], ['Labs', '/science'], ['Data', '/datasets']];
 const MENU = '[data-site-menu]:visible', PANEL = '[data-site-panel]';
 
 async function visit(t, screen, extra = {}) {

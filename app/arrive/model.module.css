@@ -31,7 +31,7 @@
 .tags .tip b { transform: translate(-50%, -170%); padding: 7px 13px; border-radius: 999px; background: #0f1c2b; color: #ffe2a6; text-shadow: none; }
 .legend { margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; list-style: none; font-size: 14px; } .legend li { display: flex; align-items: center; gap: 8px; } .legend i { width: 22px; height: 14px; border-radius: 4px; box-shadow: 0 0 0 1px rgb(255 255 255 / .25); }
 .row { display: flex; align-items: center; justify-content: center; gap: 26px; width: min(100%, 1120px); } .row:empty { display: none; }
-.controls { position: absolute; z-index: 5; inset: auto 0 0; display: grid; justify-items: center; gap: 12px; padding: 30px 16px clamp(12px, 2vh, 20px); background: linear-gradient(180deg, transparent, rgb(6 14 30 / .72) 60%); }
+.controls { position: absolute; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: 30px 16px clamp(12px, 2vh, 20px); background: linear-gradient(180deg, transparent, rgb(6 14 30 / .72) 60%); }
 .topics { display: flex; gap: 8px; } .topics button { display: inline-flex; align-items: center; gap: 9px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: rgb(10 22 42 / .86); color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; transition: background .25s, color .25s; }
 .topics svg { width: 24px; height: 24px; fill: none; stroke: #f0cf86; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; } .topics button:not([aria-pressed=true]):hover { background: #1a3354; } .topics [aria-pressed=true] { background: #f0cf86; color: #14202b; } .topics [aria-pressed=true] svg { stroke: #14202b; }
 .options { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(10 22 42 / .8); } .options button { white-space: nowrap; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; } .options [aria-pressed=true] { background: #fffaf0; color: #14202b; }
@@ -60,7 +60,7 @@
 .flat text { fill: #fff; font-size: 19px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgb(6 12 24 / .85); stroke-width: 5px; stroke-linejoin: round; } .flat .degrees { font-size: 1.35em; }
 .noscript { position: absolute; z-index: 7; bottom: 130px; width: 100%; text-align: center; font-size: 18px; } .noscript a { color: #fff; }
 
-@media (max-width: 960px) { .row { flex-direction: column; gap: 10px; } }
+@media (max-width: 960px) { .row { flex-direction: column; gap: 10px; } .topics { gap: 4px; } .topics button { gap: 7px; padding: 0 14px 0 11px; font-size: 16px; } }
 @media (max-width: 760px) {
   .frame { top: 49%; width: 97vw; aspect-ratio: var(--tall); }
   .bar { grid-template-columns: auto 1fr; gap: 10px; } .name { display: none; } .place { width: 100%; }
@@ -88,4 +88,5 @@
   .card { inset: 58px auto auto 12px; width: 300px; max-height: calc(100svh - 70px); overflow: auto; padding: 12px 16px; font-size: 14px; } .model[data-picked=true] .controls { padding-left: 324px; } .model[data-picked=true] .topics { gap: 2px; } .model[data-picked=true] .topics button { padding: 0 8px; font-size: 13px; } .model[data-picked=true] .topics svg { display: none; } .card .line, .card .source { display: none; } .card p { margin-top: 5px; } .card .figure b { font-size: 34px; } .card .acts { flex-wrap: nowrap; gap: 5px; margin-top: 10px !important; } .card .acts > * { padding: 0 8px; min-height: 44px; font-size: 12px; white-space: nowrap; } .card .acts .main { flex: 1 1 auto; } .model[data-picked=true] :is(.words, .legend, .options) { display: none; }
   .flat, .model[data-picked=true] .flat { left: 70%; top: 46%; width: 54vw; }
 }
+@media (max-height: 560px) and (min-width: 540px) and (max-width: 700px) { .topics button { padding: 0 9px; font-size: 13px; } .topics svg { display: none; } }
 @media (prefers-reduced-motion: reduce) { .model[data-view="3d"] .still, .model::before, .tags [data-tag], .stage canvas:first-of-type { transition: none; } .stage canvas, .words h1, .card { animation: none; } }
