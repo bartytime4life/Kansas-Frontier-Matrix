@@ -58,7 +58,7 @@ The recipe now includes the two county adapter/validator files as well as the th
 5. Match the installed kit, server build and signed delegations to the reviewed recipe, preserving existing service configuration. Verify continued old-feed publication before activating counties. The profile's two-hour window applies to product preparation for commit; historical boundary age is not misreported as fresh measurement data.
 6. Publish one reviewed county snapshot through the explicit manual command. Verify the committed read/download hashes, effective day, source locators, expiry/withdrawal behavior and the desktop/mobile map. Test Set map to date, another day, Return to Present, source inspection and style recovery before broader county publication.
 
-The prior [publication cutover procedure](second-pc-pipeline.md) remains applicable. Tests with ephemeral fixture signatures do not substitute for real approvals or operational readback.
+The owner's private publication procedure remains applicable. Tests with ephemeral fixture signatures do not substitute for real approvals or operational readback.
 
 ## Validation, limits and rollback
 

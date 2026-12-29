@@ -117,8 +117,8 @@ pipeline tests; actual hosted acceptance remains separate.
 
 Pause the four user timers and wait on their shared kernel lock before installing
 worker changes, preserve local edits, test, then restore the timers. The current
-`dev` deployment remains a user-level installation; do not run the system
-installer or switch to `/srv` as part of this update. The test PC `devil`, inference
+deployment remains a user-level installation; do not run the system
+installer or switch to `/srv` as part of this update. The test computer, inference
 services, DNS and the preserved Sites app have no new role.
 
 

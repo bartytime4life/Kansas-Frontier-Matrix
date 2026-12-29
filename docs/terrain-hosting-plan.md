@@ -11,7 +11,7 @@ Owner direction, 2026-11-24: optimize the actual Kansas Frontier Matrix website 
 | Standard statewide Ground overview | Shipped with the GoDaddy application, `public/data/terrain/kansas-ground-overview-v1.json` | 195,650bytes;96x96 output grid; exact version/hash; not statewide native1m detail |
 | Prepared Ground receipts and native Surface/Canopy grids | GoDaddy `public/assets/kfm-terrain-cache-v1/`, compressed copies of schema-validated public outputs received through the signed dev relay |1GiB total,2048entries,1,004,096uncompressed bytes per entry,512MiB free-disk reserve |
 | Frequently requested prepared data | Existing GoDaddy process memory | Existing64MiB/500entries, shared concurrent request coalescing |
-| Raw source rasters, LAZ nodes, archive originals, queues and processing | Existing dev DATA14TB drive | Existing source/worker budgets retained; no move/deletion |
+| Raw source rasters, LAZ nodes, archive originals, queues and processing | Existing data drive | Existing source/worker budgets retained; no move/deletion |
 | Heavy math and raster/point processing | Existing dev workers and scientific Python environment | Existing CPU/RAM/queue limits retained; no paid calls |
 | Temporary public working data | Visitor browser IndexedDB, shared within this site origin across tabs | 8 MiB conservative / 16 MiB capable-device serialized payload cap; 24 entries; 2 MiB per entry; five-minute reuse; automatically discarded on subsequent access after expiry |
 | Landscape preparation | One dedicated terrain worker for the active viewport in each visible tab | Latest job only; cancel obsolete work; 15-second hard deadline; no synchronous heavy fallback |

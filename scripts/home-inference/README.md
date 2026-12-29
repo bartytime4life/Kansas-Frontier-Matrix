@@ -7,8 +7,8 @@
 These files go on the owner's **second Linux PC**, the one meant to supply chat
 compute for kansasfrontiermatrix.com. They put one small signed gateway in front
 of a loopback-only Ollama. Visitors never reach this PC: the KFM server calls
-the gateway, and the gateway calls Ollama. The plan, its gates and the
-server-side switch are in [`docs/home-ollama-inference.md`](../../docs/home-ollama-inference.md).
+the gateway, and the gateway calls Ollama. The owner's
+own plan and settings are kept privately.
 
 Nothing here is deployed by GoDaddy, and nothing here turns on public chat.
 Each step below is something the owner runs deliberately on the home PC.

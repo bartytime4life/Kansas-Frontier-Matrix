@@ -80,7 +80,7 @@ MapLibre altitude conversion's mean Earth radius for Z; these are distinct.
 ## Dev installation and rollback
 
 Original LAZ files, capture receipts and prepared JSON stay outside Git on dev's
-DATA14TB drive. The gateway needs only two additional private settings:
+data drive. The gateway needs only two additional private settings:
 
 | Variable | Value |
 | --- | --- |
