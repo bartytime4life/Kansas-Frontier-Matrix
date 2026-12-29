@@ -258,8 +258,9 @@ restart the gateway to stop using the copy.
 
 `quick-copy.mjs refresh` keeps two small files in the directory named by
 `KFM_LOCAL_DATA_QUICK_DIR`, also on a solid-state drive: one summary row per USGS
-streamflow site with the captured NWS alerts, and the map indexes of the bulk
-geometry tables. It opens the pipeline's databases read-only.
+streamflow site with the captured NWS alerts and yearly GHCN-Daily counts, and the
+map indexes and record names of the bulk geometry tables. It opens the pipeline's
+databases read-only.
 
 As with the search copy, each part records what it was made from and is used only
 while that still matches; otherwise the question reads the pipeline's database.
