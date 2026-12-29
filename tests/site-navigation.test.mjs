@@ -23,7 +23,8 @@ async function routes(folder = 'app', path = '') {
 const UNLISTED = [...QUIET_PAGES.map(page => page.href), '/all-pages', '/knowledge/record', '/data-status', '/pipelines'];
 
 test('every page on the site is listed once on All pages, and every listed page exists', async () => {
-  const real = (await routes()).filter(([path, text]) => !UNLISTED.includes(path) && !/\bredirect\(/.test(text)).map(([path]) => path);
+  // The expert map is the page at "/", which a bare "/" no longer opens (server/opening-view.mjs).
+  const real = (await routes()).map(([path, text]) => [path === '/' ? '/?map=expert' : path, text]).filter(([path, text]) => !UNLISTED.includes(path) && !/\bredirect\(/.test(text)).map(([path]) => path);
   assert.ok(real.length > 50);
   assert.deepEqual([...hrefs].sort(), real.sort(), 'app/site-pages.ts matches the pages in app/');
   assert.equal(new Set(hrefs).size, hrefs.length);
@@ -45,23 +46,21 @@ test('the footer is on every page: from the layout, or placed inside a page that
     const text = (await Promise.all(files.map(name => readFile(`app${path}/${name}`, 'utf8')))).join('\n');
     assert.equal(text.split('<SiteFooter />').length, 2, `${path} places the footer once`);
   }
-  assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/arrive', '/field-lab', '/light-table', '/observatory']);
+  assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/kansas', '/field-lab', '/light-table', '/observatory']);
 });
 
 test('every page has the shared menu: the bar from the layout, or the small button where a picture fills the screen', async () => {
   assert.deepEqual(SITE_CHOICES.map(choice => choice.title), ['Map', 'Counties', 'Stories', 'Labs', 'Data']);
-  const own = ['/', '/observatory', '/field-lab', '/light-table', '/journey', '/kansas-through-time', '/counties/sumner'];
+  const own = ['/', '/kansas', '/observatory', '/field-lab', '/light-table', '/journey', '/kansas-through-time', '/counties/sumner'];
   for (const path of own) assert.equal(hasOwnMenu(path), true, path);
   for (const path of ['/counties', '/labs', '/labs/river-flow', '/about', '/knowledge/record', '/nowhere']) assert.equal(hasOwnMenu(path), false, path);
-  for (const file of ['page.tsx', 'observatory/workspace.tsx', 'field-lab/field-lab.tsx', 'light-table/light-table.tsx', 'journey/journey.tsx', 'kansas-through-time/time-stage.tsx', 'counties/county-page.tsx', 'living-welcome/welcome.jsx'])
+  for (const file of ['page.tsx', 'arrive/model.tsx', 'observatory/workspace.tsx', 'field-lab/field-lab.tsx', 'light-table/light-table.tsx', 'journey/journey.tsx', 'kansas-through-time/time-stage.tsx', 'counties/county-page.tsx', 'living-welcome/welcome.jsx'])
     assert.equal((await readFile(`app/${file}`, 'utf8')).split(/<SiteMenu small ?\/>/).length, 2, `${file} places the small menu once`);
-  // The opening view leads to the map until it gets the small menu too.
-  assert.match(await readFile('app/arrive/arrive.tsx', 'utf8'), /href="\/".*>Full map and topics/);
   assert.match(await readFile('app/not-found.tsx', 'utf8'), /"\/all-pages"/);
 });
 
 test('the menu marks the choice a page belongs to', () => {
-  for (const [path, choice, title] of [['/', 'Map', 'Map'], ['/counties', 'Counties', 'Counties'], ['/counties/sumner', 'Counties', undefined], ['/labs/river-flow', 'Labs', 'River flow'], ['/datasets', 'Data', 'Data'], ['/journey', 'Stories', undefined], ['/labs/river-flow/', 'Labs', 'River flow']]) {
+  for (const [path, choice, title] of [['/', 'Map', undefined], ['/kansas', 'Map', 'Map'], ['/counties', 'Counties', 'Counties'], ['/counties/sumner', 'Counties', undefined], ['/labs/river-flow', 'Labs', 'River flow'], ['/datasets', 'Data', 'Data'], ['/journey', 'Stories', undefined], ['/labs/river-flow/', 'Labs', 'River flow']]) {
     const place = sitePlace(path);
     assert.equal(place.choice?.title, choice, path);
     if (title) assert.equal(place.page?.title, title, path);

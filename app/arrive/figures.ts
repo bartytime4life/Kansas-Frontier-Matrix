@@ -36,7 +36,7 @@ function build(): Record<string, Table> {
   return {
     warmth: { years: climate, by: each(fips => { const own = countyClimate(fips)!, base = climateSummary(own).baseTemp; return own.temp.map(value => Math.round((value - base) * 10) / 10); }), state: null },
     rain: { years: climate, by: each(fips => countyClimate(fips)!.precip.map(value => Math.round(value * 10) / 10)), state: null },
-    flow: { years: run(...time.flowYears), by: each(fips => time.rivers[fips] ?? run(...time.flowYears).map(() => null)), state: null },
+    flow: measured(run(...time.flowYears), each(fips => time.rivers[fips] ?? run(...time.flowYears).map(() => null)), 1),
     wheat: crop("winter_wheat", "wheat"), corn: crop("corn", "corn"), soybeans: crop("soybeans", "soybeans"),
     cattle: { years: run(CATTLE_FIRST, CATTLE_LAST), by: cattle, state: null },
     people: { years: [...census, ...run(POPULATION_FIRST, POPULATION_LAST)], by: people, state: sum(people) },
@@ -49,8 +49,10 @@ function build(): Record<string, Table> {
 }
 /** Winters with too few counties measured to draw a map of the state are left off the line of years. */
 const ENOUGH = 20;
-function levels(): Table {
-  const all = run(GROUNDWATER_FIRST, GROUNDWATER_LAST), by = each(fips => countyGroundwater(fips)?.change ?? all.map(() => null)), keep = all.map((_, i) => Object.values(by).filter(row => row[i] !== null).length >= ENOUGH), only = <T,>(row: readonly T[]) => row.filter((_, i) => keep[i]);
+const levels = () => { const all = run(GROUNDWATER_FIRST, GROUNDWATER_LAST); return measured(all, each(fips => countyGroundwater(fips)?.change ?? all.map(() => null)), ENOUGH); };
+/** Only the years in which at least so many counties have a figure. */
+function measured(all: readonly number[], by: Readonly<Record<string, readonly (number | null)[]>>, enough: number): Table {
+  const keep = all.map((_, i) => Object.values(by).filter(row => row[i] !== null).length >= enough), only = <T,>(row: readonly T[]) => row.filter((_, i) => keep[i]);
   return { years: only(all), by: Object.fromEntries(Object.entries(by).map(([fips, row]) => [fips, only(row)])), state: null };
 }
 /** The county lines the law set, from the first to today's. */

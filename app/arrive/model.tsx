@@ -204,8 +204,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;
   const legend = look && (table || live) ? [...look.steps.map(([, color, name]) => [color, name] as const), ...table && order.length < 105 ? [[NO_FIGURE, "No figure published"] as const] : []] : topic === "weather" && paint ? [[ALERT, "Named in an alert"] as const, [NO_ALERT, "No alert"] as const] : null;
 
-  // ---- Leaving ----
-  const leave = () => { if (picked && view === "3d") try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, scene.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
+  // ---- Leaving. The county page takes over from the live land; a topic's colors would mean nothing there. ----
+  const leave = () => { if (picked && !topic && view === "3d") try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, scene.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
   const out = (event: React.MouseEvent) => {
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
     if (!link || link.hasAttribute("data-site-menu") || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

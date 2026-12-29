@@ -88,9 +88,9 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const fit = (): View => { const box = frame.getBoundingClientRect(), around = host.getBoundingClientRect(); return fitIn(FRAMES[shape].at, box.left - around.left + box.width / 2, box.top - around.top + box.height / 2, box.width); };
   /** One county chosen: the whole state stays in sight beside the card and turns a little toward the county. */
   const countyView = (fips: string): View => {
-    const [mx] = outlined(fips).middle, phone = size.width < size.height, short = size.height < 560 && size.width >= 540, at = FRAMES[shape].at, turn = (-mx / cx) * 0.18, eye: Vec = [-Math.sin(turn) * at[1], Math.cos(turn) * at[1], at[2]], card = phone ? 0 : short ? 324 : 392;
-    // Held sideways, a phone has the card on the left.
-    return fitIn(eye, (size.width + (short ? card : -card)) / 2, size.height * (phone ? 0.325 : short ? 0.42 : 0.5), size.width - card - (phone ? 16 : 48));
+    const [mx] = outlined(fips).middle, upright = size.width < size.height, phone = upright && size.width <= 760, short = size.height < 560 && size.width >= 540, at = FRAMES[shape].at, turn = (-mx / cx) * 0.18, eye: Vec = [-Math.sin(turn) * at[1], Math.cos(turn) * at[1], at[2]], card = upright ? 0 : short ? 324 : 392;
+    // Held sideways, a phone has the card on the left. A tablet held upright has room for the land under the card.
+    return fitIn(eye, (size.width + (short ? card : -card)) / 2, size.height * (phone ? 0.325 : upright ? 0.62 : short ? 0.42 : 0.5), size.width - card - (phone ? 16 : 48));
   };
   let from: View | null = null, view: View | null = null;
   const place = () => {

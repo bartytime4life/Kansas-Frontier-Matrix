@@ -1,4 +1,4 @@
-// The opening's small menu, its Back, and words sent before the page is ready.
+// The model at the front door: its small menu, place, topic and time, Back, sent links, and words typed before it is ready.
 // Needs Playwright, like tests/site-menu.browser.mjs: NODE_PATH=$(npm root -g) node --test tests/opening-menu.browser.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,14 +30,14 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     });
     assert.ok(menu.bottom - menu.top >= 44 && menu.left >= 0 && menu.top >= 0, 'a full touch target on the screen');
     assert.equal(sideways, false);
-    const clear = await page.evaluate(() => document.querySelector('main form input').getBoundingClientRect().bottom <= document.querySelector('[class*="_note_"]').getBoundingClientRect().top || document.querySelector('main form input').getBoundingClientRect().right <= document.querySelector('[class*="_note_"]').getBoundingClientRect().left);
-    assert.ok(clear, 'the note is clear of the search box');
-    assert.ok(await page.evaluate(() => { const button = document.querySelector('main form button'), box = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)); }), 'nothing lies over the search arrow');
+    // Eight things to press, all of them on the screen, large enough and with nothing over them.
+    const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
+    assert.equal(press.length, 8, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
 
-test('the menu opens, closes with Escape, and Back returns to the opening', { timeout: 90000 }, async t => {
+test('the menu opens, closes with Escape, and Back returns to the model', { timeout: 90000 }, async t => {
   const page = await visit(t, { width: 390, height: 844 });
   await page.goto(origin + '/'); await ready(page);
   await page.locator('[data-site-menu]').click(); await page.locator(PANEL).waitFor();
@@ -48,17 +48,20 @@ test('the menu opens, closes with Escape, and Back returns to the opening', { ti
   await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: 'Counties' }).click();
   await page.waitForURL('**/counties'); await page.goBack();
   await page.locator(FIELD).waitFor(); await ready(page);
-  assert.equal(new URL(page.url()).pathname, '/');
+  assert.equal(new URL(page.url()).pathname, '/kansas');
 
   await page.locator(FIELD).fill('Riley'); await page.keyboard.press('Enter');
-  await page.locator('a', { hasText: 'Go to Riley County' }).click();
+  await page.locator('[data-card] a', { hasText: 'See the county' }).click();
   await page.waitForURL('**/counties/riley'); await page.goBack();
-  await page.locator(FIELD).waitFor(); await ready(page);
+  await page.locator('[data-card] h2', { hasText: 'Riley County' }).waitFor(); await ready(page);
 
   await page.locator('[data-site-menu]').click();
   await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: /^Map$/ }).click();
+  await page.waitForURL('**/kansas'); await ready(page);
+  await page.locator('[data-site-menu]').click();
+  await page.locator(`${PANEL} a`, { hasText: 'Expert map' }).click();
   await page.locator('.atlas-studio').waitFor({ timeout: 30000 });
-  assert.equal(new URL(page.url()).pathname, '/', 'Map opens the map itself');
+  assert.equal(new URL(page.url()).search, '?map=expert'); await page.reload(); await page.locator('.atlas-studio').waitFor({ timeout: 30000 });
 });
 
 test('a place typed before the page is ready is never lost', { timeout: 90000 }, async t => {
@@ -72,5 +75,29 @@ test('a place typed before the page is ready is never lost', { timeout: 90000 },
   await slow.locator(FIELD).fill('Riley'); await ready(slow);
   assert.equal(await slow.locator(FIELD).inputValue(), 'Riley');
   await slow.locator(FIELD).press('Enter');
-  await slow.locator('a', { hasText: 'Go to Riley County' }).waitFor();
+  await slow.locator('[data-card] h2', { hasText: 'Riley County' }).waitFor();
+});
+
+test('the address remembers place, topic and time, and Back takes each step again', { timeout: 90000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }), at = () => page.evaluate(() => location.pathname + location.search), title = text => page.locator('h1', { hasText: text }).waitFor(), slider = page.locator('input[type=range]');
+  await page.goto(origin + '/'); await ready(page); assert.equal(await at(), '/');
+  await page.getByRole('button', { name: 'Farms' }).click(); await title('The 2025 wheat harvest'); assert.equal(await at(), '/kansas?topic=farms');
+  await slider.focus(); await page.keyboard.press('Home'); await title('The 1926 wheat harvest'); await page.waitForFunction(() => location.search.endsWith('year=1926'));
+  await page.locator(FIELD).fill('dodge city'); await page.keyboard.press('Enter'); await page.locator('[data-card] h2', { hasText: 'Ford County' }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Ford County', 'the card takes the focus');
+  await page.getByRole('button', { name: 'Compare' }).click(); await page.keyboard.type('Finney'); await page.keyboard.press('Enter'); await page.locator('[data-second]').first().waitFor();
+  const link = await at(); assert.equal(link, '/kansas?topic=farms&year=1926&place=ford&with=finney');
+  await page.goBack(); await page.locator('[data-second]').first().waitFor({ state: 'detached' }); await page.goBack(); await page.locator('[data-card]').waitFor({ state: 'detached' }); await title('The 1926 wheat harvest');
+  await page.goBack(); await title('This is Kansas, right now.');
+  const sent = await visit(t, { width: 390, height: 844 }); await sent.goto(origin + link); await ready(sent);
+  assert.deepEqual(await sent.locator('[data-card] h2').allInnerTexts(), ['Ford', 'Finney']); assert.equal(await sent.locator('h1').innerText(), 'The 1926 wheat harvest'); assert.equal(await sent.locator('input[type=range]').getAttribute('aria-valuetext'), '1926');
+  await sent.keyboard.press('Escape'); await sent.locator('[data-card]').waitFor({ state: 'detached' });
+});
+
+test('with less motion and without 3D the model shows the same things', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 390, height: 844 }, { reducedMotion: 'reduce' });
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });
+  await page.goto(origin + '/kansas?topic=people&place=riley'); await page.locator('[data-view=flat] svg path title', { hasText: 'Riley County' }).waitFor({ state: 'attached' });
+  assert.equal(await page.locator('[data-card] h2').innerText(), 'Riley County');
+  await page.getByRole('button', { name: 'Compare' }).click(); await page.locator('svg path', { has: page.locator('title', { hasText: 'Geary County' }) }).click(); await page.locator('[data-second]').first().waitFor();
 });

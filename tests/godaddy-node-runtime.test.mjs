@@ -105,7 +105,7 @@ test("hosted AI endpoint is present without requiring the owner's PC", async () 
   const status = await response.json();
   assert.equal(status.requiresLogin, false);
   assert.equal(status.configured, false);
-  const page = await fetch(origin);
+  const page = await fetch(origin + '/?map=expert');
   assert.equal(page.status, 200);
   const home = await page.text();
   assert.match(home, /id="qwen-map-panel"/);

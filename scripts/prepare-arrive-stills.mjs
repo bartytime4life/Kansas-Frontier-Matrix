@@ -31,7 +31,7 @@ for (const [scene, moment] of Object.entries(MOMENTS)) for (const [shape, [width
     addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>div:has(> picture) { width: 86vw !important }</style>'));
   }, Date.parse(moment));
   await page.route('**/api/**', route => route.abort());
-  await page.goto(`${origin}/arrive`);
+  await page.goto(`${origin}/kansas`);
   await page.waitForFunction(() => document.querySelector('[data-view]')?.dataset.view === '3d', null, { timeout: 40000 });
   // Only the land, on nothing.
   await page.addStyleTag({ content: 'html, body, body * { background: none !important } [data-view] > :not(:first-child), [data-view]::before, [data-view]::after, picture, canvas:first-of-type { display: none !important } canvas { animation: none !important }' });

@@ -1,0 +1,91 @@
+// The model at the front door: its address, its figures and what its card says. Pages in a browser: tests/opening-menu.browser.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+
+const native = createRequire(import.meta.url), cache = new Map();
+async function load(path) {
+  if (cache.has(path)) return cache.get(path);
+  if (path.endsWith('.json')) return { __esModule: true, default: JSON.parse(await readFile(path, 'utf8')) };
+  const modules = {}, exports = {};
+  cache.set(path, exports);
+  const code = ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, esModuleInterop: true } }).outputText;
+  for (const [, name] of code.matchAll(/require\("([^"]+)"\)/g)) {
+    if (!name.startsWith('.')) { modules[name] = native(name); continue; }
+    const file = new URL(name, new URL(path, 'file:///')).pathname.slice(1);
+    modules[name] = await load(/\.(json|mjs|ts)$/.test(file) ? file : `${file}.ts`);
+  }
+  new Function('exports', 'require', code)(exports, name => modules[name] ?? assert.fail(name));
+  return exports;
+}
+const { fromAddress, toAddress, START } = await load('app/arrive/model-address.ts');
+const { TOPICS, LOOKS, stepOf, isLive } = await load('app/arrive/topics.ts');
+const { figures, borders, gaugeNames } = await load('app/arrive/figures.ts');
+const { answerFor, against } = await load('app/arrive/answers.ts');
+const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
+const { COUNTY_PAGES } = await load('app/county-pages.ts');
+const { tables, edition } = figures(), fipsOf = slug => COUNTY_PAGES.find(item => item.slug === slug).fips;
+const facts = change => ({ topic: null, shown: 'now', table: null, at: 0, live: null, liveDay: null, stale: false, waiting: false, near: null, warnings: [], alertsKnown: true, flow: null, gauges: null, feet: 1500, eras: [], ...change });
+
+test('an address says exactly what is shown, and nothing it does not know', () => {
+  for (const address of ['', '?topic=farms', '?topic=farms&show=corn&year=1988&place=finney&with=ford', '?topic=weather', '?topic=water&show=drought&place=riley', '?place=sumner', '?topic=history&year=1868'])
+    assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), address);
+  assert.equal(toAddress(START, COUNTY_PAGES), '');
+  for (const [address, tidy] of [['?topic=nope&place=nowhere', ''], ['?topic=farms&show=people', '?topic=farms'], ['?year=1990', ''], ['?topic=farms&year=0', '?topic=farms'], ['?with=ford', ''], ['?place=ford&with=ford', '?place=ford'], ['?topic=farms&show=__proto__&year=1e9', '?topic=farms']])
+    assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), tidy, address);
+});
+
+test('six topics, a short choice in each, and every choice has its words and its record', () => {
+  assert.deepEqual(TOPICS.map(topic => topic.label), ['Weather', 'Water', 'Farms', 'People', 'Ground', 'History']);
+  for (const { options, label } of TOPICS) { assert.ok(options.length <= 4, label); for (const id of options) if (id !== 'now' && id !== 'borders') { assert.ok(LOOKS[id], id); assert.equal(Boolean(tables[id]), !isLive(id), id); } }
+  assert.match(edition, /^[0-9a-f]{12}$/);
+});
+
+test('every table has all 105 counties, only years with figures, and never a zero for a missing one', () => {
+  for (const [id, { years, by, state }] of Object.entries(tables)) {
+    assert.equal(Object.keys(by).length, 105, id); assert.ok(years.every((year, i) => !i || year > years[i - 1]), id);
+    for (const [fips, row] of Object.entries(by)) { assert.equal(row.length, years.length, `${id} ${fips}`); assert.ok(row.every(value => value === null || Number.isFinite(value)), `${id} ${fips}`); }
+    years.forEach((year, i) => assert.ok(Object.values(by).some(row => row[i] !== null), `${id} ${year}`)); if (state) assert.equal(state.length, years.length);
+    for (const row of Object.values(by)) for (const value of row) if (value !== null) assert.ok(stepOf(LOOKS[id], value) >= 0, `${id} ${value} has a color`);
+  }
+  assert.equal(tables.warmth.years[0], 1895); assert.equal(tables.flow.years[0], 1896); assert.equal(tables.wheat.years[0], 1926); assert.equal(tables.cattle.years[0], 1975); assert.equal(tables.people.years[0], 1860);
+  assert.ok(Object.values(tables.homes.by).some(row => row.every(value => value === null)), 'a county with no permit office has no figure, not zero');
+});
+
+test('the card answers with one figure, its date and its source', () => {
+  const sumner = fipsOf('sumner'), at = tables.wheat.years.indexOf(1990), wheat = answerFor(sumner, facts({ topic: 'farms', shown: 'wheat', table: tables.wheat, at }));
+  assert.equal(`${wheat.lead} ${wheat.unit}`, '15.3 million bushels'); assert.match(wheat.text, /1990\. That is the most of any county\. About 1 in every 31 bushels of Kansas wheat\./); assert.match(wheat.source, /Agricultural Statistics/);
+  const none = Object.entries(tables.homes.by).find(([, row]) => row.every(value => value === null))[0], missing = answerFor(none, facts({ topic: 'people', shown: 'homes', table: tables.homes }));
+  assert.equal(missing.lead, 'No figure'); assert.equal(missing.value, null); assert.match(missing.text, /does not mean zero/);
+  const butler = answerFor(fipsOf('butler'), facts({ topic: 'history', shown: 'borders', eras: borders() })); assert.equal(butler.lead, '1855'); assert.doesNotMatch(butler.text, /land of|belong|empty|tribe/i);
+  assert.equal(answerFor(sumner, facts({ topic: 'ground' })).lead, '1,500');
+  assert.equal(answerFor(sumner, facts({ topic: 'water', gauges: [], flow: { type: 'FeatureCollection', features: [] } })).lead, 'No gauge');
+  assert.match(answerFor(sumner, facts({ topic: 'weather', warnings: ['Winter Storm Warning'] })).text, /In force: Winter Storm Warning/);
+  assert.equal(answerFor(sumner, facts({ topic: 'weather', alertsKnown: false })).text.includes('No weather alert'), false, 'silence is not an all-clear');
+  assert.equal(answerFor(sumner, facts({ topic: 'water', shown: 'drought' })).lead, 'No answer');
+  assert.equal(answerFor(sumner, facts({ waiting: true })).value, null);
+});
+
+test('two counties are compared only where a ratio means something', () => {
+  const side = (name, value) => ({ name, answer: { value } });
+  assert.equal(against(side('A County', 10), side('B County', 25), 'wheat'), 'B County’s figure is 2.5 times A County’s.');
+  assert.equal(against(side('A County', 10), side('B County', 10), 'wheat'), 'The two are the same.');
+  assert.equal(against(side('A County', 0), side('B County', 10), 'homes'), null); assert.equal(against(side('A County', null), side('B County', 10), 'homes'), null);
+  for (const id of ['warmth', 'levels', 'flow']) assert.equal(against(side('A County', 1), side('B County', 2), id), null, id);
+});
+
+test('a county takes the driest level over half its land, and no drawing means no smoke drawn', () => {
+  const square = (geoid, west) => ({ type: 'Feature', properties: { geoid, name: geoid }, geometry: { type: 'Polygon', coordinates: [[[west, 38], [west + 1, 38], [west + 1, 39], [west, 39], [west, 38]]] } });
+  const over = (properties, west, east) => ({ type: 'Feature', properties, geometry: { type: 'Polygon', coordinates: [[[west, 37.5], [east, 37.5], [east, 39.5], [west, 39.5], [west, 37.5]]] } });
+  const outlines = { type: 'FeatureCollection', features: [square('20001', -98), square('20003', -96)] }, set = (...features) => ({ type: 'FeatureCollection', features });
+  assert.deepEqual(droughtMap({ data: set(over({ dm: 0 }, -99, -97), over({ dm: 1 }, -99, -97.3), over({ dm: 2 }, -99, -97.7)) }, outlines).values, { 20001: 1, 20003: -1 });
+  assert.deepEqual(smokeMap(set(), outlines).values, { 20001: -1, 20003: -1 });
+  assert.equal(smokeMap(set(over({ density: 'Medium' }, -96.2, -95.9)), outlines).values['20003'], 2);
+});
+
+test('gauges and older borders travel separately and stay small', () => {
+  assert.equal(Object.keys(gaugeNames()).length, 105); assert.ok(borders().length > 105);
+  assert.ok(borders().every(era => era.start && era.end && era.path && !('kind' in era)));
+});

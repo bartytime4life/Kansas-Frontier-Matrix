@@ -4,7 +4,7 @@ import { access, readFile } from 'node:fs/promises';
 import { friendlyAddress, sendToRightPage } from '../server/friendly-addresses.mjs';
 
 test('a mistyped address goes to the page it means', () => {
-  for (const [from, to] of [['/map', '/?'], ['/chat', '/?kfm-chat=1'], ['/games', '/all-pages#games'], ['/search?term=wheat', '/knowledge?term=wheat'],
+  for (const [from, to] of [['/map', '/kansas'], ['/map?topic=water', '/?topic=water'], ['/arrive', '/kansas'], ['/arrive?place=riley', '/kansas?place=riley'], ['/explorer', '/?map=expert'], ['/explorer?layers=roads', '/?layers=roads'], ['/chat', '/?kfm-chat=1'], ['/games', '/all-pages#games'], ['/search?term=wheat', '/knowledge?term=wheat'],
     ['/counties/Johnson', '/counties/johnson'], ['/counties/johnson-county', '/counties/johnson'], ['/counties/Johnson%20County', '/counties/johnson'], ['/counties/johnson-county-ks', '/counties/johnson'],
     ['/county/riley', '/counties/riley'], ['/counties/St.%20John', '/counties/st-john'], ['/Counties', '/counties'], ['/labs/River-Flow?a=1', '/labs/river-flow?a=1']])
     assert.equal(friendlyAddress(from), to, from);
@@ -29,6 +29,6 @@ test('no redirect hides a real page, every one stays on this site and settles af
 
 test('only reads are redirected', () => {
   const ask = method => { const seen = {}; const done = sendToRightPage({ method, url: '/map', resume() {} }, { writeHead: (status, headers) => Object.assign(seen, { status, ...headers }), end() {} }); return { done, ...seen }; };
-  assert.deepEqual(ask('GET'), { done: true, status: 302, Location: '/?', 'Cache-Control': 'no-store' });
+  assert.deepEqual(ask('GET'), { done: true, status: 302, Location: '/kansas', 'Cache-Control': 'no-store' });
   assert.deepEqual(ask('POST'), { done: false });
 });
