@@ -194,6 +194,6 @@ test('a failed snapshot aborts sibling reads and retry keeps exports disabled un
 });
 
 test('the science landing page links to the comparison route', async () => {
-  const science = await readFile(new URL('../app/science/page.tsx', import.meta.url), 'utf8');
-  assert.match(science, /href="\/compare\?what=years"/);
+  const science = await readFile(new URL('../app/science/labs-front.tsx', import.meta.url), 'utf8');
+  assert.match(science, /href="\/compare"/);
 });

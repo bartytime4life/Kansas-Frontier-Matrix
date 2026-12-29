@@ -64,7 +64,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
   { id: "labs", title: "Labs", href: "/science", about: "Questions to test, and tools to work with.", sections: [
     { id: "weather-water-land", title: "Weather, water and farms", about: "Labs that answer one question each.", pages: [
       page("/field-lab", "The Field Lab", "Guess, then test it on real records: the ground, rain, pollen, earthquakes, rivers, storms, or a question of your own."),
-      page("/science", "Labs", "Every lab and report, by topic."),
+      page("/science", "Labs", "Eight questions to start with, then every lab, chart and map source."),
       page("/labs/heat-and-rain", "Heat and rain", "Hot days, freezes and rain at weather stations."),
       page("/labs/weather-twin", "Weather twin", "The past year whose weather was most like another."),
       page("/labs/tornado-season", "Tornado season", "When tornadoes come, by month and year."),
@@ -85,8 +85,6 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/science/wheat-trade", "Kansas grain markets and freight", "Prices, routes and trade."),
     ] },
     { id: "tools", title: "Research and write it up", about: "Tools for your own question.", pages: [
-      page("/labs", "Research atlas", "All research collections, with previews."),
-      page("/research", "Research discovery", "Start from a question and find the tools for it."),
       page("/labs/reports", "Report studio", "Build a free report from what you find."),
       page("/labs/notebook", "Notebook", "Investigations saved on this device."),
     ] },
@@ -154,7 +152,7 @@ export const FOOTER_GROUPS = [
   { title: "Map", pages: pick("/kansas", "/?map=expert", "/topics", "/explore", "/satellites") },
   { title: "Counties", pages: pick("/counties", "/today", "/my-places", "/records") },
   { title: "Stories", pages: pick("/journey", "/light-table", "/kansas-through-time", "/kansas-guess", "/older-map") },
-  { title: "Labs", pages: pick("/science", "/field-lab", "/labs", "/labs/reports") },
+  { title: "Labs", pages: pick("/science", "/field-lab", "/labs/reports") },
   { title: "Data", pages: pick("/datasets", "/knowledge", "/data-library", "/about", "/privacy") },
 ] as const;
 
@@ -162,7 +160,7 @@ export const FOOTER_GROUPS = [
 export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/kansas", "/field-lab", "/light-table", "/observatory"];
 /** These pages scroll inside their own frame, so they place the footer at the end of that frame. */
 export const FRAMED_PAGES: readonly string[] = ["/acquisition", "/data-library", "/earth-engine", "/history/people-events", "/history/prentis-1909",
-  "/observatory/sources", "/research", "/terrain"];
+  "/observatory/sources", "/terrain"];
 /** Pages that open on a full-screen picture. They place the small menu button themselves, so the shared bar stays away. */
 export const hasOwnMenu = (pathname: string | null) => {
   const path = (pathname ?? "").replace(/\/$/, "") || "/";

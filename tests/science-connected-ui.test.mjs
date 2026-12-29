@@ -73,7 +73,7 @@ test("science filters survive a return visit and history changes without replaci
   assert.ok(findNode(tree, n => n.props?.href === "/labs/heat-and-rain?year=2022"));
   button(tree, "Clear filters").props.onClick(); tree = render();
   assert.equal(changes.at(-1).state, window.history.state);
-  assert.equal(window.location.search, "?retained=1");
+  assert.equal(window.location.search, "?show=all&retained=1");
   assert.equal(window.location.hash, "#find-a-lab");
   window.location.search = "?q=NOAA&year=2023";
   window.dispatchEvent(new Event("popstate")); flush(); tree = render();
@@ -284,7 +284,7 @@ test("service card clicks update the builder, preserve fields and context, and f
 
 test("services discovery and free worked-example links are registered without data-source admission", async () => {
   const page = await readFile("app/science/services/page.tsx", "utf8");
-  const science = await readFile("app/science/page.tsx", "utf8");
+  const science = await readFile("app/science/labs-front.tsx", "utf8");
   const menu = await readFile("app/site-pages.ts", "utf8");
   let discovery;
   try { discovery = await readFile("app/crawler-discovery.ts", "utf8"); }
@@ -335,7 +335,7 @@ test("an early year updates dated links while retaining the incoming topic, plac
   assert.equal(f.writes.length, 1);
   const [url] = f.writes;
   assert.equal(url.hash, "#find-a-lab");
-  assert.deepEqual(Object.fromEntries(url.searchParams), { q:"rain", topic:"Weather", year:"2024", place:"weather:USW00003928", retained:"1", context });
+  assert.deepEqual(Object.fromEntries(url.searchParams), { show:"all", q:"rain", topic:"Weather", year:"2024", place:"weather:USW00003928", retained:"1", context });
   assert.match(text(tree), /Starting year 2024/);
   const link = findNode(tree, n => n.props?.href?.startsWith("/labs/heat-and-rain?"));
   assert.equal(new URL(link.props.href, url).searchParams.get("year"), "2024");
@@ -344,14 +344,14 @@ test("an early year updates dated links while retaining the incoming topic, plac
 test("early text, topic and year merge once and changing topic retires a remembered place", async t => {
   const f = await delayedDirectory(t, "?year=2021&place=weather%3AUSW00003928", { query:"rain", topic:"Weather", year:"2024" });
   f.flush();assert.equal(f.writes.length, 1);
-  assert.deepEqual(Object.fromEntries(f.writes[0].searchParams), { q:"rain", topic:"Weather", year:"2024" });
+  assert.deepEqual(Object.fromEntries(f.writes[0].searchParams), { show:"all", q:"rain", topic:"Weather", year:"2024" });
 });
 
 test("a newer change before startup settles wins without dropping other native selections", async t => {
   const f = await delayedDirectory(t, "?year=2021", {query:"rain",topic:"Weather",year:"2024"});
   f.year.props.onChange({target:{value:"2023"}});
   f.flush();assert.equal(f.writes.length, 1);
-  assert.deepEqual(Object.fromEntries(f.writes[0].searchParams), { q:"rain", topic:"Weather", year:"2023" });
+  assert.deepEqual(Object.fromEntries(f.writes[0].searchParams), { show:"all", q:"rain", topic:"Weather", year:"2023" });
 });
 
 test("untouched, matching or unsupported early values cannot rewrite a deep link", async t => {

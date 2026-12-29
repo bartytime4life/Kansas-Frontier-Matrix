@@ -18,10 +18,10 @@ test('the records page offers group navigation, interactive views and exact publ
   const navigation = html.split('aria-label="Record groups">')[1]?.split('</nav>')[0];
   assert.ok(navigation);
   const destinations = {
-    people: '/labs?story=census-mosaic',
+    people: '/science?show=charts&amp;story=census-mosaic',
     survey: '/compare?what=places',
-    bridges: '/labs?story=built-kansas',
-    tornadoes: '/labs?story=tornado-tracks',
+    bridges: '/science?show=charts&amp;story=built-kansas',
+    tornadoes: '/science?show=charts&amp;story=tornado-tracks',
   };
   for (const { id, snapshot } of records.sections) {
     assert.ok(navigation.includes(`href="#records-${id}"`), id + ' section link');

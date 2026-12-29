@@ -58,6 +58,9 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   // Where the pages that Compare replaced are found now; pure address words, so run the real module.
   for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+compare\/compare-address\.mjs)["']/g))
     if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/compare/compare-address.mjs')};
+  // Where the lists of labs that the Labs page took over are found now.
+  for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+(?:science\/)?labs-address\.mjs)["']/g))
+    if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/science/labs-address.mjs')};
   const kept = {};
   vm.runInNewContext(ts.transpileModule(await readFile("app/kept-in-address.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: kept, URL, URLSearchParams, require: () => hooks });
   const written = name => new URLSearchParams(globals.location?.search ?? globals.window?.location?.search ?? "").get(name);

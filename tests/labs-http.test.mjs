@@ -15,14 +15,12 @@ test('production atlas serves its assets and retains the story publication bound
   const response = await fetch(origin + '/labs?story=climate-stripes');
   assert.equal(response.status, 200);
   const html = await response.text();
-  for (const text of ['Compare two places','Compare two records','Compare two years','Climate Stripes','Research collections','Source observatory','Your research reports','Return to the map']) assert.ok(html.includes(text), text);
+  for (const text of ['Every lab','Charts and studies','Subjects and map sources','Climate Stripes','Back to the main labs']) assert.ok(html.includes(text), text);
   assert.match(html,/id="research-labs"/);
-  assert.match(html,/value="snapshot">Bundled snapshots/);
-  assert.match(html,/href="\/science"[^>]*aria-current="true"[^>]*>Labs</);
-  assert.ok(html.indexOf('Search by topic or source')<html.indexOf('Preview two places and two records'));
+  assert.match(html,/value="snapshot"/);
+  assert.match(html,/href="\/science"[^>]*aria-current="page"[^>]*>Labs</);
   assert.doesNotMatch(html,/Kansas county population preview|KANSAS \/ NOAA COMPLETE-YEAR RECORD|Data arriving|In the works/);
-  for (const href of ['/science','/labs/county-coverage','/labs/heat-and-rain','/labs/county-drought','/labs/soil-profile','/labs/daily-air-quality','/labs/sunlight-and-sky','/labs/source-records?study=deep-time-column','/labs/source-records?study=inland-sea','/labs/source-records?study=species','/labs/pollen-core','/labs/harvest-history','/labs/reports']) assert.ok(html.includes(`href="${href}"`),href);
-  assert.ok(html.includes('retained source data'));
+  for (const href of ['/science','/labs/heat-and-rain','/labs/county-drought','/labs/soil-profile','/labs/daily-air-quality','/labs/sunlight-and-sky','/labs/source-records?study=deep-time-column','/labs/source-records?study=inland-sea','/labs/source-records?study=species','/labs/pollen-core','/labs/harvest-history']) assert.ok(html.includes(`href="${href}"`),href);
   assert.ok(!html.includes('kfm-story-bundle-v1'), 'no private snapshot is embedded in the HTML');
   assert.ok(!html.includes('127.0.0.1:4360'), 'no owner-PC address is a public dependency');
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
@@ -52,7 +50,7 @@ test('production atlas serves its assets and retains the story publication bound
   for(const route of ['/labs/reports','/labs/source-records?study=species','/labs/pollen-core','/labs/harvest-history'])assert.equal((await fetch(origin+route)).status,200,route);
   assert.equal((await fetch(origin+'/api/research-records?study=invalid')).status,400);
   const home = await (await fetch(origin + '/all-pages')).text();
-  assert.ok(home.includes('href="/labs"'), 'the list behind the menu links to the atlas');
+  assert.ok(home.includes('href="/science"'), 'the list behind the menu links to the labs');
 
   // The existing canonical-host redirect must preserve the new route and selection.
   const redirect = await new Promise((resolve, reject) => {

@@ -103,8 +103,8 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     summary: "Inspect bridge inventory, long energy series and a selected crossing without confusing inventory with live condition.",
     scope: "KDOT bridge inventory · 26 energy series · 1 Garden City aerial comparison",
     tools: [
-      { label: "Built Kansas", href: "/labs?story=built-kansas", scope: "24,877 returned state/local bridge inventory records in the bundled KDOT snapshot." },
-      { label: "Energy Shift", href: "/labs?story=energy-shift", scope: "26 Kansas EIA energy production and consumption series · 1960–2024." },
+      { label: "Built Kansas", href: "/science?show=charts&story=built-kansas", scope: "24,877 returned state/local bridge inventory records in the bundled KDOT snapshot." },
+      { label: "Energy Shift", href: "/science?show=charts&story=energy-shift", scope: "26 Kansas EIA energy production and consumption series · 1960–2024." },
       { label: "Kansas Then & Now", href: "/labs/then-now", scope: "Two aligned aerial editions at one Arkansas River crossing in Garden City." },
     ],
     sourceIds: ["kdot-bridges-state", "kdot-bridges-local", "kdot-rail-active"],
@@ -117,8 +117,8 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     summary: "Compare county estimates, inspect uncertainty and bring connected indicators into one place-based workspace.",
     scope: "105 counties · 2020–2025 population · 3 nonoverlapping ACS five-year periods",
     tools: [
-      { label: "County Pulse", href: "/labs?story=census-mosaic", scope: "105 counties · annual population estimates, births, deaths and migration · 2020–2025." },
-      { label: "County Conditions", href: "/labs?story=county-conditions", scope: "105 counties · three ACS five-year periods spanning 2010–2024 · 90% margins of error." },
+      { label: "County Pulse", href: "/science?show=charts&story=census-mosaic", scope: "105 counties · annual population estimates, births, deaths and migration · 2020–2025." },
+      { label: "County Conditions", href: "/science?show=charts&story=county-conditions", scope: "105 counties · three ACS five-year periods spanning 2010–2024 · 90% margins of error." },
       { label: "Compare two places", href: "/compare?what=places", scope: "Population components, county histories and peer comparisons; coverage differs by measure. Private CSV joins stay local." },
     ],
     sourceIds: ["census-counties", "census-congress-119"],
@@ -129,5 +129,5 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
 
 /** Compare the registered context behind a pathway; tool data keep their separate scopes. */
 export function pathwayComparisonHref(pathway: ResearchPathway): string {
-  return `/research?${new URLSearchParams({ compare: pathway.sourceIds.join(",") })}#comparison`;
+  return `/science?show=sources&${new URLSearchParams({ compare: pathway.sourceIds.join(",") })}#comparison`;
 }

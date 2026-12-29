@@ -220,7 +220,7 @@ export default function SunlightAndSky({ manifest }) {
 
   return <main className={styles.page}><div className={styles.frame}>
     <header className={styles.hero}><h1>Sunlight and sky</h1><p>Compare how much sunlight reached the ground in two parts of Kansas.</p><p className={styles.source}>NASA POWER estimates · 2020–2025 · {manifest.points.length} areas, {UNIT}</p></header>
-    <ScienceNav active="sunlight" selection={selection} sourceHref="#sunlight-sources" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/labs", label: "Research atlas ↗" }]} />
+    <ScienceNav active="sunlight" selection={selection} sourceHref="#sunlight-sources" sourceLabel="Source & methods ↓" extraLinks={[{ href: "/science", label: "All labs ↗" }]} />
 
     <section className={styles.setup} aria-labelledby="sunlight-setup-heading"><h2 id="sunlight-setup-heading" className={styles.setupHeading}>Choose two areas and a year</h2><div className={styles.selects}>
       <label>Primary area<select value={selection.primary} onChange={(event) => updateSelection({ primary: event.target.value })}>{manifest.points.map((point) => <option key={point.id} value={point.id}>{point.name}</option>)}</select></label>

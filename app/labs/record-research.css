@@ -140,3 +140,7 @@
 /* On a phone a chart slides sideways instead of shrinking its numbers out of sight. */
 @media(max-width:580px){.kfm-figure-scroll{overflow-x:auto;contain:inline-size}.kfm-figure-scroll>.kfm-figure-marks{min-width:600px}}
 @media(max-width:360px){.kfm-record-plate .kfm-figure-marks text{font-size:17.2px}.kfm-featured-figure .kfm-figure-marks{max-height:none}.kfm-featured-figure .kfm-figure-marks text{font-size:19px}}
+.kfm-story-loading{position:fixed;inset:0;z-index:20;display:grid;place-content:center;gap:12px;background:var(--kfm-bg);color:var(--kfm-ink)}
+.kfm-atlas-record #research-labs>p{margin:4px 0 16px}
+.kfm-atlas-record .kfm-research-status:empty{display:none}
+.kfm-atlas-record #research-labs{margin-bottom:22px}

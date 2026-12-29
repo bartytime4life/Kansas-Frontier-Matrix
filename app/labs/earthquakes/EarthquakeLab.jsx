@@ -183,7 +183,7 @@ export default function EarthquakeLab({ initial }) {
       <header className={styles.hero}>
         <h1>Earthquakes</h1>
         <p>Compare recorded earthquakes around Kansas. Raise the minimum magnitude to see how the difference between two periods changes.</p>
-        <LabTools><Link href="/labs?story=shaking-ground">Shaking Ground</Link></LabTools>
+        <LabTools><Link href="/science?show=charts&story=shaking-ground">Shaking Ground</Link></LabTools>
       </header>
       <section className={styles.card} aria-labelledby="compare-title">
         <div className={styles.sectionIntro}><h2 id="compare-title">Compare two four-year periods</h2>

@@ -94,11 +94,14 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     discovery.searchParams.set('context','/labs/heat-and-rain?station=USW00013996&year=2024&month=2&date=2024-02-29&units=imperial&event=wet&eventDays=3');
     await p.call('Page.navigate', { url: discovery.href });
     const place = `document.querySelector('select[aria-label="Covered place for Heat & Rain"]')`;
+    // A lab keeps its list of places closed until one matches or someone opens it.
+    const openPlaces = async () => { const box = `(${place}).closest('details')`; if (await p.evaluate(`${box}.open`)) return; await p.evaluate(`${box}.querySelector('summary').focus()`); await p.key('Enter','Enter',13); await p.wait(`${box}.open`,'the list of places opens from the keyboard'); };
     await p.wait(`(${place})?.value==='USW00003928'`,'the captured Wichita station is the unique place match');
     await capture('named-place-search');
     const finder = `document.querySelector('input[aria-describedby="science-results-summary"]')`;
     await p.evaluate(`(${finder}).focus()`);await p.key('a','KeyA',65,2);await p.call('Input.insertText',{text:'NOAA'});
     await p.wait(`(${place})?.value===''`,'a generic source query asks for an explicit place choice');
+    await openPlaces();
     await p.evaluate(`(${place}).scrollIntoView({block:'center',behavior:'instant'});(${place}).focus()`);
     await p.key('Home','Home',36);await p.key('ArrowDown','ArrowDown',40);await p.key('ArrowDown','ArrowDown',40);
     await p.wait(`(${place}).value==='USW00003928'`,'native keys explicitly choose the listed Wichita station');
@@ -106,6 +109,7 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
       await p.evaluate(`(${finder}).focus()`);await p.key('a','KeyA',65,2);await p.call('Input.insertText',{text:query});
       await p.wait(`(${finder}).value===${JSON.stringify(query)}&&(${place})?.value===''`,'a changed generic query cannot revive an unopened place choice');
     }
+    await openPlaces();
     await p.evaluate(`(${place}).scrollIntoView({block:'center',behavior:'instant'});(${place}).focus()`);
     await p.key('Home','Home',36);await p.key('ArrowDown','ArrowDown',40);await p.key('ArrowDown','ArrowDown',40);
     await p.wait(`(${place}).value==='USW00003928'`,'the visitor explicitly prepares the place again');
@@ -116,13 +120,14 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     await p.evaluate('history.back()');
     await p.wait(`location.pathname==='/science'&&(${finder})?.value==='NOAA'&&(${place})?.value==='USW00003928'`,'Back restores an explicitly chosen site for a generic search');
     assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('place')`),'weather:USW00003928');
+    await openPlaces();
     await p.evaluate(`(${place}).scrollIntoView({block:'center',behavior:'instant'});(${place}).focus()`);await p.key('End','End',35);
     await p.wait(`(${place}).value==='USW00013996'`,'a temporary unopened site differs from the retained URL');
     await p.evaluate(`history.pushState(history.state,'',location.href);history.back()`);
     await p.wait(`(${place}).value==='USW00003928'`,'Back to equal URL values restores the opened site instead of the temporary choice');
     await p.evaluate(`(${place}).focus()`);await p.key('End','End',35);
     await p.wait(`(${place}).value==='USW00013996'`,'the visitor can make a new temporary choice');
-    await openLink(`document.querySelector('main a[href="#find-a-lab"]')`);
+    await p.evaluate(`location.hash='find-a-lab'`); // As an address sent to someone would.
     await p.wait(`location.hash==='#find-a-lab'`,'the directory section link makes a same-page history entry');
     await p.evaluate('history.back()');
     await p.wait(`!location.hash&&(${place}).value==='USW00003928'`,'Back from the directory section restores the opened site');

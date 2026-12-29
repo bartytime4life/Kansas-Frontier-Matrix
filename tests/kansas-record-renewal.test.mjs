@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {friendlyAddress} from '../server/friendly-addresses.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {STORIES} from '../app/living-welcome/stories/registry.mjs';
@@ -12,7 +13,7 @@ import {atlasScienceDirectory} from '../app/science/atlas-directory.mjs';
 
 test('all 34 original perspectives have one real destination in 21 nonduplicate research collections',()=>{
  const ids=RECORD_FAMILIES.flatMap(f=>f.members.map(s=>s.id));assert.deepEqual([...ids].sort(),STORIES.map(s=>s.id).sort());assert.equal(new Set(ids).size,STORIES.length);assert.equal(RECORD_COUNTS.families,21);assert.equal(RECORD_COUNTS.archive,8);assert.equal(RECORD_COUNTS.provider,2);assert.equal(RECORD_COUNTS.snapshots,9);assert.equal(RECORD_COUNTS.guided,15);
- const routes=new Set();for(const story of STORIES){const href=recordRoute(story);assert.ok(!routes.has(href),href);routes.add(href);assert.notEqual(recordMode(story),'unavailable');const path=href.split('?')[0];assert.ok(['jsx','tsx'].some(ext=>existsSync(`app${path}/page.${ext}`)),href);}
+ const routes=new Set();for(const story of STORIES){const href=recordRoute(story);assert.ok(!routes.has(href),href);routes.add(href);assert.notEqual(recordMode(story),'unavailable');const path=friendlyAddress(href)?.split('?')[0]??href.split('?')[0];assert.ok(['jsx','tsx'].some(ext=>existsSync(`app${path}/page.${ext}`)),href);}
  assert.equal(RECORD_FAMILIES.filter(f=>f.members.length>1).length,12);assert.ok(RECORD_FAMILIES.some(f=>f.id==='river-memory'&&matchesRecordFamily(f,{query:'River Flow Lab'})));assert.ok(RECORD_FAMILIES.some(f=>f.id==='deep-time-column'&&matchesRecordFamily(f,{query:'Inland Sea',availability:'provider'})));
 });
 test('connected source cards use already-public archive collections and never activate held bundles',()=>{

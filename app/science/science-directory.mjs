@@ -118,6 +118,7 @@ export function directoryLocation(search, hash, { query, topic, year, context, p
   const safe = safeScienceContext(context);
   if (safe) params.set('context', safe); else params.delete('context');
   if (readDirectoryPlace(place)) params.set('place',place); else params.delete('place');
-  const suffix = params.toString();
-  return '/science' + (suffix ? '?' + suffix : '') + hash;
+  // The list is one part of the Labs page, so its address always names it.
+  params.delete('show');
+  return '/science?' + new URLSearchParams([['show', 'all'], ...params]) + hash;
 }

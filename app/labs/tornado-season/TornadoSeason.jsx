@@ -160,7 +160,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
       <header className={styles.hero}>
         <h1>Tornado season</h1>
         <p>Does tornado season look different when you count each track or each day with a tornado? Explore the NOAA record for tornadoes reported as starting in Kansas.</p>
-        <LabTools><Link href="/labs?story=tornado-tracks">Tornado Tracks</Link></LabTools>
+        <LabTools><Link href="/science?show=charts&story=tornado-tracks">Tornado Tracks</Link></LabTools>
       </header>
 
       <section className={styles.section} aria-labelledby="season-window">

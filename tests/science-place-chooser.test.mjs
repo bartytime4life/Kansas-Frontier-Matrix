@@ -35,7 +35,7 @@ test('place actions retain supported context and distinguish Wichita County from
 test('a declared place with unsupported controls cannot create an unsafe or guessed link',async t=>{
  const h=await harness(t),unsupported={id:'20055',name:'Finney County',kind:'Reporting county'},e={...entry('air'),places:[unsupported]};
  const tree=h.render(h.exports.SciencePlaceChooser,{entry:e,matchedPlaces:[unsupported],query:'Finney',year:2024,context:''});h.commit();
- assert.equal(link(tree),undefined);assert.match(text(tree),/cannot be opened here/);assert.ok(findNode(tree,n=>n.props?.role==='status'));
+ assert.equal(link(tree),undefined);assert.match(text(tree),/cannot be opened from here/);assert.ok(findNode(tree,n=>n.props?.role==='status'));
 });
 
 test('the actual directory wires filtered source matches, starting year and incoming context into the chooser',async t=>{

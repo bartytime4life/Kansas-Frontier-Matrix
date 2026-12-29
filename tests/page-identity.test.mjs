@@ -59,14 +59,10 @@ test('every public reading page in the sitemap names its own canonical address',
   const discovery = await read('app/crawler-discovery.ts');
   const listed = [...discovery.match(/PUBLIC_PAGES = Object\.freeze\(\[([\s\S]*?)\]\)/)[1].matchAll(/"(\/[a-z0-9/-]+)"/g)].map(match => match[1]);
   assert.ok(listed.includes('/observatory') && listed.includes('/records') && listed.length >= 15);
+  // A canonical on the layout around the labs would be inherited by a lab that does not declare its own.
+  assert.ok(!/canonical/.test(await read('app/labs/layout.jsx')), 'no canonical on a layout that wraps other pages');
   for (const path of listed) {
     const text = await sources(path);
-    if (path === '/labs') {
-      // The labs index is a client page whose layout would also wrap every lab. A canonical declared there
-      // would be inherited by labs that do not declare their own, so it is deliberately left without one.
-      assert.ok(!/canonical/.test(await read('app/labs/layout.jsx')), 'no canonical on a layout that wraps other pages');
-      continue;
-    }
     assertCanonicalIdentity(text,path);
   }
 });

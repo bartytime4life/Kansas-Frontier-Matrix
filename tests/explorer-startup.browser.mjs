@@ -33,6 +33,7 @@ import ts from 'typescript';
 import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/living-welcome/capability-catalog.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { RECORD_COUNTS,recordMode,recordRoute } from '../app/labs/record-catalog.mjs';
+import { labsAddress } from '../app/science/labs-address.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
 
 // Bind acceptance to the existing navigation contract, not a second tile list.
@@ -620,7 +621,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
   test(`labs scroll: River Flow responds to wheel, PageDown and End at ${width}x${height}`, { timeout: 90000 }, async t => {
     const b = await browser(t, 'default'), p = await pageSession(b, width, height), states = [];
     try {
-      const catalogURL = new URL('/labs', origin).href;
+      const catalogURL = new URL('/science?show=charts', origin).href;
       await p.documentAfter(catalogURL, () => p.call('Page.navigate', { url: catalogURL }));
       const card = '.kfm-record-card a[href="/labs/river-flow"]';
       await p.wait(`Object.keys(document.querySelector(${JSON.stringify(card)})||{}).some(k=>k.startsWith('__reactProps$'))`, 'the registry-backed River Flow card is hydrated');
@@ -757,6 +758,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     b.listeners.add(observeErrors);
     t.after(() => b.listeners.delete(observeErrors));
     let active = 'catalog';
+    const kept = `[...document.querySelectorAll('.kfm-research-controls select')].find(e=>e.closest('label').textContent.startsWith('Where the records are'))`;
     const catalog = async () => {
       await p.call('Page.navigate', { url: new URL('/labs', origin).href });
       await p.wait(`document.querySelector('#research-labs')&&document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}&&Object.keys(document.querySelector('.kfm-research-controls input[type="search"]')||{}).some(k=>k.startsWith('__reactProps$'))`, 'the consolidated catalog is mounted and hydrated');
@@ -765,21 +767,21 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       await labsCardClick(p,"document.querySelector('.kfm-research-controls input[type=search]')");
       await p.call('Input.insertText',{text:'Inland Sea'});
       await p.wait(`document.querySelectorAll('.kfm-record-card').length===1&&document.querySelector('[data-story-lens="inland-sea"]')`,'secondary lens search narrows the real catalogue');
-      await labsCardClick(p,`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Reset filters')`);
+      await labsCardClick(p,`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Clear')`);
       await p.wait(`document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}`,'reset restores every collection');
-      await p.evaluate(`document.querySelector('[aria-label="Data availability"]').focus({preventScroll:true})`);
+      await p.evaluate(`(${kept}).focus({preventScroll:true})`);
       await p.key('Home', 'Home', 36);
       await p.key('ArrowDown', 'ArrowDown', 40);
-      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='snapshot'&&document.querySelectorAll('.kfm-record-card').length<${RECORD_COUNTS.families}`, 'native filter exposes collections with bundled snapshots');
+      await p.wait(`(${kept}).value==='snapshot'&&document.querySelectorAll('.kfm-record-card').length<${RECORD_COUNTS.families}`, 'native filter exposes collections with bundled snapshots');
       await p.key('Home', 'Home', 36);
-      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='all'&&document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}`, 'native filter restores all collections');
+      await p.wait(`(${kept}).value==='all'&&document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}`, 'native filter restores all collections');
     };
     try {
       assert.equal(STORIES.length, 34, 'every current registry card is included in this journey');
       for (const story of STORIES) {
         active = story.id;
         await catalog();
-        const mode=recordMode(story),href=recordRoute(story),destination=new URL(href,origin);
+        const mode=recordMode(story),href=labsAddress(recordRoute(story)),destination=new URL(href,origin);
         await labsCardClick(p,`document.querySelector(${JSON.stringify('.kfm-record-card a[href="'+href+'"]')})`);
         if (mode==='guided'||mode==='archive'||mode==='provider') {
           await p.wait(`location.pathname===${JSON.stringify(destination.pathname)}&&location.search===${JSON.stringify(destination.search)}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`,story.title+': canonical study is mounted');
@@ -793,9 +795,9 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
           await p.wait(`document.querySelector('.story-lab[data-story=${JSON.stringify(story.id)}] .story-lab-body')&&document.querySelector('#story-lab-title')?.textContent===${JSON.stringify(story.title)}`, story.title + ': its real modal is mounted');
           await p.wait(`document.querySelector('.story-lab .story-provenance')&&!document.querySelector('.story-lab .story-waiting')`,story.title+': verified snapshot is rendered');
           assert.ok(await p.evaluate(`document.querySelector('.story-lab [aria-label="Sources and limits"]')?.textContent.includes('Limits')`), 'source limitations remain in the actual scroll body');
-          const background = await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#research-labs").closest(".kfm-research-page").scrollTop})');
+          const background = await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#research-labs").closest("main").scrollTop})');
           const phases = await labsReadingInput(p, '.story-lab-body', story.title);
-          assert.deepEqual(await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#research-labs").closest(".kfm-research-page").scrollTop})'), background, 'modal reading never scrolls its isolated background');
+          assert.deepEqual(await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#research-labs").closest("main").scrollTop})'), background, 'modal reading never scrolls its isolated background');
           assert.ok(await p.evaluate(`!!document.querySelector('#research-labs').closest('[inert]')`), 'the catalog remains inert while reading the modal');
           results.push({ id: story.id, kind: story.status, bundled: Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id), phases });
           if (story.id === 'census-mosaic' || story.id === 'species') await labsScrollEvidence(p, `labs-scroll-${story.id}-${width}x${height}`, phases);
@@ -803,18 +805,18 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
           await p.wait(`!document.querySelector('.story-lab')&&!document.querySelector('#research-labs').closest('[inert]')`, 'Escape restores the real catalog');
         }
       }
-      const workspaces = ['/compare?what=places', '/compare?what=records', '/labs/notebook', '/research', '/observatory/sources','/labs/reports'];
+      const workspaces = ['/science?show=all', '/science?show=sources', '/science'];
       for (const href of workspaces) {
         active = href;
         await catalog();
-        await labsCardClick(p, `document.querySelector('a[href=${JSON.stringify(href)}]')`);
-        await p.wait(`location.pathname===${JSON.stringify(href.split('?')[0])}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
+        await labsCardClick(p, `document.querySelector('main a[href=${JSON.stringify(href)}]')`);
+        await p.wait(`location.pathname+location.search===${JSON.stringify(href)}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
         await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*public source snapshots|Reading this browser/.test(e.textContent.trim()))`, href + ': its source or empty notebook state settles');
         results.push({ href, kind: 'workspace', phases: await labsReadingInput(p, 'main', href) });
       }
       active = 'return-to-kansas';
       await catalog();
-      await labsCardClick(p, `document.querySelector('footer a[href="/kansas"]')`);
+      await labsCardClick(p, `document.querySelector('nav[aria-label="Site"] a[href="/kansas"]')`);
       await p.wait(`location.pathname==='/kansas'&&document.querySelector('main h1')&&!document.querySelector('#research-labs')&&!document.querySelector('[data-labs-layout]')`, 'the actual catalog return link opens Kansas and releases the Labs layout');
       await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width / 2, y: height / 2, deltaX: 0, deltaY: 320 });
       await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
@@ -822,7 +824,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       results.push({ id: active });
       active = 'return-to-explorer';
       await catalog();
-      await labsCardClick(p, `document.querySelector('a[href="/?map=expert"]')`);
+      await labsCardClick(p, `document.querySelector('nav[aria-label="Site"] a[href="/?map=expert"]')`);
       await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the Expert map link releases the Labs layout');
       const mapState = `({top:document.scrollingElement.scrollTop,max:document.scrollingElement.scrollHeight-innerHeight,bodyOverflow:getComputedStyle(document.body).overflowY,width:document.documentElement.scrollWidth,height:innerHeight,map:document.querySelector('.map-stage')?.getBoundingClientRect().toJSON()})`;
       const mapBefore = await p.evaluate(mapState);
@@ -5319,7 +5321,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     const b = await browser(t, 'default');
     const p = await pageSession(b, width, height);
     const pathways = researchPathways.RESEARCH_PATHWAYS;
-    const card = id => `#research-pathways article[data-research-pathway="${id}"]`;
+    const card = id => `#research-pathways details[data-research-pathway="${id}"]`;
     const link = (id, href) => `${card(id)} a[href=${JSON.stringify(href)}]`;
     const noPageOverflow = () => p.evaluate(`document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth+1`);
     const capture = async (name, selector) => {
@@ -5376,7 +5378,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     };
     const assertSelection = async pathway => {
       const selected = pathway.sourceIds.join(',');
-      await p.wait(`location.pathname==='/research' && new URLSearchParams(location.search).get('compare')===${JSON.stringify(selected)} && !!document.querySelector('[aria-label="Selected source comparison"]')`, 'the selected pathway restores its exact registered sources');
+      await p.wait(`location.pathname==='/science' && new URLSearchParams(location.search).get('compare')===${JSON.stringify(selected)} && !!document.querySelector('[aria-label="Selected source comparison"]')`, 'the selected pathway restores its exact registered sources');
       const comparison = await p.evaluate(`(() => {const region=document.querySelector('[aria-label="Selected source comparison"]'),rows=[...region.querySelectorAll('tbody tr')],values=label=>rows.find(row=>row.querySelector('th')?.textContent===label)?.querySelectorAll('td');return {columns:region.querySelectorAll('thead th').length-1,limits:[...values('Scientific limits')??[]].map(cell=>cell.textContent),dates:[...values('Time & freshness')??[]].map(cell=>cell.textContent),attribution:[...values('Attribution & reuse')??[]].map(cell=>cell.textContent),map:[...document.querySelectorAll('#comparison a')].find(anchor=>anchor.textContent.includes('Explore selected sources on the map'))?.getAttribute('href')};})()`);
       assert.equal(comparison.columns, pathway.sourceIds.length, 'the comparison contains only this pathway\'s sources');
       assert.equal(comparison.limits.length, pathway.sourceIds.length);
@@ -5393,13 +5395,14 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
 
     await p.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await p.call('Page.navigate', { url: new URL('/research#research-pathways', origin).href });
-    await p.wait(`document.querySelector('#research-pathways-title')?.textContent==='Explore Kansas, across disciplines.' && document.querySelectorAll('#research-pathways article[data-research-pathway]').length===8`, 'all eight research subjects render');
-    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#research-pathways article[data-research-pathway]')].map(article=>article.dataset.researchPathway)`), pathways.map(pathway => pathway.id));
+    await p.wait(`document.querySelector('#research-pathways-title')?.textContent==='Start from a subject' && document.querySelectorAll('#research-pathways details[data-research-pathway]').length===8`, 'all eight research subjects render');
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('#research-pathways details[data-research-pathway]')].map(article=>article.dataset.researchPathway)`), pathways.map(pathway => pathway.id));
     assert.equal(await noPageOverflow(), true, 'the Research page stays inside the viewport');
     for (const pathway of pathways) {
-      const actual = await p.evaluate(`(() => {const article=document.querySelector(${JSON.stringify(card(pathway.id))}),visible=[...article.querySelectorAll('p')].filter(node=>node.checkVisibility()).map(node=>node.textContent).join(' ');return {title:article.querySelector('h3')?.textContent,focusable:article.getAttribute('tabindex'),visible,tools:[...article.querySelectorAll('ul[aria-label] a')].map(anchor=>anchor.getAttribute('href')),comparison:article.querySelector('details a')?.getAttribute('href')};})()`);
+      await enter(`${card(pathway.id)} > summary`);
+      const actual = await p.evaluate(`(() => {const article=document.querySelector(${JSON.stringify(card(pathway.id))}),visible=[...article.querySelectorAll('p')].filter(node=>node.checkVisibility()).map(node=>node.textContent).join(' ');return {title:article.querySelector('h3')?.textContent,open:article.open,visible,tools:[...article.querySelectorAll('ul[aria-label] a')].map(anchor=>anchor.getAttribute('href')),comparison:article.querySelector(':scope details a')?.getAttribute('href')};})()`);
       assert.equal(actual.title, pathway.title);
-      assert.equal(actual.focusable, '-1', 'subject and related links have a focusable destination');
+      assert.equal(actual.open, true, 'the subject opens from the keyboard');
       assert.ok(actual.visible.includes(pathway.scope), `${pathway.id} keeps its geographic and temporal scope visible`);
       assert.ok(actual.visible.includes(pathway.boundary), `${pathway.id} keeps its scientific boundary visible`);
       assert.deepEqual(actual.tools, pathway.tools.map(tool => tool.href));
@@ -5410,19 +5413,20 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
         assert.equal(await p.evaluate(`(() => {const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return r.width>=44&&r.height>=44;})()`), true, `${pathway.id} tool meets the touch target`);
       }
       await reveal(`${card(pathway.id)} details > summary`);
+      await enter(`${card(pathway.id)} > summary`);
     }
     await capture('research-pathways', '#research-pathways');
 
-    // Native subject and related links move keyboard focus as well as scrolling.
-    await enter('[aria-label="Research subjects"] a[href="#research-ecology"]');
-    await p.wait(`location.hash==='#research-ecology' && document.activeElement?.id==='research-ecology'`, 'subject navigation focuses its visible research card');
+    // A related link opens the subject it names and moves keyboard focus there.
+    await enter(`${card('ecology')} > summary`);
     const ecology = pathways.find(pathway => pathway.id === 'ecology');
     const related = ecology.connections[0];
     await enter(link('ecology', '#research-' + related));
-    await p.wait(`location.hash===${JSON.stringify('#research-' + related)} && document.activeElement?.id===${JSON.stringify('research-' + related)}`, 'a cross-discipline connection focuses its real destination');
+    await p.wait(`location.hash===${JSON.stringify('#research-' + related)} && document.activeElement===document.querySelector(${JSON.stringify(card(related) + '[open] > summary')})`, 'a cross-discipline connection focuses its real destination');
 
     for (const id of ['water', 'infrastructure']) {
       const pathway = pathways.find(item => item.id === id);
+      if (!await p.evaluate(`document.querySelector(${JSON.stringify(card(id))}).open`)) await enter(`${card(id)} > summary`);
       const summary = `${card(id)} details > summary`;
       await enter(summary);
       await p.wait(`document.querySelector(${JSON.stringify(card(id) + ' details')}).open`, 'native source context opens');
@@ -5448,6 +5452,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     const storyId = destination.searchParams.get('story');
     const destinationReady = `location.pathname===${JSON.stringify(destination.pathname)} && location.search===${JSON.stringify(destination.search)} && ${storyId ? `!!document.querySelector(${JSON.stringify('.story-lab[data-story="' + storyId + '"] #story-lab-title')})` : "!!document.querySelector('main')"}`;
     const selector = link(selected.id, tool.href);
+    if (!await p.evaluate(`document.querySelector(${JSON.stringify(card(selected.id))}).open`)) await enter(`${card(selected.id)} > summary`);
     await p.key('Tab', 'Tab', 9);
     await reveal(selector);
     await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true})`);
@@ -5483,6 +5488,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       assert.deepEqual(actual, expectedQuakes(minimum), 'period summaries retain the exact selected counts, rates and years from the shipping snapshot');
       assert.equal(await noPageOverflow(), true, 'the earthquake tool and its tables stay inside the viewport');
     };
+    await enter(`${card('geology')} > summary`);
     await click(link('geology', quakeTool.href));
     await p.wait(`location.pathname==='/labs/earthquakes' && document.querySelectorAll('article[data-period]').length===2 && document.querySelector('canvas[aria-label^="Historical earthquake epicenters"]') && document.querySelector('#quake-threshold')?.value==='2.5'`, 'the Geology tool loads two complete historical periods and their actual source map');
 
@@ -5545,6 +5551,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
       assert.ok(actions.every(size => size >= 44), 'compact navigation keeps every action at least 44px wide');
     }
     await openScience(entry);
+    await droughtEnter(p, 'main a[href="/science?show=all"]');
 
     const search = `[...document.querySelectorAll('input[type="search"]')].find(input=>input.getAttribute('aria-label')==='Search labs'||[...input.labels].some(label=>label.textContent.trim()==='Search labs'))`;
     await p.wait(search, 'the Labs search field has its visible label');
@@ -5567,7 +5574,7 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
       }
     });
     await p.call('Page.navigate', { url: new URL('/science', origin).href });
-    await p.wait(`document.querySelector('a[href="/compare?what=years"]')`, 'science lists the comparison');
+    await p.wait(`document.querySelector('main a[href="/compare"]')`, 'Labs leads on to the comparison');
     await p.call('Page.navigate', { url: new URL('/science/compare?year=2023&compare=2022', origin).href });
     const referenceYear = 'document.querySelector(\'section[aria-label="Comparison settings"] select\')';
     await p.wait(`document.querySelector('#comparison-results') && ${referenceYear}.value==='2023'`, 'an address sent before the tools were joined still opens its two years');
@@ -6329,8 +6336,9 @@ for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [
   await p.key('Enter', 'Enter', 13);
   await p.wait(`document.querySelector('[data-card] h2')?.textContent==='Finney County' && document.activeElement===document.querySelector('[data-card] h2')`, 'the county is chosen and its card has focus');
   await pause(900); await reach('county chosen');
-  await p.evaluate(`document.querySelector('[data-card] a[href="/counties/finney"]').click()`);
-  await p.wait(`location.pathname==='/counties/finney'`, 'the county page opens');
+  // The click replaces the page, so wait for the new document rather than ask the one that is closing.
+  await p.documentAfter(new URL('/counties/finney', origin).href, () => p.evaluate(`document.querySelector('[data-card] a[href="/counties/finney"]').click()`));
+  assert.equal(await p.evaluate('location.pathname'), '/counties/finney', 'the county page opens');
 });
 for (const [label, stored] of [
   ['old welcome dismissal', { 'kfm.explorer.guide.dismissed.v2': '1' }],

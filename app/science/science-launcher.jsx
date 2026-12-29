@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SCIENCE_YEARS, scienceContextLabel, scienceContextHandoff } from "./science-handoff.mjs";
 import { directoryEntryPath, directoryLocation, directoryPlacePath, searchScienceDirectory, readDirectorySelection, readDirectoryPlace } from "./science-directory.mjs";
 import { compareAddress } from '../compare/compare-address.mjs';
+import { labsAddress } from './labs-address.mjs';
 import styles from "./science.module.css";
 import { Notice } from "../notice";
 
@@ -21,16 +22,17 @@ export function SciencePlaceChooser({ entry, matchedPlaces, query, topic = '', y
   let href = null;
   if (place) { try { href = directoryPlacePath(entry,place.id,year,context); } catch { /* Never construct a substitute destination. */ } }
   const hint = `science-place-${entry.id}`;
-  return <div className={styles.placeChooser}>
-    <label>Open at a listed place<select value={place?.id ?? ''} aria-label={`Covered place for ${entry.label}`} aria-describedby={hint}
+  return <details className={styles.placeChooser} open={place || matchedPlaces.length ? true : undefined}>
+    <summary>Open at a place</summary>
+    <label>{entry.places.length} places have records<select value={place?.id ?? ''} aria-label={`Covered place for ${entry.label}`} aria-describedby={hint}
       onChange={event => setChoice({ scope, id: event.target.value })}>
-      <option value="">Choose from {entry.places.length} covered places</option>
+      <option value="">Choose a place</option>
       {entry.places.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
     </select></label>
-    <p id={hint}>{place ? `${place.kind}: ${place.name}.` : matchedPlaces.length > 1 ? `${matchedPlaces.length} named places match; choose one explicitly.` : 'Choose a named support; no nearby site is inferred.'} Dates and coverage remain specific to this tool.</p>
+    <p id={hint}>{place ? `${place.kind}: ${place.name}.` : matchedPlaces.length > 1 ? `${matchedPlaces.length} places match. Choose one.` : 'Only places with records are listed.'}</p>
     {href && <Link href={compareAddress(href)} prefetch={false} onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !(event.button > 0)) onRemember?.(`${entry.id}:${place.id}`); }} aria-describedby={hint} aria-label={`Open ${entry.label} at ${place.name}`}>Open {place.name} <span aria-hidden="true">→</span></Link>}
-    {place && !href && <p role="status">These place controls cannot be opened here. Choose another listed place or open the lab to inspect its sources.</p>}
-  </div>;
+    {place && !href && <p role="status">That place cannot be opened from here. Choose another, or open the lab.</p>}
+  </details>;
 }
 
 // The server renders empty controls. Only a non-default, supported choice
@@ -107,13 +109,13 @@ export default function ScienceLauncher({ entries }) {
   }
 
   return <section className={styles.directory} id="find-a-lab" aria-labelledby="science-launcher-heading">
-    <h2 id="science-launcher-heading">Find a lab or report</h2>
+    <h2 id="science-launcher-heading">Find a lab</h2>
     <div className={styles.filters}>
       <label>Search labs<input ref={finder} type="search" value={query} maxLength={120} onChange={event => change({ query: event.target.value.slice(0, 120) })} placeholder="Try Wichita rain, Finney drought, or NASA" aria-describedby="science-results-summary" /></label>
       <label>Topic<select ref={topicInput} value={topic} onChange={event => change({ topic: event.target.value })}><option value="">All topics</option>{topics.map(item => <option key={item}>{item}</option>)}</select></label>
-      <label>Starting year<select ref={yearInput} value={year} onChange={event => change({ year: event.target.value })} aria-describedby="science-year-hint"><option value="">{context ? 'From current investigation' : 'Default year'}</option>{SCIENCE_YEARS.map(option => <option key={option}>{option}</option>)}</select></label>
+      <label>Starting year<select ref={yearInput} value={year} onChange={event => change({ year: event.target.value })} aria-describedby="science-year-hint"><option value="">{context ? 'Same as before' : 'Default year'}</option>{SCIENCE_YEARS.map(option => <option key={option}>{option}</option>)}</select></label>
     </div>
-    {context && <p className={`kfm-small ${styles.filterHint}`} role="status">Continuing from {scienceContextLabel(context)}. Native labs retain supported area and calendar selectors; coverage differs. Clear filters to start without this context.</p>}
+    {context && <p className={`kfm-small ${styles.filterHint}`} role="status">Continuing from {scienceContextLabel(context)}. Labs with records there open at the same place and time. Clear filters to start fresh.</p>}
     <div className={styles.resultsHeader}>
       <p id="science-results-summary" role="status" aria-atomic="true"><strong>{String(results.length)} {results.length === 1 ? "result" : "results"}</strong>{topic && " · " + topic}{year && " · Starting year " + year}</p>
       {(query || topic || year || context || place) && <button type="button" onClick={clear}>Clear filters</button>}
@@ -123,15 +125,13 @@ export default function ScienceLauncher({ entries }) {
       return <li key={entry.id}>
       <article>
         <p className={styles.cardType}><span>{entry.kind}</span>{entry.topic}</p>
-        <h3><Link href={compareAddress(continuation?.href ?? directoryEntryPath(entry, year ? Number(year) : null))} aria-describedby={continuation ? `science-next-${entry.id}` : undefined} prefetch={false}>{entry.label} <span aria-hidden="true">→</span></Link></h3>
+        <h3><Link href={labsAddress(compareAddress(continuation?.href ?? directoryEntryPath(entry, year ? Number(year) : null)))} aria-describedby={continuation ? `science-next-${entry.id}` : undefined} prefetch={false}>{entry.label} <span aria-hidden="true">→</span></Link></h3>
         <p className={styles.cardQuestion}>{entry.question}</p>
         {continuation && <p className={`kfm-small ${styles.filterHint}`} id={`science-next-${entry.id}`}>{continuation.note}</p>}
-        <dl className={styles.cardEvidence}><div><dt>Coverage</dt><dd>{entry.coverage}</dd></div><div><dt>Source</dt><dd>{entry.source}</dd></div></dl>
+        <p className={styles.cardEvidence}>{entry.coverage}. {entry.source}.</p>
         {!!entry.places?.length && <SciencePlaceChooser entry={entry} matchedPlaces={matchedPlaces} query={query} topic={topic} year={year ? Number(year) : null} context={context} rememberedPlace={place} navigation={navigation} onRemember={value => change({ place: value })} />}
       </article>
-    </li>; })}</ul> : <Notice kind="empty" title="No labs match these filters" actions={<><button type="button" onClick={clear}>Show all labs</button><Link href="/research" prefetch={false}>Explore data sources →</Link><Link href="/data-library" prefetch={false}>Browse original records →</Link></>}>Try another word or change the topic. Search checks word beginnings in titles, subjects, source names and covered places. Choose a starting year with the year control.</Notice>}
-    <p className={styles.directoryIntro}>Looking for original records? <Link href="/data-library" prefetch={false}>Browse the archive →</Link></p>
-    <p id="science-year-hint" className={`kfm-small ${styles.filterHint}`}>The year opens dated labs and year comparison at that starting point. Other workspaces keep their own time controls.</p>
-    <p className={`kfm-small ${styles.filterHint}`}>Cards can open named stations, counties or modeled points. Similar names do not make their coverage interchangeable. Choosing a place changes that tool’s location; supported year and date controls still apply.</p>
+    </li>; })}</ul> : <Notice kind="empty" title="No labs match these filters" actions={<><button type="button" onClick={clear}>Show all labs</button><Link href="/science?show=sources" prefetch={false}>Map sources</Link><Link href="/data-library" prefetch={false}>Original records</Link></>}>Try another word, or change the topic. You can search by lab, subject, source or place.</Notice>}
+    <p id="science-year-hint" className={`kfm-small ${styles.filterHint}`}>The year sets where dated labs start. The others keep their own dates. Looking for original records? <Link href="/data-library" prefetch={false}>Open the data library</Link></p>
   </section>;
 }

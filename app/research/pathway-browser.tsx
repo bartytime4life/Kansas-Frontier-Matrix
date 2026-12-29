@@ -6,18 +6,13 @@ import styles from "./pathway-browser.module.css";
 export function ResearchPathways() {
   return <section className={styles.section} id="research-pathways" aria-labelledby="research-pathways-title">
     <div className={styles.heading}>
-      <div><p className={styles.eyebrow}>FOLLOW A QUESTION ACROSS KANSAS</p><h2 id="research-pathways-title">Explore Kansas, across disciplines.</h2></div>
-      <p>Start with a subject, open its tools, and follow a useful connection. Each record keeps its own place, time and limits.</p>
+      <div><h2 id="research-pathways-title">Start from a subject</h2></div>
+      <p>Open one to see its tools and what the records can and cannot tell you.</p>
     </div>
 
-    <nav className={styles.subjects} aria-label="Research subjects">
-      {RESEARCH_PATHWAYS.map(pathway => <a key={pathway.id} href={`#research-${pathway.id}`}>{pathway.title}</a>)}
-    </nav>
-
     <div className={styles.grid}>
-      {RESEARCH_PATHWAYS.map(pathway => <article className={styles.card} id={`research-${pathway.id}`} data-research-pathway={pathway.id} tabIndex={-1} aria-labelledby={`research-${pathway.id}-title`} key={pathway.id}>
-        <h3 id={`research-${pathway.id}-title`}>{pathway.title}</h3>
-        <p className={styles.question}>{pathway.question}</p>
+      {RESEARCH_PATHWAYS.map(pathway => <details className={styles.card} id={`research-${pathway.id}`} data-research-pathway={pathway.id} key={pathway.id}>
+        <summary><h3 id={`research-${pathway.id}-title`}>{pathway.title}</h3><span className={styles.question}>{pathway.question}</span></summary>
         <p className={styles.summary}>{pathway.summary}</p>
         <p className={styles.scope}><strong>Scope</strong> {pathway.scope}</p>
 
@@ -45,10 +40,8 @@ export function ResearchPathways() {
             return related ? <a key={id} href={`#research-${related.id}`}>{related.title} <span aria-hidden="true">→</span></a> : null;
           })}<Link className={styles.topicLink} href={pathway.topicHref} prefetch={false}>More in this subject <span aria-hidden="true">↗</span></Link></div>
         </div>
-      </article>)}
+      </details>)}
     </div>
-
-    <div className={styles.directoryLinks}><p>Ready to choose a specific tool or layer?</p><Link href="/science" prefetch={false}>Browse Labs <span aria-hidden="true">↗</span></Link><Link href="/topics" prefetch={false}>Browse all topics <span aria-hidden="true">↗</span></Link></div>
   </section>;
 }
 

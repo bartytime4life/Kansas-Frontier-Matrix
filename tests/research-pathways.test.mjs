@@ -49,8 +49,8 @@ async function routeExists(href) {
   if (url.pathname === "/topics") {
     assert.ok(TOPIC_STRUCTURE.some(topic => "#" + topic.id === url.hash), href);
   }
-  if (url.pathname === "/labs") {
-    assert.deepEqual([...url.searchParams.keys()], ["story"], href);
+  if (url.pathname === "/science") {
+    assert.deepEqual([...url.searchParams.keys()], ["show", "story"], href);
     assert.ok(Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, url.searchParams.get("story")), `Public snapshot missing: ${href}`);
   }
 }
@@ -80,9 +80,9 @@ test("pathway comparisons join only registered context and retain exactly their 
     assert.equal(new Set(pathway.sourceIds).size, pathway.sourceIds.length);
     for (const id of pathway.sourceIds) assert.ok(sourceIds.has(id), `${pathway.id}: ${id}`);
     const url = localUrl(pathwayComparisonHref(pathway));
-    assert.equal(url.pathname, "/research");
+    assert.equal(url.pathname, "/science");
     assert.equal(url.hash, "#comparison");
-    assert.deepEqual([...url.searchParams.keys()], ["compare"]);
+    assert.deepEqual([...url.searchParams.keys()], ["show", "compare"]);
     assert.deepEqual(url.searchParams.get("compare").split(","), [...pathway.sourceIds]);
     const map = localUrl(sourceMapHref(pathway.sourceIds));
     assert.deepEqual(map.searchParams.get("ctx").split(","), [...pathway.sourceIds]);
@@ -132,14 +132,14 @@ test("stated laboratory coverage remains tied to the shipping source manifests",
   assert.ok(tool("/labs/county-drought").scope.includes(String(drought.snapshot.weeks)));
   assert.ok(tool("/labs/daily-air-quality").scope.includes(String(air.counties.length)));
   assert.equal(PUBLIC_LAB_SNAPSHOTS["built-kansas"].records, 24877);
-  assert.ok(tool("/labs?story=built-kansas").scope.includes(new Intl.NumberFormat("en-US").format(PUBLIC_LAB_SNAPSHOTS["built-kansas"].records)));
+  assert.ok(tool("/science?show=charts&story=built-kansas").scope.includes(new Intl.NumberFormat("en-US").format(PUBLIC_LAB_SNAPSHOTS["built-kansas"].records)));
   const earthquake = PUBLIC_LAB_SNAPSHOTS["shaking-ground"];
   assert.ok(PERIODS.every(period => period.end - period.start === 3));
   assert.ok(PERIODS.every(period => period.start >= earthquake.observed.from && period.end < earthquake.observed.to));
   assert.ok(tool("/labs/earthquakes").scope.includes(`${Math.min(...PERIODS.map(period => period.start))}–${Math.max(...PERIODS.map(period => period.end))}`));
   for (const id of ["energy-shift", "census-mosaic"]) {
     const snapshot = PUBLIC_LAB_SNAPSHOTS[id];
-    assert.ok(tool(`/labs?story=${id}`).scope.includes(`${snapshot.observed.from}–${snapshot.observed.to}`), id);
+    assert.ok(tool(`/science?show=charts&story=${id}`).scope.includes(`${snapshot.observed.from}–${snapshot.observed.to}`), id);
   }
 });
 

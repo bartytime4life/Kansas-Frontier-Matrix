@@ -267,5 +267,5 @@ test("science directory exposes the five lab routes and real manifest coverage",
   assert.match(tools.find(tool => tool.id === "soil").coverage, new RegExp(`${soil.depthsCm.length} depths`));
   assert.match(tools.find(tool => tool.id === "air").coverage, new RegExp(`${air.counties.length} reporting counties`));
   assert.match(tools.find(tool => tool.id === "sunlight").coverage, new RegExp(`${sunlight.points.length} query points`));
-  assert.match(await readFile(new URL("page.tsx", dir), "utf8"), /<ScienceLauncher entries=\{entries\}/);
+  assert.match(await readFile(new URL("page.tsx", dir), "utf8"), /<ScienceLauncher entries=\{atlasScienceDirectory\(nativeScienceDirectory\(manifests\)\)\}/);
 });

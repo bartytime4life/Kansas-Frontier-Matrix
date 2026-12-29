@@ -73,7 +73,7 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
  await p.wait(`location.pathname==='/labs/soil-profile'&&(${button('Add selection to report','#soil-paired-report-actions')})`,'paired report replay is verified in the actual lab');
  assert.equal(await evaluate(`new URLSearchParams(location.search).get('primarySnapshot')`),paired.view.settings.primarySnapshot);
  assert.equal(await evaluate(`new URLSearchParams(location.search).get('otherSnapshot')`),paired.view.settings.otherSnapshot);
- await p.call('Page.navigate',{url:new URL('/science',origin).href});
+ await p.call('Page.navigate',{url:new URL('/science?show=all',origin).href});
  await p.wait(`document.readyState==='complete'&&${JSON.stringify(tools.map(t=>t.href))}.every(h=>[...document.querySelectorAll('#find-a-lab a')].some(a=>a.getAttribute('href')===h))`,'Science lists all exact supporting study links');
  // Server-rendered links can finish loading before React attaches this control.
  // Dispatch the change only when its handler exists, as for the report actions.
