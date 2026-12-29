@@ -83,7 +83,7 @@ export function SiteHeader() {
   if (hasOwnMenu(path)) return null;
   const here = (path ?? "").replace(/\/$/, "");
   return <header className={styles.bar} data-site-header>
-    <Link href="/" prefetch={false} className={styles.brand} aria-label="Kansas Frontier Matrix, open the map"><b>KFM</b><span>Kansas Frontier Matrix</span></Link>
+    <Link href="/kansas" prefetch={false} className={styles.brand} aria-label="Kansas Frontier Matrix, open the map"><b>KFM</b><span>Kansas Frontier Matrix</span></Link>
     <nav className={styles.choices} aria-label="Main">
       {SITE_CHOICES.map(choice => <Link key={choice.id} href={choice.href} prefetch={false} aria-current={choice.href === here ? "page" : place.choice === choice ? "true" : undefined}>{choice.title}</Link>)}
     </nav>

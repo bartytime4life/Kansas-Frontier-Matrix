@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { borders, figures } from "../arrive/figures";
+import { Model } from "../arrive/model";
+import { fromAddress } from "../arrive/model-address";
+import { sceneAt } from "../arrive-model";
+import { COUNTY_PAGES } from "../county-pages";
+import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
+import averages from "../journey/ground.generated.json";
+import ground from "../light-table/ground.generated.json";
+import records from "../light-table/records.generated.json";
+import { countyPreview } from "../share-pictures";
+
+// The model. "/" is answered with this page too (server/opening-view.mjs). The still picture matches the light in Kansas
+// at the moment of the visit, so the page is never prebuilt.
+export const dynamic = "force-dynamic";
+const title = "Kansas Frontier Matrix", description = "Kansas on one solid map. Find a county or town, choose weather, water, farms, people, ground or history, and move through the years the records cover.";
+type Search = Promise<Record<string, string | string[] | undefined>>;
+const words = (asked: Awaited<Search>) => new URLSearchParams(Object.entries(asked).flatMap(([name, value]) => typeof value === "string" ? [[name, value]] : [])).toString();
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const { place } = await searchParams;
+  return {
+    title, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/` },
+    openGraph: { title, description, url: PUBLIC_SITE_ORIGIN, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...countyPreview(place, `${PUBLIC_SITE_ORIGIN}/kansas?place=${place}`),
+  };
+}
+
+const COUNTIES = COUNTY_PAGES.map(({ fips, name, slug }) => ({ fips, name, slug })), moment = () => Date.now();
+export default async function Page({ searchParams }: { searchParams: Search }) {
+  const first = fromAddress(words(await searchParams), COUNTIES), { tables, edition } = figures(), now = moment(), picture = `/arrive/${sceneAt(now)}`;
+  return <main>
+    {/* The picture is asked for before the scripts, so it is never behind them. */}
+    <link rel="preload" as="image" type="image/avif" href={`${picture}-tall.avif`} media="(max-aspect-ratio: 4/5)" fetchPriority="high" /><link rel="preload" as="image" type="image/avif" href={`${picture}-wide.avif`} media="not all and (max-aspect-ratio: 4/5)" fetchPriority="high" />
+    <Model startedAt={now} first={first} edition={edition} counties={COUNTIES} ground={ground.small} riversHref={records.hrefs.rivers} feet={averages.counties}
+    loaded={{ tables: tables[first.shown] ? { [first.shown]: tables[first.shown] } : {}, eras: first.topic === "history" ? borders() : null }} /></main>;
+}

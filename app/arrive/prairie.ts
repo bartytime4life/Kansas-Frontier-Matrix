@@ -23,7 +23,7 @@ export function evened({ width, height, feet }: Pick<Grid, "width" | "height" | 
 const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns;
 vec3 toned(vec3 c) { c = max(c, 0.0); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 float awake(float x) { return mix(asleep, 1.0, smoothstep(-110.0, 110.0, x - front)); }`;
-const TOP = `${COMMON} varying vec2 at; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
+const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform float painted, turn; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
 void main() {
   vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5) discard;
   vec4 land = texture2D(relief, at / size); float steep = perFoot * tall, ridge = land.z, here = land.w * steep;
@@ -41,7 +41,11 @@ void main() {
   c += (vec3(1.0, 0.44, 0.10) * texture2D(glow, at / size).r * mix(0.03, 0.42, night) * (0.35 + open * 0.6) + vec3(1.0, 0.66, 0.26) * marks.g * mix(0.45, 1.5, night)) * up;
   // A chosen county keeps its light while the rest goes quiet.
   vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0;
-  gl_FragColor = vec4(toned(c * mix(dim, 1.0, mine)), 1.0);
+  // A topic's colors are the legend's own: only the hills shade them, so a color reads the same at every hour.
+  vec3 told = mix(texture2D(before, at / size).rgb, texture2D(paint, at / size).rgb, turn);
+  told *= clamp(0.70 + 0.44 * face * mix(0.6, 1.0, shadow) + 0.12 * ridge, 0.58, 1.14); float quiet = mix(dim, 1.0, mine);
+  told = mix(told, vec3(0.16, 0.50, 0.72) * (0.7 + 0.4 * face), marks.r * 0.55 * flown * step(0.01, rivers));
+  gl_FragColor = vec4(mix(toned(c * quiet), told * mix(quiet, 1.0, 0.35), painted), 1.0);
 }`;
 const SIDE = `${COMMON} varying float depth; varying vec3 n, spot; uniform float dim;
 void main() {
@@ -78,10 +82,13 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
   for (const { x, y, people } of homes) { const reach = 5 + cityReach(people) * 2.1, force = Math.min(0.75, 0.1 + 0.09 * Math.log2(1 + people / 700)), light = brush.createRadialGradient(x, y, 0, x, y, reach); for (let i = 0; i <= 8; i++) light.addColorStop(i / 8, `rgba(255, 0, 0, ${force * (1 - i / 8) ** 2.4})`); brush.fillStyle = light; brush.fillRect(x - reach, y - reach, reach * 2, reach * 2); }
   const painted = (from: HTMLCanvasElement) => { const made = new THREE.CanvasTexture(from); made.flipY = false; made.anisotropy = 8; return made; }, ink = painted(sheet), glow = painted(halo);
   const patch = canvas(512, 512), own = painted(patch);
+  // Two sheets for a topic's colors, so one year turns into the next.
+  const sheets = [0, 1].map(() => { const made = canvas(small ? 1024 : 2048, ((small ? 1024 : 2048) * size.y) / size.x); return { made, pen: made.getContext("2d")!, image: painted(made) }; }); let front = 0;
+  const outlines = new Map(map.counties.map(county => [county.fips, new Path2D(county.path)]));
 
   const value = <T,>(first: T) => ({ value: first });
   const uniforms = { relief: value(relief), ink: value(ink), glow: value(glow), own: value(own), ownBox: value(new THREE.Vector4(0, 0, 1, 1)), size: value(new THREE.Vector2(size.x, size.y)), toLight: value(new THREE.Vector3(0.6, -0.4, 0.6)), sun: value(new THREE.Vector3()), sky: value(new THREE.Vector3()), power: value(1), fill: value(1),
-    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0) };
+    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1) };
   const every = 2, columns = Math.floor((width - 1) / every), rows = Math.floor((height - 1) / every), at = new Float32Array((columns + 1) * (rows + 1) * 3), corners: number[] = [];
   const inside = (column: number, row: number) => { const x = Math.round(column * every * step), y = Math.round(row * every * step); for (let dy = -3; dy <= 3; dy += 3) for (let dx = -3; dx <= 3; dx += 3) if (ids[(y + dy) * across + x + dx] > 0) return true; return false; };
   for (let row = 0, i = 0; row <= rows; row++) for (let column = 0; column <= columns; column++, i++) { at[i * 3] = column * every * step - cx; at[i * 3 + 1] = cy - row * every * step; at[i * 3 + 2] = zOf(even[row * every * width + column * every], perFoot); if (column < columns && row < rows && (inside(column, row) || inside(column + 1, row + 1))) corners.push(i, i + columns + 1, i + columns + 2, i, i + columns + 2, i + 1); }
@@ -112,12 +119,20 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
     /** Where the light comes from moves the shadow the other way. */
     cast(x: number, y: number) { shadow.position.x = (320 / 2 - 40) / 0.24 - cx - x * 26; shadow.position.y = cy - (200 / 2 - 37) / 0.24 - y * 26; },
     draw(rivers: Rivers) { pen.strokeStyle = "#f00"; for (const { order, lines } of rivers.rivers) for (const line of lines) { pen.lineWidth = (small ? 1.5 : 1) * Math.max(0.9, (order - 3.2) * 0.42); pen.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = drawn(map, lon, lat); if (i) pen.lineTo(x, y); else pen.moveTo(x, y); }); pen.stroke(); } ink.needsUpdate = true; },
+    /** Colors for the counties, or older borders drawn with their own shapes. */
+    color(fills: Readonly<Record<string, string>>, shapes: readonly { path: string; fill: string }[] | null, blank: string) {
+      front = 1 - front; const { made, pen: brush2, image } = sheets[front]; brush2.setTransform(1, 0, 0, 1, 0, 0); brush2.fillStyle = blank; brush2.fillRect(0, 0, made.width, made.height); const k = made.width / size.x; brush2.setTransform(k, 0, 0, k, 0, 0); brush2.lineJoin = "round";
+      const all = shapes ? shapes.map(item => [new Path2D(item.path), item.fill] as const) : map.counties.map(county => [outlines.get(county.fips)!, fills[county.fips] ?? blank] as const);
+      for (const [path, fill] of all) { brush2.fillStyle = fill; brush2.fill(path); brush2.strokeStyle = fill; brush2.lineWidth = 0.6; brush2.stroke(path); }
+      brush2.strokeStyle = shapes ? "rgba(20, 24, 30, .8)" : "rgba(12, 18, 26, .42)"; brush2.lineWidth = shapes ? 1.6 : 0.8; for (const [path] of all) brush2.stroke(path);
+      image.needsUpdate = true; uniforms.paint.value = image; uniforms.before.value = sheets[1 - front].image;
+    },
     choose(fips: string | null) {
       const county = fips && map.counties.find(item => item.fips === fips); uniforms.chosen.value = county ? 1 : 0; if (!county) return;
       const points = [...county.path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)], xs = points.map(point => Number(point[1])), ys = points.map(point => Number(point[2])), left = Math.min(...xs) - 2, above = Math.min(...ys) - 2, long = Math.max(Math.max(...xs) - left, Math.max(...ys) - above) + 2, own2 = patch.getContext("2d")!;
       own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
     },
-    dispose() { for (const item of [relief, ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
+    dispose() { for (const item of [relief, ...sheets.map(sheet => sheet.image), ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
   };
 }
 export type Prairie = Awaited<ReturnType<typeof prairie>>;

@@ -8,8 +8,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
         <h1>The site could not finish loading</h1>
         <p style={{ color: "#c8d4df", lineHeight: 1.6 }}>Something went wrong in your browser. Nothing you saved is lost.</p>
         <button type="button" onClick={retry} style={{ border: 0, borderRadius: 10, minHeight: 44, padding: "11px 16px", background: "#e5c887", color: "#101923", fontWeight: 800 }}>Try again</button>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- The root layout failed, so a full document load is the reliable exit. */}
-        <a href="/" style={{ marginLeft: 14, color: "#e5c887", fontWeight: 800 }}>Go to the map</a>
+        <a href="/kansas" style={{ marginLeft: 14, color: "#e5c887", fontWeight: 800 }}>Go to the map</a>
       </section>
     </main>
   </body></html>;

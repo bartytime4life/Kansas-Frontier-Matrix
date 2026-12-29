@@ -2,7 +2,7 @@
 // Each goes to the right page with one redirect. A name that is still wrong after tidying gets the usual "not found" page,
 // which has a search box. The redirects are temporary, so any of these words can become a page of its own later.
 const PLACES = {
-  '/map': '/?', '/explorer': '/?', '/index': '/', '/index.html': '/', '/home': '/', '/welcome': '/?welcome=1',
+  '/map': '/kansas', '/arrive': '/kansas', '/expert': '/?map=expert', '/explorer': '/?map=expert', '/index': '/', '/index.html': '/', '/home': '/', '/welcome': '/?welcome=1',
   '/chat': '/?kfm-chat=1', '/ask': '/?kfm-chat=1', '/search': '/knowledge', '/menu': '/all-pages', '/sitemap': '/all-pages', '/pages': '/all-pages',
   '/county': '/counties', '/story': '/all-pages#stories', '/stories': '/all-pages#stories', '/history': '/all-pages#history', '/games': '/all-pages#games', '/game': '/all-pages#games',
   '/lab': '/science', '/data': '/datasets', '/dataset': '/datasets', '/help': '/about', '/contact': '/privacy',
@@ -16,6 +16,8 @@ export function friendlyAddress(url) {
   if (!/^\/[\p{L}\d][\p{L}\d/ _+.'-]*$/u.test(path) || path.includes('//') || /^\/(?:api|assets|_)/i.test(path)) return null;
   const tidy = path.toLowerCase().replace(/\/$/, '');
   let to = Object.hasOwn(PLACES, tidy) ? PLACES[tidy] : null;
+  // The old map used to answer here, so an address that asks it for something still reaches it.
+  if (query && (tidy === '/map' || tidy === '/explorer')) to = '/?';
   const county = /^\/(?:counties|county)\/([^/]+)$/.exec(tidy);
   if (county && !/\.[a-z]+$/.test(county[1])) to = `/counties/${county[1].replace(/[.']/g, '').trim().replace(/[ _+]+/g, '-').replace(/-(?:ks|kansas)$/, '').replace(/-(?:county|co)$/, '').replace(/-(?:ks|kansas)$/, '')}`;
   // Every page address here is lower case. Files keep their names.

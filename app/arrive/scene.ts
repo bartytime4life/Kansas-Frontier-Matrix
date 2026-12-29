@@ -3,7 +3,6 @@
 // still. The light comes from the side the sun or moon is really on. Choosing a county flies down to it and traces its
 // border, and ends at the place its own page starts from. It draws only while something is moving.
 import { altitudeOf, drawn, gaugeLight, KANSAS_CENTRE, lightsOn, openingSky, sunFrom, towards, type ArriveMap, type Gauge, type Town } from "../arrive-model";
-import { CHOSEN_VIEW } from "../county-rise-3d";
 import { countyHeights, LAND_STRETCH, ringsOf, unitsPerFoot, unpackHeights, zOf, type Grid } from "../light-table-ground";
 import { kmPerUnit, type Rivers } from "../light-table-model";
 import { moonPosition } from "../moon";
@@ -14,7 +13,8 @@ import { skyCanvas } from "./sky";
 
 /** A name that stands on the land, with its temperature when one was measured. */
 export type Named = Readonly<{ id: string; lon: number; lat: number }>;
-export type ArriveState = Readonly<{ ms: number; picked: string | null; hover: string | null; names: readonly Named[]; gauges: readonly Gauge[] }>;
+export type ArriveState = Readonly<{ ms: number; picked: string | null; /** A second county, being compared. */ other: string | null; hover: string | null; names: readonly Named[]; gauges: readonly Gauge[]; /** What the land shows: nothing but itself, or a topic's colors. */ paint: Paint | null; rivers: boolean; lights: boolean; /** The card covers the right side, or the foot on a phone. */ card: boolean }>;
+export type Paint = Readonly<{ key: string; fills: Readonly<Record<string, string>>; shapes: readonly { path: string; fill: string }[] | null; blank: string }>;
 export type ArriveScene = Readonly<{ show: (state: ArriveState) => void; rivers: (records: Rivers) => void; /** What is on screen now, as an image address. */ picture: () => string; dispose: () => void }>;
 export type Spot = Readonly<{ x: number; y: number; shown: boolean }>;
 type GroundFile = Readonly<{ href: string; step: number; width: number; height: number }>;
@@ -62,8 +62,8 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     for (const [a, b] of walk) { const far = Math.hypot(a[0] - b[0], a[1] - b[1]), parts = Math.max(1, Math.ceil(far / 0.5));
       for (let j = 0; j < parts; j++) for (let k = 0; k < 4; k++) for (const share of [j / parts, (j + 1) / parts]) { const x = a[0] + (b[0] - a[0]) * share, y = a[1] + (b[1] - a[1]) * share; at.push(x - cx, cy - y, land.z(x, y) / tall.value + 0.4 + k * 0.14); along.push((gone + far * share) / whole); } gone += far; }
     const shape = new THREE.BufferGeometry(); shape.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); shape.setAttribute("along", new THREE.Float32BufferAttribute(along, 1));
-    const material = new THREE.ShaderMaterial({ uniforms: { trace: { value: 0 }, force: { value: 1 }, tall }, transparent: true, depthWrite: false, vertexShader: "attribute float along; uniform float tall; varying float where; void main() { where = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * tall, 1.0); }",
-      fragmentShader: "varying float where; uniform float trace, force; void main() { float behind = trace - where; if (behind < 0.0) discard; float spark = exp(-behind * 40.0) * step(trace, 1.02); gl_FragColor = vec4(mix(vec3(1.0, 0.90, 0.66), vec3(1.0), spark), force); }" });
+    const material = new THREE.ShaderMaterial({ uniforms: { trace: { value: 0 }, force: { value: 1 }, tint: { value: new THREE.Vector3(1, 0.9, 0.66) }, tall }, transparent: true, depthWrite: false, vertexShader: "attribute float along; uniform float tall; varying float where; void main() { where = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * tall, 1.0); }",
+      fragmentShader: "varying float where; uniform float trace, force; uniform vec3 tint; void main() { float behind = trace - where; if (behind < 0.0) discard; float spark = exp(-behind * 40.0) * step(trace, 1.02); gl_FragColor = vec4(mix(tint, vec3(1.0), spark), force); }" });
     const line = new THREE.LineSegments(shape, material); line.frustumCulled = false; line.renderOrder = 5; line.visible = false; scene.add(line);
     const xs = rings.flat().map(p => p[0]), ys = rings.flat().map(p => p[1]), left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
     return { line, material, middle: [(left + right) / 2 - cx, cy - (top + bottom) / 2] as const, size: Math.max(right - left, bottom - top) / 88, floor: zOf(countyHeights(grid, rings).low, perFoot), dispose: () => { shape.dispose(); material.dispose(); } };
@@ -76,25 +76,28 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   type View = readonly [at: Vec, to: Vec, wide: number, shift: number, side: number];
   let current: ArriveState | null = null, frameId = 0, last = 0, disposed = false, sized = 0, lastSky = NaN, size = { width: 1, height: 1 }, started = false, detail = 0, paced = 0, frames = 0;
   let opened = reduced ? 99 : 0, riversFrom: number = BEATS.rivers[0], chosen: string | null = null, traced = 0, whole: View | null = null, line = 0;
-  const mix = { close: 0, dark: 0 };
+  const mix = { close: 0, dark: 0, paint: 0, turn: 1, rivers: 1, lights: 1 }; let painted = "";
   const mix3 = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const mixView = (a: View, b: View, t: number): View => [mix3(a[0], b[0], t), mix3(a[1], b[1], t), a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t];
   /** The whole state, fitted to its box on the page. `shift` and `side` move it there from the middle of the screen, as shares of the screen. */
-  const fit = (): View => {
-    const { at } = FRAMES[shape], own = seenFrom(at, edge.flatMap(([x, y]): Vec[] => [[x - cx, cy - y, land.z(x, y)], [x - cx, cy - y, uniforms.floor.value]])), box = frame.getBoundingClientRect(), around = host.getBoundingClientRect(), slope = (own.right - own.left) / Math.max(1, box.width);
-    const x = box.left - around.left + box.width / 2, y = box.top - around.top + box.height / 2, middle = [(own.left + own.right) / 2 / slope, (own.low + own.high) / 2 / slope];
+  const fitIn = (at: Vec, x: number, y: number, width: number): View => {
+    const own = seenFrom(at, edge.flatMap(([ex, ey]): Vec[] => [[ex - cx, cy - ey, land.z(ex, ey)], [ex - cx, cy - ey, uniforms.floor.value]])), slope = (own.right - own.left) / Math.max(1, width);
+    const middle = [(own.left + own.right) / 2 / slope, (own.low + own.high) / 2 / slope];
     return [at, [0, 0, 0], (2 * Math.atan((size.height * slope) / 2) * 180) / Math.PI, (y + middle[1] - size.height / 2) / size.height, (x - middle[0] - size.width / 2) / size.width];
   };
+  const fit = (): View => { const box = frame.getBoundingClientRect(), around = host.getBoundingClientRect(); return fitIn(FRAMES[shape].at, box.left - around.left + box.width / 2, box.top - around.top + box.height / 2, box.width); };
+  /** One county chosen: the whole state stays in sight beside the card and turns a little toward the county. */
   const countyView = (fips: string): View => {
-    const own = outlined(fips), r = CHOSEN_VIEW, tall = size.width < size.height, low = size.height < 560 && size.width >= 540, k = own.size * (tall ? 1.6 : 1), [mx, my] = own.middle;
-    return [[mx + r.x * k, my + r.y * k, own.floor + r.z * k], [mx, my, own.floor + r.look * own.size], 46, low ? 0 : 0.2, low ? 0.24 : 0];
+    const [mx] = outlined(fips).middle, upright = size.width < size.height, phone = upright && size.width <= 760, short = size.height < 560 && size.width >= 540, at = FRAMES[shape].at, turn = (-mx / cx) * 0.18, eye: Vec = [-Math.sin(turn) * at[1], Math.cos(turn) * at[1], at[2]], card = upright ? 0 : short ? 324 : 392;
+    // Held sideways, a phone has the card on the left. A tablet held upright has room for the land under the card.
+    return fitIn(eye, (size.width + (short ? card : -card)) / 2, size.height * (phone ? 0.325 : upright ? 0.62 : short ? 0.42 : 0.5), size.width - card - (phone ? 16 : 48));
   };
-  let from: View | null = null, view: View | null = null, grown = FLY;
+  let from: View | null = null, view: View | null = null;
   const place = () => {
     whole ??= fit(); const near = soft(mix.close); view = chosen ? mixView(from ?? whole, countyView(chosen), near) : from && mix.close < 1 ? mixView(from, whole, near) : whole;
     // On the way down the land grows to the height the county pages draw it at, so the two meet.
-    const share = chosen ? grown + (1 - grown) * near : from && mix.close < 1 ? grown + (FLY - grown) * near : FLY; if (share !== tall.value) land.stretch(share, FRAMES[shape].thick);
-    const [at, to, fov, shift, side] = view; camera.fov = chosen && size.width < size.height ? fov * (1 + 0.24 * near) : fov; camera.aspect = size.width / size.height;
+    const share = FLY; if (share !== tall.value) land.stretch(share, FRAMES[shape].thick);
+    const [at, to, fov, shift, side] = view; camera.fov = fov; camera.aspect = size.width / size.height;
     camera.setViewOffset(size.width, size.height, -size.width * side, -size.height * shift, size.width, size.height);
     let z = at[2]; if (Math.abs(at[0]) < cx && Math.abs(at[1]) < cy) z = Math.max(z, land.z(at[0] + cx, cy - at[1]) + 5);
     camera.position.set(at[0], at[1], z); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -116,22 +119,26 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     if (disposed || !current) return;
     const elapsed = last ? now - last : 0, /* few frames still keep time */ seconds = Math.min(detail > 1 ? 0.4 : 0.1, elapsed / 1000); last = now;
     // A device that cannot keep up draws fewer pixels, never fewer records.
-    if (elapsed > 0 && elapsed < 4000) { paced += elapsed; frames++; }
+    if (elapsed > 0 && elapsed < 4000 && !("__film" in window)) { paced += elapsed; frames++; }
     if (frames === 8 || paced > 1200) { if (paced / frames > 34 && detail < 2) { detail++; resize(); } paced = frames = 0; }
     let moving = false; const run = (value: number, by: number) => { if (reduced) return 1; const next = Math.min(1, value + seconds / by); if (next < 1) moving = true; return next; };
     if (started && opened < BEATS.end + riversFrom - BEATS.rivers[0]) { opened += seconds; moving = true; }
-    if (current.picked !== chosen) { from = started && !reduced ? view : null; grown = tall.value; if (chosen) outlined(chosen).line.visible = false; chosen = current.picked; if (chosen) land.choose(chosen); mix.close = reduced ? 1 : 0; traced = 0; }
+    if (current.picked !== chosen) { from = started && !reduced ? view : null; if (chosen) outlined(chosen).line.visible = false; chosen = current.picked; if (chosen) land.choose(chosen); mix.close = reduced ? 1 : 0; traced = 0; }
     if (chosen || from) mix.close = run(mix.close, chosen ? 2 : 1.4);
     // Light, then rivers as soon as their file is here, then towns, then names. A chosen county doesn't wait for any of it.
     uniforms.front.value = opened >= BEATS.light[1] ? -1e4 : EAST + (WEST - EAST) * during(opened, BEATS.light); uniforms.asleep.value = ASLEEP; uniforms.rivers.value = watered ? during(opened - riversFrom, [0, BEATS.rivers[1] - BEATS.rivers[0]]) : 0; uniforms.towns.value = during(opened, BEATS.towns);
     const wanted = chosen ? 1 : 0; if (reduced) mix.dark = wanted; else if (Math.abs(wanted - mix.dark) > 0.004) { mix.dark += (wanted - mix.dark) * (1 - Math.exp(-seconds * 2.4)); moving = true; } else mix.dark = wanted;
-    uniforms.dim.value = 1 - 0.72 * mix.dark; dotMaterial.uniforms.force.value = clamp((opened - BEATS.names) / 0.6) * (1 - mix.dark);
-    if (chosen) { const { line, material } = outlined(chosen); if (traced < 1) traced = mix.close > 0.35 || reduced ? run(traced, 1.3) : (moving = true, 0); line.visible = true; material.uniforms.trace.value = traced * 1.05; material.uniforms.force.value = 1; }
-    for (const [fips, { line, material }] of outlines) if (fips !== chosen) { line.visible = fips === current.hover; material.uniforms.trace.value = 1.05; material.uniforms.force.value = 0.7; }
+    if (current.paint && current.paint.key !== painted) { painted = current.paint.key; land.color(current.paint.fills, current.paint.shapes, current.paint.blank); mix.turn = mix.paint > 0.02 && !reduced ? 0 : 1; }
+    mix.turn = run(mix.turn, 0.35); const to = (key: "paint" | "rivers" | "lights", want: number) => { if (reduced || Math.abs(want - mix[key]) < 0.004) mix[key] = want; else { mix[key] += (want - mix[key]) * (1 - Math.exp(-seconds * 4)); moving = true; } }; to("paint", current.paint ? 1 : 0); to("rivers", current.rivers ? 1 : 0); to("lights", current.lights ? 1 : 0);
+    uniforms.painted.value = mix.paint; uniforms.turn.value = mix.turn; uniforms.rivers.value *= mix.rivers; uniforms.towns.value *= mix.lights;
+    uniforms.dim.value = 1 - 0.28 * mix.dark; dotMaterial.uniforms.force.value = clamp((opened - BEATS.names) / 0.6);
+    if (chosen) { const { line, material } = outlined(chosen); if (traced < 1) traced = mix.close > 0.35 || reduced ? run(traced, 1.3) : (moving = true, 0); line.visible = true; material.uniforms.trace.value = traced * 1.05; material.uniforms.force.value = 1; material.uniforms.tint.value.set(1, 0.9, 0.66); }
+    if (current.other) outlined(current.other);
+    for (const [fips, { line, material }] of outlines) if (fips !== chosen) { const second = fips === current.other; line.visible = second || fips === current.hover; material.uniforms.trace.value = 1.05; material.uniforms.force.value = second ? 1 : 0.7; material.uniforms.tint.value.set(...second ? [0.56, 0.86, 1] as const : [1, 0.9, 0.66] as const); }
     if (current.hover && current.hover !== chosen) { const { line, material } = outlined(current.hover); line.visible = true; material.uniforms.trace.value = 1.05; material.uniforms.force.value = 0.7; }
     if (lastSky !== current.ms) { light(current.ms); lastSky = current.ms; }
     if (!started) { started = true; if (!reduced) moving = true; } place(); renderer.render(scene, camera);
-    onPlace(current.names.map(({ lon, lat }) => { const [x, y] = drawn(map, lon, lat), spot = seen(x - cx, cy - y, land.z(x, y) + 3); return { ...spot, shown: spot.shown && !chosen && opened >= BEATS.names }; }));
+    onPlace(current.names.map(({ lon, lat }) => { const [x, y] = drawn(map, lon, lat), spot = seen(x - cx, cy - y, land.z(x, y) + 3); return { ...spot, shown: spot.shown && (!chosen || mix.close > 0.96) && opened >= BEATS.names }; }));
     if (moving) wake(); else last = 0;
   };
   const wake = () => { if (!frameId && !disposed) frameId = requestAnimationFrame(draw); };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const ROUTES = [
-  ["/", "Map", "Layers, time and sources on one map."],
+  ["/kansas", "Map", "Kansas on one solid map: pick a place, a topic and a year."],
   ["/counties", "Counties", "History, people, water and weather for all 105 counties."],
   ["/all-pages", "All pages", "Everything on the site in one list."],
 ] as const;

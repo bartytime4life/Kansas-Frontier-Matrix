@@ -71,27 +71,27 @@ test('what a visitor chose is read back safely', () => {
 });
 
 test('names on the land belong to real towns, and the county page is told who comes from here', async () => {
-  const page = await readFile('app/arrive/arrive.tsx', 'utf8'), known = JSON.parse(page.match(/const KNOWN = (\[[^\]]+\])/)[1]);
+  const page = await readFile('app/arrive/model.tsx', 'utf8'), known = JSON.parse(page.match(/const KNOWN = (\[[^\]]+\])/)[1]);
   for (const name of known) assert.ok(towns.some(town => town[0] === name && town[5] > 4000), name);
   assert.equal(model.FROM_OPENING, 'kfm-from-opening'); assert.match(page, /sessionStorage\.setItem\(FROM_OPENING, picked\)/);
   const scene = await readFile('app/arrive/scene.ts', 'utf8'); assert.doesNotMatch(scene, /treat|tribe|reservation/i);
 });
 
-test('only a direct browser visit to the bare address meets the opening', () => {
+test('the bare address is the model, and every address that asks the older map for something still gets that map', () => {
   const direct = { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'none' }, ask = (url, headers = direct, method = 'GET') => opensHere({ url, headers, method });
   assert.equal(ask('/'), true); assert.equal(ask('/', { ...direct, 'sec-fetch-site': 'cross-site' }), true);
-  assert.equal(ask('/', { ...direct, 'sec-fetch-site': 'same-origin' }), false, 'links inside the site open the map');
-  for (const url of ['/?', '/?l=relief&c=-98,38', '/?topic=all', '/journey', '//']) assert.equal(ask(url), false, url);
-  assert.equal(ask('/', { ...direct, rsc: '1' }), false); assert.equal(ask('/', {}), false); assert.equal(ask('/', direct, 'POST'), false);
+  assert.equal(ask('/', { ...direct, 'sec-fetch-site': 'same-origin' }), true); assert.equal(ask('/', {}), true, 'crawlers and old browsers too'); assert.equal(ask('/', {}, 'HEAD'), true);
+  for (const url of ['/?', '/?l=relief&c=-98,38', '/?topic=all', '/?map=expert', '/?mapui=open&maptab=places', '/journey', '//']) assert.equal(ask(url), false, url);
+  assert.equal(ask('/', { ...direct, rsc: '1' }), false); assert.equal(ask('/', direct, 'POST'), false);
   const request = { url: '/', headers: direct, method: 'GET' }, sent = [];
   const response = { appendHeader: (...pair) => sent.push(pair), writeHead: (...args) => sent.push(args) };
   chooseOpening(request, response); assert.equal(request.url, OPENING_PATH);
-  response.writeHead(200, { vary: 'RSC' }); assert.deepEqual(sent, [[200, { vary: 'RSC, Sec-Fetch-Dest, Sec-Fetch-Site' }]]);
+  response.writeHead(200, { vary: 'Accept' }); assert.deepEqual(sent, [[200, { vary: 'Accept, RSC' }]]);
 });
 
 test('a finished picture for every light, each small enough to come first', async () => {
   for (const scene of model.SCENES) for (const shape of ['wide', 'tall']) { const { size } = await stat(`public/arrive/${scene}-${shape}.webp`); assert.ok(size > 1000 && size < 60_000, `${scene}-${shape} ${size}`); const first = (await stat(`public/arrive/${scene}-${shape}.avif`)).size; assert.ok(first > 1000 && first <= (shape === 'wide' ? 24_000 : 12_500), `${scene}-${shape} ${first}`); }
-  const page = await readFile('app/arrive/arrive.tsx', 'utf8'), static3d = /^import (?!type)[^;]*from "(?:three|\.\/scene)"/m;
+  const page = await readFile('app/arrive/model.tsx', 'utf8'), static3d = /^import (?!type)[^;]*from "(?:three|\.\/scene)"/m;
   assert.doesNotMatch(page, static3d, '3D code is loaded after the first picture');
 });
 

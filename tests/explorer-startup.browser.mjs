@@ -6277,7 +6277,7 @@ test('Places synchronize across tabs without overwriting newer or unreadable rec
  assert.equal(backup.rawValue,malformed,'download retains every original record including unreadable entries');
  assert.equal(await p.evaluate(`localStorage.getItem('${key}')`),malformed,'download never changes stored Places');
 });
-// The opening view that meets a direct visit to '/'. The map itself is '/?'.
+// The model that answers a bare '/'. The expert map is '/?', with anything or nothing after the question mark.
 for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [360, 640], [844, 390], [820, 1180], [390, 844, 'none']]) test(`opening view keeps every control in reach at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);
   if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
@@ -6288,30 +6288,31 @@ for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [
     const out=[...document.querySelectorAll('main h1,main label,main input,main button,main a')].flatMap(node=>{
       const r=node.getBoundingClientRect();if(!r.width)return[];
       const inside=r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-      return inside&&(node===hit||node.contains(hit)||hit?.contains(node))?[]:[(node.getAttribute('aria-label')||node.textContent||node.id).slice(0,40)];
+      // A tap on the title falls through to the land.
+      return inside&&(node.tagName==='H1'||node===hit||node.contains(hit)||hit?.contains(node))?[]:[(node.getAttribute('aria-label')||node.textContent||node.id).slice(0,40)];
     });
     if(document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight)out.push('page scrolls');return out;
   })()`).then(cut => assert.deepEqual(cut, [], label));
   await reach('opening');
   if (!graphics) {
     // Touching the land picks a county, however far back the camera stands to fit a narrow screen.
-    for (let row = 0.45; row < 0.9 && !await p.evaluate(`/ County$/.test(document.querySelector('h1').textContent)`); row += 0.06) {
+    for (let row = 0.35; row < 0.9 && !await p.evaluate(`Boolean(document.querySelector('[data-card]'))`); row += 0.05) {
       const x = width * (width > 700 && height < 560 ? 0.72 : 0.5), y = height * row; if (!await p.evaluate(`document.elementFromPoint(${x},${y})?.tagName==='CANVAS'`)) continue;
       for (const type of ['mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
       await pause(400);
     }
-    await p.wait(`/ County$/.test(document.querySelector('h1').textContent)`, 'a touched county is chosen');
-    await p.evaluate(`[...document.querySelectorAll('main button')].find(node=>node.textContent==='Choose another').click()`);
-    await p.wait(`Boolean(document.querySelector('main input'))`, 'the choice can be undone');
+    await p.wait(`/ County$/.test(document.querySelector('[data-card] h2')?.textContent)`, 'a touched county is chosen');
+    await p.evaluate(`document.querySelector('[data-card] button[aria-label^=Close]').click()`);
+    await p.wait(`!document.querySelector('[data-card]')`, 'the choice can be undone');
   }
   // Two actions: type the place and press Enter, then go.
   await p.evaluate(`document.querySelector('main input').focus()`);
   await p.call('Input.insertText', { text: 'Garden City' });
   await p.wait(`document.querySelector('main [role=option]')?.textContent.includes('Finney')`, 'the town is found');
   await p.key('Enter', 'Enter', 13);
-  await p.wait(`document.querySelector('h1').textContent==='Finney County' && document.activeElement.textContent.startsWith('Go to Finney County')`, 'the county is chosen and its link has focus');
+  await p.wait(`document.querySelector('[data-card] h2')?.textContent==='Finney County' && document.activeElement===document.querySelector('[data-card] h2')`, 'the county is chosen and its card has focus');
   await pause(900); await reach('county chosen');
-  await p.key('Enter', 'Enter', 13);
+  await p.evaluate(`document.querySelector('[data-card] a[href="/counties/finney"]').click()`);
   await p.wait(`location.pathname==='/counties/finney'`, 'the county page opens');
 });
 for (const [label, stored] of [
@@ -6326,28 +6327,23 @@ for (const [label, stored] of [
   await p.call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   assert.equal(await p.evaluate('location.pathname+location.search'), '/');
   for (const [key, value] of Object.entries(stored)) assert.equal(await p.evaluate(`localStorage.getItem(${JSON.stringify(key)})`), value, 'the original saved data stays intact');
-  if ('kfm-arrive-v1' in stored) assert.equal(await p.evaluate(`document.querySelector('a[href="/counties/finney"]')?.textContent`), 'Back to Finney County');
+  if ('kfm-arrive-v1' in stored) { await p.evaluate(`document.querySelector('main input[role=combobox]').focus()`); await p.wait(`document.querySelector('main [role=option]')?.textContent.startsWith('Finney County')`, 'the last county is offered first'); }
 });
-for (const entry of ['footer', 'menu']) test(`opening view keeps the full map one link away from the ${entry} without skipping the next visit`, { timeout: 90000 }, async t => {
+test('the expert map is one link away in the menu, and Back returns to the model', { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, 1280, 800);
   await p.call('Page.navigate', { url: origin.href });
-  await p.wait(`document.querySelector('[data-view]')?.dataset.view==='3d'`, 'opening view');
-  if (entry === 'menu') {
-    await p.evaluate(`document.querySelector('[data-site-menu]').click()`);
-    await p.wait(`document.querySelector('[data-site-panel] nav[aria-label=Main] a[href="/"]')`, 'the opening menu exposes Map');
-    await p.evaluate(`document.querySelector('[data-site-panel] nav[aria-label=Main] a[href="/"]').click()`);
-  } else await p.evaluate(`[...document.querySelectorAll('main a')].find(node=>node.textContent==='Full map and topics').click()`);
-  await p.wait(`document.querySelector('.atlas-studio')`, 'the link opens the full map at the same address');
-  assert.equal(await p.evaluate('location.pathname+location.search'), '/');
-  const history = await p.call('Page.getNavigationHistory'), opening = history.entries[history.currentIndex - 1], map = history.entries[history.currentIndex];
-  assert.equal(new URL(opening.url).pathname, '/arrive', 'the opening keeps its own history entry');
-  await p.call('Page.navigateToHistoryEntry', { entryId: opening.id });
-  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.' && document.querySelector('[data-view]')?.dataset.view==='3d'`, 'Back returns to the opening');
+  await p.wait(`document.querySelector('[data-view]')?.dataset.view==='3d'`, 'the model');
+  await p.evaluate(`document.querySelector('[data-site-menu]').click()`);
+  await p.wait(`document.querySelector('[data-site-panel] a[href="/?map=expert"]')`, 'the menu names the expert map');
+  await p.evaluate(`document.querySelector('[data-site-panel] a[href="/?map=expert"]').click()`);
+  await p.wait(`document.querySelector('.atlas-studio')`, 'the link opens the expert map');
+  assert.equal(await p.evaluate('location.pathname+location.search'), '/?map=expert');
+  const history = await p.call('Page.getNavigationHistory'), model = history.entries[history.currentIndex - 1], map = history.entries[history.currentIndex];
+  assert.equal(new URL(model.url).pathname, '/kansas', 'the model keeps its own history entry');
+  await p.call('Page.navigateToHistoryEntry', { entryId: model.id });
+  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.' && document.querySelector('[data-view]')?.dataset.view==='3d'`, 'Back returns to the model');
   await p.call('Page.navigateToHistoryEntry', { entryId: map.id });
-  await p.wait(`document.querySelector('.atlas-studio')`, 'Forward returns to the chosen full map');
-  await p.call('Page.navigate', { url: 'about:blank' });
-  await p.call('Page.navigate', { url: origin.href });
-  await p.wait(`document.querySelector('h1')?.textContent==='This is Kansas, right now.' && document.querySelector('[data-view]')?.dataset.view==='3d'`, 'the next direct visit shows the opening again');
+  await p.wait(`document.querySelector('.atlas-studio')`, 'Forward returns to the expert map');
 });
 for (const [width, height, graphics] of [[1366, 768], [390, 844], [844, 390], [360, 740, 'none'], [1366, 768, 'none']]) test(`kansas through time is held in the hand at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);

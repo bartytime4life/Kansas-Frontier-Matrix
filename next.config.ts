@@ -17,9 +17,11 @@ const nextConfig: NextConfig = {
     const headers = Object.entries(browserHeaders).map(([key, value]) => ({ key, value }));
     // Vinext's "/:path*" does not match the root path, so "/" is listed too.
     return [
-      // HTTP Link canonicals apply to this client-rendered map page only. Child
+      // HTTP Link canonicals apply to the front door only: the model, which answers a bare "/" from /kansas, and the
+      // expert map at "/?…". Child
       // information pages retain their own literal metadata canonicals.
       { source: "/", headers: [...headers, { key: "Link", value: '<https://kansasfrontiermatrix.com/>; rel="canonical"' }] },
+      { source: "/kansas", headers: [{ key: "Link", value: '<https://kansasfrontiermatrix.com/>; rel="canonical"' }] },
       { source: "/:path*", headers },
     ];
   },

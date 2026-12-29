@@ -77,12 +77,12 @@ test('the script that runs before the first paint stands on its own', () => {
   assert.equal(run('', { 'kfm-from-opening': '20173', 'kfm-from-opening-picture': 'data:image/jpeg;base64,AA' }, false, false).dataset.opening, undefined);
 });
 
-test('the opening ends where the county page starts: one camera place, one height for the land, one record of town lights', async () => {
+test('the opening ends where the county page starts: one picture handed over, one record of town lights', async () => {
   const [arrive, county] = await Promise.all(['app/arrive/scene.ts', 'app/counties/arrival-scene.ts'].map(path => readFile(path, 'utf8')));
-  for (const source of [arrive, county]) assert.ok(source.includes('CHOSEN_VIEW'));
+  assert.ok(county.includes('CHOSEN_VIEW'));
   for (const shared of ['kansasLight(', 'cityLights(', 'townGlow(', 'turns: true']) assert.ok(county.includes(shared), shared);
-  // The opening's land is lower until a county is chosen, then grows to the county page's height on the way down.
-  assert.match(arrive, /FLY = OPENING_STRETCH \/ LAND_STRETCH/); assert.match(arrive, /chosen \? grown \+ \(1 - grown\) \* near/);
+  // The model keeps the whole state in sight. Its last picture is what the county page starts from and flies down out of.
+  assert.match(arrive, /FLY = OPENING_STRETCH \/ LAND_STRETCH/); assert.match(arrive, /const picture = \(\) =>/); assert.match(await readFile('app/arrive/model.tsx', 'utf8'), /OPENING_PICTURE, scene\.current\?\.picture\(\)/);
   const land = await readFile('app/arrive/prairie.ts', 'utf8'), towns = await readFile('app/city-lights.ts', 'utf8');
   for (const source of [land, towns]) assert.match(source, /spreadLights\(/, 'one light for every 100 people, from the same count');
 });
