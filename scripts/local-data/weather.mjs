@@ -2,6 +2,7 @@
 // and IEM wind. Each answers one bounded question through an index named in `indexes`.
 // Owner approval for public release: 2026-11-01. No dependencies.
 import {only,text,int,oneOf,day,minute,ordered,bbox,list,page,num,str,reading,note} from './query.mjs';
+import {quickStationYears} from './quick-copy.mjs';
 
 const GHCN_STATION=/^[A-Z0-9]{11}$/;
 const NAME=/^[A-Z0-9][A-Z0-9 .,'&/()#-]{0,39}$/;
@@ -42,6 +43,8 @@ export const ghcnStations={
 export const ghcnDaily={
  id:'ghcn-daily',db:'observations',freshness:{sources:['noaa-ghcnd']},title:'GHCN-Daily observations',source:GHCN_SOURCE,
  indexes:[{name:'kfm_ghcnd_daily_file_day',sql:'CREATE INDEX IF NOT EXISTS kfm_ghcnd_daily_file_day ON kfm_ghcnd_daily(file_id, observation_day)'}],
+ // Finds a station's archived file in one step instead of reading every station's receipt.
+ optionalIndexes:[{name:'kfm_sql_sources_source_url',sql:'CREATE INDEX IF NOT EXISTS kfm_sql_sources_source_url ON kfm_sql_sources(source_id, source_url)'}],
  params:{station:'GHCN station id (required), e.g. USW00003928',from:'YYYY-MM-DD',to:'YYYY-MM-DD',element:'comma list, e.g. TMAX,TMIN,PRCP',limit:'1-2000 (500)',offset:'0-100000'},
  parse(input){
   only(input,['station','from','to','element','limit','offset']);
@@ -58,20 +61,46 @@ export const ghcnDaily={
   if(!cache.get('ghcnd-revisions'))cache.set('ghcnd-revisions',!!db.prepare("SELECT 1 FROM sqlite_master WHERE name='kfm_ghcnd_daily_revisions'").get());
   const revisions=cache.get('ghcnd-revisions');
   if(!file&&!revisions)return {total:0,rows:[]};
-  const elements=q.element?` AND element IN (${q.element.map(()=>'?').join(',')})`:'';
-  const range=[ymd(q.from),ymd(q.to),...(q.element??[])];
+  const elements=q.element?` AND element IN (${q.element.map(()=>'?').join(',')})`:'',from=ymd(q.from),to=ymd(q.to),wanted=q.element??[];
   const cols='observation_day,element,raw_value,measurement_flag,quality_flag,source_flag,observation_time';
-  const base=`SELECT ${cols},0 AS updated FROM kfm_ghcnd_daily d WHERE file_id=? AND observation_day BETWEEN ? AND ?${elements}`;
-  const sql=revisions?`WITH rev AS (SELECT ${cols},action,ROW_NUMBER() OVER (PARTITION BY observation_day,element ORDER BY file_id DESC,row_number DESC) AS rn
-    FROM kfm_ghcnd_daily_revisions WHERE station_id=? AND observation_day BETWEEN ? AND ?${elements}),
-   merged AS (${base} AND NOT EXISTS (SELECT 1 FROM rev WHERE rev.observation_day=d.observation_day AND rev.element=d.element)
-    UNION ALL SELECT ${cols},1 FROM rev WHERE rn=1 AND action<>'delete')`:`WITH merged AS (${base})`;
-  const params=revisions?[q.station,...range,file?.file_id??-1,...range]:[file.file_id,...range];
-  const total=db.prepare(sql+' SELECT COUNT(*) AS n FROM merged').get(...params).n;
-  const rows=db.prepare(sql+` SELECT ${cols},updated FROM merged ORDER BY observation_day,element LIMIT ? OFFSET ?`).all(...params,q.limit,q.offset).map(r=>{
+  const key=r=>r.observation_day+r.element,byKey=(a,b)=>a.observation_day-b.observation_day||(a.element<b.element?-1:a.element>b.element?1:0);
+  // The updates in range, the newest of each day and element first. They cover recent months, so they are few.
+  const latest=new Map();
+  if(revisions)for(const r of db.prepare(`SELECT ${cols},action FROM kfm_ghcnd_daily_revisions WHERE station_id=? AND observation_day BETWEEN ? AND ?${elements} ORDER BY observation_day,element,file_id DESC,row_number DESC`).all(q.station,from,to,...wanted))
+   if(!latest.has(key(r)))latest.set(key(r),r);
+  const updates=[...latest.values()].filter(r=>r.action!=='delete').sort(byKey),days=[...latest.values()].map(r=>r.observation_day);
+  const archive=' FROM kfm_ghcnd_daily WHERE file_id=? AND observation_day BETWEEN ? AND ?'+elements;
+  // Archived values an update stands in for.
+  const replaced=file&&days.length?db.prepare('SELECT observation_day,element'+archive).all(file.file_id,Math.min(...days),Math.max(...days),...wanted).filter(r=>latest.has(key(r))):[];
+  const count=(a,b)=>file?db.prepare('SELECT COUNT(*) AS n'+archive).get(file.file_id,a,b,...wanted).n:0;
+  // A long station's archive is thousands of separate reads. Its yearly counts, when copied, give the
+  // total and the year the page starts in, so only the page itself is read.
+  let start=from,skip=q.offset,total=0;
+  const years=file?quickStationYears(db,file.file_id,q.element):null;
+  if(years){
+   const yearOf=day=>Math.floor(day/10000),first=yearOf(from),last=yearOf(to),counts=new Map([...years].filter(([y])=>y>=first&&y<=last));
+   for(const y of new Set([first,last]))if(counts.has(y)&&(from>y*10000+101||to<y*10000+1231))counts.set(y,count(Math.max(from,y*10000),Math.min(to,y*10000+9999)));
+   for(const [rows,by] of [[replaced,-1],[updates,1]])for(const r of rows)counts.set(yearOf(r.observation_day),(counts.get(yearOf(r.observation_day))??0)+by);
+   let found=false;
+   for(const y of [...counts.keys()].sort((a,b)=>a-b)){
+    const n=counts.get(y);total+=n;
+    if(!found){if(skip>=n)skip-=n;else{found=true;start=Math.max(from,y*10000);}}
+   }
+   if(!found)return {total,station:q.station,rows:[]};
+  }else total=count(from,to)-replaced.length+updates.length;
+  const picked=[],pending=updates.filter(r=>r.observation_day>=start);let next=0;
+  const take=(r,updated)=>{if(skip>0)skip--;else picked.push({...r,updated});return picked.length>=q.limit;};
+  let full=false;
+  if(file)for(const r of db.prepare(`SELECT ${cols}${archive} ORDER BY observation_day,element,row_number`).iterate(file.file_id,start,to,...wanted)){
+   if(latest.has(key(r)))continue;
+   while(!full&&next<pending.length&&byKey(pending[next],r)<0)full=take(pending[next++],true);
+   if(full||(full=take(r,false)))break;
+  }
+  while(!full&&next<pending.length)full=take(pending[next++],true);
+  const rows=picked.map(r=>{
    const unit=GHCN_UNITS[r.element],raw=num(r.raw_value),missing=raw===-9999||raw===null;
    return {date:isoDay(r.observation_day),element:r.element,value:missing?null:unit?Math.round(raw*unit[0]*10)/10:raw,unit:unit?.[1]??null,raw,
-    flags:{measurement:str(r.measurement_flag),quality:str(r.quality_flag),source:str(r.source_flag)},time:str(r.observation_time),updated:r.updated===1};
+    flags:{measurement:str(r.measurement_flag),quality:str(r.quality_flag),source:str(r.source_flag)},time:str(r.observation_time),updated:r.updated};
   });
   return {total,station:q.station,rows};
  },
