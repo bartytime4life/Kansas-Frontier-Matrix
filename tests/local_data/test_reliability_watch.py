@@ -92,7 +92,8 @@ def test_a_drive_is_mentioned_again_only_when_it_gets_worse(tmp_path, desk):
     for minute, bad in enumerate((25, 25, 26, 26)):
         turn(tmp_path, desk, minute, drives=rw.check_drives(config, rw.drive_health(listing(bad))))
     assert [title for title, _ in desk.shown] == ["The backup drive reports errors", "The backup drive reports errors (getting worse)"]
-    assert set(rw.check_drives(config, {})) == {"drive-gone:backup drive", "drive-gone:main drive"}
+    gone = rw.check_drives(config, {})
+    assert {key for key, p in gone.items() if p} == {"drive-gone:backup drive", "drive-gone:main drive"}
 
 
 def feed(trigger, exit_, ok, running=False):
@@ -129,12 +130,10 @@ def test_backup_age_failure_and_the_backup_drive(tmp_path):
     config = {"databases": [{"name": "records", "stem": "kfm", "store": str(store), "status": str(status)}],
               "jobs": [{"name": "files", "receipt": str(receipt), "max_age_hours": 26}]}
     found = rw.check_backups(config, NOW)
-    assert set(found) == {"backup-age:records", "drive-backup:files"}
+    assert {key for key, p in found.items() if p} == {"backup-age:records", "drive-backup:files"}
 
-    good = store / "hashes" / "kfm-1.json"
+    good = store / "hashes" / "kfm-20261229T070000Z-ab.json"   # taken five hours before NOW
     good.write_text('{"result": "ok"}')
-    fresh = (NOW - timedelta(hours=5)).timestamp()
-    os.utime(good, (fresh, fresh))
     receipt.write_text(json.dumps({"state": "complete", "finishedAt": (NOW - timedelta(hours=3)).isoformat()}))
     assert rw.check_backups(config, NOW) == {}
 
@@ -143,8 +142,76 @@ def test_backup_age_failure_and_the_backup_drive(tmp_path):
     assert set(rw.check_backups(config, NOW)) == {"backup-failed:records", "drive-backup:files"}
     # A failed night does not count as a backup: the last good one goes on ageing.
     assert "backup-age:records" in rw.check_backups(config, NOW + timedelta(hours=22))
-    status.write_text(json.dumps({"finished_at": NOW.isoformat(), "databases": {"kfm": {"state": "complete"}}}))
+    # Checking the same old copy again later does not make it newer, and a copy that failed its check does not count.
+    os.utime(good, ((NOW + timedelta(hours=21)).timestamp(),) * 2)
+    (store / "hashes" / "kfm-20261230T070000Z-cd.json").write_text('{"result": "bad"}')
+    assert "backup-age:records" in rw.check_backups(config, NOW + timedelta(hours=22))
+    (store / "checks").mkdir()
+    (store / "checks" / "kfm-20261230T070000Z-cd.json").write_text('{"result": "ok"}')
     assert "backup-age:records" not in rw.check_backups(config, NOW + timedelta(hours=22))
+
+
+def test_a_failed_backup_is_not_fixed_by_losing_its_record(tmp_path, desk):
+    status = tmp_path / "status.json"
+    config = {"databases": [{"name": "records", "stem": "kfm", "store": str(tmp_path), "status": str(status)}]}
+    only_failure = lambda: {k: v for k, v in rw.check_backups(config, NOW).items() if k.startswith("backup-failed")}
+    record = lambda state: status.write_text(json.dumps({"databases": {"kfm": {"state": state}}}))
+    record("failed")
+    turn(tmp_path / "s", desk, 0, backups=only_failure)
+    status.write_text("{")
+    turn(tmp_path / "s", desk, 5, backups=only_failure)
+    status.unlink()
+    turn(tmp_path / "s", desk, 10, backups=only_failure)
+    assert len(desk.shown) == 1
+    record("complete")
+    turn(tmp_path / "s", desk, 15, backups=only_failure)
+    assert desk.shown[1:] == [("Fixed: Last night's backup of records failed", False)]
+
+
+def test_a_reported_feed_stays_reported_until_a_run_works():
+    memory, hour, day = {}, 3600, 86400
+    rw.check_feeds(feed(day, day + 60, False), memory, at(day + 2 * hour))
+    assert rw.check_feeds(feed(2 * day, 2 * day + 60, False), memory, at(2 * day + 2 * hour))
+    # Started by hand, with no new scheduled run: still open while it runs and when it fails again.
+    assert rw.check_feeds(feed(2 * day, 2 * day + 60, False, running=True), memory, at(2 * day + 3 * hour))
+    assert rw.check_feeds(feed(2 * day, 2 * day + 4 * hour, False), memory, at(2 * day + 4 * hour))
+    assert rw.check_feeds(feed(2 * day, 2 * day + 5 * hour, True), memory, at(2 * day + 5 * hour)) == {}
+
+
+def test_a_stopped_schedule_is_found_and_a_disabled_one_is_not(monkeypatch):
+    def systemctl(*args, **kwargs):
+        if "list-unit-files" in args:
+            return "kfm-sql-feed-a.timer enabled enabled\nkfm-sql-feed-b.timer enabled enabled\n"
+        if "list-units" in args:
+            return "kfm-sql-feed-a.timer loaded active waiting A\n"
+        return "\n\n".join(f"Id={n}\nUnit={n.replace('.timer', '.service')}\nActiveState={'inactive' if n.endswith('b.timer') else 'active'}\nLastTriggerUSec=@100"
+                           if n.endswith(".timer") else f"Id={n}\nActiveState=inactive\nResult=success\nExecMainExitTimestamp=@160"
+                           for n in args if n.startswith("kfm-"))
+
+    monkeypatch.setattr(rw, "run", systemctl)
+    states = rw.feed_states([])
+    assert set(states) == {"a", "b"}
+    assert set(rw.check_feeds(states, {}, at(200))) == {"feed-off:b"}
+
+
+def test_a_drive_without_readable_health_is_not_called_disconnected(tmp_path, desk):
+    config = {"drives": [{"name": "backup drive", "model": "OLD"}]}
+    listing = lambda health: ("({objectpath '/org/freedesktop/UDisks2/block_devices/sda': {'org.freedesktop.UDisks2.Block': {'Drive': "
+                              "<objectpath '/org/freedesktop/UDisks2/drives/OLD_1'>}}, '/org/freedesktop/UDisks2/drives/OLD_1': "
+                              "{'org.freedesktop.UDisks2.Drive': {'Model': <'OLD'>}" + health + "}},)")
+    bad = ", 'org.freedesktop.UDisks2.Drive.Ata': {'SmartFailing': <false>, 'SmartNumBadSectors': <int64 25>}"
+    check = lambda text: rw.check_drives(config, rw.drive_health(text))
+    assert set(check(listing(""))) == {"drive:backup drive", "drive-health:backup drive"}
+    turn(tmp_path, desk, 0, drives=check(listing(bad)))
+    # Neither losing its readings nor unplugging it means its bad sectors were fixed.
+    turn(tmp_path, desk, 5, drives=check(listing("")))
+    turn(tmp_path, desk, 40, drives=check(listing("")))
+    turn(tmp_path, desk, 45, drives=check("({},)"))
+    turn(tmp_path, desk, 80, drives=check("({},)"))
+    turn(tmp_path, desk, 85, drives=check(listing(bad)))
+    assert [title for title, _ in desk.shown] == [
+        "The backup drive reports errors", "The backup drive's health cannot be read", "Fixed: The backup drive's health cannot be read",
+        "The backup drive is not connected", "Fixed: The backup drive is not connected"]
 
 
 def test_live_needs_a_current_answer():

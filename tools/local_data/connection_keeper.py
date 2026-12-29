@@ -80,9 +80,13 @@ def look(memory: dict, gateway: dict, worker: dict, now: float, *, reply, woken,
             m.update(wakeups=count, seen=now)
         m["bad"] = m["bad"] + 1 if bad else 0
         if m["bad"] >= LOOKS and now - m.get("restarted", 0) >= QUIET_SECONDS:
-            act(found["unit"])
+            # Recorded either way, so that one failed restart cannot bring another service's forward.
             m.update(bad=0, restarted=now, wakeups=None)
-            done.append({"event": "restarted", "unit": found["unit"], "why": why})
+            try:
+                act(found["unit"])
+                done.append({"event": "restarted", "unit": found["unit"], "why": why})
+            except (OSError, subprocess.SubprocessError) as error:
+                done.append({"event": "restart-failed", "unit": found["unit"], "why": why, "error": type(error).__name__})
     return done
 
 
@@ -104,7 +108,7 @@ def main(argv=None) -> int:
     os.replace(handle.name, args.state)
     for line in done:
         print(json.dumps(line))
-    return 0
+    return int(any(line["event"] == "restart-failed" for line in done))
 
 
 if __name__ == "__main__":
