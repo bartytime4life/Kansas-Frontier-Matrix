@@ -5,7 +5,8 @@
 //    NWS alerts, with how many values each GHCN-Daily station's archived file holds for each year.
 //    The site summary covers every reading, and the indexes that hold them grow an entry
 //    at a time all over the disk.
-//  - quick-bulk.sqlite: the map indexes (R-tree nodes) of the bulk geometry tables.
+//  - quick-bulk.sqlite: the map indexes (R-tree nodes) of the bulk geometry tables, and the names of
+//    their records, so a name search opens only the records it returns.
 // The pipeline's databases stay the authority. Each part records the state of what it was made from,
 // read in the same transaction, and a question uses a part only while that state still matches. When
 // it does not, or a copy is missing or damaged, the question reads the pipeline's database as before.
@@ -17,8 +18,9 @@ import {closeSync,copyFileSync,existsSync,fsyncSync,openSync,renameSync,rmSync} 
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
+import {NEAR_COLLECTIONS} from './near.mjs';
 
-const FORMAT='1';
+const FORMAT='2';
 const SITES='usgs-streamflow',STATIONS='noaa-ghcnd';
 const quote=s=>'"'+String(s).replace(/"/g,'""')+'"';
 const has=(db,schema,name)=>!!db.prepare(`SELECT 1 FROM ${schema}.sqlite_master WHERE type='table' AND name=?`).get(name);
@@ -109,6 +111,11 @@ function copyPart(db,database,part){
  db.exec(`DROP TABLE IF EXISTS quick.${quote(rtree)}`);
  db.exec(db.prepare("SELECT sql FROM main.sqlite_master WHERE type='table' AND name=?").get(rtree).sql.replace(/^CREATE VIRTUAL TABLE\s+(?:IF NOT EXISTS\s+)?("[^"]+"|\S+)/i,`CREATE VIRTUAL TABLE quick.${quote(rtree)}`));
  db.exec(`DELETE FROM quick.${quote(rtree+'_node')}; INSERT INTO quick.${quote(rtree+'_node')} SELECT nodeno,data FROM main.${quote(rtree+'_node')} ORDER BY nodeno`);
+ // Only records that are really in the table, as a name search asks of it. Read in stored order: following
+ // an index would fetch each record separately from the pipeline's disk.
+ const names=quote(part+'_names'),column=NEAR_COLLECTIONS.find(c=>c.database===database&&c.table===part)?.nameColumn;
+ db.exec(`DROP TABLE IF EXISTS quick.${names}`);
+ if(column)db.exec(`CREATE TABLE quick.${names}(id INTEGER PRIMARY KEY,name TEXT); INSERT INTO quick.${names} SELECT (file_id<<32)|row_number,${quote(column)} FROM main.${quote(part)} NOT INDEXED WHERE ${quote(column)} IS NOT NULL`);
 }
 
 /** Bring one copy up to date beside its target, check it and swap it in. Parts that have not changed are
@@ -116,7 +123,7 @@ function copyPart(db,database,part){
 export function refreshQuickCopy({database,source,target,reuse=true}){
  const partial=target+'.partial';rmSync(partial,{force:true});
  // The pipeline's database is `main` and opened read-only; only the attached copy can be written.
- const db=new DatabaseSync(pathToFileURL(source).href+'?mode=ro');
+ const db=new DatabaseSync(pathToFileURL(source).href+'?mode=ro',{timeout:30000}); // wait out a brief lock
  const held=reuse&&existsSync(target);
  try{
   if(held){
