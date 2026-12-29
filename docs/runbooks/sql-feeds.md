@@ -758,10 +758,11 @@ Set `Restart=always` on both services so that a clean exit also brings them back
 `tools/local_data/reliability_watch.py --config FILE --state DIR` runs from a timer
 every five minutes and shows a desktop notification when:
 
-- a database has no copy that passed its check in the last 26 hours, or a backup failed
-- a feed has missed two scheduled runs in a row, after its own retries
+- a database has no copy taken in the last 26 hours that passed its check, or a backup failed
+- a feed has missed two scheduled runs in a row, after its own retries, or its enabled
+  timer has stopped (disable the timer to retire a feed quietly)
 - the site has had no current answer from this PC for 10 minutes
-- a drive reports bad sectors or failing health, or disappears
+- a drive reports bad sectors or failing health, stops reporting its health, or disappears
 
 It says each problem once, once more if a drive gets worse, and once when it is
 fixed. It reads receipts, service states and drive health only, and opens no

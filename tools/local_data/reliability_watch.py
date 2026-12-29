@@ -55,23 +55,24 @@ def problem(title: str, body: str, *, level: int = 0, after: int = 0) -> dict:
     return {"title": title, "body": body, "level": level, "after": after}
 
 
+# In place of a problem: this one thing could not be judged, so an open report of it stays open.
+UNKNOWN = None
+
+
 # --- Backups ---------------------------------------------------------------------------------------
 
 def last_good_copy(database: dict) -> datetime | None:
-    """When this database's newest solid-state copy last passed its hash check."""
+    """When the newest solid-state copy that passed a check was taken. The time is the copy's own, from its name:
+    checking an old copy again does not make it a new backup."""
     moments = []
-    try:
-        report = read_json(database["status"])
-        if report["databases"][database["stem"]]["state"] == "complete":
-            moments.append(when(report["finished_at"]))
-    except (OSError, ValueError, KeyError):
-        pass
-    for path in (Path(database["store"]) / "hashes").glob(database["stem"] + "-*.json"):
-        try:
-            if read_json(path)["result"] == "ok":
-                moments.append(datetime.fromtimestamp(path.stat().st_mtime, UTC))
-        except (OSError, ValueError, KeyError):
-            continue
+    for folder in ("hashes", "checks"):
+        for path in (Path(database["store"]) / folder).glob(database["stem"] + "-*.json"):
+            taken = re.search(r"-(\d{8}T\d{6})Z-", path.name)
+            try:
+                if taken and read_json(path)["result"] == "ok":
+                    moments.append(datetime.strptime(taken.group(1), "%Y%m%dT%H%M%S").replace(tzinfo=UTC))
+            except (OSError, ValueError, KeyError):
+                continue
     return max(moments, default=None)
 
 
@@ -88,7 +89,7 @@ def check_backups(config: dict, now: datetime) -> dict:
             if entry["state"] != "complete":
                 found["backup-failed:" + name] = problem(f"Last night's backup of {name} failed", str(entry.get("reason", "No reason recorded"))[:200])
         except (OSError, ValueError, KeyError):
-            pass
+            found["backup-failed:" + name] = UNKNOWN
     for job in config.get("jobs", []):
         name = job["name"]
         try:
@@ -119,8 +120,11 @@ def unit_records(names: list[str]) -> list[dict]:
 
 
 def feed_states(extra: list[str]) -> dict:
-    listed = run("systemctl", "--user", "list-units", "--type=timer", "--state=active", "--plain", "--no-legend", FEED_TIMERS)
-    timers = unit_records([line.split()[0] for line in listed.splitlines() if line.strip()] + list(extra))
+    """Every installed feed schedule, running or not. Disabling a timer is how a feed is retired on purpose."""
+    listed = run("systemctl", "--user", "list-unit-files", "--state=enabled,enabled-runtime", "--no-legend", FEED_TIMERS)
+    active = run("systemctl", "--user", "list-units", "--type=timer", "--state=active", "--plain", "--no-legend", FEED_TIMERS)
+    names = {line.split()[0] for line in (listed + active).splitlines() if line.strip()}
+    timers = unit_records(sorted(names | set(extra)))
     services = {s["Id"]: s for s in unit_records([t["Unit"] for t in timers if t.get("Unit")])}
     stamp = lambda text: int(text[1:]) if re.fullmatch(r"@\d+", text or "") else 0
     states = {}
@@ -128,7 +132,8 @@ def feed_states(extra: list[str]) -> dict:
         service = services.get(timer.get("Unit", ""), {})
         name = re.sub(r"^kfm-(sql-feed-)?|\.timer$", "", timer["Id"])
         states[name] = {"trigger": stamp(timer.get("LastTriggerUSec")), "exit": stamp(service.get("ExecMainExitTimestamp")),
-                        "ok": service.get("Result") == "success", "running": service.get("ActiveState") in {"active", "activating"}}
+                        "ok": service.get("Result") == "success", "running": service.get("ActiveState") in {"active", "activating"},
+                        "scheduled": timer.get("ActiveState") == "active"}
     return states
 
 
@@ -138,15 +143,19 @@ def check_feeds(states: dict, memory: dict, now: datetime) -> dict:
     for name, s in states.items():
         m = memory.setdefault(name, {"trigger": s["trigger"], "good": 0, "missed": 0})
         if s["ok"] and not s["running"] and s["exit"] > m["good"]:
-            m.update(good=s["exit"], missed=0)
+            m.update(good=s["exit"], missed=0, reported=False)
         if s["trigger"] > m["trigger"]:
             if m["good"] < m["trigger"]:
                 m["missed"] += 1
             m["trigger"] = s["trigger"]
         failed = (s["trigger"] and m["good"] < s["trigger"] and not s["running"] and not s["ok"]
                   and now.timestamp() - s["trigger"] > RETRY_ROOM)
-        if m["missed"] + bool(failed) >= 2:
+        # Once reported, only a run that worked ends it: a retry in progress is not a fix.
+        if m["missed"] + bool(failed) >= 2 or m.get("reported"):
+            m["reported"] = True
             found["feed:" + name] = problem(f"The {name} feed has missed two runs", "Its last good data stays in use until it works again.")
+        if not s.get("scheduled", True):
+            found["feed-off:" + name] = problem(f"The {name} feed's schedule has stopped", "It will not run again until its timer is started.", after=1800)
     for name in set(memory) - set(states):
         del memory[name]
     return found
@@ -187,7 +196,9 @@ def drive_health(text: str) -> dict:
     for block in re.split(r"(?=objectpath '/org/freedesktop/UDisks2/drives/|'/org/freedesktop/UDisks2/drives/)", text):
         name = re.match(r"(?:objectpath )?'/org/freedesktop/UDisks2/drives/([^']+)'", block)
         values = {key: m.group(1) for key, pattern in HEALTH.items() if (m := re.search(f"'{key}': {pattern}", block))}
-        if name and values:
+        if name and not values and "'org.freedesktop.UDisks2.Drive':" in block:
+            drives.setdefault(name.group(1), None)   # connected, but its health cannot be read
+        elif name and values:
             drives[name.group(1)] = {"failing": values.get("SmartFailing") == "true",
                                      "bad": max(0, int(values.get("SmartNumBadSectors", 0))),
                                      "attributes": max(0, int(values.get("SmartNumAttributesFailing", 0)))}
@@ -203,9 +214,14 @@ def check_drives(config: dict, health: dict) -> dict:
     found = {}
     for drive in config.get("drives", []):
         name = drive["name"]
-        state = next((h for key, h in health.items() if drive["model"] in key), None)
+        states = [h for key, h in health.items() if drive["model"] in key]
+        state = next((h for h in states if h), None)
         if state is None:
-            found["drive-gone:" + name] = problem(f"The {name} is not connected", "Its health cannot be read.", after=1800)
+            found["drive:" + name] = UNKNOWN
+            if states:
+                found["drive-health:" + name] = problem(f"The {name}'s health cannot be read", "It is connected, but reports nothing about its condition.", after=1800)
+            else:
+                found["drive-gone:" + name] = problem(f"The {name} is not connected", "Its health cannot be read.", after=1800)
         elif state["failing"] or state["attributes"] or state["bad"]:
             what = "It reports that it is failing." if state["failing"] else f"It reports {state['bad']} bad sectors."
             found["drive:" + name] = problem(f"The {name} reports errors", what + " Do not rely on it alone.",
@@ -224,7 +240,8 @@ def notify(title: str, body: str, *, urgent: bool) -> bool:
 
 
 def settle(found: dict, incidents: dict, unknown: set[str], now: datetime, send=notify) -> list[dict]:
-    """Bring the incident list in line with what was found. `unknown` prefixes could not be checked, so stay as they are."""
+    """Bring the incident list in line with what was found. `unknown` holds the kinds and the
+    single incidents that could not be checked, so stay as they are."""
     sent = []
 
     def tell(key, kind, title, body):
@@ -244,7 +261,7 @@ def settle(found: dict, incidents: dict, unknown: set[str], now: datetime, send=
         elif p["level"] > entry["told"] and tell(key, "worse", p["title"] + " (getting worse)", p["body"]):
             entry["told"] = p["level"]
     for key in list(incidents):
-        if key in found or key.split(":")[0] in unknown:
+        if key in found or key in unknown or key.split(":")[0] in unknown:
             continue
         if incidents[key]["told"] is None or tell(key, "fixed", "Fixed: " + incidents[key]["title"], "No action needed."):
             del incidents[key]
@@ -262,7 +279,7 @@ def watch(config: dict, state: Path, *, now: datetime | None = None, send=notify
         "live": lambda: check_live(config),
         "drives": lambda: check_drives(config, drive_health(udisks_listing())),
     }
-    kinds = {"backups": {"backup-age", "backup-failed", "drive-backup"}, "feeds": {"feed"}, "live": {"live"}, "drives": {"drive", "drive-gone"}}
+    kinds = {"backups": {"backup-age", "backup-failed", "drive-backup"}, "feeds": {"feed", "feed-off"}, "live": {"live"}, "drives": {"drive", "drive-gone", "drive-health"}}
     found, unknown, errors = {}, set(), {}
     for name, check in sources.items():
         try:
@@ -271,6 +288,8 @@ def watch(config: dict, state: Path, *, now: datetime | None = None, send=notify
             unknown |= kinds[name]
             errors[name] = f"{type(error).__name__}: {error}"[:200]
             found["check:" + name] = problem(f"The {name} check is not working", errors[name], after=3600)
+    unknown |= {key for key, p in found.items() if p is UNKNOWN}
+    found = {key: p for key, p in found.items() if p is not UNKNOWN}
     sent = settle(found, held["incidents"], unknown, now, send)
     held.update(checked_at=now.isoformat(), errors=errors)
     write_json(book, held)

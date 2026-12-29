@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import subprocess
 
 from tools.local_data import connection_keeper as keeper
 
@@ -74,6 +75,27 @@ def test_stopped_on_purpose_stays_stopped_and_failed_is_started():
     b.gateway["state"] = "failed"
     b.round()
     assert b.restarted == ["g"]
+
+
+def test_a_restart_that_fails_does_not_bring_the_other_forward(tmp_path, monkeypatch, capsys):
+    calls, clock = [], [1000.0]
+
+    def act(unit):
+        calls.append(unit)
+        if unit == "w":
+            raise subprocess.TimeoutExpired("systemctl", 90)
+
+    monkeypatch.setattr(keeper.look, "__kwdefaults__", {"act": act})
+    monkeypatch.setattr(keeper, "service", lambda unit: {"state": "active", "pid": 1})
+    monkeypatch.setattr(keeper, "answers", lambda port: False)
+    monkeypatch.setattr(keeper, "wakeups", lambda pid: 7)
+    monkeypatch.setattr(keeper.time, "time", lambda: clock[0])
+    codes = []
+    for _ in range(8):
+        codes.append(keeper.main(["--gateway", "g", "--worker", "w", "--state", str(tmp_path / "state.json")]))
+        clock[0] += 60
+    assert calls == ["g", "w"] and codes.count(1) == 1
+    assert '"restart-failed"' in capsys.readouterr().out
 
 
 def test_any_reply_counts_as_answering(monkeypatch):
