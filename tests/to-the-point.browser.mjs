@@ -50,6 +50,8 @@ for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     assert.equal(await page.locator('[data-county-topic]').count(), 6);
     const tile = async id => { await page.locator(`#county-arrival a[href="#${id}"]`).first().click(); await page.waitForTimeout(400); };
     const near = async (id, label) => { const top = await topOf(page, id); assert.ok(top >= 0 && top < 140, `${label}: ${top}`); };
+    // Any key ends the arrival.
+    await page.keyboard.press('Escape'); await page.locator('#county-arrival[data-mode=done]').waitFor();
     // A fact on the first screen opens its topic and its section.
     await tile('county-jobs');
     assert.deepEqual(await openOnes(page), ['county-topic-people', 'county-jobs']);

@@ -233,7 +233,7 @@ test('the county page keeps its locator map and names its topics and sections', 
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
   assert.match(page, /<CountyLocator fips=\{county\.fips\} name=\{county\.name\} \/>/);
   assert.match(page, /<nav [^>]*aria-label="What to do next">/);
-  assert.match(page, /className=\{`kfm-look \$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the offset applies to the headings that links lead to');
+  assert.match(page, /className=\{`kfm-look kfm-paper \$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the offset applies to the headings that links lead to');
   assert.match(await readFile('app/counties/counties.module.css', 'utf8'), /\.countyArticle :is\(h2, h3\)\[id\] \{ scroll-margin-top/);
   for (const id of ['county-glance', 'county-bridges', 'county-map']) assert.match(page, new RegExp(`id="${id}"`));
   const index = await readFile('app/counties/page.tsx', 'utf8');
