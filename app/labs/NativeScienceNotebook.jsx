@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import NotebookPanel from './NotebookPanel.jsx';
 import { sourceBindingsMatch } from './notebook.mjs';
 import { nativeInvestigationPath, nativeInvestigationState, nativeInvestigationWorkspace, nativeSourceBindings } from './native-investigations.mjs';
+import { compareAddress } from '../compare/compare-address.mjs';
 import styles from './NativeScienceNotebook.module.css';
 
 export default function NativeScienceNotebook({ workspace, selection, ready, verifiedBindings, title }) {
@@ -11,7 +12,7 @@ export default function NativeScienceNotebook({ workspace, selection, ready, ver
     catch { return null; }
   }, [workspace,selection]);
   const restore = useCallback(entry => {
-    const path=nativeInvestigationPath(workspace,entry.state,entry.id);
+    const path=compareAddress(nativeInvestigationPath(workspace,entry.state,entry.id));
     // Preserve router ownership. Notify the native reader; a source
     // change aborts their obsolete read and verifies the newly selected files.
     if (window.location.pathname+window.location.search === path) return;

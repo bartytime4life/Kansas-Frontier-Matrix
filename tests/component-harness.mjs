@@ -55,6 +55,9 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   for (const shared of ['./category-dock-shared', './geology-point-layers'])
     if (source.includes(`"${shared}"`) && !Object.hasOwn(imports, shared))
       imports={...imports,[shared]:(await componentHarness(`app/${shared.slice(2)}.${shared.includes('dock') ? 'tsx' : 'ts'}`,{},globals)).exports};
+  // Where the pages that Compare replaced are found now; pure address words, so run the real module.
+  for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+compare\/compare-address\.mjs)["']/g))
+    if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/compare/compare-address.mjs')};
   const kept = {};
   vm.runInNewContext(ts.transpileModule(await readFile("app/kept-in-address.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: kept, URL, URLSearchParams, require: () => hooks });
   const written = name => new URLSearchParams(globals.location?.search ?? globals.window?.location?.search ?? "").get(name);
@@ -75,6 +78,9 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       // A county page's section that opens; its opening is covered by to-the-point.browser.mjs.
       if (name === "./county-fold") return { CountyFold: "county-fold" };
       if (/^(\.\.?\/)+notice$/.test(name)) return { Notice };
+      // A closed part of the Compare page; its opening is covered by compare.browser.mjs.
+      if (/^(\.\.?\/)+compare\/fold$/.test(name)) return { default: "compare-fold" };
+      if (/^(\.\.?\/)+compare\/compare\.module\.css$/.test(name)) return { default: new Proxy({}, { get: (_, key) => String(key) }) };
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };
       if (/^(\.\.?\/)+kept-in-address$/.test(name)) return keptInAddress;

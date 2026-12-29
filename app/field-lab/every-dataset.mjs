@@ -68,6 +68,6 @@ export const EVERY_DATASET = [
     { name: 'Live feeds and map layers', page: '/observatory/sources', covers: '', tools: '', note: 'Read from other sites as you look, so a result couldn’t be repeated tomorrow.' },
   ]],
   ['Labs that are tools, with no records of their own', [
-    { name: 'Observatory, Signal Studio, county coverage, reports, notebook and source records', page: '/science', covers: 'lab:/labs/observatory lab:/labs/signals lab:/labs/county-coverage lab:/labs/reports lab:/labs/notebook lab:/labs/source-records', tools: 'The notebook keeps every result', note: 'They show or keep the same records as the rows above.' },
+    { name: 'Compare, county coverage, reports, notebook and source records', page: '/science', covers: 'lab:/labs/county-coverage lab:/labs/reports lab:/labs/notebook lab:/labs/source-records', tools: 'The notebook keeps every result', note: 'They show or keep the same records as the rows above.' },
   ]],
 ];

@@ -4,7 +4,7 @@ import records from "./kansas-records.generated.json";
 
 export const RECORD_EXPLORERS = {
   people: { href: "/labs?story=census-mosaic", label: "Explore county population" },
-  survey: { href: "/labs/observatory", label: "Compare county estimates" },
+  survey: { href: "/compare?what=places", label: "Compare county estimates" },
   bridges: { href: "/labs?story=built-kansas", label: "Explore the bridge inventory" },
   tornadoes: { href: "/labs?story=tornado-tracks", label: "Explore historical tornado tracks" },
 } as const;

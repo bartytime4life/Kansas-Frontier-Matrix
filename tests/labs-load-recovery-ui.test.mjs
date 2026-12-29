@@ -64,7 +64,7 @@ test('County Observatory retries failed inputs while retaining ready and still-l
   }]));
   const h = await view(t, 'app/labs/observatory/CountyObservatory.jsx', id => resources[id]);
   const tree = h.render(h.exports.default);
-  const button = findNode(tree, node => node.type === 'button' && node.props.children === 'Retry public sources');
+  const button = findNode(tree, node => node.type === 'button' && node.props.children === 'Try again');
   assert.equal(button.props.disabled, false); button.props.onClick();
   assert.deepEqual(calls, ['county-conditions', 'built-kansas']);
 });

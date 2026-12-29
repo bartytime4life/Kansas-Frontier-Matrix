@@ -232,7 +232,7 @@ test('CSV rows and ranges come from the bundle', reactOnly, async t => {
 
 test('the atlas joins existing navigation while topic actions remain separate', siteOnly, () => {
   const welcome = read('app/living-welcome/welcome.jsx');
-  assert.match(welcome, /className="welcome-primary topic-workspace" href="\/labs\/observatory"/, 'the homepage opens a working research tool directly');
+  assert.match(welcome, /className="welcome-primary topic-workspace" href="\/compare\?what=places"/, 'the homepage opens a working research tool directly');
   assert.match(welcome, /href="\/labs\/notebook#saved-title"/, 'saved investigations keep their existing destination');
   assert.match(read('app/site-pages.ts'), /page\("\/labs", "Research atlas"/, 'the shared menu leads to the atlas');
   assert.match(read('app/living-welcome/stories/StorySection.jsx'), /href="\/labs"/);

@@ -397,9 +397,9 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
               <h2>Research workspace</h2>
               <p>Compare counties and years. Trace an answer to its sources.</p>
               <span className="workspace-data">{collectionCount(RECORD_COUNTS.collections)} · <a href="/labs/county-coverage">county coverage</a></span>
-              <a className="welcome-primary topic-workspace" href="/labs/observatory" onFocus={()=>{if(carousel)centerTopic('workspace','instant');}}>Compare counties <span aria-hidden="true">→</span></a>
+              <a className="welcome-primary topic-workspace" href="/compare?what=places" onFocus={()=>{if(carousel)centerTopic('workspace','instant');}}>Compare counties <span aria-hidden="true">→</span></a>
               <nav className="workspace-actions" aria-label="Research workspace actions">
-                <a href="/science/compare">Compare years</a>
+                <a href="/compare?what=years">Compare years</a>
                 <a href="/data-library">Source data</a>
                 <a href="/labs/notebook#saved-title">Saved investigations</a>
               </nav>

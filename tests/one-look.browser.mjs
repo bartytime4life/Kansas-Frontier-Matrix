@@ -12,13 +12,13 @@ const SCREENS = { desktop: { viewport: { width: 1280, height: 800 } }, phone: { 
 const PAGES = [
   '/counties/sedgwick', '/topics', '/explore', '/explore/drought-and-water', '/explore/frontier-trails', '/explore/historic-places',
   '/explore/hunting-and-wildlife-areas', '/explore/kansas-bridges', '/satellites', '/terrain', '/counties', '/today', '/my-places', '/records',
-  '/county-family-tree', '/labs/observatory', '/labs/county-coverage', '/labs/treaty-lands', '/labs/kansas-in-congress', '/field-notes',
+  '/county-family-tree', '/compare', '/labs/county-coverage', '/labs/treaty-lands', '/labs/kansas-in-congress', '/field-notes',
   '/labs/black-gold', '/labs/ghost-towns', '/labs/paper-towns', '/labs/where-from-1875', '/labs/newspaper-pulse', '/labs/fort-larned',
   '/labs/then-now', '/history/people-events', '/history/prentis-1909', '/civic', '/kansas-guess', '/older-map', '/sanborn', '/science',
   '/labs/heat-and-rain', '/labs/weather-twin', '/labs/tornado-season', '/labs/county-drought', '/labs/drought-replay', '/labs/river-flow',
   '/labs/water-chemistry', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky', '/labs/earthquakes', '/labs/terrain',
   '/labs/pollen-core', '/labs/flint-hills-fires', '/labs/harvest-since-1866', '/labs/harvest-history', '/farm-season', '/science/wheat-trade',
-  '/labs', '/research', '/science/compare', '/labs/signals', '/labs/reports', '/labs/notebook', '/datasets', '/knowledge', '/latest',
+  '/labs', '/research', '/compare?what=years', '/compare?what=records', '/labs/reports', '/labs/notebook', '/datasets', '/knowledge', '/latest',
   '/data-library', '/data-lab', '/labs/source-records', '/labs/source-records?study=shifting-lines', '/earth-engine', '/about', '/observatory/sources', '/acquisition', '/science/services',
   '/privacy', '/curated', '/all-pages', '/nope'
 ];
@@ -104,7 +104,7 @@ test('tablet: the whole bar fits, Menu included', { timeout: 60000 }, async t =>
 test('paper: pages with their own print layout come out in dark ink', { timeout: 90000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {});
   t.after(() => browser.close());
-  for (const path of ['/labs/signals', '/labs/observatory', '/labs/notebook', '/science/compare']) {
+  for (const path of ['/compare?what=records', '/compare', '/labs/notebook', '/compare?what=years']) {
     const page = await browser.newPage({ viewport: { width: 800, height: 1000 } });
     await page.route(url => url.origin !== origin.origin, route => route.abort());
     await page.goto(new URL(path, origin).href, { waitUntil: 'load' });

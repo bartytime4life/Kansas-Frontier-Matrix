@@ -34,29 +34,34 @@ const formatNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }
 const formatDifference = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
 const formatValue = (value: number | null) => value === null ? "Unavailable" : formatNumber.format(value);
 
+/** The four measures in everyday words, for the screen. Downloads keep the source's own names. */
+const plain: Record<string, string> = {
+  climate: "Rain and melted snow", drought: "Severe drought, worst week", air: "Air quality, worst day", sunlight: "Sunlight on an average day",
+};
+const inches = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const coverageLabels = { complete: "Full", partial: "Partial", missing: "Missing", invalid: "Invalid" };
 
 const pairCoverage = (pair: YearPair) => comparisonChange(pair, "").coverage;
 
 function Difference({ pair, unit }: { pair: YearPair; unit: string }) {
   const change = comparisonChange(pair, unit);
-  if (change.coverage === "missing") return <span>Missing value</span>;
+  if (change.coverage === "missing") return <span>No figure</span>;
   if (change.coverage === "invalid") return <span>Invalid coverage</span>;
-  if (change.value === null) return <span>Partial coverage</span>;
+  if (change.value === null) return <span>Some days are missing</span>;
   return <strong>{formatDifference.format(change.value)} {change.unit}</strong>;
 }
 
-function CoverageOverview({ series }: { series: ComparisonReport["series"] }) {
+export function CoverageOverview({ series }: { series: ComparisonReport["series"] }) {
   return <section className={styles.coverage} aria-labelledby="comparison-coverage">
-    <h3 id="comparison-coverage">Coverage across both years</h3>
-    <p>Full months have values on every expected provider date in both years. Partial months have gaps. Missing means at least one year has no value for the month. Invalid means its coverage counts could not be verified.</p>
+    <h3 id="comparison-coverage">Months with every day in both years</h3>
+    <p>“Partial” months have missing days. “Missing” months have no figure in at least one of the two years.</p>
     <ul className={styles.coverageMetrics} role="list">
       {series.map(metric => {
         const completeCount = metric.monthly.filter(pair => pairCoverage(pair) === "complete").length;
         return <li key={metric.id}>
           <div className={styles.coverageLabel}>
-            <a href={`#comparison-${metric.id}`}>{metric.label}</a>
-            <span>{completeCount} of {metric.monthly.length} months full in both years</span>
+            <a href={`#comparison-${metric.id}`}>{plain[metric.id] ?? metric.label}</a>
+            <span>{completeCount} of {metric.monthly.length} months full</span>
           </div>
           <ul className={styles.coverageMonths} aria-label={`${metric.label} coverage by month`} role="list">
             {metric.monthly.map(pair => {
@@ -111,7 +116,7 @@ function YearSummary({ value, year, metric, role }: { value: CoveredValue; year:
     <dt>{year}</dt>
     <dd>
       <strong>{formatValue(value.value)}</strong>{value.value !== null && <span>{metric.unit}</span>}
-      <small>{value.valid} of {value.expected} {metric.supportUnit}</small>
+      <small>{metric.unit === "mm" && value.value !== null && `${inches.format(value.value / 25.4)} inches · `}{value.valid} of {value.expected} {metric.supportUnit}</small>
     </dd>
   </div>;
 }
@@ -125,8 +130,7 @@ function MetricPanel({ metric, year, compareYear, place }: { metric: ComparisonM
   return <article className={styles.metric} aria-labelledby={titleId}>
     <header className={styles.metricHeader}>
       <span className={styles.metricPlace}>{metric.location.name} · {metric.location.scale}</span>
-      <h3 id={titleId}>{metric.label}</h3>
-      <p>{metric.method}</p>
+      <h3 id={titleId}>{plain[metric.id] ?? metric.label}</h3>
     </header>
     <dl className={styles.annual} aria-label="Calendar-year values and coverage">
       <YearSummary value={metric.annual.selected} year={year} metric={metric} role="selected" />
@@ -135,7 +139,7 @@ function MetricPanel({ metric, year, compareYear, place }: { metric: ComparisonM
     <p className={styles.annualChange}>Change from {compareYear} to {year} <Difference pair={metric.annual} unit={metric.unit} /></p>
     <MonthlyChart metric={metric} />
     <details className={styles.monthlyDetails}>
-      <summary>Monthly values and coverage</summary>
+      <summary>Each month in figures</summary>
       <table>
         <caption>{metric.label} in {metric.unit}. Change is {year} minus {compareYear} for months with full coverage. Values are rounded to at most two decimal places.</caption>
         <thead><tr><th scope="col">Month</th><th scope="col">{year}</th><th scope="col">{compareYear}</th><th scope="col">Change</th></tr></thead>
@@ -151,6 +155,7 @@ function MetricPanel({ metric, year, compareYear, place }: { metric: ComparisonM
     </details>
     <details className={styles.provenance}>
       <summary>Source details</summary>
+      <p>{metric.label}. {metric.method}</p>
       <p>{metric.limitation} Dates use {metric.timeStandard}.</p>
       <p>{metric.attribution}</p>
       <ul className={styles.sourceList}>
@@ -158,12 +163,12 @@ function MetricPanel({ metric, year, compareYear, place }: { metric: ComparisonM
           <a href={source.url}>Original provider file{source.year ? ` · ${source.year}` : ""}</a>
           {source.capturedAt && <time dateTime={source.capturedAt}>Captured {source.capturedAt.slice(0, 10)}</time>}
         </li>)}
-        <li><a href={metric.display.url}>Verified display snapshot</a><span>SHA‑256 <code>{metric.display.sha256}</code></span></li>
+        <li><a href={metric.display.url}>The copy used here</a><span>SHA‑256 <code>{metric.display.sha256}</code></span></li>
       </ul>
     </details>
     <footer className={styles.metricLinks}>
-      <a href={comparisonLabPath(metric.id, year, place) ?? metric.labPath}>Explore {year} in the full lab</a>
-      <a href={metric.documentation}>Provider documentation</a>
+      <a href={comparisonLabPath(metric.id, year, place) ?? metric.labPath}>Look closer at {year}</a>
+      <a href={metric.documentation}>About this source</a>
     </footer>
   </article>;
 }
@@ -174,17 +179,16 @@ export default function ComparisonView({ report }: { report: ComparisonReport })
     <header className={styles.resultsHeader}>
       <div>
         <h2 id="comparison-results">{report.location.name}</h2>
-        <p>Each chart shares one scale across the two years. Changes use complete periods for each metric. The number of days or assessments in a complete period can vary by year.</p>
+        <p>{year} and {compareYear}, month by month. A change is given only where no day is missing.</p>
       </div>
       <ul className={styles.legend} aria-label="Chart key">
         <li><i className={styles.key} data-year-role="selected" aria-hidden="true" />{year}</li>
         <li><i className={styles.key} data-year-role="comparison" aria-hidden="true" />{compareYear}</li>
         <li><i className={styles.zeroKey} aria-hidden="true" />Zero</li>
-        <li><i className={styles.missingKey} aria-hidden="true" />Unavailable</li>
+        <li><i className={styles.missingKey} aria-hidden="true" />No figure</li>
       </ul>
     </header>
     <div className={styles.metrics}>{report.series.map((metric) => <MetricPanel
       key={metric.id} metric={metric} year={year} compareYear={compareYear} place={report.location.id} />)}</div>
-    <CoverageOverview series={report.series} />
   </section>;
 }

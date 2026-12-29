@@ -29,9 +29,9 @@ export default function SciencePage() {
     </header>
     <ScienceLauncher entries={entries} />
     <div className={styles.shortcuts}>
-        <Link href="/science/compare">Compare two years <span aria-hidden="true">↗</span></Link>
-        <Link href="/labs/observatory">Explore a county <span aria-hidden="true">↗</span></Link>
-        <Link href="/labs/signals">Compare annual signals <span aria-hidden="true">↗</span></Link>
+        <Link href="/compare?what=years">Compare two years <span aria-hidden="true">↗</span></Link>
+        <Link href="/compare?what=places">Explore a county <span aria-hidden="true">↗</span></Link>
+        <Link href="/compare?what=records">Compare annual signals <span aria-hidden="true">↗</span></Link>
         <Link href="/satellites">Explore satellite layers <span aria-hidden="true">↗</span></Link>
       </div>
     <ScienceDataCoverage manifests={manifests} />

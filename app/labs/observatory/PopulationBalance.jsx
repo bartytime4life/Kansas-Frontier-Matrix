@@ -56,7 +56,7 @@ function Waterfall({ result, slot, scale, tableId }) {
   const color = slot === 'A' ? '#e3c78b' : '#7dd5d5';
   const patternId = `population-balance-${slot}-${result.fips}-negative`;
   return <figure className={styles.figure}>
-    <figcaption>Four components, one population balance<span>Shared people scale for A and B · totals start at zero</span></figcaption>
+    <figcaption>What added people and what took them away<span>Both counties use the same scale</span></figcaption>
     <svg ref={ref} className={styles.plot} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${slot}: ${countyName(result)}. Births add ${count.format(result.births)} people, deaths subtract ${count.format(result.deaths)}, net migration contributes ${people(result.netMigration)}, and the calculated balance remainder contributes ${people(result.remainder)}. Net population change is ${people(result.change)} people. Exact values follow in the table.`} aria-describedby={tableId} data-min={scale.min} data-max={scale.max}>
       <defs><pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill={color} fillOpacity=".2"/><path d="M-1 1L1-1M0 6L6 0M5 7L7 5" stroke={color} strokeWidth="1.1"/></pattern></defs>
       {scale.ticks.map(tick => <g key={tick}><line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? '#c7dbe6' : '#789aa440'} strokeWidth={tick === 0 ? 1.2 : 1} data-waterfall-zero={tick === 0 ? true : undefined}/><text x={left - 7} y={y(tick) + 4} textAnchor="end" fill="#bbd2d9" fontSize="12">{compact.format(tick)}</text></g>)}
@@ -98,7 +98,7 @@ function Equation({ result, className }) {
 function CountyBalance({ result, slot, scale }) {
   const tableId = `population-balance-values-${slot}`;
   return <article className={styles.county} data-population-county={result?.fips || ''} data-status={result?.status || 'unavailable'} data-slot={slot} aria-labelledby={`population-balance-county-${slot}`}>
-    <header className={styles.countyHeading}><span>COUNTY {slot}</span><h3 id={`population-balance-county-${slot}`}>{countyName(result)}</h3></header>
+    <header className={styles.countyHeading}><span>{slot === 'A' ? 'First county' : 'Second county'}</span><h3 id={`population-balance-county-${slot}`}>{countyName(result)}</h3></header>
     {result?.status !== 'ready' ? <p className={styles.notice} role="status">{result?.reason || 'The public source record is unavailable for this county and year. No population balance is drawn.'}</p> : <>
       <p className={styles.interval}><time dateTime={result.beginDate}>{date(result.beginDate)}</time><span aria-hidden="true"> → </span><time dateTime={result.endDate}>{date(result.endDate)}</time></p>
       <dl className={styles.endpoints}><div data-population="begin" data-people={result.beginPopulation}><dt>Beginning population</dt><dd>{count.format(result.beginPopulation)}</dd></div><div data-population="end" data-people={result.endPopulation}><dt>Ending population</dt><dd>{count.format(result.endPopulation)}</dd></div><div className={styles.netChange} data-population="change" data-people={result.change}><dt>Net change</dt><dd>{people(result.change)}</dd></div></dl>
@@ -111,7 +111,7 @@ function CountyBalance({ result, slot, scale }) {
 
 function HistoryValues({ rows, slot, name }) {
   return <div className={styles.historyScroll} role="region" tabIndex={0} aria-label={`Population component history for county ${slot}, ${name}`}>
-    <table className={styles.historyTable} data-history-slot={slot}><caption>{slot} · {name}. July 1 endpoint years, 2021–2025. Births and deaths below are positive source counts; change, migration and calculated remainder retain their signs. Unavailable intervals stay unavailable.</caption>
+    <table className={styles.historyTable} data-history-slot={slot}><caption>{name}. July 1 endpoint years, 2021–2025. Births and deaths below are positive source counts; change, migration and calculated remainder retain their signs. Unavailable intervals stay unavailable.</caption>
       <thead><tr><th scope="col">Endpoint year</th><th scope="col">Beginning population</th><th scope="col">Ending population</th><th scope="col">Births</th><th scope="col">Deaths</th><th scope="col">Natural change</th><th scope="col">Net migration</th><th scope="col">Calculated balance remainder</th><th scope="col">Net change</th><th scope="col">Change per 1,000 mean residents</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.year} data-history-year={row.year} data-status={row.status}><th scope="row">{row.year}<small>{date(row.componentFrom)} – {date(row.componentTo)}</small></th>{row.status !== 'ready' ? <td colSpan={9}>{row.reason || 'Interval unavailable'}</td> : <>
         <td>{count.format(row.beginPopulation)}</td><td>{count.format(row.endPopulation)}</td><td>{count.format(row.births)}</td><td>{count.format(row.deaths)}</td><td>{people(row.naturalChange)}</td><td>{people(row.netMigration)}</td><td>{people(row.remainder)}</td><td>{people(row.change)}</td><td>{rate(row.changePer1000)}</td>
@@ -123,7 +123,7 @@ function HistoryValues({ rows, slot, name }) {
 function SourceNotes({ analysis, print = false }) {
   const { source, method } = analysis;
   return <div className={print ? undefined : styles.method}>
-    <h3>One source vintage, a transparent calculation.</h3>
+    <h3>How this is worked out</h3>
     <p>{method.description}</p>
     <p><strong>Calculated balance remainder</strong> is the difference needed to reconcile the retained fields with endpoint population change. It is a KFM calculation, not a separately retained Census residual field. Net migration is a net balance, not arrivals, departures or individual tracking.</p>
     <p>Annual estimates from one vintage can be revised. Components describe estimated accounting, not why a county changed. The 2020 partial-year interval is excluded from this annual comparison.</p>
@@ -142,9 +142,9 @@ export default function PopulationBalance({ analysis }) {
   if (!analysis) return <section id="population-balance" tabIndex={-1} className={styles.section} aria-labelledby="population-balance-title"><header className={styles.heading}><div><h2 id="population-balance-title" tabIndex={-1}>What adds up to population change?</h2><p role="status">Reading the public population record. Exact county balances appear when their source is available.</p></div></header></section>;
   const scale = sharedScale([analysis.countyA, analysis.countyB]);
   return <section id="population-balance" tabIndex={-1} className={styles.section} data-year={analysis.selection.year} aria-labelledby="population-balance-title">
-    <header className={styles.heading}><div><span className={styles.eyebrow}>ACCOUNT FOR THE CHANGE</span><h2 id="population-balance-title" tabIndex={-1}>What adds up to population change?</h2><p>Follow the existing A/B counties through the annual interval ending in {analysis.selection.year}. The <a href="#county-source-periods">Population year above</a> sets this view; the five-year history stays available below.</p></div><button type="button" onClick={() => downloadCSV('kfm-population-components-history.csv', populationBalanceCsv(analysis))}>Download population history CSV ↓</button></header>
+    <header className={styles.heading}><div><h3 id="population-balance-title" tabIndex={-1}>Births, deaths and people moving, in the year ending July {analysis.selection.year}</h3><p>Choose another year under “Change the years” below.</p></div><button type="button" onClick={() => downloadCSV('kfm-population-components-history.csv', populationBalanceCsv(analysis))}>Download five years</button></header>
     <div className={styles.counties}><CountyBalance result={analysis.countyA} slot="A" scale={scale}/><CountyBalance result={analysis.countyB} slot="B" scale={scale}/></div>
-    <details className={styles.history}><summary>Inspect the five-year population balance history · 2021–2025</summary><HistoryValues rows={analysis.history.a} slot="A" name={countyName(analysis.countyA)}/><HistoryValues rows={analysis.history.b} slot="B" name={countyName(analysis.countyB)}/></details>
+    <details className={styles.history}><summary>See all five years, 2021–2025</summary><HistoryValues rows={analysis.history.a} slot="A" name={countyName(analysis.countyA)}/><HistoryValues rows={analysis.history.b} slot="B" name={countyName(analysis.countyB)}/></details>
     <SourceNotes analysis={analysis}/>
   </section>;
 }

@@ -85,4 +85,4 @@ This file is printed from `app/field-lab/every-dataset.mjs`. Change that file, t
 
 | Records | Tested by | Why, or what it adds | Where |
 | --- | --- | --- | --- |
-| [Observatory, Signal Studio, county coverage, reports, notebook and source records](https://kansasfrontiermatrix.com/science) | The notebook keeps every result | They show or keep the same records as the rows above. | `/labs/observatory`, `/labs/signals`, `/labs/county-coverage`, `/labs/reports`, `/labs/notebook`, `/labs/source-records` |
+| [Compare, county coverage, reports, notebook and source records](https://kansasfrontiermatrix.com/science) | The notebook keeps every result | They show or keep the same records as the rows above. | `/labs/county-coverage`, `/labs/reports`, `/labs/notebook`, `/labs/source-records` |

@@ -133,7 +133,7 @@ export const STORIES = Object.freeze([
   ready({
     id: 'county-conditions', group: 'People', title: 'County Conditions', kicker: 'LIFE ACROSS 105 COUNTIES',
     summary: 'Income, poverty, education, housing and age across three nonoverlapping ACS five-year periods.',
-    try: 'Compare counties and periods, inspect 90% margins of error, and connect measures in the County Observatory.',
+    try: 'Compare counties and periods, inspect 90% margins of error, and connect measures on the Compare page.',
     limit: 'Five-year survey estimates describe periods, not single years. Dollar values use each vintage’s dollars; uncertainty matters.',
     palette: ['#0c1b29', '#e7bd68', '#68c9bb'],
     sources: ['U.S. Census Bureau American Community Survey'],

@@ -69,6 +69,10 @@ the map, and pages added in December could be reached from only one or two place
 - County Observatory starts with both county lists side by side. County pages link to it with their own county chosen.
 - A list that opens another view when picked uses `PickSelect` (`app/pick-select.tsx`): a hand or mouse choice shows at once, the keyboard keeps the button.
 
+## One page for each job (since 2026-12-29)
+
+County Observatory, Compare years and Signal Studio are one page, [Compare](compare.md). Their older addresses open the matching choice.
+
 ## Adding a page
 
 Add it to `app/site-pages.ts`, and to `PUBLIC_PAGES` in `app/crawler-discovery.ts` if search engines should see it.

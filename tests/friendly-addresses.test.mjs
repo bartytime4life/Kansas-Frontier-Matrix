@@ -5,6 +5,8 @@ import { friendlyAddress, sendToRightPage } from '../server/friendly-addresses.m
 
 test('a mistyped address goes to the page it means', () => {
   for (const [from, to] of [['/map', '/kansas'], ['/map?topic=water', '/?topic=water'], ['/arrive', '/kansas'], ['/arrive?place=riley', '/kansas?place=riley'], ['/explorer', '/?map=expert'], ['/explorer?layers=roads', '/?layers=roads'], ['/chat', '/?kfm-chat=1'], ['/games', '/all-pages#games'], ['/search?term=wheat', '/knowledge?term=wheat'],
+    ['/labs/observatory', '/compare?what=places'], ['/labs/observatory?county=20055&view=equity#population-balance', '/compare?what=places&county=20055&view=equity#population-balance'],
+    ['/science/compare?year=2022&compare=2020', '/compare?what=years&year=2022&compare=2020'], ['/labs/signals?preset=soil', '/compare?what=records&preset=soil'], ['/Labs/Signals', '/compare?what=records'],
     ['/counties/Johnson', '/counties/johnson'], ['/counties/johnson-county', '/counties/johnson'], ['/counties/Johnson%20County', '/counties/johnson'], ['/counties/johnson-county-ks', '/counties/johnson'],
     ['/county/riley', '/counties/riley'], ['/counties/St.%20John', '/counties/st-john'], ['/Counties', '/counties'], ['/labs/River-Flow?a=1', '/labs/river-flow?a=1']])
     assert.equal(friendlyAddress(from), to, from);

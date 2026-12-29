@@ -4,16 +4,16 @@ import { safeCell } from '../../living-welcome/stories/record-model.mjs';
 
 export const COVERAGE_SOURCES = Object.freeze([
   { id: 'census-mosaic', label: 'Population', provider: 'U.S. Census Bureau', unit: 'annual estimates',
-    vintage: 'Population Estimates Program · Vintage 2025', href: '/labs/observatory',
+    vintage: 'Population Estimates Program · Vintage 2025', href: '/compare?what=places',
     note: 'July 1 population estimates. One vintage revises the full 2020–2025 series; 2020 change components cover a partial year.' },
   { id: 'county-conditions', label: 'ACS conditions', provider: 'U.S. Census Bureau', unit: 'five-year periods',
-    vintage: 'ACS five-year vintages 2014, 2019 and 2024', href: '/labs/observatory',
+    vintage: 'ACS five-year vintages 2014, 2019 and 2024', href: '/compare?what=places',
     note: 'Income, housing, education and other period estimates retain their margins of error. A record does not mean every measure is available.' },
   { id: 'county-drought', label: 'Drought', provider: 'U.S. Drought Monitor', unit: 'weekly assessments',
     vintage: 'Captured 2020–2025 assessments', href: '/labs/county-drought',
     note: 'Counts assessed weeks, not drought days. A week with no drought is still a reported assessment.' },
   { id: 'air-and-health', label: 'Monitored air', provider: 'U.S. Environmental Protection Agency', unit: 'annual summaries',
-    vintage: 'Captured 2000–2025 annual county AQI', href: '/labs/observatory',
+    vintage: 'Captured 2000–2025 annual county AQI', href: '/compare?what=places',
     note: 'Only county-years with monitoring records appear. An annual summary may cover fewer than 365 or 366 days; absent records do not mean clean air.' },
 ]);
 

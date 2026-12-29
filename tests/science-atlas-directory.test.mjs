@@ -1,3 +1,4 @@
+import { compareAddress } from '../app/compare/compare-address.mjs';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
@@ -28,7 +29,7 @@ const tools=Object.values(RECORD_SUPPORTING_TOOLS).flat();
 test('hosted science directory opens real lab pages, tools and bundled Atlas stories', async () => {
   for (const entry of entries) {
     const { href }=entry;
-    const url = new URL(href, origin);
+    const url = new URL(compareAddress(href), origin);
     assert.equal(url.origin, origin);
     const files = await readdir(new URL(`../app${url.pathname}/`, import.meta.url));
     assert.ok(files.some(file => /^page\.[jt]sx?$/.test(file)), `${href} has an application route`);
@@ -42,6 +43,8 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
     } else if (url.pathname==='/labs/source-records') {
       assert.deepEqual([...url.searchParams.keys()], ['study']);
       assert.ok((await import('../app/labs/source-studies.mjs')).archiveStudy(url.searchParams.get('study')));
+    } else if (url.pathname === '/compare') {
+      assert.ok(['places', 'years', 'records'].includes(url.searchParams.get('what')), href);
     } else if (url.search) {
       assert.equal(url.pathname, '/labs');
       assert.deepEqual([...url.searchParams.keys()], ['story']);
@@ -68,7 +71,7 @@ test('the directory preserves unique native entries and connects formerly planne
     assert.ok(routes.has(`/labs/source-records?study=${encodeURIComponent(story.id)}`), story.id);
     assert.ok(entries.some(entry => entry.id === `atlas-${story.id}`), story.id);
   }
-  for (const route of ['/labs/county-coverage', '/labs/observatory', '/labs/signals', '/labs/notebook', '/science/wheat-trade']) {
+  for (const route of ['/labs/county-coverage', '/compare?what=places', '/compare?what=records', '/labs/notebook', '/science/wheat-trade']) {
     assert.ok(entries.some(entry => entry.href === route && entry.kind === 'Workspace'), route);
   }
 });
@@ -101,7 +104,7 @@ test('search finds the earthquake threshold lab by catalog or epicenters', () =>
 
 test('population accounting questions discover the existing County Observatory', () => {
   for (const query of ['births deaths', 'migration remainder', 'population components']) {
-    assert.ok(filterScienceDirectory(entries, query, '').some(entry => entry.href === '/labs/observatory'), query);
+    assert.ok(filterScienceDirectory(entries, query, '').some(entry => entry.href === '/compare?what=places'), query);
   }
 });
 

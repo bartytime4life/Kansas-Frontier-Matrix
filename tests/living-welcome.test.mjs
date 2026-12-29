@@ -875,7 +875,7 @@ test('research filters choose a matching map after Weather or source inspection 
    }
    findNode(tree,n=>n.type==='select'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'Research & reference'}});tree=h.render();
    assert.equal(findNode(tree,n=>n.props?.className==='topic-result-count').props.children.join(''),'3 / 22');
-   assert.ok(findNode(tree,n=>n.type==='a'&&n.props.href==='/labs/observatory'),'research remains a direct workspace link');
+   assert.ok(findNode(tree,n=>n.type==='a'&&n.props.href==='/compare?what=places'),'research remains a direct workspace link');
    assert.ok(gridCard(tree,'science'));assert.ok(gridCard(tree,'sky'));assert.equal(gridCard(tree,'weather'),undefined);
    assert.equal(focusPanel(tree).props['data-topic'],'science','the chosen map belongs to the visible research results');
    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'science','the backdrop agrees with the chosen map');
@@ -1213,8 +1213,8 @@ test('one Research workspace opens existing work directly on phone, tablet and d
    assert.equal(cards.length,1,`${width}px has a single research entry`);
    const card=cards[0],primary=findNode(card,node=>node.type==='a'&&hasClass(node,'topic-workspace'));
    assert.equal(card.props['data-carousel-topic'],'workspace','the workspace participates in the same touch deck');
-   assert.equal(primary.props.href,'/labs/observatory');assert.match(visibleCopy(primary),/Compare counties/);
-   for(const [href,label]of [['/science/compare','Compare years'],['/data-library','Source data'],['/labs/notebook#saved-title','Saved investigations']]){
+   assert.equal(primary.props.href,'/compare?what=places');assert.match(visibleCopy(primary),/Compare counties/);
+   for(const [href,label]of [['/compare?what=years','Compare years'],['/data-library','Source data'],['/labs/notebook#saved-title','Saved investigations']]){
     const link=findNode(card,node=>node.type==='a'&&node.props.href===href);
     assert.ok(link,`${width}px exposes ${label} directly`);assert.match(visibleCopy(link),new RegExp(label));
    }

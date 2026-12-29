@@ -32,7 +32,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/records", "Kansas records", "The highest, lowest, oldest and largest in the data."),
       page("/county-family-tree", "County family tree", "Which older counties each county was made from."),
       page("/county-poster", "County posters and postcards", "Print or save a picture of any county, with its source."),
-      page("/labs/observatory", "County Observatory", "Compare two counties, or all 105, side by side."),
+      page("/compare", "Compare", "Two counties, two years or two records, side by side."),
       page("/labs/county-coverage", "County data coverage", "Which records exist for a county, and for which years."),
     ] },
   ] },
@@ -84,11 +84,9 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/farm-season", "Farm season planner", "Irrigation power and forage estimates."),
       page("/science/wheat-trade", "Kansas grain markets and freight", "Prices, routes and trade."),
     ] },
-    { id: "tools", title: "Compare and write it up", about: "Tools for your own question.", pages: [
+    { id: "tools", title: "Research and write it up", about: "Tools for your own question.", pages: [
       page("/labs", "Research atlas", "All research collections, with previews."),
       page("/research", "Research discovery", "Start from a question and find the tools for it."),
-      page("/science/compare", "Compare years", "Two years, side by side."),
-      page("/labs/signals", "Signal Studio", "Compare two yearly records on one clock."),
       page("/labs/reports", "Report studio", "Build a free report from what you find."),
       page("/labs/notebook", "Notebook", "Investigations saved on this device."),
     ] },
@@ -164,7 +162,7 @@ export const FOOTER_GROUPS = [
 export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/kansas", "/field-lab", "/light-table", "/observatory"];
 /** These pages scroll inside their own frame, so they place the footer at the end of that frame. */
 export const FRAMED_PAGES: readonly string[] = ["/acquisition", "/data-library", "/earth-engine", "/history/people-events", "/history/prentis-1909",
-  "/labs/observatory", "/labs/signals", "/observatory/sources", "/research", "/terrain"];
+  "/observatory/sources", "/research", "/terrain"];
 /** Pages that open on a full-screen picture. They place the small menu button themselves, so the shared bar stays away. */
 export const hasOwnMenu = (pathname: string | null) => {
   const path = (pathname ?? "").replace(/\/$/, "") || "/";

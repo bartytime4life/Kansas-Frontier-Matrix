@@ -51,7 +51,7 @@ test('the production server links to the directory and renders all county profil
     assert.ok([5, 6].includes([...top.matchAll(/<li><a href="#(county-[a-z]+)"/g)].filter(([, id]) => html.includes(`<h3 id="${id}"`)).length), `${slug} has five or six facts, each leading to its section`);
     assert.equal([...html.matchAll(/data-county-topic="/g)].length, 6, `${slug} has the six topics`);
     assert.ok(html.includes('Census Bureau comparison method'), `${slug} survey methodology`);
-    assert.ok(html.includes(`href="/labs/observatory?county=${fips}"`), `${slug} Observatory link`);
+    assert.ok(html.includes(`href="/compare?what=places&amp;county=${fips}"`), `${slug} Observatory link`);
     if (slug === 'anderson') {
       assert.ok(html.includes('17.5% (±3.3)'));
       assert.ok(html.includes('Difference uncertain'));

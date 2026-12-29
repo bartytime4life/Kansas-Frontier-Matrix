@@ -28,7 +28,7 @@ export function comparisonPath({ year, compareYear, place = DEFAULT_COMPARISON_P
     throw new Error('Choose two distinct comparison years.');
   }
   if (!comparisonPlace(place)) throw new Error('Choose a supported Kansas comparison area.');
-  return `/science/compare?year=${year}&compare=${compareYear}${place === DEFAULT_COMPARISON_PLACE ? '' : `&place=${place}`}`;
+  return `/compare?what=years&year=${year}&compare=${compareYear}${place === DEFAULT_COMPARISON_PLACE ? '' : `&place=${place}`}`;
 }
 
 /** @param {string} metric @param {number} year @param {string} [place] */

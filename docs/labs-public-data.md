@@ -173,7 +173,7 @@ AQI does not supply a health outcome or personal exposure measure.
 
 ## Connected investigations
 
-`/labs/observatory` joins Census population and ACS conditions, KDOT inventory and
+`/compare?what=places` (was `/labs/observatory`, see [Compare](compare.md)) joins Census population and ACS conditions, KDOT inventory and
 EPA annual AQI by exact county FIPS. KDOT county labels must match a normalized
 Census county label; unmatched labels remain in diagnostics. The current snapshot
 matches all 24,877 inventory records. Every metric retains its own source period;
@@ -190,7 +190,7 @@ file. All vintages require all 105 expected FIPS codes before replacement. Dolla
 amounts use the vintage's dollars and are not inflation-adjusted across periods.
 See the [Census ACS accuracy documentation](https://www2.census.gov/programs-surveys/acs/tech_docs/accuracy/MultiyearACSAccuracyofData2024.pdf).
 
-`/labs/signals` offers 66 annual series across NOAA climate, EIA energy, three USGS
+`/compare?what=records` (was `/labs/signals`) offers 66 annual series across NOAA climate, EIA energy, three USGS
 gauges, tornado records and earthquakes. Positive lag joins X(t) to Y(t + lag),
 with both years inside the selected period. River annual means require a completed
 calendar year and at least 90% of its 365/366 daily observations. Event counts

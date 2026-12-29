@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { INQUIRY_CONTACT, INQUIRY_LIMITS, SERVICE_OPTIONS, inquiryDraft, readInquirySelection, serviceInquiryPath } from "../science-handoff.mjs";
+import { compareAddress } from "../../compare/compare-address.mjs";
 import styles from "./services.module.css";
 
 const LOCATION_EVENT = "kfm-science-inquiry-selection";
@@ -95,7 +96,7 @@ export default function InquiryBuilder() {
       <label className={styles.field}>Your question or intended use<textarea name="question" value={question} maxLength={INQUIRY_LIMITS.question} rows={5} placeholder="For example: help our team explain how two Topeka years differed, with source-linked figures." onChange={event => editField(setQuestion, event.target.value)} /><small>{question.length}/{INQUIRY_LIMITS.question} characters · A question enables the email draft.</small></label>
       <label className={styles.field}>General area<input name="area" value={area} maxLength={INQUIRY_LIMITS.area} placeholder="For example: Shawnee County, Kansas" onChange={event => editField(setArea, event.target.value)} /><small>A town, county or broad area is enough. Omit private addresses and precise sensitive locations.</small></label>
       <label className={styles.field}>Desired timing<input name="timing" value={timing} maxLength={INQUIRY_LIMITS.timing} placeholder="For example: discuss this month" onChange={event => editField(setTiming, event.target.value)} /><small>Timing is a request; availability is discussed before work starts.</small></label>
-      {context && <aside className={styles.context}><strong>Your starting analysis is attached</strong><code>{context}</code><Link href={context}>Open the analysis ↗</Link><p>Only this public tool selection is included. It does not establish matching geographic coverage or reviewed conclusions.</p></aside>}
+      {context && <aside className={styles.context}><strong>Your starting analysis is attached</strong><code>{context}</code><Link href={compareAddress(context)}>Open the analysis ↗</Link><p>Only this public tool selection is included. It does not establish matching geographic coverage or reviewed conclusions.</p></aside>}
       <p className={styles.privacy}>Your draft stays on this page until you choose to copy, save or email it. Nothing is submitted here. Keep private or sensitive records out of the brief. Opening an email draft includes the text in your own email app.</p>
     </fieldset>
     <section className={styles.preview} aria-labelledby="project-preview-heading"><span className={styles.eyebrow}>Your take-away / prepared on this device</span><h3 id="project-preview-heading">A clear starting point.</h3><p>Review, save or email this project brief. Scope, pricing and availability are agreed by email before any work begins.</p>
