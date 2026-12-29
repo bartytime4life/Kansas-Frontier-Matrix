@@ -2,6 +2,7 @@
 // earthquakes and USGS streamflow readings. Owner approval for public release: 2026-11-01.
 import {only,text,oneOf,minute,ordered,bbox,flag,int,page,num,str,fail} from './query.mjs';
 import {gpkgToGeoJSON} from './gpkg.mjs';
+import {quickReady,quickSites} from './quick-copy.mjs';
 
 const NWM_SOURCE=Object.freeze({provider:'NOAA Office of Water Prediction, National Water Model v3.1',url:'https://water.noaa.gov/about/nwm',
  coverage:'101,599 NWM v3.0 reaches in the Kansas envelope; the 2026-10-07 16Z analysis and short-range run, then one 12Z analysis a day',
@@ -72,7 +73,9 @@ export const nwsAlerts={
   const where=[],params=['nws-alerts'];
   if(q.event){where.push("upper(json_extract(feature_json,'$.properties.event')) LIKE ?");params.push('%'+q.event+'%');}
   if(q.area){where.push("upper(json_extract(feature_json,'$.properties.areaDesc')) LIKE ?");params.push('%'+q.area+'%');}
-  const clause=CAPTURE+where.map(w=>' AND '+w).join('');
+  // The alerts' bodies are spread over the disk; the small copy holds the same rows in the same order while it is current.
+  const quick=quickReady(db,'observations','nws-alerts');if(quick)params.shift();
+  const clause=(quick?' FROM quick.nws_alerts WHERE 1':CAPTURE)+where.map(w=>' AND '+w).join('');
   const total=db.prepare('SELECT COUNT(*) AS n'+clause).get(...params).n;
   const rows=db.prepare("SELECT feature_json"+clause+" ORDER BY json_extract(feature_json,'$.properties.sent') DESC LIMIT ? OFFSET ?").all(...params,q.limit,q.offset).map(r=>feature(r.feature_json)).filter(Boolean);
   return {total,rows};
@@ -108,6 +111,13 @@ const USGS_CAPTURE=" FROM kfm_environmental_features INDEXED BY kfm_environmenta
 
 const USGS_SITE="json_extract(feature_json,'$.properties.monitoring_location_id')";
 
+const summary=condition=>`SELECT ${USGS_SITE} AS site,COUNT(*) AS n,MIN(json_extract(feature_json,'$.properties.time')) AS first,MAX(json_extract(feature_json,'$.properties.time')) AS last,`
+ +"group_concat(DISTINCT json_extract(feature_json,'$.properties.parameter_code')) AS parameters,MAX(json_extract(feature_json,'$.geometry')) AS geometry"+USGS_CAPTURE+condition+' GROUP BY site ORDER BY site';
+const siteRow=r=>{
+ let geometry=null;try{geometry=JSON.parse(r.geometry);}catch{}
+ return {site:r.site,readings:r.n,first:str(r.first),last:str(r.last),parameters:String(r.parameters??'').split(',').filter(Boolean).sort(),geometry};
+};
+
 // Seek directly to the next distinct site in the existing source index. Measurements
 // for sites outside the requested page do not need date, parameter or geometry summaries.
 function capturedSiteIds(db){
@@ -129,18 +139,18 @@ export const usgsStreamflowSites={
   // Keep enumeration, total and page summaries on the same SQLite snapshot.
   db.exec('SAVEPOINT kfm_streamflow_site_page');
   try{
+   const quick=quickSites(db);
+   if(quick){
+    const sites=quick.filter(r=>SITE.test(r.site??''));
+    return {total:sites.length,rows:sites.slice(q.offset,q.offset+q.limit).map(siteRow)};
+   }
    const ids=capturedSiteIds(db);
    const pageIds=ids.slice(q.offset,q.offset+q.limit);
    if(!pageIds.length)return {total:ids.length,rows:[]};
    // A full result can stream the original covering index in one pass.
    const subset=pageIds.length<ids.length;
-   const condition=subset?` AND ${USGS_SITE} IN (${pageIds.map(()=>'?').join(',')})`:'';
-   const sql=`SELECT ${USGS_SITE} AS site,COUNT(*) AS n,MIN(json_extract(feature_json,'$.properties.time')) AS first,MAX(json_extract(feature_json,'$.properties.time')) AS last,`
-    +"group_concat(DISTINCT json_extract(feature_json,'$.properties.parameter_code')) AS parameters,MAX(json_extract(feature_json,'$.geometry')) AS geometry"+USGS_CAPTURE+condition+" GROUP BY site ORDER BY site";
-   const rows=db.prepare(sql).all(...(subset?pageIds:[])).filter(r=>SITE.test(r.site??'')).map(r=>{
-    let geometry=null;try{geometry=JSON.parse(r.geometry);}catch{}
-    return {site:r.site,readings:r.n,first:str(r.first),last:str(r.last),parameters:String(r.parameters??'').split(',').filter(Boolean).sort(),geometry};
-   });
+   const sql=summary(subset?` AND ${USGS_SITE} IN (${pageIds.map(()=>'?').join(',')})`:'');
+   const rows=db.prepare(sql).all(...(subset?pageIds:[])).filter(r=>SITE.test(r.site??'')).map(siteRow);
    return {total:ids.length,rows};
   }finally{
    db.exec('RELEASE kfm_streamflow_site_page');

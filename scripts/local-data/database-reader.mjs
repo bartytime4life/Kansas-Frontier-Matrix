@@ -1,6 +1,8 @@
 // Fixed dataset operations only. This module never receives relay credentials.
+import {existsSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {DATASETS} from './datasets.mjs';
+import {quickFile} from './quick-copy.mjs';
 import {datasetFreshness,collectionsFreshness} from './freshness.mjs';
 
 const fail=code=>Object.assign(new Error(code),{code});
@@ -23,6 +25,9 @@ export function createDatabaseReader({databases,open=path=>new DatabaseSync(path
    let db;try{db=open(path);}catch{throw fail('DATABASE_UNAVAILABLE');}
    // The copy of the text indexes is optional: without it, searches read the bulk database.
    if(name==='bulk'&&databases.search)try{db.prepare('ATTACH ? AS search').run(databases.search);}catch{}
+   // So are the small copies of what this disk is slowest at.
+   const quick=quickFile(databases.quick,name);
+   if(quick&&existsSync(quick))try{db.prepare('ATTACH ? AS quick').run(quick);}catch{}
    opened.set(name,db);
   }
   return {db:opened.get(name),path};

@@ -6,6 +6,7 @@
 // The same records remain readable one page at a time through recovered-*. No dependencies.
 import catalog from './recovered-catalog.json' with {type:'json'};
 import {only,text,oneOf,bbox,page,fail} from './query.mjs';
+import {quickReady} from './quick-copy.mjs';
 
 const quote=s=>'"'+s+'"';
 // The first of these a collection has is its searchable name.
@@ -30,8 +31,8 @@ export function sidecarState(db,table){
  return state;
 }
 
-function unnamedPage(db,c,q,where,params){
- const t=quote(c.table),r=quote(c.table+'_rtree');
+function unnamedPage(db,c,q,r,where,params){
+ const t=quote(c.table);
  // Order extents before consulting the source PK index. A spatial-first join
  // would look up every matching record before sorting, even for a two-row page.
  // Decode packed IDs inside SQLite; each component fits its original 32 bits.
@@ -64,7 +65,8 @@ export function nearDataset(database){
   run(db,q){
    const c=byId.get(q.collection);if(!c)throw fail();
    if(!sidecarState(db,c.table))throw notReady();
-   const t=quote(c.table),r=quote(c.table+'_rtree');
+   // The same index, from the solid-state copy while it covers the same files.
+   const t=quote(c.table),r=(quickReady(db,database,c.table)?'quick.':'')+quote(c.table+'_rtree');
    const where=['r.min_lon<=? AND r.max_lon>=? AND r.min_lat<=? AND r.max_lat>=?'],params=[q.bbox.east,q.bbox.west,q.bbox.north,q.bbox.south];
    const join=`FROM ${r} r JOIN ${t} t ON t.file_id = (r.id >> 32) AND t.row_number = (r.id & 4294967295)`;
    if(q.name){where.push(`upper(t.${quote(c.nameColumn)}) LIKE ?`);params.push('%'+q.name+'%');}
@@ -78,7 +80,7 @@ export function nearDataset(database){
    const selected=`SELECT r.id ${clause} ORDER BY r.id LIMIT ? OFFSET ?`;
    const values=q.name?db.prepare(`SELECT ${c.columns.map(k=>'t.'+quote(k)).join(',')} FROM (${selected}) selected
     JOIN ${t} t ON t.file_id = (selected.id >> 32) AND t.row_number = (selected.id & 4294967295)
-    ORDER BY selected.id`).all(...params,q.limit,q.offset):unnamedPage(db,c,q,where[0],params);
+    ORDER BY selected.id`).all(...params,q.limit,q.offset):unnamedPage(db,c,q,r,where[0],params);
    const rows=values.map(values=>({id:JSON.stringify(c.keys.map(k=>values[k])),values}));
    const sources=new Map();
    if(c.columns.includes('file_id')){

@@ -235,6 +235,11 @@ With the table out of memory on the PC's spinning disk that took 20 to 45
 seconds, past the gateway's 7-second limit. With the index, only the events on
 the requested page are opened.
 
+Two more optional indexes are built by name. `kfm_sql_sources_source_url` finds a
+GHCN station's archived file in one step; without it every station's receipt is
+read first. `kfm_prism_grids_path` holds one PRISM series in one range, so a
+question reads that series rather than every grid path.
+
 ### Search copy
 
 Newspaper and book searches read about 4.6 GB of index pages, which on a spinning
@@ -248,6 +253,21 @@ the copy; otherwise, or when the file is missing or damaged, the search reads th
 bulk database as before. A refresh takes unchanged parts from the previous copy. Run the refresh on a timer, clear of
 the nightly backups: an unchanged source is left alone. Unset the variable and
 restart the gateway to stop using the copy.
+
+### Quick copies
+
+`quick-copy.mjs refresh` keeps two small files in the directory named by
+`KFM_LOCAL_DATA_QUICK_DIR`, also on a solid-state drive: one summary row per USGS
+streamflow site with the captured NWS alerts, and the map indexes of the bulk
+geometry tables. It opens the pipeline's databases read-only.
+
+As with the search copy, each part records what it was made from and is used only
+while that still matches; otherwise the question reads the pipeline's database.
+Streamflow is different because readings are only ever added: the answer takes
+the copied summaries and adds the readings that arrived since, so it is always
+current. A changed or removed older reading would show after the next rebuild,
+about once a day. Run the refresh every few minutes; it writes nothing when
+nothing changed. Unset the variable and restart the gateway to stop using it.
 
 Use the pipeline lock for each approved index build. A gateway that caches
 index checks until restart needs a reload after a schema change. Gateways

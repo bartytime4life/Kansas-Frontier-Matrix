@@ -161,7 +161,7 @@ export function databasesFromEnv(env=process.env){
  const file=path=>{if(!path)return undefined;if(!statSync(path).isFile())throw fail('DATABASE_NOT_CONFIGURED');return path;};
  // The search copy may appear, change or go at any time: the reader attaches it per question if it can.
  if(!env.KFM_LOCAL_DATA_DB)throw fail('DATABASE_NOT_CONFIGURED');
- return {observations:file(env.KFM_LOCAL_DATA_DB),tiger:file(env.KFM_LOCAL_DATA_TIGER_DB),nwm:file(env.KFM_LOCAL_DATA_NWM_DB),bulk:file(env.KFM_LOCAL_DATA_BULK_DB),search:env.KFM_LOCAL_DATA_SEARCH_DB||undefined,products:file(env.KFM_LOCAL_DATA_PRODUCTS_DB)};
+ return {observations:file(env.KFM_LOCAL_DATA_DB),tiger:file(env.KFM_LOCAL_DATA_TIGER_DB),nwm:file(env.KFM_LOCAL_DATA_NWM_DB),bulk:file(env.KFM_LOCAL_DATA_BULK_DB),search:env.KFM_LOCAL_DATA_SEARCH_DB||undefined,quick:env.KFM_LOCAL_DATA_QUICK_DIR||undefined,products:file(env.KFM_LOCAL_DATA_PRODUCTS_DB)};
 }
 
 async function main(){
