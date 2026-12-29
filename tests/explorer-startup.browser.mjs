@@ -5551,7 +5551,10 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
       assert.ok(actions.every(size => size >= 44), 'compact navigation keeps every action at least 44px wide');
     }
     await openScience(entry);
-    await droughtEnter(p, 'main a[href="/science?show=all"]');
+    // Arriving from the map puts the new page back at its top a moment after it is drawn, so bring the link into view until it stays there.
+    const everyLab = `document.querySelector('main a[href="/science?show=all"]')`;
+    await p.wait(`(()=>{const link=${everyLab};if(!link)return false;const box=link.getBoundingClientRect();if(box.top>=0&&box.bottom<=innerHeight&&link.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)))return true;link.scrollIntoView({block:'center',behavior:'instant'});return false;})()`, 'the link to every lab is in view');
+    await p.evaluate(`${everyLab}.focus()`); await p.key('Enter', 'Enter', 13);
 
     const search = `[...document.querySelectorAll('input[type="search"]')].find(input=>input.getAttribute('aria-label')==='Search labs'||[...input.labels].some(label=>label.textContent.trim()==='Search labs'))`;
     await p.wait(search, 'the Labs search field has its visible label');
