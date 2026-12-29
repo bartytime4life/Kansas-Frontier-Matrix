@@ -11,6 +11,12 @@ export type Facts = Readonly<{
   topic: TopicId | null; shown: string; table: Table | null; at: number; live: LiveMap | null; liveDay: string | null;
   /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[];
 }>;
+/** The years whose last day shows different county lines from the year before, with the first year and this one. */
+export function yearsRedrawn(eras: readonly Pick<Era, "start" | "end" | "path">[], today: number): number[] {
+  const first = 1855, last = Math.max(first, ...eras.map(era => Number(era.end.slice(0, 4)))), drawn = (year: number) => eras.flatMap(era => era.start <= `${year}-12-31` && era.end >= `${year}-12-31` ? [era.path] : []).sort().join("|");
+  const years = [first]; for (let year = first + 1, before = drawn(first); year <= last; year++) { const now = drawn(year); if (now !== before) years.push(year); before = now; }
+  return [...years, today];
+}
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 /** "12.4 million bushels" as the large part and the small part after it. */

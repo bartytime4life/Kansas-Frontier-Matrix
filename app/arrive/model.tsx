@@ -14,7 +14,7 @@ import type { Rivers } from "../light-table-model";
 import { SiteMenu } from "../site-menu";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { useFeed } from "../today/use-feed";
-import { answerFor, type Era } from "./answers";
+import { answerFor, type Era, yearsRedrawn } from "./answers";
 import { Card, type CardPanel } from "./card";
 import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
@@ -56,12 +56,12 @@ const ICONS: Record<TopicId, string> = {
 
 /** The yearly tables: the ones the page came with, and the others once they are asked for. */
 function useTables(first: Loaded["tables"], edition: string) {
-  const [tables, setTables] = useState(first), [failed, setFailed] = useState<string | null>(null), asked = useRef(new Set(Object.keys(first)));
+  const [tables, setTables] = useState(first), [failed, setFailed] = useState<ReadonlySet<string>>(new Set()), asked = useRef(new Set(Object.keys(first)));
   const load = useCallback((id: string) => {
     if (isLive(id) || id === "borders" || asked.current.has(id)) return;
     asked.current.add(id);
     void fetch(`/api/kansas-figures?id=${id}&v=${edition}`).then(async response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return await response.json() as Table; })
-      .then(table => { setTables(own => ({ ...own, [id]: table })); setFailed(now => now === id ? null : now); }).catch(() => { asked.current.delete(id); setFailed(id); });
+      .then(table => { setTables(own => ({ ...own, [id]: table })); setFailed(now => new Set([...now].filter(other => other !== id))); }).catch(() => { asked.current.delete(id); setFailed(now => new Set([...now, id])); });
   }, [edition]);
   return { tables, failed, load };
 }
@@ -121,7 +121,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const liveDay = dry && drought.data ? `Map of ${usdmDateLabel(drought.data.date)}.` : smoky && smoke.data ? `Checked at ${when(Date.parse(smoke.data.retrievedAt), now)}.` : null;
 
   // ---- Time ----
-  const eraYears = useMemo(() => eras ? [...new Set(eras.map(era => Number(era.end.slice(0, 4)) + 1))].filter(value => value > 1855 && value < 2000).concat(1855, new Date(startedAt).getUTCFullYear()).sort((a, b) => a - b) : null, [eras, startedAt]);
+  const eraYears = useMemo(() => eras ? yearsRedrawn(eras, new Date(startedAt).getUTCFullYear()) : null, [eras, startedAt]);
   const years = topic === "history" ? eraYears : table?.years ?? null, at = !years ? 0 : seen.year === null ? years.length - 1 : Math.max(0, years.findLastIndex(value => value <= seen.year!)), newest = years?.at(-1) ?? 0, latest = !years || at === years.length - 1;
 
   // ---- What the land shows ----
@@ -183,7 +183,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
-  const heading = !topic ? "This is Kansas, right now." : topic === "history" ? (latest ? "Today’s 105 counties" : `The counties of ${years![at]}`) : look ? look.title(years?.[at] ?? newest, latest) : { weather: "Kansas weather, right now", water: "Kansas rivers, right now", ground: "The shape of the land" }[topic as "weather" | "water" | "ground"];
+  const heading = !topic ? "This is Kansas, right now." : topic === "history" ? (latest ? "Today’s 105 counties" : `The counties of ${years![at]}`) : look ? years ? look.title(years[at], latest) : look.label : { weather: "Kansas weather, right now", water: "Kansas rivers, right now", ground: "The shape of the land" }[topic as "weather" | "water" | "ground"];
   const line = (() => {
     if (!topic) return "Choose a topic, or find your county.";
     if (topic === "history") return !eras ? borders.failed ? "The older maps didn’t load. Reload the page to try again." : "Getting the older maps." : latest ? "Slide back to see how the lines were drawn." : `${paint?.shapes?.length ?? 0} counties, as the law drew them on December 31.`;
@@ -192,7 +192,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       const many = Object.values(live.values).filter(value => value >= (dry ? 1 : 0)).length, where = many === 105 ? "every county" : `${many} ${many === 1 ? "county" : "counties"}`;
       return dry ? many ? `${where[0].toUpperCase() + where.slice(1)} ${many === 1 || many === 105 ? "has" : "have"} drought over at least half of ${many === 1 || many === 105 ? "its" : "their"} land.` : "No county has drought over half of its land." : many ? `Smoke was drawn over ${where}.` : "No smoke was drawn over Kansas.";
     }
-    if (look) return failed === shown ? "These figures didn’t load. Tap the choice again to try once more." : !table ? "Getting the figures." : !top || !lead ? "No county figures were published for this year." : top.value === 0 ? "None were recorded." : state !== null ? `${big(state)} ${look.unit} in all. ${lead.name} ${latest && shown === "people" ? "has the most" : look.most}.` : `${order.length < 105 ? `Of the ${order.length} counties with a figure, ${lead.name}` : lead.name} ${look.most}: ${look.say(top.value)}.`;
+    if (look) return failed.has(shown) ? "These figures didn’t load. Tap the choice again to try once more." : !table ? "Getting the figures." : !top || !lead ? "No county figures were published for this year." : top.value === 0 ? "None were recorded." : state !== null ? `${big(state)} ${look.unit} in all. ${lead.name} ${latest && shown === "people" ? "has the most" : look.most}.` : `${order.length < 105 ? `Of the ${order.length} counties with a figure, ${lead.name}` : lead.name} ${look.most}: ${look.say(top.value)}.`;
     if (topic === "weather") return alerts.failed && !alerts.data ? "Weather alerts aren’t available right now." : !alerts.data ? "Getting the latest alerts." : active.length ? `In force: ${[...new Set(active.map(alert => alert.event.toLowerCase()))].slice(0, 2).join(" and ")}, from the National Weather Service.` : "No National Weather Service alert is in force.";
     if (topic === "water") return flow.failed && !flow.data ? "River readings aren’t available right now." : "Each dot is a river gauge. A larger dot means more water moving past it.";
     return "Kansas climbs from the low ground in the east to the high plains in the west.";
@@ -202,7 +202,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : look && table ? [`${look.basis}, ${years![at]}.`, look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them."] : [];
   const from = topic === null ? null : look ? { name: look.source, href: look.href } : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
   const answer = (fips: string) => { const place = spot(fips); return answerFor(fips, {
-    topic, shown, table, at, live, liveDay, stale, waiting: look && !dry && !smoky ? !table && failed !== shown : topic === "history" ? !eras && !borders.failed : topic !== "ground" && (!up || (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed)),
+    topic, shown, table, at, live, liveDay, stale, waiting: look && !dry && !smoky ? !table && !failed.has(shown) : topic === "history" ? !eras && !borders.failed : topic !== "ground" && (!up || (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed)),
     near: place ? readingNear(records, place.lon, place.lat) : null, warnings: [...new Set(active.filter(alert => alert.counties.includes(fips) || alert.counties.includes(WHOLE_STATE)).map(alert => alert.event))], alertsKnown: Boolean(alerts.data), flow: flow.data?.data ?? null, gauges: gaugeNames.data ? gaugeNames.data.gauges[fips] ?? [] : null, feet: feet[fips], eras: eras ?? [],
   }); };
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;

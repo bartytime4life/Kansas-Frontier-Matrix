@@ -277,7 +277,7 @@ for (const [width, height] of [[681, 468], [390, 844]]) {
 // reading the result in one task before any animation frame can run.
 for (const width of [1280, 390]) {
   test(`timed completion notices are immediately readable at ${width}px`, { timeout: 30000 }, async t => {
-    const response = await fetch(new URL('/', origin));
+    const response = await fetch(new URL('/?map=expert', origin));
     assert.equal(response.status, 200);
     const markup = (await response.text()).match(/<div class="toast"[^>]*>[\s\S]*?<\/div>/)?.[0];
     assert.ok(markup, 'use the actual Explorer notice element from server rendering');
@@ -812,10 +812,18 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
         await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*public source snapshots|Reading this browser|Building your county workspace/.test(e.textContent.trim()))`, href + ': its source or empty notebook state settles');
         results.push({ href, kind: 'workspace', phases: await labsReadingInput(p, 'main', href) });
       }
+      active = 'return-to-kansas';
+      await catalog();
+      await labsCardClick(p, `document.querySelector('footer a[href="/kansas"]')`);
+      await p.wait(`location.pathname==='/kansas'&&document.querySelector('main h1')&&!document.querySelector('#research-labs')&&!document.querySelector('[data-labs-layout]')`, 'the actual catalog return link opens Kansas and releases the Labs layout');
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width / 2, y: height / 2, deltaX: 0, deltaY: 320 });
+      await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+      assert.ok(await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1&&document.scrollingElement.scrollTop===0'), 'Kansas keeps its own screen after Labs');
+      results.push({ id: active });
       active = 'return-to-explorer';
       await catalog();
-      await labsCardClick(p, `document.querySelector('footer a[href="/"]')`);
-      await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the actual catalog return link releases the Labs layout');
+      await labsCardClick(p, `document.querySelector('a[href="/?map=expert"]')`);
+      await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the Expert map link releases the Labs layout');
       const mapState = `({top:document.scrollingElement.scrollTop,max:document.scrollingElement.scrollHeight-innerHeight,bodyOverflow:getComputedStyle(document.body).overflowY,width:document.documentElement.scrollWidth,height:innerHeight,map:document.querySelector('.map-stage')?.getBoundingClientRect().toJSON()})`;
       const mapBefore = await p.evaluate(mapState);
       await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: width / 2, y: height / 2 });
@@ -830,7 +838,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       assert.deepEqual(mapAfter.map, mapBefore.map, 'wheel and End preserve the map stage dimensions after returning from Labs');
       results.push({ id: active, before: mapBefore, after: mapAfter });
       await labsScrollEvidence(p, `labs-scroll-explorer-return-${width}x${height}`, results);
-      assert.equal(results.length, STORIES.length + workspaces.length + 1, 'all card destinations, workspace links and the map return were exercised');
+      assert.equal(results.length, STORIES.length + workspaces.length + 2, 'all card destinations, workspace links and the map return were exercised');
       t.diagnostic(JSON.stringify({ viewport: [width, height], registryCards: STORIES.length, workspaces: workspaces.length, completed: results.map(({ id, href, kind }) => ({ id: id || href, kind })) }));
     } catch (error) {
       const failure = { active, state: await p.evaluate(labsScrollState()).catch(() => null), modal: await p.evaluate(labsScrollState('.story-lab-body')).catch(() => null), consumerErrors, error: error.message };
@@ -3507,7 +3515,7 @@ for (const [width, height] of [[1366, 900], [1024, 768], [911, 600], [390, 844]]
 
 // First-paint acceptance: a pending restore must never reveal a chooser or map.
 test('server markup and startup frames keep the map covered until the welcome decision', { timeout:60000 }, async t => {
-  const html=await fetch(origin).then(response=>response.text());
+  const html=await fetch(new URL('/?map=expert',origin)).then(response=>response.text());
   assert.match(html,/data-startup="pending"/);
   assert.match(html,/class="explorer-startup-cover"/);
   assert.doesNotMatch(html,/What would you like to explore\?|All questions &amp; tools/);
@@ -3716,7 +3724,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [568, 320]]) {
 
 for (const outcome of ['slow', 'failed']) {
   test(`Reports and Stories load on demand with a ${outcome} download`, { timeout: 45000 }, async t => {
-    const response = await fetch(origin);
+    const response = await fetch(new URL('/?map=expert', origin));
     assert.equal(response.status, 200);
     const html = await response.text();
     const modules = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)];
@@ -6278,7 +6286,7 @@ test('Places synchronize across tabs without overwriting newer or unreadable rec
  assert.equal(await p.evaluate(`localStorage.getItem('${key}')`),malformed,'download never changes stored Places');
 });
 // The model that answers a bare '/'. The expert map is '/?', with anything or nothing after the question mark.
-for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [360, 640], [844, 390], [820, 1180], [390, 844, 'none']]) test(`opening view keeps every control in reach at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
+for (const [width, height, graphics] of [[1440, 900], [1024, 640], [390, 844], [360, 640], [320, 568], [844, 390], [820, 1180], [390, 844, 'none']]) test(`opening view keeps every control in reach at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);
   if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
   await p.call('Page.navigate', { url: origin.href });
