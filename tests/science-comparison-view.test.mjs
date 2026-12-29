@@ -15,7 +15,7 @@ const js = ts.transpileModule(source, {
 }).outputText.replaceAll('from "react/jsx-runtime"', `from ${JSON.stringify(import.meta.resolve("react/jsx-runtime"))}`)
   .replace('from "./comparison-selection.mjs"', `from ${JSON.stringify(new URL('./comparison-selection.mjs', view).href)}`)
   .replace('from "./comparison-change.mjs"', `from ${JSON.stringify(new URL('./comparison-change.mjs', view).href)}`);
-const { default: ComparisonView } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+const { default: ComparisonView, CoverageOverview } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
 
 const covered = (value, valid, expected) => ({ value, valid, expected });
 const metric = {
@@ -49,7 +49,7 @@ test("comparison graph shares metric scale and distinguishes a reported zero fro
 });
 
 test("native month rows preserve year, value and support, with original provider links", () => {
-  assert.match(rendered, /<summary>Monthly values and coverage<\/summary><table>/);
+  assert.match(rendered, /<summary>Each month in figures<\/summary><table>/);
   assert.match(rendered, /<th scope="col">2024<\/th><th scope="col">2023<\/th>/);
   assert.match(rendered, /<th scope="row">January<\/th><td><span>0<\/span><small>29 of 31 days<\/small><\/td><td><span>Unavailable<\/span><small>0 of 31 days<\/small><\/td>/);
   assert.match(rendered, /300 of 366 days/);
@@ -76,21 +76,22 @@ test("the report shows signed differences only where both years have full provid
     ],
   };
   const combined = renderToStaticMarkup(createElement(ComparisonView, { report: { ...report, series: [metric, drought] } }));
-  assert.match(combined, /Coverage across both years/);
-  assert.match(combined, /<a href="#comparison-drought">Peak severe drought coverage<\/a><span>2 of 4 months full in both years/);
-  assert.match(combined, /data-coverage="complete"><abbr title="January">Jan<\/abbr> <span>Full/);
-  assert.match(combined, /data-coverage="partial"><abbr title="March">Mar<\/abbr> <span>Partial/);
-  assert.match(combined, /data-coverage="missing"><abbr title="April">Apr<\/abbr> <span>Missing/);
+  const overview = renderToStaticMarkup(createElement(CoverageOverview, { series: [metric, drought] }));
+  assert.match(overview, /Months with every day in both years/);
+  assert.match(overview, /<a href="#comparison-drought">Severe drought, worst week<\/a><span>2 of 4 months full/);
+  assert.match(overview, /data-coverage="complete"><abbr title="January">Jan<\/abbr> <span>Full/);
+  assert.match(overview, /data-coverage="partial"><abbr title="March">Mar<\/abbr> <span>Partial/);
+  assert.match(overview, /data-coverage="missing"><abbr title="April">Apr<\/abbr> <span>Missing/);
   assert.match(combined, /Change from 2023 to 2024 <strong>-15 percentage points<\/strong>/);
   assert.match(combined, /<strong>0 percentage points<\/strong>/);
   assert.match(combined, /<strong>\+5 percentage points<\/strong>/);
-  assert.match(combined, /Change from 2023 to 2024 <span>Partial coverage<\/span>/);
-  assert.match(combined, /<td><span>Partial coverage<\/span><\/td>/);
-  assert.match(combined, /<td><span>Missing value<\/span><\/td>/);
+  assert.match(combined, /Change from 2023 to 2024 <span>Some days are missing<\/span>/);
+  assert.match(combined, /<td><span>Some days are missing<\/span><\/td>/);
+  assert.match(combined, /<td><span>No figure<\/span><\/td>/);
 });
 
 test("the comparison report opts into document scrolling and printable content", async () => {
-  const css = await readFile(new URL("./comparison.module.css", view), "utf8");
+  const css = await readFile(new URL("../../compare/compare.module.css", view), "utf8");
   assert.match(css, /:global\(body\):has\(\.page\)\s*\{[^}]*overflow:\s*auto;/);
   assert.match(css, /@media print\s*\{\s*:global\(body\):has\(\.page\)\s*\{[^}]*overflow:\s*visible;/);
 });
@@ -103,6 +104,7 @@ test("the page withholds a difference when matching coverage counts are invalid"
   };
   const html = renderToStaticMarkup(createElement(ComparisonView, { report: { ...report, series: [invalid] } }));
   assert.match(html, /Change from 2023 to 2024 <span>Invalid coverage<\/span>/);
-  assert.match(html, /data-coverage="invalid"><abbr title="January">Jan<\/abbr> <span>Invalid/);
-  assert.match(html, /0 of 1 months full in both years/);
+  const overview = renderToStaticMarkup(createElement(CoverageOverview, { series: [invalid] }));
+  assert.match(overview, /data-coverage="invalid"><abbr title="January">Jan<\/abbr> <span>Invalid/);
+  assert.match(overview, /0 of 1 months full/);
 });

@@ -25,7 +25,7 @@ export const countyPath = (county: Pick<CountyPage, "slug">) => `/counties/${cou
 export const countyBridgesHref = (county: Pick<CountyPage, "center">) => `/?ctx=census-counties,kdot-bridges-state,kdot-bridges-local&c=${county.center[0]},${county.center[1]}&z=9.5`;
 /** The map centred on the county with the county outlines switched on. */
 export const countyMapHref = (county: Pick<CountyPage, "center">) => `/?ctx=census-counties&c=${county.center[0]},${county.center[1]}&z=8.5`;
-export const countyObservatoryHref = (county: Pick<CountyPage, "fips">) => `/labs/observatory?county=${county.fips}`;
+export const countyObservatoryHref = (county: Pick<CountyPage, "fips">) => `/compare?what=places&county=${county.fips}`;
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export const dollars = ([value, margin]: Estimate) => `$${whole.format(value)} (±$${whole.format(margin)})`;

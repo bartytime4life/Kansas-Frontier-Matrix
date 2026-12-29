@@ -66,7 +66,7 @@ test('the real population analysis composes both public counties, signed quantit
   }
   assert.ok(text(tree).includes(manifest.sha256));
   assert.ok(findNode(tree, node => node.type === 'a' && node.props.href === manifest.path && node.props.download));
-  const download = findNode(tree, node => node.type === 'button' && text(node) === 'Download population history CSV ↓');
+  const download = findNode(tree, node => node.type === 'button' && text(node) === 'Download five years');
   download.props.onClick();
   assert.equal(ui.downloads[0].filename, 'kfm-population-components-history.csv');
   assert.equal(ui.downloads[0].rows.length, 11, 'the real export function supplies both full five-year histories');

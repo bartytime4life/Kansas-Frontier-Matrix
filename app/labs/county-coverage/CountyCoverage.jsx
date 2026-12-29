@@ -124,7 +124,7 @@ export default function CountyCoverage({ droughtManifest }) {
           <table><caption>County records in independently dated, captured public files</caption>
             <thead><tr><th scope="col">County / Census FIPS</th>{model.sources.map(source => <th scope="col" key={source.id}>{source.label}</th>)}</tr></thead>
             <tbody>{visible.map(county => <tr key={county.fips} data-county={county.fips}>
-              <th scope="row"><Link href={'/labs/observatory?county=' + county.fips} prefetch={false}>{county.name}</Link><small>{county.fips}</small></th>
+              <th scope="row"><Link href={'/compare?what=places&county=' + county.fips} prefetch={false}>{county.name}</Link><small>{county.fips}</small></th>
               {model.sources.map(source => <CoverageCell key={source.id} source={source} cell={county.cells[source.id]} />)}
             </tr>)}</tbody>
           </table>

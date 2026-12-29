@@ -117,12 +117,13 @@ test('empty pages offer one example to tap', { timeout: 60000 }, async t => {
 test('two counties can be compared without hunting for the second list', { timeout: 60000 }, async t => {
   const { page, go } = await visit(t, PHONE);
   await go('/labs/observatory?county=20055');
-  const a = page.locator('select[aria-label="County A"]'), b = page.locator('select[aria-label="County B"]');
+  const a = page.locator('select[aria-label="First county"]'), b = page.locator('select[aria-label="Second county"]');
   await b.waitFor();
   assert.equal(await a.inputValue(), '20055');
+  assert.equal(new URL(page.url()).pathname, '/compare', 'the older address opens the joined page');
   assert.ok((await b.boundingBox()).y < 844 && Math.abs((await a.boundingBox()).y - (await b.boundingBox()).y) < 2, 'both lists are on the first screen, side by side');
   await b.selectOption('20173');
-  const row = page.locator('section[aria-label="County A and B comparison"] tbody tr').first();
+  const row = page.locator('section[aria-labelledby="two-places"] tbody tr').first();
   for (const cell of [0, 1]) { const box = await row.locator('td').nth(cell).boundingBox(); assert.ok(box.x + box.width <= 390, 'both numbers are on the screen'); }
 });
 

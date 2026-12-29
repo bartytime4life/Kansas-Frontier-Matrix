@@ -19,7 +19,7 @@ test('the records page offers group navigation, interactive views and exact publ
   assert.ok(navigation);
   const destinations = {
     people: '/labs?story=census-mosaic',
-    survey: '/labs/observatory',
+    survey: '/compare?what=places',
     bridges: '/labs?story=built-kansas',
     tornadoes: '/labs?story=tornado-tracks',
   };

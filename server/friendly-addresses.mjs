@@ -1,7 +1,11 @@
+import { COMPARE_CHOICES } from '../app/compare/compare-address.mjs';
+
 // Addresses people type or remember that aren't quite a page here: /map, /games, /counties/Johnson, /counties/johnson-county.
 // Each goes to the right page with one redirect. A name that is still wrong after tidying gets the usual "not found" page,
 // which has a search box. The redirects are temporary, so any of these words can become a page of its own later.
 const PLACES = {
+  // One Compare page took over three tools. Everything an old address carries goes with it: a saved view, counties, years.
+  ...Object.fromEntries(COMPARE_CHOICES.map(({ id, was }) => [was, `/compare?what=${id}`])),
   '/map': '/kansas', '/arrive': '/kansas', '/expert': '/?map=expert', '/explorer': '/?map=expert', '/index': '/', '/index.html': '/', '/home': '/', '/welcome': '/?welcome=1',
   '/chat': '/?kfm-chat=1', '/ask': '/?kfm-chat=1', '/search': '/knowledge', '/menu': '/all-pages', '/sitemap': '/all-pages', '/pages': '/all-pages',
   '/county': '/counties', '/story': '/all-pages#stories', '/stories': '/all-pages#stories', '/history': '/all-pages#history', '/games': '/all-pages#games', '/game': '/all-pages#games',

@@ -71,7 +71,7 @@ test('the menu marks the choice a page belongs to', () => {
 test("search finds pages by what they are called and what they do", async () => {
   const { pagesFor } = await import("../app/site-pages.ts");
   const first = term => pagesFor(term)[0]?.href;
-  for (const [term, href] of [["posters", "/county-poster"], ["compare counties", "/labs/observatory"], ["weather warnings", "/today"], ["download", "/datasets"], ["Surveyor's notes", "/field-notes"]]) assert.equal(first(term), href, term);
+  for (const [term, href] of [["posters", "/county-poster"], ["compare counties", "/compare"], ["weather warnings", "/today"], ["download", "/datasets"], ["Surveyor's notes", "/field-notes"]]) assert.equal(first(term), href, term);
   for (const term of ["", "the", "tornado 1991", "zzzz"]) assert.deepEqual(pagesFor(term), [], term);
   assert.ok(pagesFor("kansas").length <= 4);
 });

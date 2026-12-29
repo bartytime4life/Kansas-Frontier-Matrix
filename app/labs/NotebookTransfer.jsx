@@ -48,7 +48,7 @@ export default function NotebookTransfer({ onChange }) {
   const changed = preview?.entries.filter(entry => !sourceBindingsMatch(entry.sourceBindings, investigationSourceBindings(entry))).length || 0;
   return <section className={styles.transfer} aria-label="Import a science notebook">
     <div className={styles.heading}><div><h3>Bring your research with you.</h3><p>Import a downloaded science notebook with its saved settings, personal notes and attached county data. Review it before adding anything.</p></div><label className={styles.file}>Choose notebook JSON<input ref={fileInput} type="file" accept=".json,application/json" aria-label="Choose science notebook JSON to preview" onChange={readFile}/></label></div>
-    <p className={styles.boundary}>County Observatory, Signal Studio and all six science tools · notebook v1/v2 JSON up to 2 MB · 12 investigations and 512 KB in total. Import adds entries and never clears your notebook. New science entries require an updated KFM.</p>
+    <p className={styles.boundary}>Compare and all the science tools · notebook v1/v2 JSON up to 2 MB · 12 investigations and 512 KB in total. Import adds entries and never clears your notebook. New science entries require an updated KFM.</p>
     {reading && <p role="status" className={styles.message}>Reading and validating the notebook…</p>}
     {preview && <div className={styles.preview}>
       <div className={styles.previewHead}><span>IMPORT PREVIEW</span><strong>{preview.fileName}</strong></div>

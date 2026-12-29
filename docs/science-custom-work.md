@@ -181,7 +181,7 @@ change together to restore year-only switching; no data migration is involved.
 - A **guided team walkthrough**: a question-led session using the public tools,
   with a reading guide and next steps.
 
-The existing `/science/compare` report is the free worked example. All public
+The existing `/compare?what=years` report is the free worked example. All public
 science tools, self-service reports and downloads remain free. The inquiry page
 quotes no prices or delivery dates and takes no payment. Availability, scope,
 data suitability, deliverables and pricing must be agreed before work begins.

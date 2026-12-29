@@ -16,9 +16,9 @@ test('comparison URLs reject repeated, malformed and unsupported years and areas
   for (const query of ['?place=foo', '?place=wichita&place=dodge-city', '?place=Wichita']) {
     assert.equal(comparisonSelection(query).place, 'topeka');
   }
-  assert.equal(comparisonPath({ year: 2021, compareYear: 2024 }), '/science/compare?year=2021&compare=2024');
-  assert.equal(comparisonPath({ year: 2021, compareYear: 2024, place: 'topeka' }), '/science/compare?year=2021&compare=2024');
-  assert.equal(comparisonPath({ year: 2021, compareYear: 2024, place: 'dodge-city' }), '/science/compare?year=2021&compare=2024&place=dodge-city');
+  assert.equal(comparisonPath({ year: 2021, compareYear: 2024 }), '/compare?what=years&year=2021&compare=2024');
+  assert.equal(comparisonPath({ year: 2021, compareYear: 2024, place: 'topeka' }), '/compare?what=years&year=2021&compare=2024');
+  assert.equal(comparisonPath({ year: 2021, compareYear: 2024, place: 'dodge-city' }), '/compare?what=years&year=2021&compare=2024&place=dodge-city');
   assert.throws(() => comparisonPath({ year: 2024, compareYear: 2024 }), /distinct/);
   assert.throws(() => comparisonPath({ year: 2024, compareYear: 2025, place: 'unknown' }), /supported Kansas/);
 });
@@ -52,7 +52,8 @@ async function comparisonHarness(t, search = '') {
     },
     './comparison-selection.mjs': { comparisonLabPath, comparisonPath, comparisonSelection, comparisonYears: [2025, 2024, 2023, 2022, 2021, 2020] },
     './comparison-snapshots': { loadComparisonInputs: (place, signal, shared) => new Promise((resolve, reject) => calls.push({ place, signal, shared, resolve, reject })) },
-    './comparison-view': { default: 'comparison-view' },
+    './comparison-view': { default: 'comparison-view', CoverageOverview: 'coverage-overview' },
+    '../../compare/fold': { default: 'compare-fold' }, '../../compare/compare.module.css': { default: styleNames },
     './comparison.module.css': { default: styleNames },
   }, { window, document, navigator, URL: DownloadUrl, Blob, setTimeout: () => 0 });
   t.after(() => harness.dispose());
@@ -66,7 +67,7 @@ const report = tree => findNode(tree, node => node.type === 'comparison-view')?.
 test('requested years change the report and downloads without refetching verified sources', async t => {
   const view = await comparisonHarness(t, '?year=2022&compare=2020');
   let tree = view.render();
-  assert.equal(button(tree, 'Download CSV').props.disabled, true);
+  assert.equal(button(tree, 'Download the figures').props.disabled, true);
   assert.equal(view.calls.length, 1);
   view.calls[0].resolve({ snapshots: {}, evidence: {} });
   await settle();
@@ -79,21 +80,21 @@ test('requested years change the report and downloads without refetching verifie
   assert.equal(report(tree).selection.year, 2020);
   assert.equal(report(tree).selection.compareYear, 2022);
   assert.equal(view.calls.length, 1);
-  assert.equal(view.window.location.search, '?year=2020&compare=2022');
+  assert.equal(view.window.location.search, '?what=years&year=2020&compare=2022');
   assert.ok(findNode(tree, node => node.props?.href === '/labs/daily-air-quality?county=20177&year=2020'));
 
-  button(tree, 'Download CSV').props.onClick();
-  button(tree, 'Download JSON').props.onClick();
-  button(tree, 'Print report').props.onClick();
+  button(tree, 'Download the figures').props.onClick();
+  button(tree, 'Download every figure and step').props.onClick();
+  button(tree, 'Print').props.onClick();
   assert.equal(view.window.printed, true);
   assert.deepEqual(view.downloads.map(item => item.filename), ['2020.csv', '2020.json']);
   assert.equal(await view.downloads[0].blob.text(), 'year\n2020\n');
   assert.deepEqual(JSON.parse(await view.downloads[1].blob.text()).selection, { year: 2020, compareYear: 2022, place: 'topeka' });
 
-  await button(tree, 'Copy comparison link').props.onClick();
-  assert.deepEqual(view.clipboard, ['https://kansasfrontiermatrix.com/science/compare?year=2020&compare=2022']);
+  await button(tree, 'Copy a link to this').props.onClick();
+  assert.deepEqual(view.clipboard, ['https://kansasfrontiermatrix.com/compare?what=years&year=2020&compare=2022']);
   view.navigator.clipboard = undefined;
-  await button(tree, 'Copy comparison link').props.onClick();
+  await button(tree, 'Copy a link to this').props.onClick();
   const fallback = findNode(view.render(), node => node.type === 'input' && node.props.readOnly);
   assert.equal(fallback.props.value, view.clipboard[0]);
 });
@@ -112,7 +113,7 @@ test('area changes share verified county data, cancel obsolete reads, and never 
 
   selectArea(tree, 'wichita', 'topeka');
   tree = view.render();
-  assert.equal(button(tree, 'Download JSON').props.disabled, true);
+  assert.equal(button(tree, 'Download every figure and step').props.disabled, true);
   assert.equal(report(tree), undefined);
   assert.equal(view.calls[1].place, 'topeka');
   assert.equal(view.calls[1].shared.drought, counties.drought);
@@ -129,9 +130,9 @@ test('area changes share verified county data, cancel obsolete reads, and never 
   await settle();
   tree = view.render();
   assert.equal(report(tree).selection.place, 'dodge-city');
-  assert.equal(view.window.location.search, '?year=2022&compare=2020&place=dodge-city');
+  assert.equal(view.window.location.search, '?what=years&year=2022&compare=2020&place=dodge-city');
   assert.ok(findNode(tree, node => node.props?.href === '/labs/heat-and-rain?station=USW00013985&year=2022'));
-  await button(tree, 'Copy comparison link').props.onClick();
+  await button(tree, 'Copy a link to this').props.onClick();
   assert.match(view.clipboard[0], /&place=dodge-city$/);
 
   // Back to already verified data does not download any snapshot.
@@ -180,19 +181,19 @@ test('a failed snapshot aborts sibling reads and retry keeps exports disabled un
   await settle();
   const failed = view.render();
   assert.equal(view.calls[0].signal.aborted, true);
-  assert.equal(button(failed, 'Download JSON').props.disabled, true);
+  assert.equal(button(failed, 'Download every figure and step').props.disabled, true);
   assert.ok(findNode(failed, node => node.props?.role === 'alert'));
-  button(failed, 'Retry comparison').props.onClick();
-  assert.equal(button(view.render(), 'Download JSON').props.disabled, true);
+  button(failed, 'Try again').props.onClick();
+  assert.equal(button(view.render(), 'Download every figure and step').props.disabled, true);
   assert.equal(view.calls.length, 2);
   view.calls[1].resolve({ snapshots: {}, evidence: {} });
   await settle();
   const ready = view.render();
   assert.equal(report(ready).selection.year, 2025);
-  assert.equal(button(ready, 'Download JSON').props.disabled, false);
+  assert.equal(button(ready, 'Download every figure and step').props.disabled, false);
 });
 
 test('the science landing page links to the comparison route', async () => {
   const science = await readFile(new URL('../app/science/page.tsx', import.meta.url), 'utf8');
-  assert.match(science, /href="\/science\/compare"/);
+  assert.match(science, /href="\/compare\?what=years"/);
 });

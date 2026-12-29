@@ -15,11 +15,11 @@ test('production atlas serves its assets and retains the story publication bound
   const response = await fetch(origin + '/labs?story=climate-stripes');
   assert.equal(response.status, 200);
   const html = await response.text();
-  for (const text of ['County Observatory','Signal Studio','Climate Stripes','Research collections','Source observatory','Your research reports','Return to the map']) assert.ok(html.includes(text), text);
+  for (const text of ['Compare two places','Compare two records','Compare two years','Climate Stripes','Research collections','Source observatory','Your research reports','Return to the map']) assert.ok(html.includes(text), text);
   assert.match(html,/id="research-labs"/);
   assert.match(html,/value="snapshot">Bundled snapshots/);
   assert.match(html,/href="\/science"[^>]*aria-current="true"[^>]*>Labs</);
-  assert.ok(html.indexOf('Search by topic or source')<html.indexOf('Preview County Observatory and Signal Studio'));
+  assert.ok(html.indexOf('Search by topic or source')<html.indexOf('Preview two places and two records'));
   assert.doesNotMatch(html,/Kansas county population preview|KANSAS \/ NOAA COMPLETE-YEAR RECORD|Data arriving|In the works/);
   for (const href of ['/science','/labs/county-coverage','/labs/heat-and-rain','/labs/county-drought','/labs/soil-profile','/labs/daily-air-quality','/labs/sunlight-and-sky','/labs/source-records?study=deep-time-column','/labs/source-records?study=inland-sea','/labs/source-records?study=species','/labs/pollen-core','/labs/harvest-history','/labs/reports']) assert.ok(html.includes(`href="${href}"`),href);
   assert.ok(html.includes('retained source data'));
@@ -28,11 +28,11 @@ test('production atlas serves its assets and retains the story publication bound
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
   assert.ok(assets.length > 0);
   for (const path of assets) assert.equal((await fetch(origin + path)).status, 200, path);
-  for (const [route, expected] of [['/labs/observatory', 'Where do the patterns live?'], ['/labs/signals', 'Signal Studio'], ['/labs/county-coverage', 'County coverage']]) {
+  for (const [route, expected] of [['/labs/observatory', 'Loading the county figures'], ['/labs/signals', 'First record'], ['/science/compare?year=2022', 'First year'], ['/labs/county-coverage', 'County coverage']]) {
     const reply = await fetch(origin + route); assert.equal(reply.status, 200, route);
     const content = await reply.text();
     // The county content waits for exact-byte public data in the browser.
-    assert.ok(content.includes(route === '/labs/observatory' ? 'County Observatory' : expected), route);
+    assert.ok(content.includes(expected), route);
     assert.ok(!content.includes('127.0.0.1'), route);
   }
   for (const [id, snapshot] of Object.entries(PUBLIC_LAB_SNAPSHOTS)) {

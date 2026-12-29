@@ -1,0 +1,87 @@
+/* The Compare page: three choices, the picks, the answer, then closed parts. Colors come from app/look.css.
+   The first of the two is always gold and the second always blue, in every choice. */
+:global(body):has(.page) { min-width: 0; overflow: auto; }
+.page { --side-a: var(--kfm-gold); --side-b: #7dd5d5; box-sizing: border-box; min-height: 100vh; padding: 0 max(var(--kfm-side), calc((100% - 1080px) / 2)) 56px; }
+.page * { box-sizing: border-box; }
+.start { padding-bottom: 0; }
+
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0 24px; }
+.choices a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 16px; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-card); background: var(--kfm-panel); color: var(--kfm-ink); text-decoration: none; }
+.choices b { font-size: 17px; font-weight: 650; }
+.choices span { color: var(--kfm-quiet); font-size: 14px; line-height: 1.35; }
+.choices a:hover { border-color: var(--kfm-gold); }
+.choices a[aria-current] { border-color: var(--kfm-gold); background: var(--kfm-raised); box-shadow: inset 0 -3px var(--kfm-gold); }
+
+.pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; }
+.pick label { display: grid; gap: 6px; min-width: 0; }
+.pick label > span { font-weight: 400; display: flex; align-items: center; gap: 8px; }
+.page .pick select { width: 100%; min-width: 0; }
+.page i[data-side] { flex: none; }
+.pick i[data-side], .table th i[data-side] { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--side-a); }
+.page.page i[data-side="b"] { background: var(--side-b); }
+
+.answer { margin-top: 24px; scroll-margin-top: 80px; outline-offset: 8px; }
+.page .answer > h2 { margin: 0; }
+.answer h2 small { font-weight: 400; }
+.page .answer .lead { margin: 6px 0 16px; color: var(--kfm-ink); font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+.page .note { margin: 14px 0 0; color: var(--kfm-quiet); font-size: 15px; line-height: 1.5; max-width: 70ch; }
+.part { margin-top: 12px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.table thead th { padding: 8px 12px; border-bottom: 1px solid var(--kfm-edge); color: var(--kfm-soft); text-align: left; font-weight: 650; }
+.table thead i { margin-right: 8px; }
+.table tbody :is(th, td) { padding: 12px; border-bottom: 1px solid var(--kfm-line); text-align: left; vertical-align: top; font-weight: 400; }
+.table tbody th { color: var(--kfm-ink); font-size: 16px; font-weight: 600; }
+.table small { display: block; font-weight: 400; }
+.table td strong { font-size: 19px; font-weight: 650; }
+.table td + td + td { color: var(--kfm-soft); }
+.table td small { display: inline; margin-left: 6px; white-space: nowrap; }
+.table .bar { display: block; width: var(--size); height: 6px; margin-top: 8px; border-radius: 3px; background: var(--side-a); }
+
+.year { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 16px 0 0; }
+.year div { min-width: 0; }
+.page .year dd { margin: 0; color: var(--kfm-ink); font-size: 19px; font-weight: 650; }
+.year [data-side="a"] dt { color: var(--side-a); }
+.year [data-side="b"] dt { color: var(--side-b); }
+
+.take { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 0; }
+.page .more { margin: 36px 0 12px; }
+.fold { border-top: 1px solid var(--kfm-line); scroll-margin-top: 80px; }
+.fold:last-of-type { border-bottom: 1px solid var(--kfm-line); }
+.fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 56px; padding: 10px 34px 10px 4px; position: relative; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; position: absolute; right: 10px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border: solid var(--kfm-quiet); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { margin-top: -2px; transform: rotate(225deg); }
+.fold > summary b { color: var(--kfm-ink); font-size: 17px; font-weight: 600; }
+.fold > summary span { color: var(--kfm-quiet); font-size: 15px; }
+.fold > summary:hover b { color: var(--kfm-gold); }
+.fold > div { padding: 4px 0 24px; min-width: 0; }
+.fold > div > section { margin-top: 0; }
+.page .links { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 700px) {
+  .choices { gap: 6px; margin: 16px 0 20px; }
+  .choices a { min-height: 52px; padding: 8px 6px; align-items: center; text-align: center; }
+  .choices b { font-size: 15px; }
+  .choices span { display: none; }
+  .pick { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pick label:only-child, .pick label:first-child:nth-last-child(3), .pick[aria-label="Two records"] label { grid-column: 1 / -1; }
+  .pick[aria-label="Comparison settings"] label:first-child { grid-column: auto; }
+  .pick[aria-label="Comparison settings"] label:last-child { grid-column: 1 / -1; }
+  /* The measure goes on a line of its own, with both counties below it and the difference under them. */
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--kfm-line); }
+  .table tbody :is(th, td) { padding: 0; border: 0; }
+  .table tbody th, .table td:last-child { grid-column: 1 / -1; }
+  .table td small { display: block; margin: 0; }
+  .page .table td:last-child { margin-top: 6px; }
+  .take > button { flex: 1 1 auto; }
+}
+@media print {
+  :global(body):has(.page) { overflow: visible; }
+  .page { --side-b: #0c5460; max-width: none; padding: 0; }
+  .choices, .take, .fold:not([open]), .more { display: none; }
+}

@@ -103,7 +103,7 @@ test("shared navigation retains the current selection, active page, source ancho
   assert.ok(findNode(tree, node => node.props?.href === "#winter-wheat-replay"));
   const inquiry = findNode(tree, node => node.props?.href?.startsWith("/science/services?"));
   assert.equal(new URL(inquiry.props.href, "https://example.test").searchParams.get("context"), current);
-  assert.ok(findNode(tree, node => node.props?.href === "/science/compare?year=2024&compare=2025"));
+  assert.ok(findNode(tree, node => node.props?.href === "/compare?what=years&year=2024&compare=2025"));
   findNode(tree, node => node.type === "select").props.onChange({ target: { value: "soil" } });
   tree = h.render(h.exports.default, props);
   assert.ok(findNode(tree, node => node.props?.href === "/labs/soil-profile?year=2024"));
@@ -114,7 +114,7 @@ test("report navigation keeps both selected years, and non-tool pages have valid
   for (const active of ["hub", "services", "comparison"]) {
     const h = await navHarness(t);
     const tree = h.render(h.exports.default, { active, selection: active === "comparison" ? { year: 2021, compareYear: 2020 } : undefined });
-    const expected = active === "comparison" ? "/science/compare?year=2021&compare=2020" : "/labs/heat-and-rain?year=2025";
+    const expected = active === "comparison" ? "/compare?what=years&year=2021&compare=2020" : "/labs/heat-and-rain?year=2025";
     assert.ok(findNode(tree, node => node.props?.href === expected));
     if (active === "services") assert.ok(findNode(tree, node => node.props?.href === "#project-brief" && node.props["aria-current"] === "page"));
     if (active === "comparison") assert.ok(findNode(tree, node => node.props?.href === expected && node.props["aria-current"] === "page"));
@@ -213,7 +213,7 @@ test("copy fallback remains selectable and delayed feedback cannot survive edits
   assert.equal(named(tree, "service").props.value, "data");
   assert.equal(named(tree, "question").props.value, "A different current question.");
   assert.equal(findNode(view.render(), node => node.props?.role === "status"), undefined);
-  assert.ok(findNode(tree, node => node.props?.href === "/science/compare?year=2022&compare=2020"));
+  assert.ok(findNode(tree, node => node.props?.href === "/compare?what=years&year=2022&compare=2020"));
   // Return to an earlier URL before an earlier clipboard promise finishes (ABA).
   tree = view.render();
   const abaPending = button(tree, "Copy brief").props.onClick();
@@ -289,7 +289,7 @@ test("services discovery and free worked-example links are registered without da
   let discovery;
   try { discovery = await readFile("app/crawler-discovery.ts", "utf8"); }
   catch { discovery = await readFile("app/sitemap.ts", "utf8"); }
-  assert.match(page, /href="\/science\/compare"/);
+  assert.match(page, /href="\/compare\?what=years"/);
   for (const source of [science, menu, discovery]) assert.match(source, /\/science\/services/);
   assert.match(page, /public tools stay free/);
   assert.doesNotMatch(page, /<form|checkout|payment setup/);

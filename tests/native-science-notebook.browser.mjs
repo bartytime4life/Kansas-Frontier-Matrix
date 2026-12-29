@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { compareAddress } from '../app/compare/compare-address.mjs';
 import { NOTEBOOK_DESK_STATE_KEY } from '../app/labs/notebook/desk-state.mjs';
 import { nativeInvestigationState, nativeInvestigationPath, nativeSourceBindings } from '../app/labs/native-investigations.mjs';
 
@@ -28,6 +29,9 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    await p.call('Page.navigate',{url:new URL(path,origin).href});
    const save=button('#science-notebook','Save investigation +');
    await p.wait(`(${save})&&!(${save}).disabled`,'selected '+workspace+' source files finish verification');
+   // On the Compare page saving is one of the closed parts below the answer.
+   const closed=`document.querySelector('#science-notebook').closest('details:not([open])')`;
+   if(await p.evaluate(`!!(${closed})`)){await enter(`(${closed}??document).querySelector('summary')`);await p.wait(`!(${closed})`,'the saving part opens');}
    await fill(`document.querySelector('#science-notebook input[type=text]')`,title);
    await fill(`document.querySelector('#science-notebook textarea')`,note);
    const formMetrics=await p.evaluate(`(()=>{
@@ -48,7 +52,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    const bare=path.split('?')[0]+'?investigation='+entry.id;
    await p.call('Page.navigate',{url:new URL(bare,origin).href});
    await p.wait(`document.querySelector('#science-notebook textarea')?.value===${JSON.stringify(note)}&&(${save})&&!(${save}).disabled`,'ID-only '+workspace+' reopen restores notes and re-verifies the target files');
-   assert.equal(await p.evaluate('location.pathname+location.search'),nativeInvestigationPath(workspace,state,entry.id));
+   assert.equal(await p.evaluate('location.pathname+location.search'),compareAddress(nativeInvestigationPath(workspace,state,entry.id)));
    assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false,'the notebook fits the viewport');
    if(workspace==='weather'){
     await enter(button('main','Copy analysis link ↗'));

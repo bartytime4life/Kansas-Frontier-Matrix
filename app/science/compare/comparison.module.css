@@ -1,16 +1,12 @@
-:global(body):has(.page) { min-width: 0; overflow: auto; }
-
 .page {
   --ink: var(--kfm-ink);
   --muted: var(--kfm-quiet);
   --night: var(--kfm-bg);
   --panel: var(--kfm-panel);
   --line: var(--kfm-line);
-  --selected: #8fe1d0;
-  --comparison: #f2bd81;
+  --selected: var(--kfm-gold);
+  --comparison: #7dd5d5;
   --plot-line: var(--kfm-line);
-  min-height: 100vh;
-  padding: 1rem clamp(1rem, 4vw, 3rem) 3rem;
   background: var(--night);
   color: var(--ink);
   color-scheme: dark;
@@ -90,7 +86,7 @@
   border-radius: .5rem;
   background: var(--panel);
 }
-.metricPlace { color: var(--selected); font-size: .75rem; }
+.metricPlace { color: var(--selected); font-size: .875rem; }
 .metricHeader h3 { margin: .25rem 0 0; font: 400 clamp(1.4rem, 3vw, 2rem)/1.16 var(--kfm-font); letter-spacing: -.025em; }
 .metricHeader p { margin: .55rem 0 0; color: var(--muted); font-size: .83rem; }
 .annual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .95rem 0 0; border-block: 1px solid var(--line); }
@@ -139,7 +135,7 @@
 .provenance p { margin: 0 0 .42rem; color: var(--muted); font-size: .78rem; }
 .sourceList { display: grid; gap: .45rem; margin: 0 0 .7rem; padding-left: 1rem; color: var(--muted); font-size: .75rem; }
 .sourceList :is(time, span) { display: block; overflow-wrap: anywhere; }
-.metricLinks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; border-top: 1px solid var(--line); padding-top: .3rem; font-size: .78rem; }
+.metricLinks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; border-top: 1px solid var(--line); padding-top: .3rem; font-size: .9rem; }
 .metricLinks a { display: inline-flex; align-items: center; min-height: 2.35rem; }
 .reading { border-top: 1px solid var(--line); padding-top: 1.4rem; max-width: 56rem; }
 .reading h2 { margin: 0; font: 400 clamp(1.65rem, 3vw, 2.2rem)/1.2 var(--kfm-font); }

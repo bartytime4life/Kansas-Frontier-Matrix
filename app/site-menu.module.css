@@ -8,8 +8,8 @@
 .bar .choices a { padding: 0 12px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; font-weight: 600; }
 .bar .choices a:hover { border-bottom-color: #51647a; }
 .bar .choices a[aria-current] { border-bottom-color: #e5c887; color: #e5c887; }
-.here { display: none; margin: 0; color: #e5c887; font-size: 16px; font-weight: 650; }
-.tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.here { display: none; min-width: 0; overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; color: #e5c887; font-size: 16px; font-weight: 650; }
+.tools { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
 .bar .find { gap: 8px; padding: 0 10px; }
 .bar .askBar { padding: 0 10px; }
 .bar .tools a:hover { text-decoration: underline; text-underline-offset: 4px; }

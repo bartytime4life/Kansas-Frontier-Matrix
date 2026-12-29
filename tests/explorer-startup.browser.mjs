@@ -59,7 +59,7 @@ new Function('exports', ts.transpileModule(await readFile('app/research/pathways
 assert.deepEqual(researchPathways.RESEARCH_PATHWAYS.map(pathway => pathway.id), ['water', 'weather', 'agriculture', 'geology', 'ecology', 'history', 'infrastructure', 'communities']);
 
 async function readyWelcome(p) {
-  await p.wait(`document.querySelector('.explorer-guide.living-welcome')?.dataset.renderer === 'capability' && ${JSON.stringify(welcomeMapCards.map(topic => '.living-welcome .topic-callout.topic-' + topic.id))}.every(selector=>document.querySelector(selector)) && document.querySelector('.welcome-research-card .topic-workspace')?.getAttribute('href')==='/labs/observatory'`, 'the Research workspace and all 21 homepage map cards hydrate');
+  await p.wait(`document.querySelector('.explorer-guide.living-welcome')?.dataset.renderer === 'capability' && ${JSON.stringify(welcomeMapCards.map(topic => '.living-welcome .topic-callout.topic-' + topic.id))}.every(selector=>document.querySelector(selector)) && document.querySelector('.welcome-research-card .topic-workspace')?.getAttribute('href')==='/compare?what=places'`, 'the Research workspace and all 21 homepage map cards hydrate');
   await p.wait(`document.querySelector('.living-welcome')?.dataset.carousel===String(matchMedia('(max-width:700px), (max-height:500px) and (max-width:1100px)').matches)`, 'responsive chooser settles before input coordinates are measured');
   await p.wait(`(document.querySelector('.living-welcome')?.dataset.layout==='atlas')===matchMedia('(min-width:1101px)').matches`, 'desktop atlas or compact layout is settled before geometry');
   const actual = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'),card=>({id:[...card.classList].find(name=>name.startsWith('topic-')&&name!=='topic-callout')?.slice(6),title:card.querySelector('strong')?.textContent,summary:card.querySelector('.topic-summary')?.textContent.trim(),data:card.querySelector('.topic-data')?.textContent.trim(),sourceLabel:card.closest('.topic-choice')?.querySelector('.topic-sources')?.getAttribute('aria-label'),label:card.getAttribute('aria-label')}))`);
@@ -69,7 +69,7 @@ async function readyWelcome(p) {
   assert.equal(await p.evaluate(`document.querySelectorAll('.welcome-research-card').length`),1,'one Research workspace replaces overlapping hub cards');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-research-card')?.textContent.includes('Saved investigations stay in this browser.')`),true,'saved notebook scope is explicit');
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.workspace-actions a')].map(link=>({href:link.getAttribute('href'),label:link.textContent.trim()}))`),[
-    {href:'/science/compare',label:'Compare years'},{href:'/data-library',label:'Source data'},{href:'/labs/notebook#saved-title',label:'Saved investigations'},
+    {href:'/compare?what=years',label:'Compare years'},{href:'/data-library',label:'Source data'},{href:'/labs/notebook#saved-title',label:'Saved investigations'},
   ],'research actions lead directly to existing work');
   assert.equal(await p.evaluate(`document.querySelectorAll('.living-welcome video,.living-welcome .motion-portal').length`), 0, 'the welcome does not mount retired footage players');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-preview-brief')`), null, 'category browsing has no floating glimpse card');
@@ -803,13 +803,13 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
           await p.wait(`!document.querySelector('.story-lab')&&!document.querySelector('#research-labs').closest('[inert]')`, 'Escape restores the real catalog');
         }
       }
-      const workspaces = ['/labs/observatory', '/labs/signals', '/labs/notebook', '/research', '/observatory/sources','/labs/reports'];
+      const workspaces = ['/compare?what=places', '/compare?what=records', '/labs/notebook', '/research', '/observatory/sources','/labs/reports'];
       for (const href of workspaces) {
         active = href;
         await catalog();
         await labsCardClick(p, `document.querySelector('a[href=${JSON.stringify(href)}]')`);
-        await p.wait(`location.pathname===${JSON.stringify(href)}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
-        await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*public source snapshots|Reading this browser|Building your county workspace/.test(e.textContent.trim()))`, href + ': its source or empty notebook state settles');
+        await p.wait(`location.pathname===${JSON.stringify(href.split('?')[0])}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
+        await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*public source snapshots|Reading this browser/.test(e.textContent.trim()))`, href + ': its source or empty notebook state settles');
         results.push({ href, kind: 'workspace', phases: await labsReadingInput(p, 'main', href) });
       }
       active = 'return-to-kansas';
@@ -5535,7 +5535,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     await p.evaluate(`document.querySelector('.topic-workspace').focus({preventScroll:true})`);
     assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-workspace:focus-visible')`),true,'the primary research action has visible keyboard focus');
     await p.key('Enter','Enter',13);
-    await p.wait(`location.pathname==='/labs/observatory'&&document.querySelector('main h1')?.textContent.includes('County Observatory')`,'the homepage research action opens the working county comparison directly');
+    await p.wait(`location.pathname==='/compare'&&document.querySelector('main h1')?.textContent==='Compare'&&!!document.querySelector('select[aria-label="First county"]')`,'the homepage research action opens the working county comparison directly');
 
     await p.open('/?motion=off', '1');
     const entry = '.atlas-scope-strip [data-site-menu]';
@@ -5567,10 +5567,13 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
       }
     });
     await p.call('Page.navigate', { url: new URL('/science', origin).href });
-    await p.wait(`document.querySelector('a[href="/science/compare"]')`, 'science lists the comparison');
+    await p.wait(`document.querySelector('a[href="/compare?what=years"]')`, 'science lists the comparison');
     await p.call('Page.navigate', { url: new URL('/science/compare?year=2023&compare=2022', origin).href });
     const referenceYear = 'document.querySelector(\'section[aria-label="Comparison settings"] select\')';
-    await p.wait(`document.querySelector('#comparison-results') && ${referenceYear}.value==='2023'`, 'shared years and verified results are hydrated');
+    await p.wait(`document.querySelector('#comparison-results') && ${referenceYear}.value==='2023'`, 'an address sent before the tools were joined still opens its two years');
+    assert.equal(await p.evaluate(`location.pathname + location.search`), '/compare?what=years&year=2023&compare=2022');
+    await droughtEnter(p, '#comparison-days > summary');
+    await p.wait(`document.querySelector('#comparison-days [data-coverage]')`, 'the missing days open below the answer');
     assert.equal(await p.evaluate(`document.querySelectorAll('main article').length`), 4);
     assert.equal(await p.evaluate(`document.querySelector('main article').textContent.includes('695.1')`), true);
     assert.equal(await p.evaluate(`document.querySelectorAll('section[aria-labelledby="comparison-coverage"] [data-coverage]').length`), 48);
@@ -5586,7 +5589,7 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
     assert.equal(await p.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), false);
 
     await p.evaluate(`(() => {const field=${referenceYear};field.value='2025';field.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-    await p.wait(`location.search==='?year=2025&compare=2022' && document.querySelector('main article').textContent.includes('795.7')`, 'comparison recomputes with a new year');
+    await p.wait(`location.search==='?what=years&year=2025&compare=2022' && document.querySelector('main article').textContent.includes('795.7')`, 'comparison recomputes with a new year');
     assert.equal(requests.length, reads, 'changing years reuses verified content');
     assert.equal(await p.evaluate(`document.querySelector('article[aria-labelledby="comparison-air"] footer a').getAttribute('href')`), '/labs/daily-air-quality?county=20177&year=2025');
 
@@ -5595,10 +5598,12 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
     await p.evaluate(`document.querySelector(${JSON.stringify(comparisonYear)}).focus()`);
     await p.key('ArrowUp', 'ArrowUp', 38);
     await p.key('ArrowUp', 'ArrowUp', 38);
-    await p.wait(`location.search==='?year=2025&compare=2024' && document.querySelector(${JSON.stringify(comparisonYear)}).value==='2024'`, 'native keys choose the comparison year');
+    await p.wait(`location.search==='?what=years&year=2025&compare=2024' && document.querySelector(${JSON.stringify(comparisonYear)}).value==='2024'`, 'native keys choose the comparison year');
     const download = async format => {
-      const selector = `section[aria-label="Comparison settings"] button:nth-child(${format === 'JSON' ? 3 : 2})`;
-      assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent`), `Download ${format}`);
+      const [selector, words] = format === 'JSON' ? ['#comparison-interpretation button', 'Download every figure and step'] : ['[aria-label="Take it with you"] button:nth-child(2)', 'Download the figures'];
+      if (format === 'JSON' && !await p.evaluate(`document.querySelector('#comparison-interpretation').open`)) await droughtEnter(p, '#comparison-interpretation > summary');
+      await p.wait(`document.querySelector(${JSON.stringify(selector)})`, 'the download is on the page');
+      assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent`), words);
       await droughtEnter(p, selector);
     };
     const downloads = await mkdtemp(join(tmpdir(), 'kfm-comparison-download-'));
@@ -5638,7 +5643,7 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
     await visibleTargetPoint(p, referenceSelector);
     await p.evaluate(`document.querySelector(${JSON.stringify(referenceSelector)}).focus()`);
     await p.key('ArrowDown', 'ArrowDown', 40);
-    await p.wait(`location.search==='?year=2024&compare=2025'`, 'choosing the other active year reverses the comparison');
+    await p.wait(`location.search==='?what=years&year=2024&compare=2025'`, 'choosing the other active year reverses the comparison');
     await download('JSON');
     const reversed = JSON.parse(await nativeDownloads.read('kfm-science-comparison-2024-vs-2025.json'));
     assert.deepEqual(reversed.changeDirection, { fromYear: 2025, toYear: 2024, method: 'selected-minus-comparison' });
@@ -5658,7 +5663,7 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
     await visibleTargetPoint(p, referenceSelector);
     await p.evaluate(`document.querySelector(${JSON.stringify(referenceSelector)}).focus()`);
     await p.key('ArrowUp', 'ArrowUp', 38);
-    await p.wait(`location.search==='?year=2025&compare=2024'`, 'native keys restore the forward pair');
+    await p.wait(`location.search==='?what=years&year=2025&compare=2024'`, 'native keys restore the forward pair');
     assert.equal(requests.length, reads, 'downloads and year reversal reuse the four verified snapshots');
     await p.evaluate(`document.querySelector('#comparison-results').scrollIntoView({block:'start',behavior:'instant'})`);
     await labsScrollEvidence(p, `science-comparison-downloads-${width}`, {
@@ -5668,7 +5673,7 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
       displayIdentities: report.series.map(metric => ({ id: metric.id, ...metric.display })),
     });
 
-    const place = `[...document.querySelectorAll('section[aria-label="Comparison settings"] select')].find(select=>select.labels[0]?.textContent.startsWith('Comparison area'))`;
+    const place = `[...document.querySelectorAll('section[aria-label="Comparison settings"] select')].find(select=>select.labels[0]?.textContent.startsWith('Where'))`;
     await p.evaluate(`(() => {const field=${place};field.value='wichita';field.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     await p.wait(`location.search.includes('place=wichita') && document.querySelector('#comparison-results') && document.querySelector('article[aria-labelledby="comparison-air"] footer a')?.getAttribute('href')==='/labs/daily-air-quality?county=20173&year=2025'`, 'the Wichita report links to Sedgwick County observations');
     assert.equal(requests.length - reads, 2, 'a new area only reads its two location-specific snapshots');
@@ -6052,8 +6057,11 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       return records.map(cells => { assert.equal(cells.length, headers.length); return Object.fromEntries(headers.map((key, index) => [key, cells[index]])); });
     };
     try {
-      await p.call('Page.navigate', { url: new URL('/labs/observatory', origin).href });
-      await p.wait(`document.querySelector('#population-balance article[data-status="ready"]')`, 'all four public snapshots hydrate the existing County Observatory');
+      await p.call('Page.navigate', { url: new URL('/labs/observatory#population-balance', origin).href });
+      await p.wait(`document.querySelector('#population-balance article[data-status="ready"]')`, 'the older address opens the same analysis on the Compare page');
+      assert.equal(await p.evaluate(`location.pathname + location.search`), '/compare?what=places');
+      const openYears = async () => { const summary = `[...document.querySelectorAll('main details > summary')].find(item=>item.textContent.startsWith('Change the years'))`; await enter(summary); await p.wait(`!!document.querySelector('select[aria-label="People counted in"]')`, 'the years open below the answer'); };
+      await p.evaluate(`document.querySelector('h1').scrollIntoView({block:'start',behavior:'instant'})`);
       // Check native page scrolling before revealing any far-away control.
       const scrollPosition = `Math.max(scrollY,document.documentElement.scrollTop,document.body.scrollTop,document.querySelector('main').scrollTop,document.querySelector('main').parentElement.scrollTop)`;
       const beforeWheel = await p.evaluate(scrollPosition);
@@ -6063,18 +6071,19 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       await assertBalance('20173', '20091', 2025);
       const publicReads = requests.length;
       assert.equal(new Set(requests).size, 4, 'the investigation uses its existing four public snapshots');
-      await select('County A', '20177'); await assertBalance('20177', '20091', 2025);
-      await select('County B', '20001'); await assertBalance('20177', '20001', 2025);
-      await select('Population year', '2021'); await assertBalance('20177', '20001', 2021);
+      await openYears();
+      await select('First county', '20177'); await assertBalance('20177', '20091', 2025);
+      await select('Second county', '20001'); await assertBalance('20177', '20001', 2025);
+      await select('People counted in', '2021'); await assertBalance('20177', '20001', 2021);
       assert.ok(expected('20177', 2021).people.netMigration < 0 && expected('20177', 2021).people.change < 0, 'this real selection exercises signed migration and total losses');
       await capture('population-balance');
       await capture('population-balance-chart', '#population-balance article[data-population-county="20177"] svg');
-      await select('Population year', '2020');
+      await select('People counted in', '2020');
       await p.wait(`document.querySelector('#population-balance')?.dataset.year==='2020'&&document.querySelectorAll('#population-balance article[data-status="unavailable"]').length===2`, 'the real 2020 selection is unavailable for both counties');
       assert.equal(await p.evaluate(`document.querySelectorAll('#population-balance article[data-population-county] svg').length`), 0, 'partial-year components do not acquire synthetic zero charts');
       assert.equal(await p.evaluate(`[...document.querySelectorAll('#population-balance article[data-population-county]')].every(article=>/partial year/i.test(article.textContent)&&/preceding|2019|endpoint/i.test(article.textContent))`), true, 'the unavailable result explains the partial interval and missing baseline');
       await capture('population-balance-unavailable');
-      await select('Population year', '2024'); await assertBalance('20177', '20001', 2024);
+      await select('People counted in', '2024'); await assertBalance('20177', '20001', 2024);
       assert.equal(requests.length, publicReads, 'county and year changes reuse the same verified public bytes');
       assert.equal(await p.evaluate(`!!document.querySelector('#population-balance a[download][href="${manifest.path}"]')`), true, 'the exact public snapshot remains downloadable');
       assert.equal(await p.evaluate(`document.querySelector('#population-balance').textContent.includes(${JSON.stringify(manifest.sha256)})`), true, 'the visible source identifies its exact display bytes');
@@ -6095,7 +6104,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       await capture('population-balance-history', '#population-balance details:has([data-history-slot]) > summary');
       await enter(historySummary);
       await p.wait(`!(${historySummary}).parentElement.open`, 'the native history disclosure also closes');
-      await enter(button('Download population history CSV ↓'));
+      await enter(button('Download five years'));
       const csvBytes = await downloaded('kfm-population-components-history.csv');
       assert.ok(csvBytes.endsWith('\r\n'), 'the actual CSV has complete CRLF records');
       const csv = parseCsv(csvBytes); assert.equal(csv.length, 10, 'the actual export includes both five-interval histories');
@@ -6116,7 +6125,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
         assert.equal(JSON.parse(row.raw_source_snapshots_json)[0].rawSha256, bundle.data.sourceSnapshot.rawSha256, 'CSV retains the original captured-source fingerprint as well as display bytes');
       }
       assert.deepEqual(csv.map(row => `${row.county_slot}/${row.year}`), ['A', 'B'].flatMap(slot => [2021, 2022, 2023, 2024, 2025].map(year => `${slot}/${year}`)));
-      await enter(button('Analysis receipt ↓'));
+      await enter(`[...document.querySelectorAll('main details > summary')].find(item=>item.textContent.startsWith('Sources and method'))`);
+      await enter(button('Download every figure and step'));
       const receipt = JSON.parse(await downloaded('kfm-county-investigation-receipt.json'));
       assert.equal(receipt.format, 'kfm-county-investigation-v1');
       assert.equal(receipt.sourceBindings['census-mosaic'], manifest.sha256);
@@ -6137,19 +6147,18 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
         assert.equal(result.change, e.people.change); assert.equal(result.remainder, e.people.remainder);
         assert.ok(Math.abs(result.changePer1000 - e.rates.change) < 1e-9);
       }
-      await enter(button('Share investigation ↗'));
-      const sharedInput = `[...document.querySelectorAll('main input[readonly]')].find(input=>input.labels?.[0]?.textContent.includes('Investigation link'))`;
+      await enter(button('Copy a link to this'));
+      const sharedInput = `[...document.querySelectorAll('main input[readonly]')].find(input=>input.labels?.[0]?.textContent.includes('Link to this comparison'))`;
       await p.wait(`!!(${sharedInput})?.value`, 'the existing share action exposes a complete investigation link');
       const href = await p.evaluate(`(${sharedInput}).value`), shared = new URL(href);
-      assert.equal(shared.origin, origin.origin); assert.equal(shared.pathname, '/labs/observatory');
+      assert.equal(shared.origin, origin.origin); assert.equal(shared.pathname, '/compare'); assert.equal(shared.searchParams.get('what'), 'places');
       const sharedState = JSON.parse(Buffer.from(shared.searchParams.get('view'), 'base64url').toString('utf8'));
       assert.equal(sharedState.sourceBindings['census-mosaic'], manifest.sha256);
       assert.equal(sharedState.state.countyA, '20177'); assert.equal(sharedState.state.countyB, '20001'); assert.equal(sharedState.state.populationYear, 2024);
       await p.call('Page.navigate', { url: href });
-      await p.wait(`document.querySelector('select[aria-label="County A"]')?.value==='20177'&&document.querySelector('select[aria-label="County B"]')?.value==='20001'&&document.querySelector('select[aria-label="Population year"]')?.value==='2024'`, 'reopening the existing source-bound share restores A, B and population year');
+      await p.wait(`document.querySelector('select[aria-label="First county"]')?.value==='20177'&&document.querySelector('select[aria-label="Second county"]')?.value==='20001'`, 'reopening the sent link restores both counties');
+      if (!await p.evaluate(`document.querySelector('#population').open`)) await enter(node('#population > summary'));
       await assertBalance('20177', '20001', 2024);
-      await enter(node('a[href="#population-balance"]'));
-      await p.wait(`location.hash==='#population-balance'`, 'the ready-only population anchor navigates to the real analysis');
       await capture('population-balance-reopened');
     } catch (error) {
       await capture('population-balance-failure', null).catch(captureError => t.diagnostic(`Population evidence capture failed: ${captureError}`));

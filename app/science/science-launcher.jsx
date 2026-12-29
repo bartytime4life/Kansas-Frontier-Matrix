@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SCIENCE_YEARS, scienceContextLabel, scienceContextHandoff } from "./science-handoff.mjs";
 import { directoryEntryPath, directoryLocation, directoryPlacePath, searchScienceDirectory, readDirectorySelection, readDirectoryPlace } from "./science-directory.mjs";
+import { compareAddress } from '../compare/compare-address.mjs';
 import styles from "./science.module.css";
 import { Notice } from "../notice";
 
@@ -27,7 +28,7 @@ export function SciencePlaceChooser({ entry, matchedPlaces, query, topic = '', y
       {entry.places.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
     </select></label>
     <p id={hint}>{place ? `${place.kind}: ${place.name}.` : matchedPlaces.length > 1 ? `${matchedPlaces.length} named places match; choose one explicitly.` : 'Choose a named support; no nearby site is inferred.'} Dates and coverage remain specific to this tool.</p>
-    {href && <Link href={href} prefetch={false} onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !(event.button > 0)) onRemember?.(`${entry.id}:${place.id}`); }} aria-describedby={hint} aria-label={`Open ${entry.label} at ${place.name}`}>Open {place.name} <span aria-hidden="true">→</span></Link>}
+    {href && <Link href={compareAddress(href)} prefetch={false} onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !(event.button > 0)) onRemember?.(`${entry.id}:${place.id}`); }} aria-describedby={hint} aria-label={`Open ${entry.label} at ${place.name}`}>Open {place.name} <span aria-hidden="true">→</span></Link>}
     {place && !href && <p role="status">These place controls cannot be opened here. Choose another listed place or open the lab to inspect its sources.</p>}
   </div>;
 }
@@ -122,7 +123,7 @@ export default function ScienceLauncher({ entries }) {
       return <li key={entry.id}>
       <article>
         <p className={styles.cardType}><span>{entry.kind}</span>{entry.topic}</p>
-        <h3><Link href={continuation?.href ?? directoryEntryPath(entry, year ? Number(year) : null)} aria-describedby={continuation ? `science-next-${entry.id}` : undefined} prefetch={false}>{entry.label} <span aria-hidden="true">→</span></Link></h3>
+        <h3><Link href={compareAddress(continuation?.href ?? directoryEntryPath(entry, year ? Number(year) : null))} aria-describedby={continuation ? `science-next-${entry.id}` : undefined} prefetch={false}>{entry.label} <span aria-hidden="true">→</span></Link></h3>
         <p className={styles.cardQuestion}>{entry.question}</p>
         {continuation && <p className={`kfm-small ${styles.filterHint}`} id={`science-next-${entry.id}`}>{continuation.note}</p>}
         <dl className={styles.cardEvidence}><div><dt>Coverage</dt><dd>{entry.coverage}</dd></div><div><dt>Source</dt><dd>{entry.source}</dd></div></dl>
