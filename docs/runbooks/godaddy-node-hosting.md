@@ -6,7 +6,7 @@ version: v2.1
 status: source-grounded operation guide; earlier deployment observations retained as dated history
 owners: ["@bartytime4life"]
 created: 2026-10-17
-updated: 2026-12-02
+updated: 2026-12-29
 policy_label: public
 current_path: docs/runbooks/godaddy-node-hosting.md
 owning_root: docs/
@@ -60,36 +60,26 @@ report context. It was open at review, with head
 `988a44c4367f48b419977108533ac84be48a71e9`; it is not included in the pinned
 hosted commit. Check current GitHub metadata before describing it as merged.
 
-## AI and second-PC boundaries
+<a id="ai-and-second-pc-boundaries"></a>
 
-The inspected `selectAiProvider` accepts only explicit
-`KFM_AI_PROVIDER=home-ollama`, with the existing master switch, exact origin,
-paired transport/profile and pinned model identity. Missing, malformed, unknown
-or retired provider selections fail closed. `server/start.mjs` contains no
-embedded model startup; `hosted-qwen3` is retired for this public composition.
-The retained Sites adapter has its own contract and must not be substituted.
+## Chat and storage boundaries
 
-Visitors talk to the website. GoDaddy applies guest-job, context, evidence and
-output checks. The paired gateway performs inference through signed HTTPS or
-the outbound polling relay; browser clients receive no home endpoint or machine
-credential. An unavailable model does not select another provider. Evidence
+Visitors talk to the website, never to a model. The site applies guest-job,
+context, evidence and output checks, and the browser receives no model address,
+model name or credential. A missing, malformed, unknown or retired chat setting
+fails closed, and an unavailable model does not select another provider. Evidence
 search and source summaries have separate paths when the public AI service is
 configured. Generated discussion stays `ABSTAIN / UNVERIFIED_AI_DISCUSSION`;
 factual model answers remain withheld pending qualification and evidence.
+The retained Sites adapter has its own contract and must not be substituted.
 
-The hosted [home-inference guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/65d5657536e4c42a7a8ea0772ed12ca0b78bc939/docs/home-ollama-inference.md)
-records an earlier functional remote response and queue-aware timeout changes.
-That is repository-recorded history, not a fresh physical-PC/process inspection.
-Longer allowances require compatible deployed gateway/worker/profile settings;
-a source merge alone does not apply them to the PC.
+Which model answers, where it runs and how it is set up are the operator's own
+choice. Those details are kept privately and are not part of this repository.
 
-The owner intends the largest files to live on the second AI Linux PC. Its
-actual storage paths, free space, connectivity, resource contention with AI,
-backup arrangements and restore proof remain **NEEDS VERIFICATION**. Existing
-capture code still stores bounded archive chunks in MySQL; it does not implement
-the intended bulk-file relocation. Follow the [aviation placement assessment](aviation-intake-20261021.md#physical-placement-and-database-reconciliation)
+Existing capture code stores bounded archive chunks in MySQL. Moving large files
+to private storage is a separate step that this code does not do. Follow the
+[aviation placement assessment](aviation-intake-20261021.md#physical-placement-and-database-reconciliation)
 and [private store runbook](local-pc-data-store.md) before choosing physical paths.
-Preserve the installed AI setup, keys, model weights and original copies.
 
 ## Provider readback, 2026-10-20
 
@@ -160,23 +150,22 @@ owner. After each publish, the identity checker reported
 | [#5844](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5844) trail sites | `a0b6779e` | `nps-trail-places` returned 96 sites. It left out 16 private sites and 6 sites on other corridors. No phone, email or access-note text was found |
 | [#5848](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5848) chat repetition check | `24aa5e99` | "What was the Santa Fe Trail?" returned an answer twice, after failing twice before the fix |
 
-**Chat diagnosis.** Chat with KFM reported `ready` on the home compute model
-`qwen3.5:4b`, but some ordinary questions came back as "did not pass the
+**Chat diagnosis.** Chat with KFM reported `ready`, but some ordinary questions came back as "did not pass the
 public output checks" (`MODEL_OUTPUT_UNQUALIFIED`). The cause was the
 repetition guard. It treated any four-word phrase that appeared three times as a
 loop, which rejected correct answers that repeat a name such as "the Santa Fe
 Trail". After #5848, capitalized names and phrases from the visitor's own
 question need five repeats, and other phrases still need three.
 
-**After every publish.** `/api/ai/status` reads `KFM home compute (connecting)`
-until the restarted app finishes its first health check of the home gateway.
+**After every publish.** `/api/ai/status` reads as connecting
+until the restarted app finishes its first health check of the chat service.
 On 2026-11-14 that took about 10 seconds. It is not an outage unless the status
 moves to unavailable.
 
 **Answer quality.** Answers are labeled unverified AI discussion, and the small
 model can still get details wrong. In test replies it got the Santa Fe Trail's
-starting point wrong and gave overstated route lengths. Model choice belongs to
-the home PC, not to this repository.
+starting point wrong and gave overstated route lengths. Model choice is an
+operator setting, not part of this repository.
 
 <a id="public-readback-2026-11-15"></a>
 
@@ -212,9 +201,8 @@ confirmed after publishing.
 KDOT's inventory and took about 7 seconds for state bridges. Later requests are
 served from the site's copy for a day and took under one second.
 
-**Chat model.** On 2026-11-15 `/api/ai/status` reported the home compute model
-as `qwen3.5:9b-q4_K_M`, replacing `qwen3.5:4b`. The "connecting" status after a
-publish cleared within about 20 seconds.
+**Chat.** On 2026-11-15 the "connecting" status after a publish cleared within
+about 20 seconds.
 
 **CI note.** The `explorer-browser` suite failed twice on #5862's commit, in
 two different tests that change does not touch. Both were timing races in the
@@ -266,8 +254,7 @@ record with an invalid location or identifier, and two state bridges without a
 usable Kansas location. Each layer note says so. The state feed returned 5,580
 bridges, and the historic and closed feeds 51 and 91.
 
-**Chat model.** `/api/ai/status` reported ready on `qwen3.5:9b-q4_K_M` on both
-dates.
+**Chat.** `/api/ai/status` reported ready on both dates.
 
 **Mirror.** [#5874](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5874) carried #5870, #5872 and #5873 into
 `apps/site/source`.
@@ -296,7 +283,7 @@ unavailable provider leaves it unavailable, with no substitute locations.
 National Register feed returned 1,344 points, trail sites 96, trail lines 101
 features, and walk-in hunting access 3,591 tracts.
 
-**Chat model.** `/api/ai/status` reported ready on `qwen3.5:9b-q4_K_M`.
+**Chat.** `/api/ai/status` reported ready.
 
 **Mirror.** [#5910](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5910) carried #5909 into `apps/site/source`. That tree
 has no DeFlock layer, so #5906 has no mirror change.
@@ -363,7 +350,7 @@ once. The layer still shows no cameras while its provider is down.
 `fd177091` exactly.
 
 **Other feeds.** The other 14 feeds answered 200 in about two seconds or less.
-Chat reported ready on `qwen3.5:9b-q4_K_M` about 40 seconds after the first
+Chat reported ready about 40 seconds after the first
 request.
 
 <a id="public-readback-2026-11-21"></a>
@@ -384,8 +371,7 @@ application inputs match `804132d1` exactly.
 
 **Feeds and chat.** DeFlock returned its outage answer in 0.2 seconds; its
 provider was still down. Thirteen of the other 14 feeds answered 200 in under
-two seconds and the FEMA declarations feed in 5.9 seconds. Chat reported ready on
-`qwen3.5:9b-q4_K_M`.
+two seconds and the FEMA declarations feed in 5.9 seconds. Chat reported ready.
 
 **Mirror.** [#5976](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5976) carried #5975 into `apps/site/source`.
 
@@ -417,8 +403,8 @@ on the host, which this check cannot run.
 
 **Feeds and chat.** DeFlock returned its outage answer in 0.3 seconds; its
 provider was still down. The other 14 feeds answered 200, each in under two
-seconds. Chat read `KFM home compute (connecting)` just after the publish and
-reported ready on `qwen3.5:9b-q4_K_M` about three minutes later.
+seconds. Chat read as connecting just after the publish and
+reported ready about three minutes later.
 
 **Mirror.** [#6011](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6011) carried #6010 into `apps/site/source`.
 The build identity script lives only on the connected branch.
@@ -441,8 +427,8 @@ application inputs match `ed9f8b27` exactly.
 
 **Feeds and chat.** DeFlock returned its outage answer in 0.1 seconds; its
 provider was still down. The other 14 feeds answered 200, each in under two
-seconds. Chat read `KFM home compute (connecting)` at 23:51 UTC and reported
-ready on `qwen3.5:9b-q4_K_M` within the same minute.
+seconds. Chat read as connecting at 23:51 UTC and reported
+ready within the same minute.
 
 **Mirror.** [#6014](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6014) carried #6013 into `apps/site/source`.
 
@@ -476,7 +462,7 @@ first:
 - The FEMA declarations feed, which reads the same county outlines, returned 503
   after 18 seconds once and 200 in one second on the next request.
 
-**Chat.** Ready on `qwen3.5:9b-q4_K_M` at 03:17 UTC.
+**Chat.** Ready at 03:17 UTC.
 
 **Mirror.** [#6017](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6017) carried #6015 into `apps/site/source`.
 
@@ -500,8 +486,8 @@ zeros elsewhere. The application inputs match `578caf26` exactly.
 
 **Feeds and chat.** DeFlock returned its outage answer in 0.3 seconds; its
 provider was still down. The other 14 feeds answered 200, each in under two
-seconds. Chat read `KFM home compute (connecting)` at 17:28 UTC and reported
-ready on `qwen3.5:9b-q4_K_M` within the same minute.
+seconds. Chat read as connecting at 17:28 UTC and reported
+ready within the same minute.
 
 **Mirror.** [#6020](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6020) carried #6019 and [#6023](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6023) carried #6021 into
 `apps/site/source`. #6022 changes only the connected branch's workflow.
@@ -531,8 +517,7 @@ zeros elsewhere. The application inputs match `a4902425` exactly.
 **Feeds and chat.** DeFlock returned its outage answer in 0.3 seconds, twice;
 its provider was still down and no failure is kept. The other 14 feeds in the
 sweep answered 200, each first request in under 1.5 seconds. Chat read
-`KFM home compute (connecting)` at 19:05 UTC and reported ready on
-`qwen3.5:9b-q4_K_M` within the same minute.
+as connecting at 19:05 UTC and reported ready within the same minute.
 
 **Mirror.** [#6027](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6027) carried #6025 and [#6029](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6029) carried #6028 into
 `apps/site/source`. #6026 changes a file only the connected branch carries.
@@ -565,7 +550,7 @@ merged: `/api/event-atlas/radar-frame` still answered `error code: 502`
 zeros elsewhere. The application inputs match `86ece22f` exactly.
 
 **Feeds and chat.** DeFlock returned its outage answer in 0.2 seconds. Chat
-read `KFM home compute (connecting)` at 20:33 UTC, within a minute of the
+read as connecting at 20:33 UTC, within a minute of the
 restart.
 
 **Mirror.** None needed: `apps/site/source` does not carry the Drought Monitor.
@@ -596,7 +581,7 @@ growth per publish. Nothing is pruned yet; that decision is open.
 `untrackedOther: 1` and zeros elsewhere. The application inputs match
 `0bfffe2f` exactly.
 
-**Chat.** Read `KFM home compute (connecting)` at 21:12 UTC, shortly after the
+**Chat.** Read as connecting at 21:12 UTC, shortly after the
 restart.
 
 **Mirror.** The historical map catalog address is carried into
@@ -729,9 +714,9 @@ rollback material, not asserted to be the provider's current rollback selection.
 | [2012 drought replay](https://kansasfrontiermatrix.com/labs/drought-replay) | First/last assessment controls and source JSON download worked; the export retained 17 weekly assessments and 119 daily readings |
 | Existing map | The normal Welcome → Explore freely path completed renderer startup, showed the toolbar and map canvas, and produced no browser errors |
 | Public boundaries | Anonymous `/admin` returned 404; the retired report-pricing endpoint returned 404 on POST. Free exports remained available |
-| Home AI | Public [`/api/ai/status`](https://kansasfrontiermatrix.com/api/ai/status) returned configured/online/ready via `home-ollama`, labeled `qwen3.5:9b-q4_K_M`. This was readiness verification, not factual-answer qualification |
+| Chat | Public [`/api/ai/status`](https://kansasfrontiermatrix.com/api/ai/status) returned configured, online and ready. This was readiness verification, not factual-answer qualification |
 
-All native intake/data gateway/data worker/Ollama services remained active. No
+All private services remained active. No
 hosting, signing-key, database, model or original Sites audience/storage setting
 was changed by this verification. The notebook test used an isolated browser
 context; raw source replies and screenshots stayed in task-local recovery.
@@ -751,7 +736,7 @@ when repeating checks rather than declaring an outage or bypassing a gate.
 | Connected source branch | `a0-qwen-ui-readiness-20261019` | The only branch this app deploys. Fast-forwarded on 2026-10-19 to `a0-hosted-ai-web-20261017` at `70af1b5225` |
 | Published source | [`70af1b522563a24170a1cd4f1c1ec4b85d576a84`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/70af1b522563a24170a1cd4f1c1ec4b85d576a84) | Provider Published tab; public `/api/build` `sourceDigest` `sha256:397d915a0bd7…` matches a clean checkout of this commit |
 | Hosted chat, Published | `KFM_HOSTED_AI=0` on the Publish secrets | Live `/api/ai/status` reports `HOSTED_AI_NOT_CONFIGURED` |
-| Hosted chat, Preview | `KFM_HOSTED_AI` on | Preview loads the Qwen3-0.6B model successfully |
+| Hosted chat, Preview | `KFM_HOSTED_AI` on | Preview loads the embedded model successfully |
 | Retired app | `q9r9beo47t` | No longer exists; `q9r9beo47t.preview.c38.airoapp.ai` returns 404. Earlier commits and receipts that name it are history |
 | Unrelated app | `github-import` (`4s11gvd19s`) | A different site in the same account; never deploy KFM source to it |
 | Preserved Site mirror | [`apps/site/source/`](../../apps/site/README.md) | Separate source lineage, preservation instructions and review receipts; do not replace it with the Node tree |
@@ -777,7 +762,7 @@ routing.
 
 ### Historical embedded-model failure on Plus Launch
 
-At the October 19 checkpoint, the attempted Qwen3-0.6B model load exceeded the
+At the October 19 checkpoint, the attempted embedded model load exceeded the
 Published environment's observed capacity. On Published the
 operating system killed the model process during load, and the Publish log
 recorded `[KFM hosted AI] MODEL_UNAVAILABLE:MODEL_PROCESS_KILLED`. Before
@@ -785,7 +770,7 @@ recorded `[KFM hosted AI] MODEL_UNAVAILABLE:MODEL_PROCESS_KILLED`. Before
 server down and GoDaddy answered 503. Since PR #5328 the model runs in its own
 child process and the Explorer keeps serving when it is killed. The recorded response was to keep hosted chat off on Published
 (`KFM_HOSTED_AI=0`). These are historical settings and an embedded-model incident,
-not instructions to turn off the newer paired-home provider. Current source has
+not instructions to turn off the current chat service. Current source has
 removed that embedded runtime. Preview success never establishes Published
 capacity.
 

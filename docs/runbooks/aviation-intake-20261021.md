@@ -19,7 +19,7 @@ For the November 26 FAA APT edition, start with the [held inspection record](#no
 
 Implementation is a private FAA candidate lane and a held hosted control. It is
 not a released aviation capability. No deployment, live database migration,
-second-PC change, source activation or publication was performed. No OpenSky
+private-storage change, source activation or publication was performed. No OpenSky
 payload, aircraft metadata, live tracking or sensitive contact fixture was fetched.
 
 ## Authority and scope
@@ -97,7 +97,7 @@ Live engine version, schema, CHECK behavior, extensions, quota, grants, backup a
 restore are UNKNOWN. No PostgreSQL or PostGIS installation is assumed.
 
 PROPOSED: retain GoDaddy MySQL for bounded metadata/projections, with large
-immutable captures/history/processing assets on the second AI Linux PC. Git
+immutable captures/history/processing assets on private storage. Git
 retains code, migrations, small synthetic/schema fixtures, digests and review
 records. Public browsers receive only released projections via governed APIs.
 No public DB port, private mount, raw archive, Ollama endpoint or admin service is
@@ -108,7 +108,7 @@ contract; do not replace MySQL or import SQLite/D1 migrations into it.
 The earlier packet's 213.05 GB RAW inventory and 105 held KDOT PDF rehearsal are
 historical observations from that packet, not remeasured here. They remain separate
 from this aviation capture; prospective road classification maps are not current
-measured road geometry. No local intake state was assumed on the second PC.
+measured road geometry. No local intake state was assumed on private storage.
 
 Proposed initial aviation budgets, requiring measured capacity before adoption:
 
@@ -125,13 +125,13 @@ Proposed initial aviation budgets, requiring measured capacity before adoption:
   completion. Retry restarts an incomplete small capture; byte-range resume and
   persistent scheduler backoff are not implemented. Respect provider 429/503.
 - Verify a second copy in another failure domain, manifests and a real restore
-  before relying on the second PC. Original copies remain until reviewed cutover.
+  before relying on private storage. Original copies remain until reviewed cutover.
   Backups of rights-limited observations must follow revocation/deletion terms.
 - If the PC is unavailable or disk budget fails, capture fails explicitly;
   public aviation remains ABSTAIN and unrelated map functions continue. Future
   released caches must bind immutable digests, show age and expire under policy.
 
-No target hostname, IP, mount, port, disk path or tunnel is invented. Second-PC
+No target hostname, IP, mount, port, disk path or tunnel is invented. Private-storage
 storage, connectivity, resource capacity and backup arrangements remain NEEDS
 VERIFICATION; its AI configuration is unchanged.
 
@@ -179,7 +179,7 @@ python3 tools/local_data/faa_airport_rehearsal.py /private/raw/faa-apt-2026-10-0
 python3 -m pytest tests/connectors/test_faa_airports.py -q
 ```
 
-The paths above are operator placeholders, not a chosen second-PC placement.
+The paths above are operator placeholders, not a chosen private-storage placement.
 The output directory must be new and private, outside Git. It contains a held
 candidate and isolated rehearsal database. `inspect_selection` follows private
 revision -> EvidenceRef -> bundle -> explicitly HELD review report; it is never
@@ -195,7 +195,7 @@ map control and HTTP endpoint return ABSTAIN without acquiring a database client
 No synthetic real-looking aircraft are installed in the production layer catalog.
 
 Unrun: live GoDaddy DB/host/engine introspection, MySQL migration/import/EXPLAIN,
-second-PC outage/restore on the actual host, actual provider coverage, browser
+private-storage outage/restore on the actual host, actual provider coverage, browser
 visual/touch/keyboard acceptance, production report citation closure, approved
 release verification-history replay and public withdrawal. A build or a held
 control does not close these gates.

@@ -22,7 +22,7 @@ Main's selected `site-v268-focus-mode-test-reconciliation-20261018.json` still p
 
 The initial comparison found 957 identical common Node paths, 88 changed common paths, 151 local-only and 66 hosted-only paths. Local/main-mirror comparison found 783 identical common paths, 84 changed common paths, 329 local-only and seven mirror-only paths. Counts describe that pinned comparison, not complete behavioral parity.
 
-Merged #5254–#5256 work and later current branch changes were inspected. The local base includes the pinned larger Qwen model integration; the hosted base includes queue/completion work. Bounded source identity and About-guide work from `f37d4c847fef3ff3d96f321341a6de25b3953a1c` was adapted to each Node runtime. Focus Mode provenance assertions from current main were carried into the corresponding existing implementations. No whole-runtime merge or version-number winner was used.
+Merged #5254–#5256 work and later current branch changes were inspected. The local base includes the pinned larger local model integration; the hosted base includes queue/completion work. Bounded source identity and About-guide work from `f37d4c847fef3ff3d96f321341a6de25b3953a1c` was adapted to each Node runtime. Focus Mode provenance assertions from current main were carried into the corresponding existing implementations. No whole-runtime merge or version-number winner was used.
 
 ## Feature and data reconciliation matrix
 
@@ -42,7 +42,7 @@ Implementation inventory is distinguished from browser or provider acceptance. R
 | BLM, transport and bridges | PLSS/record inspector, bridge inspector, KDOT road/rail catalog entries retained | Corresponding existing catalog entries retained | Staging availability held | Survey references are not ownership; historical/closed assets retain source-specific limits; provider coverage not rerun |
 | Time, opacity, legends, source status | Record-time 2000 gives 17/11, restored all; 65% opacity; Census search leaves 2026 map time | 65% opacity and detailed cutaways retain provider dates | Held sources remain held | Distinguish display time, edition, observation and retrieval. Raster/native values unchanged |
 | Reports, stories, search, downloads, exports | County result exposes 2020 edition and external-context limit; draft JSON exported | Existing hosted report/AI/investigation and download functions retained | Governed APIs and release gates remain separate | Local export is `DRAFT_NOT_PUBLISHED`; no evidence package produced. Full export matrix remains open |
-| AI queue, cancel, continuation, follow-up | Local pinned Qwen3.6:35b stays loopback; one bounded interpretation completed | Existing finite queue/buffer/continuation guards retained; real running request cancelled at 390px | AI stays interpretive, source holds unchanged | No weight tuning, public PC exposure or model substitution. Full hosted completion qualification remains HOLD |
+| AI queue, cancel, continuation, follow-up | Local pinned model stays loopback; one bounded interpretation completed | Existing finite queue/buffer/continuation guards retained; real running request cancelled at 390px | AI stays interpretive, source holds unchanged | No weight tuning, public PC exposure or model substitution. Full hosted completion qualification remains HOLD |
 | Runtime-only assets and adapters | Native v268 capsule, terrain optimization, diagnostic overlays, local stores retained | Hosted SmolLM2, crawler/privacy and sitewide AI retained | Worker bindings and exact-geometry holds retained | Adapter compatibility, not blind file/store copying. No held geometry restored for parity |
 
 ## Concurrent owner merge readback
@@ -69,7 +69,7 @@ Chrome verified installed local and private preview source identity, fresh map r
 
 Both Node maps loaded 3,175 provider-directed major-waterway reaches and disclosed incomplete coverage; Battery saver paused motion. Local county search resolved Sedgwick from the loaded 2020 Census baseline, retained 2026 map display time and exposed no EvidenceBundle. A local report JSON downloaded successfully and parsed as `DRAFT_NOT_PUBLISHED`; the browser download observer timed out, so file verification supplied the final download evidence.
 
-Local Qwen3.6:35b returned a bounded interpretation with ABSTAIN/evidence-limit framing and follow-up questions. Its pinned digest, finite budgets, cache settings and loopback-only operation were unchanged. Hosted cancellation reached CANCELLED and returned Send availability; a 390px viewport had no document overflow. This proves bounded interaction, not general answer completeness or accuracy.
+The local model returned a bounded interpretation with ABSTAIN/evidence-limit framing and follow-up questions. Its pinned digest, finite budgets, cache settings and loopback-only operation were unchanged. Hosted cancellation reached CANCELLED and returned Send availability; a 390px viewport had no document overflow. This proves bounded interaction, not general answer completeness or accuracy.
 
 The active GPT staging map rendered after owner sign-in, but all 56 source controls remained disabled with zero released sources. This is retained governance, not connector failure or an instruction to unblock data.
 

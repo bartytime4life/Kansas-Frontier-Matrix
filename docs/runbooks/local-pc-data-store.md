@@ -240,8 +240,8 @@ journalctl --user -u kfm-intake-analyze.service -u kfm-sql-feed@captures.service
 
 ### 5. Verify the website connection
 
-Use the [hosted pipeline guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/a0-hosted-ai-web-20261017/docs/second-pc-pipeline.md)
-and [SQL relay settings](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/a0-hosted-ai-web-20261017/docs/local-data-relay.md#site-settings)
+Use your own private pipeline notes and the
+[SQL relay settings](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/a0-hosted-ai-web-20261017/docs/local-data-relay.md#site-settings)
 from the hosted branch. Record the hosted revision separately. Test its
 readers with `node --test tests/local-data*.test.mjs` from that checkout
 using a qualified Node runtime with SQLite support.

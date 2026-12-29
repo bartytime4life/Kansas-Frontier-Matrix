@@ -572,8 +572,7 @@ against its receipt, runs `PRAGMA integrity_check`, and compares the counts.
 
 The per-file backup leaves the database out because it is listed in the
 pipeline config's `separateBackup`. That list, and the steps to restore from a
-copy, are in the pipeline runbook, `docs/second-pc-pipeline.md` on the hosted
-branch.
+copy, belong in the operator's private pipeline notes.
 
 ### The bulk database
 
