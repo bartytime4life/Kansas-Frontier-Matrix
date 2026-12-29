@@ -100,10 +100,10 @@ is not a provider allocation: database overhead, indexes, transaction logs and
 backups require separate capacity evidence. Captures stop on provider failure
 or the archive limit; they are not automatically deleted to make room.
 
-Large-file placement on the second AI Linux PC is the owner's intended physical
-layout, subject to verifying capacity, connectivity, resource contention and a
-separate backup/restore path. The present MySQL chunk store does not implement
-that relocation. Preserve the AI installation and original copies; use the
+Placing large files on private storage is the intended layout, subject to
+verifying capacity, connectivity, resource contention and a separate
+backup/restore path. The present MySQL chunk store does not implement
+that relocation. Preserve original copies; use the
 [placement assessment](aviation-intake-20261021.md#physical-placement-and-database-reconciliation)
 before choosing paths or changing storage.
 
@@ -125,7 +125,7 @@ Inspected regression sources include
 [hosted-ingestion tests](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/65d5657536e4c42a7a8ea0772ed12ca0b78bc939/tests/hosted-ingestion.test.mjs)
 and [machine-control denial tests](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/65d5657536e4c42a7a8ea0772ed12ca0b78bc939/tests/login-cleanup-review.test.mjs).
 They were not executed in this docs-only review. Live MySQL, scheduler settings,
-capacity, captures, outage recovery and second-PC storage remain unverified.
+capacity, captures, outage recovery and private storage remain unverified.
 
 This existing runbook belongs to `docs/runbooks/`; implementation remains in
 its standalone `server/`, `app/` and `scripts/` roots, and scheduler orchestration

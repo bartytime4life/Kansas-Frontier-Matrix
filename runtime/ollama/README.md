@@ -7,10 +7,10 @@ status: draft; canonical-lane-confirmed; scaffold-only; live-binding-deferred; N
 policy_label: public
 owners: OWNER_TBD — Runtime steward · Governed-AI steward · API steward · Security steward · Policy steward · Evidence steward · Model-risk steward · Test steward · Operations steward · Docs steward
 created: NEEDS VERIFICATION — greenfield stub was replaced by v0.1 on 2026-07-05
-updated: 2026-10-06
+updated: 2026-12-29
 current_path: runtime/ollama/README.md
 canonical_adapter_lane: runtime/model_adapters/
-truth_posture: CONFIRMED target README, runtime responsibility root, canonical Ollama runtime lane, canonical provider-neutral adapter lane, held fail-closed OllamaAdapter seam (updated 2026-10-16; previously a one-line placeholder), loopback Ollama environment example with mock as the repository default, proposed Ollama ADR and integration architecture, finite contract/schema families, and an owner-observed/test-pinned Site companion profile for Ollama 0.35.1 plus qwen3:8b on one Mac / PROPOSED ADR-0008 acceptance, ADR-0019 acceptance, canonical Ollama integration sequencing, model admission, and provider-neutral adapter implementation / UNKNOWN general governed-environment deployment, accepted model rights or registry status, receipt persistence, canonical policy integration, public release state, and portability beyond the recorded owner Mac / NEEDS VERIFICATION real logout/reboot auto-start, full uninstall rollback, canonical security approval, CODEOWNERS enforcement, and correction propagation
+truth_posture: CONFIRMED target README, runtime responsibility root, canonical Ollama runtime lane, canonical provider-neutral adapter lane, held fail-closed OllamaAdapter seam (updated 2026-10-16; previously a one-line placeholder), loopback Ollama environment example with mock as the repository default, proposed Ollama ADR and integration architecture, finite contract/schema families, and an optional, test-pinned Site companion / PROPOSED ADR-0008 acceptance, ADR-0019 acceptance, canonical Ollama integration sequencing, model admission, and provider-neutral adapter implementation / UNKNOWN general governed-environment deployment, accepted model rights or registry status, receipt persistence, canonical policy integration, public release state, and companion portability / NEEDS VERIFICATION real logout/reboot auto-start, full uninstall rollback, canonical security approval, CODEOWNERS enforcement, and correction propagation
 evidence_snapshot:
   repository: bartytime4life/Kansas-Frontier-Matrix
   visibility: public
@@ -52,7 +52,7 @@ notes:
   - "runtime/model_adapters/OllamaAdapter.py is a held fail-closed seam since 2026-10-16: importing it is inert and constructing OllamaAdapter raises OllamaAdapterHold (OLLAMA_ADAPTER_NOT_ADMITTED). It is not an executable adapter."
   - ".env.example selects mock by default and documents a loopback Ollama host; configuration presence does not activate Ollama."
   - "ADR-0008 and the Ollama integration architecture are draft/proposed and do not prove runtime deployment."
-  - "The owner-local Site companion record is operational evidence for one Mac, not governing approval of Ollama, qwen3:8b, the proposed ADRs, or the provider-neutral runtime lane."
+  - "The optional Site companion is not governing approval of Ollama, any model, the proposed ADRs, or the provider-neutral runtime lane."
   - "This README does not install Ollama, pull a model, approve a model, activate a provider, grant network or tool access, establish policy, close evidence, validate citations, prove receipt persistence, expose a public endpoint, or publish KFM material."
 [/KFM_META_BLOCK_V2] -->
 
@@ -76,7 +76,7 @@ notes:
 
 ## Quick navigation
 
-[Status](#status-and-evidence-boundary) · [Owner-local record](#owner-local-site-companion-operating-record--2026-10-06) · [Purpose](#purpose-and-bounded-scope) · [Placement](#repository-fit-and-placement) · [Routing](#responsibility-routing) · [Authority](#authority-and-anti-collapse-rules) · [Inventory](#verified-repository-inventory) · [Sequencing](#mock-first-admission-sequencing) · [Runtime boundary](#provider-specific-runtime-boundary) · [Configuration](#configuration-and-environment-posture) · [Models](#model-profile-and-admission-posture) · [Flow](#governed-ollama-flow) · [Outcomes](#finite-runtime-outcomes) · [Evidence](#evidence-policy-citation-and-release-posture) · [Receipts](#receipts-reproducibility-and-observability) · [Security](#security-privacy-network-and-tool-boundary) · [Testing](#testing-validation-and-no-network-posture) · [Runtime profile](#minimal-ollama-runtime-profile) · [Activation](#activation-deactivation-and-kill-switch) · [Done](#definition-of-done) · [Maintenance](#maintenance-correction-and-rollback) · [Open](#open-verification-backlog) · [Evidence basis](#evidence-basis)
+[Status](#status-and-evidence-boundary) · [Site companion](#optional-site-companion) · [Purpose](#purpose-and-bounded-scope) · [Placement](#repository-fit-and-placement) · [Routing](#responsibility-routing) · [Authority](#authority-and-anti-collapse-rules) · [Inventory](#verified-repository-inventory) · [Sequencing](#mock-first-admission-sequencing) · [Runtime boundary](#provider-specific-runtime-boundary) · [Configuration](#configuration-and-environment-posture) · [Models](#model-profile-and-admission-posture) · [Flow](#governed-ollama-flow) · [Outcomes](#finite-runtime-outcomes) · [Evidence](#evidence-policy-citation-and-release-posture) · [Receipts](#receipts-reproducibility-and-observability) · [Security](#security-privacy-network-and-tool-boundary) · [Testing](#testing-validation-and-no-network-posture) · [Runtime profile](#minimal-ollama-runtime-profile) · [Activation](#activation-deactivation-and-kill-switch) · [Done](#definition-of-done) · [Maintenance](#maintenance-correction-and-rollback) · [Open](#open-verification-backlog) · [Evidence basis](#evidence-basis)
 
 ---
 
@@ -96,9 +96,9 @@ notes:
 | ADR-0019 | **CONFIRMED present; status proposed/draft** | Proposes a provider-neutral adapter and finite envelopes; does not authorize a live runtime. |
 | `DecisionEnvelope` contract and schema | **CONFIRMED present; status PROPOSED** | Finite runtime outcomes and policy-family context have a semantic contract and paired schema. |
 | `AIReceipt` and `RuntimeResponseEnvelope` contract/schema families | **CONFIRMED present; status PROPOSED** | Accountability and governed-client response shapes exist; presence does not prove runtime use. |
-| Owner-local Site companion | **CONFIRMED implementation and owner-local observation** | `apps/site/source` contains a loopback bridge, shared non-secret contract, installer/uninstaller, UI adapter, and focused tests. This is a bounded Site responsibility, not the canonical provider-neutral adapter implementation. |
-| Direct Ollama endpoint calls | **CONFIRMED only in the owner-local companion** | The companion calls loopback `127.0.0.1:11434`; browser code and hosted routes do not. Explicit boundary tests remain required. |
-| General Ollama daemon, models, versions, adapter code, service configs, receipts, logs, deployment | **UNKNOWN outside the owner-local record below** | One observed Mac does not establish repository-wide admission, portability, policy integration, receipts, or release maturity. |
+| Optional Site companion | **CONFIRMED implementation** | `apps/site/source` contains a loopback bridge, shared non-secret contract, installer/uninstaller, UI adapter, and focused tests. This is a bounded Site responsibility, not the canonical provider-neutral adapter implementation. |
+| Direct Ollama endpoint calls | **CONFIRMED only in the optional companion** | The companion calls loopback `127.0.0.1:11434`; browser code and hosted routes do not. Explicit boundary tests remain required. |
+| General Ollama daemon, models, versions, adapter code, service configs, receipts, logs, deployment | **UNKNOWN** | The companion does not establish repository-wide admission, portability, policy integration, receipts, or release maturity. |
 
 > [!WARNING]
 > The prior README said no Ollama adapter file was confirmed. Current repository evidence confirms `runtime/model_adapters/OllamaAdapter.py`. Since 2026-10-16 it is a held fail-closed seam that refuses construction with `OLLAMA_ADAPTER_NOT_ADMITTED`. The correct maturity statement is therefore **CONFIRMED held seam; executable implementation absent**, not "file absent" and not "adapter implemented."
@@ -107,26 +107,30 @@ notes:
 
 ---
 
-## Owner-local Site companion operating record — 2026-10-06
+## Optional Site companion
 
-This is a bounded operating record for the owner-private Explorer on one Mac. It does not change this document's draft/scaffold status, accept the proposed AI ADRs, claim provider-neutral adapter maturity, or prove a public runtime deployment.
+The preserved Site source includes an optional companion that lets one person run
+the Explorer against a model on their own Mac. This section says what the code
+does. Which machine, version or model anyone runs is private to them and is not
+recorded here. It does not change this document's draft/scaffold status, accept
+the proposed AI ADRs, claim provider-neutral adapter maturity, or prove a public
+runtime deployment.
 
 | Item | Recorded state |
 |---|---|
-| Host | **CONFIRMED** — one owner-local Mac with Apple silicon. |
-| Ollama | **CONFIRMED owner-local observation** — version `0.35.1`; upstream remains loopback-only at `127.0.0.1:11434` and is never exposed directly to the browser. Since Site contract `kfm-qwen-local-v2`, `0.35.1` is a tested floor rather than an exact pin, because Ollama.app updates itself; newer releases are **NEEDS VERIFICATION** on the owner Mac. This is not a governing version approval. |
-| Model | **CONFIRMED owner-local observation; test-pinned** — `qwen3:8b` (8.2B, GGUF `Q4_K_M`), digest `sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`. This is not model-registry admission or a rights determination. |
+| Ollama | **CONFIRMED** — reached only through loopback at `127.0.0.1:11434` and never exposed directly to the browser. The Site contract names a tested minimum version, not a governing version approval. |
+| Model | **CONFIRMED test-pinned** — the Site contract names one model by full digest. This is not model-registry admission or a rights determination. |
 | Companion | **CONFIRMED** — binds only to `127.0.0.1:8768` and forwards only to the loopback Ollama upstream. |
-| Browser origins | **CONFIRMED** — fixed allowlist: `https://kansas-frontier-matrix-explorer.blackbart-55.chatgpt.site`, `http://127.0.0.1:5173`, and `http://127.0.0.1:4173`. |
+| Browser origins | **CONFIRMED** — a fixed allowlist in the Site contract: one Site address and two loopback development addresses. |
 | Inference mode | **CONFIRMED** — local-only; the browser has no silent hosted `/api/qwen` fallback. |
-| Response governance | **CONFIRMED implementation** — the companion accepts the registered official-source states up to the current bound of 48 and emits only `ANSWER`, `ABSTAIN`, `DENY`, or `ERROR`; evidence references must be a subset of the validated safe context. `ANSWER` is a deterministic projection of validated released-selection fields and its declared EvidenceRef; model-authored prose is never an `ANSWER`. Contract v2 lets an explanatory `ABSTAIN` carry a structured model interpretation grounded in a generated source-metadata knowledge pack; it may not cite an EvidenceRef or give precise coordinates, and safety or precision-seeking questions skip the model. Each reply carries a redacted receipt. v2 behavior is covered by mocked tests and a stub-Ollama process check; a live owner-Mac run is **NEEDS VERIFICATION**. |
-| Service tooling | **CONFIRMED** — opt-in installer and uninstaller live at `apps/site/source/scripts/install-local-qwen-macos.sh` and `apps/site/source/scripts/uninstall-local-qwen-macos.sh`; they manage the owner-local companion rather than a public service. |
-| Login/reboot persistence | **NEEDS VERIFICATION** — the login-service installation exists, but successful restart after a real logout/reboot has not yet been observed in this record. |
-| Rollback | **NEEDS VERIFICATION end to end** — the uninstaller is the recorded unload/removal procedure, but a complete uninstall was not exercised because the working companion was retained. Ollama and the model remain unless separately authorized for removal. |
+| Response governance | **CONFIRMED implementation** — the companion accepts the registered official-source states up to the current bound of 48 and emits only `ANSWER`, `ABSTAIN`, `DENY`, or `ERROR`; evidence references must be a subset of the validated safe context. `ANSWER` is a deterministic projection of validated released-selection fields and its declared EvidenceRef; model-authored prose is never an `ANSWER`. Contract v2 lets an explanatory `ABSTAIN` carry a structured model interpretation grounded in a generated source-metadata knowledge pack; it may not cite an EvidenceRef or give precise coordinates, and safety or precision-seeking questions skip the model. Each reply carries a redacted receipt. v2 behavior is covered by mocked tests and a stub-Ollama process check; a live run is **NEEDS VERIFICATION**. |
+| Service tooling | **CONFIRMED** — opt-in installer and uninstaller live at `apps/site/source/scripts/install-local-qwen-macos.sh` and `apps/site/source/scripts/uninstall-local-qwen-macos.sh`; they manage the local companion rather than a public service. |
+| Login/reboot persistence | **NEEDS VERIFICATION** — the login-service installation exists, but restart after a real logout/reboot is unverified. |
+| Rollback | **NEEDS VERIFICATION end to end** — the uninstaller is the recorded unload/removal procedure, but a complete uninstall is unverified. Ollama and the model remain unless separately authorized for removal. |
 
 The loopback and origin allowlists constrain browser access; they do not defend
 against a malicious process already running as the same macOS user. This profile
-assumes the owner account and its Application Support and LaunchAgent files are
+assumes the user account and its Application Support and LaunchAgent files are
 trusted. A compromised same-user process could call or replace a loopback service,
 so host-account controls—not a browser-embedded secret—own that residual risk.
 
@@ -313,10 +317,10 @@ The current repository exposes a mixed documentation-and-scaffold state.
 | `runtime/model_adapters/README.md` | Canonical provider-neutral adapter lane | Ollama-specific runtime must conform to that boundary. |
 | `runtime/service_configs/README.md` | README-only non-secret configuration lane | No Ollama service template was verified there in this pass. |
 | `runtime/local/README.md` | General local runtime wiring lane | Ollama-specific notes stay here only when broader harness context is needed. |
-| `apps/site/source/scripts/qwen-local-contract.mjs` | Versioned non-secret owner-local model, digest, origin, loopback, size, timeout, and envelope contract | Site-specific runtime profile; does not redefine canonical runtime contracts or approve the model. |
-| `apps/site/source/scripts/local-qwen-bridge.mjs` | Loopback-only, bounded companion with finite outcomes, deterministic released-selection projection, and v2 interpretation on explanatory abstentions | Executable owner-local integration; not a public endpoint or provider-neutral adapter. |
+| `apps/site/source/scripts/qwen-local-contract.mjs` | Versioned non-secret local model, digest, origin, loopback, size, timeout, and envelope contract | Site-specific runtime profile; does not redefine canonical runtime contracts or approve the model. |
+| `apps/site/source/scripts/local-qwen-bridge.mjs` | Loopback-only, bounded companion with finite outcomes, deterministic released-selection projection, and v2 interpretation on explanatory abstentions | Executable local integration; not a public endpoint or provider-neutral adapter. |
 | `apps/site/source/scripts/qwen-knowledge-pack.mjs` and `qwen-knowledge.mjs` | Generated source-metadata pack (from the Site's source registries plus a curated glossary and exploration ideas) and its per-question selector | Metadata that grounds interpretation; not evidence, admission, or a model registry entry. |
-| `apps/site/source/scripts/install-local-qwen-macos.sh` and `uninstall-local-qwen-macos.sh` | Opt-in macOS login-service lifecycle | Installation and service restart were observed; real logout/reboot and full uninstall remain **NEEDS VERIFICATION**. |
+| `apps/site/source/scripts/install-local-qwen-macos.sh` and `uninstall-local-qwen-macos.sh` | Opt-in macOS login-service lifecycle | Real logout/reboot and full uninstall remain **NEEDS VERIFICATION**. |
 
 ### Current maturity statement
 
@@ -328,10 +332,8 @@ The current repository exposes a mixed documentation-and-scaffold state.
 - a public environment template defaults to mock and names a loopback host;
 - proposed architecture and ADR documents exist;
 - finite runtime contract/schema families exist;
-- an owner-local Site companion and shared profile exist;
-- focused companion tests cover bounded positive and negative cases;
-- Ollama `0.35.1` and `qwen3:8b` with the recorded digest were observed on the
-  owner Mac.
+- an optional Site companion and shared profile exist;
+- focused companion tests cover bounded positive and negative cases.
 
 **UNKNOWN or NEEDS VERIFICATION:**
 
@@ -339,7 +341,7 @@ The current repository exposes a mixed documentation-and-scaffold state.
 - approval of any Ollama version or model by the canonical registry/governance
   lanes;
 - accepted model licenses and use restrictions;
-- portability of the owner-local service configuration and resource budget;
+- portability of the companion service configuration and resource budget;
 - real logout/reboot auto-start and a complete uninstall rollback;
 - repository-wide boundary-test enforcement outside the Site companion;
 - policy evaluation;
@@ -381,9 +383,9 @@ flowchart LR
 | AIReceipt | **Contract/schema family confirmed; status PROPOSED** | Persistence and joining remain UNKNOWN. |
 | Security review | **NEEDS VERIFICATION** | Live binding remains held. |
 | Ollama adapter | **CONFIRMED placeholder only** | Live binding remains held. |
-| Approved model profile | **UNKNOWN** | The owner-local `qwen3:8b` profile is observed and test-pinned, not approved by this README or admitted by a model registry. |
-| Local integration tests | **CONFIRMED for the bounded Site companion** | Focused mocked and owner-local checks do not satisfy canonical provider-admission, rights, receipt, or public-release gates. |
-| Activation | **CONFIRMED owner-local opt-in; NOT AUTHORIZED as canonical/public runtime** | The Site companion may serve the owner-private Explorer on the recorded Mac. Repository default remains mock and no public provider activation follows. |
+| Approved model profile | **UNKNOWN** | The companion profile is test-pinned, not approved by this README or admitted by a model registry. |
+| Local integration tests | **CONFIRMED for the bounded Site companion** | Focused mocked and local checks do not satisfy canonical provider-admission, rights, receipt, or public-release gates. |
+| Activation | **Local opt-in only; NOT AUTHORIZED as canonical/public runtime** | The Site companion may serve a private Explorer on the same Mac. Repository default remains mock and no public provider activation follows. |
 
 > [!CAUTION]
 > The presence of an Ollama daemon on a developer machine, a successful `curl`, or a model response is not sufficient admission evidence. The provider-neutral boundary, negative cases, policy/evidence/citation gates, receipts, security review, and reversible deactivation must be demonstrable.
@@ -503,10 +505,9 @@ These categories are **PROPOSED documentation fields**, not accepted environment
 
 ## Model profile and admission posture
 
-No Ollama model is approved by this README. The owner-local record pins and tests
-`qwen3:8b` at one full digest with Ollama `0.35.1`; it is operational identity
-evidence for that Site companion, not canonical model admission, a rights
-determination, or acceptance of the proposed AI ADRs.
+No Ollama model is approved by this README. The optional Site
+companion pins one model digest for its own tests; that is not canonical model
+admission, a rights determination, or acceptance of the proposed AI ADRs.
 
 Before a model profile advances beyond scaffold or held status, record and review:
 
@@ -771,8 +772,8 @@ Observability must not become a second evidence, policy, or publication surface.
 
 Default repository tests should not require a running Ollama daemon or network access.
 
-The owner-local Site companion keeps its mocked contract and negative tests in
-the Site package. A live smoke check on one Mac is useful operational evidence,
+The optional Site companion keeps its mocked contract and negative tests in
+the Site package. A live smoke check on one machine is useful operational evidence,
 but it does not replace the default no-network suite, a canonical adapter review,
 model-rights review, receipts, or public-release evidence.
 
@@ -1107,12 +1108,11 @@ For a future live Ollama binding:
 - verify that no public client can still reach the daemon;
 - record the model profile and configuration that were withdrawn.
 
-For the current owner-local Site companion, unload and remove the LaunchAgent and
+For the optional Site companion, unload and remove the LaunchAgent and
 versioned Application Support artifact with the Site uninstaller, then verify
-that no process is listening on `127.0.0.1:8768`. Retain Ollama and `qwen3:8b`
+that no process is listening on `127.0.0.1:8768`. Retain Ollama and its models
 unless their removal is separately authorized. The procedure is documented but
-the complete uninstall is **NEEDS VERIFICATION**; only service restart has been
-observed. Site rollback separately redeploys the retained private v160 baseline.
+the complete uninstall is **NEEDS VERIFICATION**. Site rollback separately redeploys the retained private v160 baseline.
 
 ---
 
@@ -1136,9 +1136,6 @@ observed. Site rollback separately redeploys the retained private v160 baseline.
 
 ### Runtime and models
 
-- [ ] Decide whether the owner-observed Ollama installation belongs in any
-  governed development-environment inventory; do not infer that from this Site
-  companion record.
 - [ ] Confirm approved Ollama version range.
 - [ ] Confirm approved model profiles, exact references, digests, quantizations, and licenses.
 - [ ] Confirm model storage, provenance, scanning, and update controls.
@@ -1173,7 +1170,7 @@ observed. Site rollback separately redeploys the retained private v160 baseline.
 - [ ] Confirm CI workflow and required-check enforcement.
 - [ ] Confirm observability and safe diagnostics.
 - [ ] Confirm kill switch, incident response, deactivation, and rollback runbooks.
-- [x] Record an owner-local Site companion run without upgrading canonical lane,
+- [x] Describe the optional Site companion without upgrading canonical lane,
   model-admission, or public-release maturity.
 
 ---
@@ -1196,8 +1193,8 @@ observed. Site rollback separately redeploys the retained private v160 baseline.
 | `RuntimeResponseEnvelope` contract/schema | Governed client response shape | Status PROPOSED; client wiring unverified. |
 | `runtime/service_configs/README.md` | Non-secret runtime configuration responsibility | README-only; no Ollama template confirmed. |
 | `runtime/local/README.md` | General local harness responsibility | Documentation surface only. |
-| `apps/site/source/scripts/qwen-local-contract.mjs` and `local-qwen-bridge.mjs` | Owner-local profile, loopback companion, finite outcomes, bounded context, deterministic answer projection | Site-specific implementation; not canonical adapter/model approval or public deployment. |
-| Site companion installer, uninstaller, and focused tests | Owner-local lifecycle and negative-case evidence | Actual logout/reboot and complete uninstall remain unverified; tests do not establish model rights or canonical admission. |
+| `apps/site/source/scripts/qwen-local-contract.mjs` and `local-qwen-bridge.mjs` | Local profile, loopback companion, finite outcomes, bounded context, deterministic answer projection | Site-specific implementation; not canonical adapter/model approval or public deployment. |
+| Site companion installer, uninstaller, and focused tests | Local lifecycle and negative-case evidence | Actual logout/reboot and complete uninstall remain unverified; tests do not establish model rights or canonical admission. |
 | Scoped repository searches | Ollama references and location of direct endpoint calls | Bounded by search index and query; not proof of universal absence. |
 
 ---
@@ -1207,7 +1204,7 @@ observed. Site rollback separately redeploys the retained private v160 baseline.
 | Field | Value |
 |---|---|
 | Last reviewed | 2026-10-06 |
-| Review status | v1.2 records a bounded owner-local Site companion while preserving scaffold-only canonical adapter status and proposed ADR status |
+| Review status | v1.2 describes the optional Site companion while preserving scaffold-only canonical adapter status and proposed ADR status |
 | Evidence snapshot | GitHub `main@02df7f7b21a111bbae753d22c8c5c84cf82e51a9`; Site reconciliation baseline v160 source `47c32510664e8c0189e7a405258d999121d08a0b` (v156 / `6e9b9e3` is historical ancestry) |
 | Next review trigger | Ollama adapter implementation, model profile approval, config change, ADR status change, mock test evidence, security review, live integration test, boundary enforcement change, receipt wiring, public-client change, or runtime activation proposal |
 

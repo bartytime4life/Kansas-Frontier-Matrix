@@ -445,7 +445,7 @@ documentation. Neither operation changes hosted versions or releases.
 | `KFM_HISTORICAL_OWNER_EMAILS`, `KFM_HISTORICAL_OWNER_IDS` | Comma-separated owner allowlists for historical-map review and activation. Unset answers 503 "not configured" to signed-in users. |
 | `KFM_HISTORICAL_WORKER_TOKEN` | Bearer secret of at least 32 characters shared with the local historical-map worker for `/api/historical-topo/queue` and `/stage`. Unset answers 503 "not configured". Do not commit it. |
 | `KFM_LOCAL_REVIEWED_IMAGERY_ORIGIN` | Set only by `scripts/serve-local-worker.mjs --local-reviewed-imagery`; allows reviewed Earth Engine imagery reads from that exact loopback origin. |
-| `source/scripts/qwen-local-contract.mjs` | Versioned, non-secret owner-local Qwen configuration shared by the UI, loopback companion, installer, and tests: `qwen3:8b`, bridge `127.0.0.1:8768`, and Ollama `127.0.0.1:11434`. The browser contacts only the companion. Hosted `/api/qwen` is dormant and fail-closed; endpoint/model environment aliases do not enable it and there is no hosted fallback. |
+| `source/scripts/qwen-local-contract.mjs` | Versioned, non-secret local Qwen configuration shared by the UI, loopback companion, installer, and tests: the pinned model, bridge `127.0.0.1:8768`, and Ollama `127.0.0.1:11434`. The browser contacts only the companion. Hosted `/api/qwen` is dormant and fail-closed; endpoint/model environment aliases do not enable it and there is no hosted fallback. |
 | `.wrangler/local-state/`, `.sites-runtime/` | Ignored local simulator state and install cache; neither contains hosted data. |
 
 The local launcher and the source's separate Vite `npm run dev` workflow both

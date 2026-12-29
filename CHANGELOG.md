@@ -137,6 +137,7 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Changed
 
+- Guides describe the product, not the operator's own setup (`docs/runbooks/`, `runtime/ollama/README.md`, `apps/site/README.md`, `docs/reports/runtime-reconciliation-20261018.md`): the model names, the machine that runs the public chat and one person's local companion record are taken out of the current guides, including their dated entries. Steps, dates and results are unchanged, and earlier text remains in Git history. Two guides no longer point to operator notes that leave the hosted branch with [#6722](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6722).
 - Older wiki pages (`docs/wiki/`; follows [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): six plain flow diagrams are now drawn pictures that the gallery tool redraws (`tools/docs/gallery/gallery_diagrams.py`), and a new board of the thirteen subjects counts the released datasets from their release records. The map page and the testing page now open with what a visitor can see and run today, and keep their earlier notes in a closed section at the end.
 - Repository artwork (`docs/brand/readme/`): the contributor paths, install paths, trust membrane, sensitive dispositions and domain constellation pictures are laid out again, light and dark, so that every label fits its box. The install picture now shows complete commands. A test measures the labels in all five.
 

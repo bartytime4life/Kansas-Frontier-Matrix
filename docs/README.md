@@ -187,7 +187,7 @@ from proposed analytical capabilities.
 | Understand KFM | [Draft encyclopedia reader guide](encyclopedia/chapters/01-cover.md) | [Domain atlas](encyclopedia/chapters/05-master-domain-atlas.md) |
 | Run or edit the public Explorer | [Node source, implementation and local checks](runbooks/godaddy-node-hosting.md#implementation-snapshot-2026-10-21) | [Correct checkout](runbooks/godaddy-node-hosting.md#choose-the-correct-source) |
 | Work on the preserved Sites mirror | [Site setup](../apps/site/README.md) | [Repository installation](installation.md) |
-| Understand AI and the second PC | [Current provider and placement boundaries](runbooks/godaddy-node-hosting.md#ai-and-second-pc-boundaries) | [Private capture and SQL](runbooks/godaddy-hosted-capture.md) |
+| Understand chat and storage | [Chat and storage boundaries](runbooks/godaddy-node-hosting.md#chat-and-storage-boundaries) | [Private capture and SQL](runbooks/godaddy-hosted-capture.md) |
 | Review aviation work | [FAA intake and remaining holds](runbooks/aviation-intake-20261021.md) | [Public-app implementation snapshot](runbooks/godaddy-node-hosting.md#implementation-snapshot-2026-10-21) |
 | Review photos and PDFs | [Local Intake Studio](runbooks/local-intake-studio.md) | [Governed capture handoff](runbooks/local-pc-data-store.md#add-downloaded-maps-pictures-and-documents) |
 | Manage local data | [Local-PC store](runbooks/local-pc-data-store.md) | [Bounded acquisition](runbooks/free-data-acquisition.md) |
