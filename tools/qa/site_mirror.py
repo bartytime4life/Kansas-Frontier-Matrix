@@ -15,6 +15,8 @@ RECEIPT = ROOT / "data/receipts/generated/site-v268-archive-runner-reconciliatio
 # The selected full receipt includes the 2026-12-07 companion's bytes. Keep it
 # immutable; the successor companion binds the Vite and semver repairs' npm files.
 DEPENDENCY_OVERLAY_RECEIPTS = {
+    "site-v268-archive-runner-reconciliation-20261223.json":
+        "data/receipts/generated/site-v268-next-security-overlay-20261228.json",
     "site-v268-js-fixtures-overlay-20261216.json":
         "data/receipts/generated/site-v268-vite-semver-security-overlay-20261217.json",
 }

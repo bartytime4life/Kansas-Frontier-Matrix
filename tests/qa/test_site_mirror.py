@@ -1248,6 +1248,21 @@ def test_vite_semver_companion_preserves_the_full_receipt_and_review_holds() -> 
     assert overlay["predecessor_sha256"] == TOOL.sha(predecessor.read_bytes())
     assert overlay["predecessor_sha256"] == "sha256:50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d"
     assert set(overlay["digests"]) == {"package.json", "package-lock.json"}
+    # This companion is historical once a successor updates the npm files.
+    assert TOOL.sha(companion.read_bytes()) == "sha256:21232cc0d88799904283c657648201b930bcccf11e67c239cb59d3adc57d7368"
+    receipt, _ = TOOL.reviewed_receipt()
+    assert receipt["status"] == "REVIEW_ONLY"
+    assert receipt["review"]["source_and_overlay_review"] == "PENDING"
+    assert receipt["review"]["human_acceptance"] is False
+    assert receipt["review"]["hosted_equivalence"] is False
+
+
+def test_next_security_companion_binds_only_the_current_npm_files() -> None:
+    companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[TOOL.RECEIPT.name]
+    assert companion.name == "site-v268-next-security-overlay-20261228.json"
+    overlay = json.loads(companion.read_text())
+    assert overlay["predecessor_sha256"] == TOOL.sha(TOOL.RECEIPT.read_bytes())
+    assert set(overlay["digests"]) == {"package.json", "package-lock.json"}
     receipt, expected = TOOL.reviewed_receipt()
     for name, digest in overlay["digests"].items():
         assert expected[name] == digest == TOOL.sha((TOOL.DESTINATION / name).read_bytes())
@@ -1261,18 +1276,25 @@ def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None
     receipt, expected = TOOL.reviewed_receipt()
     manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
     lock = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())
-    for section, name, version in (("dependencies", "next", "16.4.6"),
+    for section, name, version in (("dependencies", "next", "16.5.3"),
                                    ("devDependencies", "eslint-config-next", "16.4.2")):
         assert manifest[section][name] == lock["packages"][""][section][name] == version
     next_packages = {name: entry for name, entry in lock["packages"].items()
                      if name.startswith("node_modules/@next/") or name in {
                          "node_modules/next", "node_modules/eslint-config-next"}}
-    assert len(next_packages) == 12
     # The runtime-only upgrade leaves the separately pinned lint tooling intact.
     lint_packages = {"node_modules/@next/eslint-plugin-next", "node_modules/eslint-config-next"}
     assert {next_packages[name]["version"] for name in lint_packages} == {"16.4.2"}
-    assert {entry["version"] for name, entry in next_packages.items()
-            if name not in lint_packages} == {"16.4.6"}
+    runtime_packages = {name: entry for name, entry in next_packages.items()
+                        if name not in lint_packages
+                        and not name.startswith("node_modules/@next/safe-image-optimization")}
+    assert len(runtime_packages) == 10
+    assert {entry["version"] for entry in runtime_packages.values()} == {"16.5.3"}
+    image = next_packages["node_modules/@next/safe-image-optimization"]
+    assert image["version"] == lock["packages"]["node_modules/next"]["dependencies"]["@next/safe-image-optimization"]
+    assert image["optionalDependencies"]
+    for name, version in image["optionalDependencies"].items():
+        assert lock["packages"]["node_modules/" + name]["version"] == version == image["version"]
     assert manifest["overrides"]["fast-uri"] == lock["packages"]["node_modules/fast-uri"]["version"] == "3.1.9"
     assert manifest["overrides"]["miniflare"]["undici"] == lock["packages"]["node_modules/undici"]["version"] == "7.30.1"
     parser_matcher = "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"

@@ -1,3 +1,16 @@
+> **Next runtime security update, 2026-12-28.** The repository mirror pins
+> Next 16.5.3, the current stable patch on the 16.5 line, following the
+> [December security release](https://nextjs.org/blog/december-2026-security-release)
+> (first fixed 16.x release: 16.5.2). Its environment/SWC packages and new
+> safe-image optimizer are resolved by the npm lock. The separately pinned
+> lint tooling, React/RSC, Vinext Worker runtime and existing overrides stay
+> unchanged. A [new dependency companion](../../data/receipts/generated/site-v268-next-security-overlay-20261228.json)
+> binds only the two npm files to the unchanged December 23 full receipt.
+> Historical companions remain immutable. Content parity and local validation
+> confer no human approval, hosted equivalence or release authority. Revert
+> this update's npm files, companion, selector, regression and note together
+> to roll back; that restores the older Next runtime and its advisory ranges.
+>
 > **Semver security follow-up, 2026-12-17.** The lock refreshes all four
 > affected `semver` copies to 6.3.2 or 7.8.6 for
 > [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6),
