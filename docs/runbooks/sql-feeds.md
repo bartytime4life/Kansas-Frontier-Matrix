@@ -746,6 +746,21 @@ from the file's existence. To roll back, disable the timer with
 then retire only this installation and reload the manager. Preserve the private
 snapshot for review. The SQL feeds and their timers are independent.
 
+### Alerts
+
+`tools/local_data/reliability_watch.py --config FILE --state DIR` runs from a timer
+every five minutes and shows a desktop notification when:
+
+- a database has no copy that passed its check in the last 26 hours, or a backup failed
+- a feed has missed two scheduled runs in a row, after its own retries
+- the site has had no current answer from this PC for 10 minutes
+- a drive reports bad sectors or failing health, or disappears
+
+It says each problem once, once more if a drive gets worse, and once when it is
+fixed. It reads receipts, service states and drive health only, and opens no
+database. A check that cannot run is reported after an hour and never counts as
+fixed. `DIR/incidents.json` holds what is open and `DIR/sent.jsonl` what was shown.
+
 ### Read the recovery report on dev
 
 From the pipeline PC workspace, pass recent service messages to the installed
