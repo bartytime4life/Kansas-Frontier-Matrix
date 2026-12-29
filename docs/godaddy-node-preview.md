@@ -1,5 +1,17 @@
 # Current access: anonymous application
 
+> **Repository dependency review, 2026-12-28.** This composition pins Next
+> 16.5.3 following the [December security release](https://nextjs.org/blog/december-2026-security-release)
+> (first fixed 16.x release: 16.5.2). The npm lock includes the matching
+> environment/SWC packages and Next's safe-image optimizer dependencies.
+> React/RSC, Vinext's Node delivery, the separate Site/Worker composition,
+> lint tooling and existing overrides retain their previous identities.
+> The compatibility test checks the installed version and ordinary native
+> Next/Vinext request, cookie, JSON and redirect behavior. Source and local
+> validation establish no deployed identity, application exposure or release
+> acceptance. Revert this change's npm files, compatibility test and note
+> together to roll back; that restores the older runtime and advisory ranges.
+
 The owner removed all application login on 2026-10-19. ChatGPT redirects, PC
 accounts/invitations/passwords, GitHub owner OAuth, session endpoints, and browser
 capture controls are removed. Public chat/map/export remain available. Retired private browser destinations
