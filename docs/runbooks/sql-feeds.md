@@ -720,6 +720,14 @@ from the file's existence. To roll back, disable the timer with
 then retire only this installation and reload the manager. Preserve the private
 snapshot for review. The SQL feeds and their timers are independent.
 
+### Restart a stuck live connection
+
+`connection_keeper.py` covers what a service manager cannot see: a data gateway that
+is running but no longer answers, or a relay program that no longer wakes. Run it
+every minute with `--state FILE`. It restarts that one service after two bad looks
+in a row, at most once in ten minutes, and never starts a service someone stopped.
+Set `Restart=always` on both services so that a clean exit also brings them back.
+
 ### Read the recovery report on dev
 
 From the pipeline PC workspace, pass recent service messages to the installed
