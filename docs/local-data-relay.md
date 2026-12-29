@@ -268,7 +268,9 @@ Streamflow is different because readings are only ever added: the answer takes
 the copied summaries and adds the readings that arrived since, so it is always
 current. A changed or removed older reading would show after the next rebuild,
 about once a day. Run the refresh every few minutes; it writes nothing when
-nothing changed. Unset the variable and restart the gateway to stop using it.
+nothing changed. Record names are the slow part, so each run adds some for up to four
+minutes and the next carries on; until a table's names are complete, a name search
+reads the pipeline's database. Unset the variable and restart the gateway to stop using it.
 
 Use the pipeline lock for each approved index build. A gateway that caches
 index checks until restart needs a reload after a schema change. Gateways

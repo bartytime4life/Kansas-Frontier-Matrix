@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync,writeFileSync,existsSync,statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {refreshQuickCopy,quickFile,quickReady,quickSites,READINGS_BEHIND,READINGS_SINCE} from '../scripts/local-data/quick-copy.mjs';
+import {refreshQuickCopy,quickFile,quickReady,quickNamesReady,refreshQuickNames,quickSites,READINGS_BEHIND,READINGS_SINCE} from '../scripts/local-data/quick-copy.mjs';
 import {usgsStreamflowSites,nwsAlerts} from '../scripts/local-data/water.mjs';
 import {ghcnDaily} from '../scripts/local-data/weather.mjs';
 import {nearBulk,NEAR_COLLECTIONS} from '../scripts/local-data/near.mjs';
@@ -98,6 +98,19 @@ test('a copied map index finds the same records, and is set aside once the pipel
  compare(true);
  add(401,-98,38);db.exec(`UPDATE kfm_spatial_index SET entries=401,updated_at='2026-01-02'`);
  compare(false);assert.deepEqual(refresh().built,[c.table]);compare(true);assert.equal(refresh().event,'quick_copy_current');
+ // Names arrive in pieces: a search is right before, during and after, and each file is read once.
+ const names=options=>refreshQuickNames({source,target,...options});
+ const ready=()=>{const q=new DatabaseSync(source,{readOnly:true});try{q.prepare('ATTACH ? AS quick').run(target);return quickNamesReady(q,c.table);}finally{q.close();}};
+ names({budget:0});assert.equal(ready(),false);compare(true);
+ assert.deepEqual(names({chunk:50}),{event:'quick_names_added',added:401,tablesLeft:0});assert.equal(ready(),true);compare(true);
+ assert.equal(names().event,'quick_names_current');
+ db.exec(`INSERT INTO kfm_sql_sources VALUES(2,'x','https://example.org/2','h2','/p2');INSERT INTO "${c.table}"(file_id,row_number,"${c.nameColumn}") VALUES(2,1,'Place 2000')`);
+ db.prepare(`INSERT INTO "${c.table}_rtree" VALUES(?,?,?,?,?)`).run((2n<<32n)|1n,-98,-98,38,38);
+ db.exec(`UPDATE kfm_spatial_index SET file_ids_json='[1,2]',max_file_id=2,entries=402,updated_at='2026-01-03'`);
+ refresh();assert.equal(ready(),false);compare(true);
+ assert.equal(names().added,1);assert.equal(ready(),true);compare(true);
+ db.exec(`DELETE FROM "${c.table}" WHERE file_id=1;DELETE FROM "${c.table}_rtree" WHERE id<(2<<32);UPDATE kfm_spatial_index SET file_ids_json='[2]',entries=1,updated_at='2026-01-04'`);
+ refresh();assert.equal(names().added,0);assert.equal(ready(),true);compare(true);
 });
 
 test('station values, totals and pages match one merged query over the archive and its updates, with and without the copy',t=>{
