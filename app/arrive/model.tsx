@@ -9,6 +9,7 @@ import { ARRIVE_KEY, FROM_OPENING, gaugesNow, kansasTime, OPENING_PICTURE, openi
 import type { MetarObservation } from "../aviation-weather";
 import { alertInForce, WHOLE_STATE, type CountyAlert } from "../county-alerts";
 import { usdmDateLabel, validDroughtMap } from "../drought-monitor";
+import { isEmbeddedSiteRuntime } from "../embed-runtime";
 import type { Rivers } from "../light-table-model";
 import { SiteMenu } from "../site-menu";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
@@ -74,12 +75,14 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
 
   // ---- The address ----
   // At "/" the server could answer Back with the map that also lives there, so this step is given the model's own address first.
-  const settle = useCallback(() => { if (location.pathname === "/") history.replaceState(history.state, "", "/kansas"); }, []);
+  const settle = useCallback(() => { if (location.pathname === "/" && !isEmbeddedSiteRuntime()) history.replaceState(history.state, "", "/kansas"); }, []);
   const latestSeen = useRef(seen), writing = useRef<{ timer: ReturnType<typeof setTimeout>; address: string } | null>(null);
   /** A year still waiting to be written into the address is written now. */
   const write = useCallback(() => { if (writing.current) { clearTimeout(writing.current.timer); history.replaceState(history.state, "", writing.current.address); writing.current = null; } }, []);
   const go = useCallback((change: Partial<Shown>, quietly = false) => {
     const next = { ...latestSeen.current, ...change }, address = `/kansas${toAddress(next, counties)}`; latestSeen.current = next; setSeen(next); setHover(null);
+    // Inside another site's frame the address belongs to that site.
+    if (isEmbeddedSiteRuntime()) return;
     settle();
     if (quietly) { clearTimeout(writing.current?.timer); writing.current = { address, timer: setTimeout(write, 250) }; return; }
     write(); if (address !== location.pathname + location.search) history.pushState(null, "", address);
@@ -199,7 +202,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : look && table ? [`${look.basis}, ${years![at]}.`, look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them."] : [];
   const from = topic === null ? null : look ? { name: look.source, href: look.href } : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
   const answer = (fips: string) => { const place = spot(fips); return answerFor(fips, {
-    topic, shown, table, at, live, liveDay, stale, waiting: up && (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : look ? !table && failed !== shown : topic === "history" ? !eras && !borders.failed : topic === "ground" ? false : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed),
+    topic, shown, table, at, live, liveDay, stale, waiting: look && !dry && !smoky ? !table && failed !== shown : topic === "history" ? !eras && !borders.failed : topic !== "ground" && (!up || (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed)),
     near: place ? readingNear(records, place.lon, place.lat) : null, warnings: [...new Set(active.filter(alert => alert.counties.includes(fips) || alert.counties.includes(WHOLE_STATE)).map(alert => alert.event))], alertsKnown: Boolean(alerts.data), flow: flow.data?.data ?? null, gauges: gaugeNames.data ? gaugeNames.data.gauges[fips] ?? [] : null, feet: feet[fips], eras: eras ?? [],
   }); };
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;
