@@ -6,7 +6,7 @@
 // The same records remain readable one page at a time through recovered-*. No dependencies.
 import catalog from './recovered-catalog.json' with {type:'json'};
 import {only,text,oneOf,bbox,page,fail} from './query.mjs';
-import {quickReady} from './quick-copy.mjs';
+import {quickNamesReady,quickReady} from './quick-copy.mjs';
 
 const quote=s=>'"'+s+'"';
 // The first of these a collection has is its searchable name.
@@ -66,11 +66,11 @@ export function nearDataset(database){
    const c=byId.get(q.collection);if(!c)throw fail();
    if(!sidecarState(db,c.table))throw notReady();
    // The same index, from the solid-state copy while it covers the same files.
-   const quick=quickReady(db,database,c.table),t=quote(c.table),r=(quick?'quick.':'')+quote(c.table+'_rtree');
+   const quick=quickReady(db,database,c.table),named=quick&&!!q.name&&quickNamesReady(db,c.table),t=quote(c.table),r=(quick?'quick.':'')+quote(c.table+'_rtree');
    const where=['r.min_lon<=? AND r.max_lon>=? AND r.min_lat<=? AND r.max_lat>=?'],params=[q.bbox.east,q.bbox.west,q.bbox.north,q.bbox.south];
    // The copy also holds each record's name, so only the records on the page are opened.
-   const join=quick?`FROM ${r} r JOIN quick.${quote(c.table+'_names')} t ON t.id = r.id`:`FROM ${r} r JOIN ${t} t ON t.file_id = (r.id >> 32) AND t.row_number = (r.id & 4294967295)`;
-   if(q.name){where.push(`upper(t.${quick?'name':quote(c.nameColumn)}) LIKE ?`);params.push('%'+q.name+'%');}
+   const join=named?`FROM ${r} r JOIN quick.${quote(c.table+'_names')} t ON t.id = r.id`:`FROM ${r} r JOIN ${t} t ON t.file_id = (r.id >> 32) AND t.row_number = (r.id & 4294967295)`;
+   if(q.name){where.push(`upper(t.${named?'name':quote(c.nameColumn)}) LIKE ?`);params.push('%'+q.name+'%');}
    const clause=`${join} WHERE ${where.join(' AND ')}`;
    // Without a name filter the count needs only the sidecar.
    const counted=db.prepare(`SELECT COUNT(*) AS n FROM (SELECT r.id ${q.name?clause:`FROM ${r} r WHERE ${where[0]}`} LIMIT ?)`).get(...params,TOTAL_CAP+1).n;

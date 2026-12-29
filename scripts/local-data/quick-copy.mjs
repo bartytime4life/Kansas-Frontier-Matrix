@@ -20,7 +20,7 @@ import {pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
 import {NEAR_COLLECTIONS} from './near.mjs';
 
-const FORMAT='2';
+const FORMAT='1';
 const SITES='usgs-streamflow',STATIONS='noaa-ghcnd';
 const quote=s=>'"'+String(s).replace(/"/g,'""')+'"';
 const has=(db,schema,name)=>!!db.prepare(`SELECT 1 FROM ${schema}.sqlite_master WHERE type='table' AND name=?`).get(name);
@@ -79,6 +79,12 @@ export function quickSites(db){
  }catch{return null;}
 }
 
+const NAMES_FORMAT='1',NAMES_CHUNK=20000;
+const namesState=(db,table)=>{try{return db.prepare('SELECT state FROM quick.kfm_quick_names WHERE part=?').get(table)?.state??null;}catch{return null;}};
+const namesWanted=(db,table)=>JSON.stringify([NAMES_FORMAT,JSON.parse(indexRecord(db,'main',table).files),null]);
+/** Whether the copy holds the name of every record in the files this map table has now. */
+export function quickNamesReady(db,table){try{return namesState(db,table)===namesWanted(db,table);}catch{return false;}}
+
 /** Whether a refresh may leave a part as it is. */
 function current(db,database,part){
  if(part!==SITES)return quickReady(db,database,part);
@@ -111,11 +117,63 @@ function copyPart(db,database,part){
  db.exec(`DROP TABLE IF EXISTS quick.${quote(rtree)}`);
  db.exec(db.prepare("SELECT sql FROM main.sqlite_master WHERE type='table' AND name=?").get(rtree).sql.replace(/^CREATE VIRTUAL TABLE\s+(?:IF NOT EXISTS\s+)?("[^"]+"|\S+)/i,`CREATE VIRTUAL TABLE quick.${quote(rtree)}`));
  db.exec(`DELETE FROM quick.${quote(rtree+'_node')}; INSERT INTO quick.${quote(rtree+'_node')} SELECT nodeno,data FROM main.${quote(rtree+'_node')} ORDER BY nodeno`);
- // Only records that are really in the table, as a name search asks of it. Read in stored order: following
- // an index would fetch each record separately from the pipeline's disk.
- const names=quote(part+'_names'),column=NEAR_COLLECTIONS.find(c=>c.database===database&&c.table===part)?.nameColumn;
- db.exec(`DROP TABLE IF EXISTS quick.${names}`);
- if(column)db.exec(`CREATE TABLE quick.${names}(id INTEGER PRIMARY KEY,name TEXT); INSERT INTO quick.${names} SELECT (file_id<<32)|row_number,${quote(column)} FROM main.${quote(part)} NOT INDEXED WHERE ${quote(column)} IS NOT NULL`);
+}
+
+/** Check a finished copy and put it in place of the last one. */
+function swapIn(partial,target){
+ const check=new DatabaseSync(partial);
+ try{
+  // An R-tree's id and parent lists are left out on purpose, so each table is checked by itself.
+  for(const {name} of check.prepare("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'").all())
+   if(check.prepare(`PRAGMA quick_check(${quote(name)})`).get().quick_check!=='ok')throw new Error('QUICK_COPY_DAMAGED');
+ }finally{check.close();}
+ const fd=openSync(partial,'r+');try{fsyncSync(fd);}finally{closeSync(fd);}
+ renameSync(partial,target);
+}
+
+/** Add record names to the bulk copy, so a name search opens only the records it returns. Reading every
+ *  name takes the pipeline's disk hours, so each run works for `budget` ms and the next one carries on. A
+ *  file's records never change, so a file is read once. */
+export function refreshQuickNames({source,target,budget=240000,chunk=NAMES_CHUNK}){
+ const deadline=Date.now()+budget,partial=target+'.names';rmSync(partial,{force:true});
+ if(!existsSync(target))return {event:'quick_names_waiting'};
+ const db=new DatabaseSync(pathToFileURL(source).href+'?mode=ro',{timeout:30000});
+ try{
+  db.prepare('ATTACH ? AS quick').run(pathToFileURL(target).href+'?mode=ro');
+  const tables=NEAR_COLLECTIONS.filter(c=>c.database==='bulk'&&c.nameColumn&&has(db,'main',c.table)&&indexRecord(db,'main',c.table)&&!quickNamesReady(db,c.table));
+  db.exec('DETACH quick');
+  if(!tables.length)return {event:'quick_names_current'};
+  copyFileSync(target,partial);
+  db.prepare('ATTACH ? AS quick').run(pathToFileURL(partial).href+'?mode=rwc');
+  db.exec('PRAGMA quick.synchronous=OFF; CREATE TABLE IF NOT EXISTS quick.kfm_quick_names(part TEXT PRIMARY KEY,state TEXT NOT NULL) WITHOUT ROWID');
+  let added=0,left=tables.length;
+  for(const c of tables){
+   const names=quote(c.table+'_names'),from=`FROM main.${quote(c.table)} WHERE file_id=? AND row_number>?`;
+   const save=(files,cursor)=>db.prepare('INSERT OR REPLACE INTO quick.kfm_quick_names VALUES(?,?)').run(c.table,JSON.stringify([NAMES_FORMAT,files,cursor]));
+   let [format,files,cursor]=JSON.parse(namesState(db,c.table)??'[]');
+   db.exec('BEGIN');
+   if(format!==NAMES_FORMAT||!has(db,'quick',c.table+'_names')){db.exec(`DROP TABLE IF EXISTS quick.${names}; CREATE TABLE quick.${names}(id INTEGER PRIMARY KEY,name TEXT)`);files=[];cursor=null;}
+   const wanted=JSON.parse(indexRecord(db,'main',c.table).files);
+   // Files the table no longer holds, and a half-read one that has gone.
+   for(const f of [...files,...(cursor?[cursor[0]]:[])])if(!wanted.includes(f))db.prepare(`DELETE FROM quick.${names} WHERE id>=(?<<32) AND id<((?+1)<<32)`).run(f,f);
+   files=files.filter(f=>wanted.includes(f));if(cursor&&!wanted.includes(cursor[0]))cursor=null;
+   save(files,cursor);db.exec('COMMIT');
+   while(Date.now()<deadline){
+    const file=cursor?.[0]??wanted.find(f=>!files.includes(f));if(file===undefined)break;
+    const after=cursor?.[1]??-1;
+    db.exec('BEGIN');
+    const through=db.prepare(`SELECT MAX(n) AS m FROM (SELECT row_number AS n ${from} ORDER BY row_number LIMIT ?)`).get(file,after,chunk).m;
+    if(through===null){files=[...files,file].sort((a,b)=>a-b);cursor=null;}
+    else{added+=Number(db.prepare(`INSERT INTO quick.${names} SELECT (file_id<<32)|row_number,${quote(c.nameColumn)} ${from} AND row_number<=? AND ${quote(c.nameColumn)} IS NOT NULL`).run(file,after,through).changes);cursor=[file,through];}
+    save(files,cursor);db.exec('COMMIT');
+   }
+   if(namesState(db,c.table)===namesWanted(db,c.table))left--;
+   if(Date.now()>=deadline)break;
+  }
+  db.exec('DETACH quick');
+  swapIn(partial,target);
+  return {event:'quick_names_added',added,tablesLeft:left};
+ }finally{try{db.close();}catch{}rmSync(partial,{force:true});}
 }
 
 /** Bring one copy up to date beside its target, check it and swap it in. Parts that have not changed are
@@ -148,14 +206,7 @@ export function refreshQuickCopy({database,source,target,reuse=true}){
    db.exec('COMMIT');
   }
   db.exec('DETACH quick');
-  const check=new DatabaseSync(partial);
-  try{
-   // An R-tree's id and parent lists are left out on purpose, so each table is checked by itself.
-   for(const {name} of check.prepare("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'").all())
-    if(check.prepare(`PRAGMA quick_check(${quote(name)})`).get().quick_check!=='ok')throw new Error('QUICK_COPY_DAMAGED');
-  }finally{check.close();}
-  const fd=openSync(partial,'r+');try{fsyncSync(fd);}finally{closeSync(fd);}
-  renameSync(partial,target);
+  swapIn(partial,target);
   return {event:'quick_copy_built',database,built};
  }catch(error){
   try{db.close();}catch{}
@@ -174,6 +225,12 @@ function main(mode,only){
   const started=Date.now();
   try{console.log(JSON.stringify({at:new Date().toISOString(),...refreshQuickCopy({database,source,target:quickFile(directory,database)}),seconds:Math.round((Date.now()-started)/1000)}));}
   catch(error){code=1;console.error(JSON.stringify({at:new Date().toISOString(),event:'quick_copy_failed',database,reason:error.message}));}
+ }
+ // Last, because it is slow: the copies above are already in place.
+ if(!code&&bulk&&only!=='observations'){
+  const started=Date.now();
+  try{console.log(JSON.stringify({at:new Date().toISOString(),...refreshQuickNames({source:bulk,target:quickFile(directory,'bulk')}),seconds:Math.round((Date.now()-started)/1000)}));}
+  catch(error){code=1;console.error(JSON.stringify({at:new Date().toISOString(),event:'quick_names_failed',reason:error.message}));}
  }
  return code;
 }
