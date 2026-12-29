@@ -12036,7 +12036,7 @@ export default function Home() {
                 <div className="status-map-links">
                   <button type="button" aria-expanded={sourceStatusOpen} aria-controls="map-source-status" onClick={() => { setRepositoryOpen(false); openSourceStatus(repositoryButtonRef.current?.closest("details")?.querySelector<HTMLElement>("summary")); }}><strong>Source status</strong><small>Freshness, limits, and recovery</small></button>
                   <button type="button" aria-pressed={instrumentOpen} onClick={() => { setRepositoryOpen(false); if (instrumentOpen) closeLiveInstrument(); else setInstrumentOpen(true); setCurrentWorkspace("explore"); window.requestAnimationFrame(() => mapContainerRef.current?.focus({ preventScroll: true })); }}><strong>Live controls</strong><small>River, radar, and lightning playback</small></button>
-                  <button type="button" onClick={() => window.location.assign("/")} title={`Open a fresh baseline for ${baselineDay} UTC`}><strong>Today’s baseline</strong><small>Reset to the current daily view</small></button>
+                  <button type="button" onClick={() => window.location.assign("/?map=expert")} title={`Open a fresh baseline for ${baselineDay} UTC`}><strong>Today’s baseline</strong><small>Reset to the current daily view</small></button>
                 </div>
               </section>
               <div className="site-identity-strip" aria-label="Public application and historical references">

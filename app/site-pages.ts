@@ -8,9 +8,10 @@ export type SiteChoice = Readonly<{ id: string; title: string; href: string; abo
 const page = (href: string, title: string, about: string): SitePage => ({ href, title, about });
 
 export const SITE_CHOICES: readonly SiteChoice[] = [
-  { id: "map", title: "Map", href: "/", about: "The map itself, ready-made views of it, and pictures from above.", sections: [
+  { id: "map", title: "Map", href: "/kansas", about: "The map itself, ready-made views of it, and pictures from above.", sections: [
     { id: "map", title: "The map", about: "Start on the map or with a ready-made view of it.", pages: [
-      page("/", "Map", "Layers, time and sources on one map."),
+      page("/kansas", "Map", "Kansas on one solid map: pick a place, a topic and a year."),
+      page("/?map=expert", "Expert map", "Every layer, date and source, for detailed work."),
       page("/topics", "Browse by topic", "Water, weather, history, land and every other subject."),
       page("/explore", "Map guides", "Short guides that open the map with the right layers on."),
       page("/explore/drought-and-water", "Kansas drought outlook, rivers and groundwater", "Guide to the drought outlook, stream gauges and aquifer."),
@@ -21,7 +22,6 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/observatory", "Event Observatory", "Replay dated radar, smoke, river and weather records."),
       page("/satellites", "Satellite library", "Satellite pictures of Kansas by date."),
       page("/terrain", "3D terrain", "Konza Prairie in three dimensions."),
-      page("/arrive", "Kansas right now", "The opening view: the state in its real light, waiting for your county."),
     ] },
   ] },
   { id: "counties", title: "Counties", href: "/counties", about: "Everything the site holds about a place.", sections: [
@@ -123,11 +123,13 @@ export const QUIET_PAGES: readonly SitePage[] = [
 /** Where an address belongs: its choice in the menu, and its name when it is one of the listed pages. */
 export function sitePlace(pathname: string | null): { choice: SiteChoice | null; page: SitePage | null } {
   const path = (pathname ?? "").replace(/\/$/, "") || "/";
+  // Two pages answer at "/": the model, and the expert map behind its own link.
+  if (path === "/") return { choice: SITE_CHOICES[0], page: null };
   let best: { choice: SiteChoice; page: SitePage } | null = null;
   for (const choice of SITE_CHOICES) for (const section of choice.sections) for (const item of section.pages) {
     if (item.href === path) return { choice, page: item };
     // /counties/sumner belongs with /counties; the longest match wins.
-    if (item.href !== "/" && path.startsWith(`${item.href}/`) && item.href.length > (best?.page.href.length ?? 0)) best = { choice, page: item };
+    if (path.startsWith(`${item.href}/`) && item.href.length > (best?.page.href.length ?? 0)) best = { choice, page: item };
   }
   return { choice: best?.choice ?? null, page: null };
 }
@@ -151,7 +153,7 @@ const pick = (...hrefs: string[]) => hrefs.map(href => {
 });
 /** The short set under every page. Everything else is one step away on All pages. */
 export const FOOTER_GROUPS = [
-  { title: "Map", pages: pick("/", "/topics", "/explore", "/satellites") },
+  { title: "Map", pages: pick("/kansas", "/?map=expert", "/topics", "/explore", "/satellites") },
   { title: "Counties", pages: pick("/counties", "/today", "/my-places", "/records") },
   { title: "Stories", pages: pick("/journey", "/light-table", "/kansas-through-time", "/kansas-guess", "/older-map") },
   { title: "Labs", pages: pick("/science", "/field-lab", "/labs", "/labs/reports") },
@@ -159,7 +161,7 @@ export const FOOTER_GROUPS = [
 ] as const;
 
 /** Full-screen workspaces with no page bottom, so no footer. */
-export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/arrive", "/field-lab", "/light-table", "/observatory"];
+export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/kansas", "/field-lab", "/light-table", "/observatory"];
 /** These pages scroll inside their own frame, so they place the footer at the end of that frame. */
 export const FRAMED_PAGES: readonly string[] = ["/acquisition", "/data-library", "/earth-engine", "/history/people-events", "/history/prentis-1909",
   "/labs/observatory", "/labs/signals", "/observatory/sources", "/research", "/terrain"];

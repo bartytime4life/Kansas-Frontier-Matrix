@@ -130,7 +130,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="about-final-action"><div><h2>Ready to work with the map?</h2><p>Open the Explorer, frame your question spatially, and build a custom report from the data in view.</p></div><Link className="kfm-button kfm-main" href="/">Open map + report builder</Link></section>
+      <section className="about-final-action"><div><h2>Ready to work with the map?</h2><p>Open the Explorer, frame your question spatially, and build a custom report from the data in view.</p></div><Link className="kfm-button kfm-main" href="/?map=expert">Open map + report builder</Link></section>
     </main>
   </div>;
 }

@@ -1,0 +1,73 @@
+// What the model's card says about one county: a large figure, a sentence, the date and the source.
+import type { FeatureCollection } from "geojson";
+import { kansasTime, readingNear } from "../arrive-model";
+import { droughtSentence, flowWords, gaugeReadings, share } from "../county-today";
+import type { LiveMap } from "./live";
+import { LOOKS, type Table, type TopicId } from "./topics";
+
+export type Answer = Readonly<{ lead: string; unit: string; text: string; source: string; href: string; /** For comparing two counties, where that makes sense. */ value: number | null }>;
+export type Era = Readonly<{ name: string; fips: string | null; start: string; end: string; path: string }>;
+export type Facts = Readonly<{
+  topic: TopicId | null; shown: string; table: Table | null; at: number; live: LiveMap | null; liveDay: string | null;
+  /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[];
+}>;
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+/** "12.4 million bushels" as the large part and the small part after it. */
+const cut = (text: string): [string, string] => { const found = /^([\d.,]+(?: million)?°?%?)\s*(.*)$/.exec(text); return found ? [found[1], found[2]] : [text, ""]; };
+
+function sourceOf({ topic, shown }: Pick<Facts, "topic" | "shown">): Pick<Answer, "source" | "href"> {
+  const look = LOOKS[shown]; if (look) return { source: look.source, href: look.href };
+  return topic === "history" ? { source: "Newberry Library, Atlas of Historical County Boundaries", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { source: "U.S. Geological Survey 3D Elevation Program", href: "https://www.usgs.gov/3d-elevation-program" }
+    : topic === "water" ? { source: "U.S. Geological Survey river gauges", href: "https://waterdata.usgs.gov/" } : { source: "Aviation Weather Center", href: "https://aviationweather.gov/" };
+}
+
+export function answerFor(fips: string, facts: Facts): Answer {
+  const { topic, shown, table, at, live, near } = facts, look = LOOKS[shown], own = { value: null, unit: "" };
+  if (facts.waiting) return { ...own, lead: "One moment", text: "Getting the latest record.", ...sourceOf(facts) };
+  if ((shown === "drought" || shown === "smoke") && !live) return { ...own, lead: "No answer", text: `The ${shown} map isn’t available right now.`, source: look.source, href: look.href };
+  if (look && !live && !table) return { ...own, lead: "No answer", text: "These figures didn’t load.", source: look.source, href: look.href };
+  if (live) {
+    const from = { source: look.source, href: look.href }, when = facts.liveDay ? ` ${facts.liveDay}` : "";
+    if (live.kind === "drought") { const county = live.counties[fips]; return { ...own, ...from, lead: county ? look.say(live.values[fips]) : "No answer", text: county ? `${droughtSentence(county)}${when}` : "The county’s outline is missing, so its share can’t be measured." }; }
+    const smoke = live.counties[fips]; return { ...own, ...from, lead: look.say(live.values[fips] ?? -1), text: `${smoke ? `Drawn over ${smoke.percent >= 99.95 ? "all" : share(smoke.percent)} of the county in the past 24 hours.` : "Clouds and night can hide smoke from the satellites."}${when}` };
+  }
+  if (look && table) {
+    const value = table.by[fips][at], from = { source: look.source, href: look.href }, year = table.years[at];
+    if (value === null) return { ...own, ...from, lead: "No figure", text: `None was published for ${year}. That does not mean zero.` };
+    const [lead, unit] = cut(look.say(value)); return { ...from, value, lead, unit, text: `${look.basis}, ${year}. ${standing(fips, facts)}`.trim() };
+  }
+  if (topic === "history") {
+    if (!facts.eras.length) return { ...own, lead: "No answer", text: "The older maps didn’t load.", ...sourceOf(facts) };
+    const drawn = facts.eras.filter(era => era.fips === fips).sort((a, b) => a.start < b.start ? -1 : 1), first = drawn[0]?.start.slice(0, 4), last = drawn.at(-1)?.start.slice(0, 4);
+    return { ...own, lead: first ?? "No date", unit: first ? "first on the map" : "", text: first === last ? "Its lines have not moved since." : `Its lines took today’s shape in ${last}, after ${whole.format(drawn.length - 1)} ${drawn.length === 2 ? "change" : "changes"}.`, ...sourceOf(facts) };
+  }
+  if (topic === "ground") return { ...own, value: facts.feet, lead: whole.format(facts.feet), unit: "feet", text: "The county’s average height above the sea.", ...sourceOf(facts) };
+  if (topic === "water") {
+    const from = sourceOf(facts), known = facts.flow && facts.gauges ? gaugeReadings(facts.gauges, facts.flow) : [], most = known.find(item => item.value !== null && item.value >= 0);
+    if (facts.gauges && !facts.gauges.length) return { ...own, ...from, lead: "No gauge", text: "No river gauge stands in this county." };
+    if (!most) return { ...own, ...from, lead: "No reading", text: facts.flow && facts.gauges ? "None of its river gauges gave a flow in the past day. That does not mean the river is dry." : "River readings aren’t available right now." };
+    const [lead, unit] = most.value === 0 ? ["No flow", ""] : cut(flowWords(most.value!));
+    return { ...from, value: most.value, lead, unit, text: `${most.name}${most.observedAt ? `, at ${kansasTime(Date.parse(most.observedAt))}` : ""}.${known.length > 1 ? ` The most of ${known.length} gauges here.` : ""}` };
+  }
+  const alerts = facts.warnings.length ? `In force: ${facts.warnings.join(", ")}.` : topic === "weather" && facts.alertsKnown ? "No weather alert names this county." : "";
+  return { ...own, lead: near ? `${near.degrees}°` : "No reading", unit: near ? facts.stale ? "at the last report" : "now" : "", text: [near ? `At the ${near.place} airport at ${kansasTime(Date.parse(near.observedAt))}.` : "No airport near enough has reported a temperature.", alerts].filter(Boolean).join(" "), ...sourceOf(facts) };
+}
+
+/** Where the county stands among the others that year, and its share of Kansas. */
+export function standing(fips: string, { shown, table, at }: Pick<Facts, "shown" | "table" | "at">): string {
+  const look = LOOKS[shown], value = table!.by[fips][at]!, others = Object.values(table!.by).flatMap(row => row[at] === null ? [] : [row[at]!]);
+  if (look.more && !look.times) return look.more;
+  const above = others.filter(other => other > value).length, ties = others.filter(other => other === value).length, state = table!.state?.[at] ?? null, share = state && value > 0 && look.part ? state / value : null;
+  const place = value === 0 ? "" : `That is ${above === 0 ? "the most of any county" : `${ordinal(above + 1)} of the ${others.length === 105 ? "105 counties" : `${others.length} counties with a figure`}`}${ties > 1 ? ", shared" : ""}.`;
+  return [place, share && share >= 1.5 ? `About 1 in every ${whole.format(Math.round(share))} ${look.part}.` : null, look.more].filter(Boolean).join(" ");
+}
+
+/** One plain sentence that sets the second county against the first, or nothing where the two can't be compared. */
+export function against(first: { name: string; answer: Answer }, second: { name: string; answer: Answer }, shown: string): string | null {
+  const a = first.answer.value, b = second.answer.value; if (a === null || b === null) return null;
+  if (LOOKS[shown] && !LOOKS[shown].times) return null;
+  if (a === b) return `The two are the same.`; if (Math.min(a, b) <= 0) return null;
+  const [more, less, times] = a > b ? [first.name, second.name, a / b] : [second.name, first.name, b / a];
+  return times < 1.05 ? "The two are nearly the same." : `${more}’s figure is ${times < 10 ? times.toFixed(1).replace(/\.0$/, "") : whole.format(times)} times ${less}’s.`;
+}

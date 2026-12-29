@@ -22,7 +22,7 @@ export default function ExplorerError({ error, reset }: { error: Error & { diges
       <p>Something went wrong in your browser. Nothing you saved is lost. {onMap ? "Try again with simpler drawing, which is easier on your device." : "Try again, or go to the map."}</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 18 }}>
         <button type="button" className="kfm-main" onClick={retryEfficiently}>{onMap ? "Try again with simpler drawing" : "Try again"}</button>
-        {!onMap && <Link href="/" className="kfm-button">Go to the map</Link>}
+        {!onMap && <Link href="/kansas" className="kfm-button">Go to the map</Link>}
       </div>
     </section>
   </main>;
