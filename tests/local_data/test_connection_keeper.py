@@ -1,8 +1,7 @@
 """Only a stuck program is restarted, after two looks and not over and over."""
 from __future__ import annotations
 
-import http.server
-import threading
+import io
 
 from tools.local_data import connection_keeper as keeper
 
@@ -77,17 +76,26 @@ def test_stopped_on_purpose_stays_stopped_and_failed_is_started():
     assert b.restarted == ["g"]
 
 
-def test_any_reply_counts_as_answering():
-    class Refuses(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            self.send_error(401)
+def test_any_reply_counts_as_answering(monkeypatch):
+    # No socket is opened: the repository's checks run without a network, loopback included.
+    class Connection:
+        failure = None
 
-        def log_message(self, *args):
+        def __init__(self, *args, **kwargs):
             pass
 
-    server = http.server.HTTPServer(("127.0.0.1", 0), Refuses)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    assert keeper.answers(server.server_port)
-    server.shutdown()
-    server.server_close()
-    assert not keeper.answers(server.server_port, timeout=1)
+        def request(self, *args, **kwargs):
+            if self.failure:
+                raise self.failure
+
+        def getresponse(self):
+            return io.BytesIO(b"refused")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(keeper.http.client, "HTTPConnection", Connection)
+    assert keeper.answers(8788)
+    for failure in (ConnectionRefusedError(), TimeoutError()):
+        Connection.failure = failure
+        assert not keeper.answers(8788)
