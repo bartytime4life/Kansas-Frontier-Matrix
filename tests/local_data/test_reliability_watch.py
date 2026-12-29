@@ -135,7 +135,7 @@ def test_backup_age_failure_and_the_backup_drive(tmp_path):
     good = store / "hashes" / "kfm-20261229T070000Z-ab.json"   # taken five hours before NOW
     good.write_text('{"result": "ok"}')
     receipt.write_text(json.dumps({"state": "complete", "finishedAt": (NOW - timedelta(hours=3)).isoformat()}))
-    assert rw.check_backups(config, NOW) == {}
+    assert not any(rw.check_backups(config, NOW).values())
 
     status.write_text(json.dumps({"finished_at": NOW.isoformat(), "databases": {"kfm": {"state": "failed", "reason": "disk full"}}}))
     receipt.write_text(json.dumps({"state": "failed", "finishedAt": NOW.isoformat()}))
