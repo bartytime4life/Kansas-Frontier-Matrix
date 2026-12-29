@@ -65,3 +65,14 @@ test('the keyboard reaches the picks before the closed parts, opens one, and Bac
   await page.getByRole('link', { name: 'Two records' }).click(); await page.locator('#two-records').waitFor();
   await page.goBack(); await page.locator('#two-places').waitFor();
 });
+
+test('phone: with a wide typeface the bar shortens its word, so the page still fits the screen', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, PHONE);
+  for (const what of ['places', 'years', 'records']) {
+    await go(`/compare?what=${what}`); await page.getByLabel(/^First/).first().waitFor();
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.ok(await page.locator('[data-site-menu]').evaluate(menu => menu.getBoundingClientRect().right) <= 390, `${what}: Menu is on the screen`);
+    assert.equal(await page.evaluate(() => innerWidth), 390, `${what}: the phone does not zoom out to fit`);
+  }
+});
