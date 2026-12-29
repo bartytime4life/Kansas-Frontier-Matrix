@@ -7,7 +7,7 @@ import * as vinextServer from 'vinext/shims/server';
 const require = createRequire(import.meta.url);
 const nativeServer = require('next/server');
 
-test('the installed Next runtime and lock agree outside the affected cache-race range', async () => {
+test('the installed Next runtime and lock agree on the December security patch line', async () => {
   const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
   const installed = require('next/package.json').version;
@@ -20,6 +20,10 @@ test('the installed Next runtime and lock agree outside the affected cache-race 
   // starts at 16.3.0. Both end at 16.4.4 and are patched in 16.4.5.
   assert.ok(!(major === 16 && (minor === 2 || minor === 3 || minor === 4 && patch <= 4)),
     `Next ${installed} is in the reviewed affected range`);
+  // The December 2026 release fixes the reviewed 16.x ranges in 16.5.2.
+  // Keep the established November guard and the ordinary request/response tests.
+  assert.ok(major === 16 && (minor > 5 || minor === 5 && patch >= 2),
+    `Next ${installed} predates the reviewed December security patches`);
 });
 
 for (const [name, { NextRequest, NextResponse }] of [['installed Next', nativeServer], ['vinext production shim', vinextServer]]) {

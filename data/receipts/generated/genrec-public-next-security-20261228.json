@@ -1,0 +1,111 @@
+{
+  "receipt_id": "genrec-public-next-security-20261228",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "package.json",
+    "package-lock.json",
+    "tests/next-runtime-compatibility.test.mjs",
+    "docs/godaddy-node-preview.md"
+  ],
+  "artifact_hashes": {
+    "package.json": "sha256:311d67aea6847baf0a413d2c32d1453174bbef5285058ca1f4188617f5c90dd8",
+    "package-lock.json": "sha256:47a0e03104daa0498d8143efdb715346000774ee3ac40e9958965a88c4243dde",
+    "tests/next-runtime-compatibility.test.mjs": "sha256:ba4622b48ef229f1279f18bba23025a3be8a2afe740e0f4d37714967fc113903",
+    "docs/godaddy-node-preview.md": "sha256:4b90cd4d31dd313e33e0a0543ac3650c4354b144c5a9e194f633f0e94d73c6cb"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex GPT-6",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "repository inspection",
+      "official release readback",
+      "isolated dependency installation",
+      "local validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:f858e7b90ee58878503e39a743cc5f54be92bfd07c8696476429000b6daedb29"
+    ],
+    "attached_docs": [
+      "AGENTS.md",
+      "docs/godaddy-node-preview.md"
+    ],
+    "evidence_refs": [
+      "repo:a0-hosted-ai-web-20261017@b4fc5d4612852f5ff726d1dec9ab5be6ea22c4e7",
+      "repo:main@73f21012bf84a8bdfe6f92c6f7f2ba8f2e9f99e0:docs/doctrine/directory-rules.md",
+      "https://nextjs.org/blog/december-2026-security-release",
+      "https://github.com/vercel/next.js/releases/tag/v16.5.3"
+    ]
+  },
+  "truth_labels": {
+    "package.json": "PROPOSED",
+    "package-lock.json": "PROPOSED",
+    "tests/next-runtime-compatibility.test.mjs": "PROPOSED",
+    "docs/godaddy-node-preview.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "locked-install",
+      "outcome": "PASS",
+      "reason": "npm ci installs507packages on Node22.24.0; existing Vinext Node runtime and overrides retained."
+    },
+    {
+      "gate": "build-and-node-tests",
+      "outcome": "PASS",
+      "reason": "Candidate npm test builds and reports5294total5267passed27skipped0failed. No assertion/deadline/skipped-case changes outside the runtime version floor."
+    },
+    {
+      "gate": "baseline-environment-recheck",
+      "outcome": "PASS",
+      "reason": "Preupgrade full run reported5256passed5failed25skipped because the sparse checkout omitted committed .openai hosting/Worker files. Materializing them and rerunning the unchanged affected files reports11passed2skipped0failed. The full baseline was not rerun after that repair. Earlier Node22.13.1 SQLite/TypeScript failures and interrupted run are environment evidence, not passing full-suite acceptance."
+    },
+    {
+      "gate": "runtime-version-negative-control",
+      "outcome": "PASS",
+      "reason": "New December version guard fails on installed16.4.6 as intended, with the two ordinary request/response cases still passing. On installed16.5.3 all3compatibility tests pass."
+    },
+    {
+      "gate": "lint-and-types",
+      "outcome": "PASS",
+      "reason": "npm run lint -- --max-warnings=9 exits0 with0errors9warnings; tsc --noEmit -p . exits0."
+    },
+    {
+      "gate": "hosted-provider-browser-and-human-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No provider, inference, private store, browser/device, deployed identity, release acceptance or independent human review performed. Hosted exact-head CI remains separate."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "next-december-security-release",
+      "validated": true,
+      "evidence_ref": "https://nextjs.org/blog/december-2026-security-release"
+    },
+    {
+      "id": "next-stable-patch-release",
+      "validated": true,
+      "evidence_ref": "https://github.com/vercel/next.js/releases/tag/v16.5.3"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-29T01:36:43Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Use existing root package files, tests/, docs/ and data/receipts/generated/ responsibilities. Main Site/Worker change is separate; no source composition, Node/Worker, policy, access, rights, source admission, operational publication or real-water release transition. Restore these four source artifacts together to roll back, recognizing the older runtime advisory ranges. No monitoring automation or security records changed."
+}
