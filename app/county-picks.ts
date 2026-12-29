@@ -23,7 +23,7 @@ type Line = readonly (number | null)[];
 /** One county's own words for a record. `value` is what the counties are ordered by. */
 type Told = Readonly<{ value: number; show: string; unit: string; change: string; line: Line }>;
 type Candidate = Readonly<{ id: string; topic: PickTopic; label: string; section: string; /** The headline's name for the same record. */ same?: readonly string[]; /** Only a high place is worth telling. */ high?: boolean; tell: (fips: string) => Told | null }>;
-export type Pick = Readonly<{ id: string; topic: PickTopic; label: string; section: string; show: string; unit: string; change: string; /** "2nd highest of 105", only near an end. */ place: string | null; line: Line; years: readonly [number, number] }>;
+export type Pick = Readonly<{ id: string; topic: PickTopic; label: string; section: string; show: string; unit: string; change: string; /** "2nd highest of 105", only near an end. */ place: string | null; line: Line; /** The year of each point of the line. */ at: readonly number[] }>;
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }), one = (value: number) => value.toFixed(1);
 const mean = (row: Line) => { const known = row.filter((value): value is number => value !== null); return known.reduce((sum, value) => sum + value, 0) / known.length; };
@@ -45,10 +45,10 @@ export function against(now: number, then: number, when: string): string {
 const change = (now: number, then: number) => ({ times: now / then >= 2 ? now / then < 10 ? one(now / then).replace(/\.0$/, "") : whole.format(now / then) : null, percent: Math.round((now / then - 1) * 100) });
 const most = (row: Line, years: readonly number[]) => { let at = 0; row.forEach((value, i) => { if ((value ?? -1) > (row[at] ?? -1)) at = i; }); return { year: years[at], value: row[at]! }; };
 
-function candidates(): { list: Candidate[]; years: Record<string, readonly [number, number]> } {
+function candidates(): { list: Candidate[]; years: Record<string, readonly number[]> } {
   const { tables } = figures(), climate = climateYears(), recent = `${climate.at(-30)}–${climate.at(-1)}`, early = `${climate[0]}–${climate[29]}`;
-  const years: Record<string, readonly [number, number]> = { warmth: [climate[0], climate.at(-1)!], rain: [climate[0], climate.at(-1)!], older: [AGE_FIRST, AGE_LAST] };
-  for (const id of ["levels", "flow", "wheat", "corn", "soybeans", "cattle", "people", "jobs", "homes", "quakes", "logs"]) years[id] = [tables[id].years[0], tables[id].years.at(-1)!];
+  const years: Record<string, readonly number[]> = { warmth: climate, rain: climate, older: Array.from({ length: AGE_LAST - AGE_FIRST + 1 }, (_, i) => AGE_FIRST + i) };
+  for (const id of ["levels", "flow", "wheat", "corn", "soybeans", "cattle", "people", "jobs", "homes", "quakes", "logs"]) years[id] = tables[id].years;
   /** The newest year in which enough counties have a figure. */
   const newest = (id: string) => tables[id].years.findLastIndex((_, i) => Object.values(tables[id].by).filter(row => row[i] !== null).length >= (id === "levels" ? MIN_WELLS : MIN_RANKED));
   /** The first year this county has a figure, and that figure. */
@@ -90,7 +90,7 @@ function tenYears(years: readonly number[], row: Line, at: number): string {
 }
 
 type Ranked = Readonly<{ candidate: Candidate; told: Told; /** 0 in the middle of the order, 1 at either end. */ far: number; place: string | null }>;
-let held: { ranked: Record<string, Ranked[]>; years: Record<string, readonly [number, number]> } | null = null;
+let held: { ranked: Record<string, Ranked[]>; years: Record<string, readonly number[]> } | null = null;
 /** Every record of every county with its place, worked out once. */
 function ranked() {
   if (held) return held;
@@ -127,7 +127,8 @@ export function countyPicks(fips: string, headline: string | null = null): Pick[
   for (const topic of TOPIC_ORDER) { const best = farthest(open(topic)); if (best) used.push(best); }
   while (used.length < FEWEST) { const next = farthest(open(null)); if (!next) break; used.push(next); }
   return used.sort((a, b) => TOPIC_ORDER.indexOf(a.candidate.topic) - TOPIC_ORDER.indexOf(b.candidate.topic)).map(({ candidate: { id, topic, label, section }, told, place }) => {
-    const history = id === "borders" ? countyHistory(fips)! : null;
-    return { id, topic, label, section, show: told.show, unit: told.unit, change: told.change, place, line: told.line, years: history ? [Number(history.created.slice(0, 4)), Number(history.versions.at(-1)!.end.slice(0, 4))] : id === "peak" ? [populationSeries(countyHistory(fips)!).counted[0][0], 2020] : all.years[id] };
+    const born = id === "borders" ? Number(countyHistory(fips)!.created.slice(0, 4)) : 0;
+    const at = born ? told.line.map((_, i) => born + i) : id === "peak" ? populationSeries(countyHistory(fips)!).counted.map(([year]) => year) : all.years[id];
+    return { id, topic, label, section, show: told.show, unit: told.unit, change: told.change, place, line: told.line, at };
   });
 }

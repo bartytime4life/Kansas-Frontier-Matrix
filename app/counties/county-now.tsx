@@ -27,6 +27,9 @@ export function CountyNow({ fips, name, slug, center }: { fips: string; name: st
   const near = weather.data ? nearestObservation(weather.data.records, center) : null, named = alerts.data && now ? [...new Set(alertsForCounty(alerts.data.countyAlerts, fips, now).map(alert => alert.event))] : [];
   const air = near && now ? <><strong>{Math.round(toF(near.record.tempC!))}°F</strong> at {airport(near.record)}, {clockTime(near.record.observedAt, fips, now)}.</>
     : weather.data ? "No airport near enough has reported a temperature." : weather.failed ? "The latest temperature isn’t available right now." : "Getting the latest temperature.";
-  const warned = alerts.data ? named.length ? <strong>In force: {named.slice(0, 2).join(", ")}{named.length > 2 ? ` and ${named.length - 2} more` : ""}.</strong> : "No weather alert names this county." : alerts.failed ? "Weather alerts aren’t available right now." : "";
+  // An alert from an earlier answer is still worth knowing, but only a fresh answer can say that there is none.
+  const events = `${named.slice(0, 2).join(", ")}${named.length > 2 ? ` and ${named.length - 2} more` : ""}`;
+  const warned = alerts.data && named.length ? <strong>{alerts.failed ? "In force when last checked" : "In force"}: {events}.</strong>
+    : alerts.failed ? "Weather alerts aren’t available right now." : alerts.data ? "No weather alert names this county." : "";
   return <p className={styles.now} data-end role="status" aria-label={`Today in ${name}`}><b>Today</b> <span>{air} {warned}</span> <Link href={`/today?county=${slug}`}>More about today</Link></p>;
 }

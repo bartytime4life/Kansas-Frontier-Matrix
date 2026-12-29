@@ -21,6 +21,7 @@ async function load(path) {
   return exports;
 }
 const { countyPicks, since, against } = await load('app/county-picks.ts'), { COUNTY_PAGES } = await load('app/county-pages.ts');
+const { sparkPath } = await load('app/counties/spark-path.ts');
 const { COUNTY_TOPICS, topicSections, topicHolds } = await load('app/counties/county-topics.ts'), { countyClimate } = await load('app/kansas-county-climate.ts');
 const { facts } = JSON.parse(await readFile('app/county-arrival.generated.json', 'utf8')), headline = fips => facts[fips].figure ?? facts[fips].kind;
 const TOPICS = ['weather', 'water', 'farms', 'people', 'ground', 'history'];
@@ -35,7 +36,7 @@ test('all 105 counties get five or six facts, in the order of the topics, each l
     for (const pick of picks) {
       assert.ok(topicSections(pick.topic, fips).some(([id]) => id === pick.section), `${name}: ${pick.section}`);
       assert.ok(pick.line.filter(value => value !== null).length > 1, `${name}: ${pick.id} has a change over time to draw`);
-      assert.ok(pick.years[0] < pick.years[1] && pick.show && pick.unit && pick.change, `${name}: ${pick.id}`);
+      assert.ok(pick.at.length === pick.line.length && pick.at.every((year, i) => !i || year > pick.at[i - 1]) && pick.show && pick.unit && pick.change, `${name}: ${pick.id}`);
       assert.doesNotMatch([pick.show, pick.unit, pick.change, pick.place].join(' '), /NaN|undefined|null|Infinity/, `${name}: ${pick.id}`);
     }
   }
@@ -71,4 +72,16 @@ test('the six topics hold every section of the page once, and leave out those a 
   assert.equal(topicHolds('farms', '20191'), 'Farms, crops and cattle');
   const page = await readFile('app/counties/county-page.tsx', 'utf8'), found = [...page.matchAll(/<CountyTopic id="(\w+)"/g)].map(([, id]) => id); assert.deepEqual(found, TOPICS);
   for (const { fips } of COUNTY_PAGES) for (const topic of TOPICS) assert.ok(topicSections(topic, fips).length, `${fips} ${topic}`);
+});
+
+test('a small line keeps its years in proportion, and breaks where years are missing', () => {
+  assert.equal(sparkPath([0, 5, 10, 10], [1960, 1970, 1980, 1981]), 'M0.0 22.0L47.6 12.0L95.2 2.0L100.0 2.0', 'a census step takes ten times the room of a year');
+  assert.equal(sparkPath([0, 10, 0, 10], [1900, 1901, 1913, 1914]).match(/M/g).length, 2, 'twelve missing years are not drawn over');
+  assert.equal(sparkPath([1, null, 1], [1, 2, 3]), 'M0.0 12.0M100.0 12.0');
+  const people = countyPicks('20191').find(pick => pick.id === 'people'); assert.equal(people.at[0], 1860); assert.ok(sparkPath(people.line, people.at).split('L').length > 40);
+});
+
+test('an old answer about alerts never says that there is none', async () => {
+  const code = await readFile('app/counties/county-now.tsx', 'utf8');
+  assert.ok(code.indexOf('alerts.failed ? "Weather alerts aren’t available') < code.indexOf('"No weather alert names this county."'));
 });
