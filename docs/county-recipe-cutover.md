@@ -2,7 +2,7 @@
 
 **Source qualified; operational cutover held.** This record supplements
 [county publication](county-history-publication.md) and the
-[second-PC procedure](second-pc-pipeline.md). It is not an owner delegation.
+owner's private pipeline procedure. It is not an owner delegation.
 
 ## Exact source and prior work
 

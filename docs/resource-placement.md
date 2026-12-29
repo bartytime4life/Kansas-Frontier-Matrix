@@ -2,7 +2,7 @@
 
 **Status:** Accepted design; first implementation prepared for the existing GoDaddy application. Publication must be verified separately.
 **Date:** 2026-11-24
-**Direction:** Owner-requested optimization of the public KFM site, dev DATA14TB storage, and visitors' active work. No new paid services, subscriptions, hosting plan changes, or required local installation.
+**Direction:** Owner-requested optimization of the public KFM site, the data computer’s storage, and visitors' active work. No new paid services, subscriptions, hosting plan changes, or required local installation.
 
 ## Decision
 
@@ -27,7 +27,7 @@ flowchart LR
 | Site shell, styles, icons, legends and code | Versioned, precompressed assets; optional tool modules on demand | Source/build work only | Open the map before downloading optional tools |
 | Terrain Ground overview | Bundled dated Kansas overview; prepared public view cache | Source rasters, reprojection and new detailed views | Progressive terrain, same source values and NoData; readable scale and provenance |
 | Surface and canopy | Compact prepared grids and their parent receipts | Classified returns, complete native support, scientific derivation and validation | Show supported areas; explicit gaps where a defensible surface is unavailable |
-| Raw LiDAR and source archives | Keep out of normal page delivery | DATA14TB originals, manifests, checksums and reproducible processing | Optional inspection of a bounded selection; no statewide raw download on page load |
+| Raw LiDAR and source archives | Keep out of normal page delivery | Originals, manifests, checksums and reproducible processing | Optional inspection of a bounded selection; no statewide raw download on page load |
 | Data Library and station catalogues | Persist reusable public first pages and definitions; retain existing in-memory cache | Full indexed databases, later pages and queries | Familiar collections can reopen after a host restart without another dev trip |
 | Science tools | Shared source descriptions, compact validated inputs, prepared summaries | Large regional jobs, spatial joins and expensive statistics | Small selected-region calculations, linked inspection and exports; cancel obsolete work |
 | Live weather, radar, aviation, alerts and gauges | Existing source-specific short-lived requests/caches | Existing archive ingestion where applicable | Preserve observation time and existing refresh cadence; do not relabel saved observations as live |

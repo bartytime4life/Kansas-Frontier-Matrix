@@ -84,8 +84,7 @@ the separate `water-readiness-20261128` real-USGS recovery packet.
 
 ## When hosted pipeline storage is disabled
 
-The [recorded operating decision](second-pc-pipeline.md#current-state)
-keeps pipeline data on the PC. The approved local-data relay is a separate path;
+The recorded operating decision keeps pipeline data off the web host. The approved local-data relay is a separate path;
 it does not make a reviewed water package available through the governed routes.
 Do not enable hosted pipeline storage to make this test or an availability
 indicator turn green.

@@ -14,7 +14,7 @@
 ## Which instructions apply?
 
 - **Public application.** Use the [anonymous access decision](login-removal-20261019.md) for sign-in questions. Older account setup belongs to the previous application.
-- **Local work.** Check [private Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-intake-studio.md) for originals and reviews. A deferred [pipeline job](second-pc-pipeline.md) needs a later completion receipt.
+- **Local work.** Check [private Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-intake-studio.md) for originals and reviews.
 - **Delivery.** Pair [build identity](build-identity-checkout-counts-20261121.md) with [retained assets](retained-client-assets-20261122.md) and an observed browser task. A [preserved Site](SITE_PRESERVATION.md) is a distinct baseline.
 
 ## Browse by subject
@@ -24,7 +24,6 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 <details>
 <summary>Hosted application and access (23)</summary>
 
-- [Local PC site files](LOCAL_PC_SITE_FILES.md)
 - [Site feature connection action map](SITE_FEATURE_CONNECTION_ACTION_MAP.md)
 - [Site preservation](SITE_PRESERVATION.md)
 - [Build identity checkout counts · 2026-11-21](build-identity-checkout-counts-20261121.md)
@@ -46,28 +45,14 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Site security review · 2026-12-12](site-security-review-2026-12-12.md)
 - [Site synchronization · 2026-10-06](site-synchronization-2026-10-06.md)
 - [Site synchronization · 2026-10-09](site-synchronization-2026-10-09.md)
-- [Sites Qwen service adapter · 2026-10-19](sites-qwen-service-adapter-20261019.md)
 
 </details>
 
 <details>
 <summary>Chat and local inference (15)</summary>
 
-- [AI queue completion · 2026-10-18](ai-queue-completion-20261018.md)
-- [AI selection context · 2026-10-17](ai-selection-context-20261017.md)
-- [AI sitewide workflows · 2026-10-17](ai-sitewide-workflows-20261017.md)
-- [AI usefulness review · 2026-10-17](ai-usefulness-review-20261017.md)
 - [Chat composer reach · 2026-10-18](chat-composer-reach-20261018.md)
-- [Embedded AI qualification](embedded-ai-qualification.md)
-- [Home inference repair review · 2026-10-20](home-inference-repair-review-20261020.md)
-- [Home Ollama inference](home-ollama-inference.md)
-- [Hosted Ollama qualification](hosted-ollama-qualification.md)
-- [Hosted Qwen memory fit · 2026-10-19](hosted-qwen-memory-fit-20261019.md)
-- [Hosted Qwen preview · 2026-10-18](hosted-qwen-preview-20261018.md)
-- [Hosted Qwen quality · 2026-10-18](hosted-qwen-quality-20261018.md)
 - [Live context kept answers · 2026-11-22](live-context-kept-answers-20261122.md)
-- [Live Qwen UI readiness · 2026-10-19](live-qwen-ui-readiness-20261019.md)
-- [PC inference](pc-inference.md)
 
 </details>
 
@@ -80,16 +65,12 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Database connection only](database-connection-only.md)
 - [Database intake status](database-intake-status.md)
 - [Free data history delivery](free-data-history-delivery.md)
-- [Local data acceptance · 2026-11-01](local-data-acceptance-2026-11-01.md)
 - [Local data relay](local-data-relay.md)
 - [Local map archive](local-map-archive.md)
-- [Local PC consolidation](local-pc-consolidation.md)
-- [PC storage qualification](pc-storage-qualification.md)
 - [Pipeline source review](pipeline-source-review.md)
 - [Provider drift repairs · 2026-11-22](provider-drift-repairs-20261122.md)
 - [Recovered data API](recovered-data-api.md)
 - [Resource placement](resource-placement.md)
-- [Second PC pipeline](second-pc-pipeline.md)
 - [Unified download workspace](unified-download-workspace.md)
 - [Upstream failure status · 2026-11-22](upstream-failure-status-20261122.md)
 
@@ -297,6 +278,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Mobile topic builder](mobile-topic-builder.md)
 - [Page identity · 2026-11-23](page-identity-20261123.md)
 - [Public hosted AI](public-hosted-ai.md)
+- [Vertical Atlas](vertical-atlas.md)
 - [Public map validation · 2026-10-08](public-map-validation-20261008.md)
 - [Responsive panel continuity](responsive-panel-continuity.md)
 - [Responsive time controls](responsive-time-controls.md)

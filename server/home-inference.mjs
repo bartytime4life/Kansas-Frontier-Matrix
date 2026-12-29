@@ -102,7 +102,7 @@ export function createRelayClient({relay,secret}){
 // Mirrors the embedded model's discussion shape so public-ai-handler.mjs keeps
 // its own continuation, repetition and output checks unchanged.
 export function discussionMessages({question,style='plain',depth='brief',history=[],context='',facts=''},maxInputChars){
- const system={role:'system',content:discussionSystem({profile:'context-aware-v2',style,depth,hasContext:Boolean(context)})};
+ const system={role:'system',content:discussionSystem({style,depth,hasContext:Boolean(context)})};
  const retained=history.slice(),previous=question===CONTINUE_REPLY?retained.pop():null;
  if(question===CONTINUE_REPLY&&(!previous||previous.question===CONTINUE_REPLY))throw error('MODEL_CONTEXT_LIMIT');
  // The website's checked facts stand right before the question that they belong to.
