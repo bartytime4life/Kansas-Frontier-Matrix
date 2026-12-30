@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FOOTER_GROUPS } from "./site-pages";
+import { EVERYTHING, FOOTER_GROUPS } from "./site-pages";
 import styles from "./site-navigation.module.css";
 
 /** Links under every page, so no page is a dead end. */
@@ -11,7 +11,7 @@ export default function SiteFooter() {
         <p className={styles.title}>{group.title}</p>
         <ul>{group.pages.map(page => <li key={page.href}><Link href={page.href} prefetch={false}>{page.title}</Link></li>)}</ul>
       </div>)}
-      <p className={styles.all}><Link href="/all-pages" prefetch={false}>See all pages <span aria-hidden="true">→</span></Link></p>
+      <p className={styles.all}><Link href={EVERYTHING.href} prefetch={false}>{EVERYTHING.title} <span aria-hidden="true">→</span></Link></p>
     </nav>
   </div>;
 }

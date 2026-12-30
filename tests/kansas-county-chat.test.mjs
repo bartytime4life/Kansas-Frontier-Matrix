@@ -155,8 +155,8 @@ test('the weather right now is on the Today page, and the conversation stays wit
   ['Which county is the hottest right now?',NOTE,'which county is the hottest'],
   ['Which county is the hottest?',LOOKED_UP,'Sumner County','58.2'],
  ]);
- assert.deepEqual(results[0].context.references.map(({url,label})=>[url,label]),[['/today?county=ellis','Today in Ellis County']]);
- assert.deepEqual(results[2].context.references.map(({url})=>url),['/today']);
+ assert.deepEqual(results[0].context.references.map(({url,label})=>[url,label]),[['/counties/ellis#county-today','Today in Ellis County']]);
+ assert.deepEqual(results[2].context.references.map(({url})=>url),['/counties']);
 });
 
 test('“here” and “this county” are the county picked on the map',async()=>{

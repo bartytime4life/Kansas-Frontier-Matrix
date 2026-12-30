@@ -66,7 +66,6 @@ test('links to the journey, the games and other county pages show the right pict
   const origin = `http://127.0.0.1:${port}`, picture = async path => { const html = await (await fetch(origin + path)).text(), of = name => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]+)"`))?.[1].replace('https://kansasfrontiermatrix.com', ''); assert.equal(of('og:image'), of('twitter:image'), path); return of('og:image'); };
   const seen = { '/journey': 'journey', '/journey?county=riley': 'riley', '/journey?county=nowhere': 'journey', '/kansas-guess': 'kansas-guess', '/older-map': 'older-map', '/today?county=riley': 'riley', '/county-family-tree?county=riley': 'riley', '/county-poster?county=riley': 'riley' };
   for (const [path, name] of Object.entries(seen)) assert.equal(await picture(path), `/share/${pictures[name].wide}`, path);
-  assert.match(await (await fetch(`${origin}/today`)).text(), /<meta property="og:title" content="Today in my county"/, 'a page without a county keeps its own words');
   for (const file of Object.values(pictures.riley)) { const response = await fetch(`${origin}/share/${file}`); assert.equal(response.status, 200); assert.equal(response.headers.get('content-type'), 'image/jpeg'); await response.arrayBuffer(); }
   // The rule for everyone else keeps addresses with a question mark out of search results.
   const robots = await (await fetch(`${origin}/robots.txt`)).text(), [everyone, previews] = robots.split(/\n\n/);

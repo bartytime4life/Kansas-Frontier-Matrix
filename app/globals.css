@@ -4897,7 +4897,6 @@ input[type="file"]:not(:disabled)::file-selector-button{cursor:pointer}
 .atlas-studio .topbar > .map-start { grid-area:features;align-self:stretch;display:flex;align-items:center;gap:8px;min-width:0;border-top:1px solid #365361;overflow-x:auto;scrollbar-width:none;color:#c7dce4;font-size:14px; }
 .map-start > span { flex:none;padding-right:4px; }
 .map-start > :is(a, button) { flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #537482;border-radius:999px;background:#123342;color:#edf4ee;font:inherit;text-decoration:none;cursor:pointer; }
-.map-start > a { border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px; }
 .map-start > :is(a, button):hover { border-color:#88a9b1;background:#1c3c48; }
 .map-start > :is(a, button):focus-visible { outline:2px solid #f0cb82;outline-offset:-3px; }
 @media(max-height:480px) and (min-width:501px){ .atlas-studio .topbar > .map-start { border-top:0; } .map-start > span { display:none; } }

@@ -81,7 +81,7 @@ download.
   of the same name, the note names its county seat. It never says that the other county
   does not exist.
 - A ranking by crime, poverty, deaths or damage. KFM does not make one.
-- The weather right now. The note links `/today`, which has it, for the county in question.
+- The weather right now. The note links the Today part of the page of the county in question, which has it.
 - A comparison by something that KFM has no figures for. The model would only guess.
 
 **A question that asks for more than a figure still goes to the model**, such as "Why

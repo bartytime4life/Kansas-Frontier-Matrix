@@ -23,10 +23,10 @@ comes along.
   single county was. Royce area 430 is left out because its dates belong to another nation's treaties.
 - River columns stop growing at 16 times a usual year (1991 to 2020), because some gauges on the Arkansas River have
   since nearly dried up.
-- "Right now" reads the same two feeds as `/today` (airport weather, USGS river flow), only once the visitor is two
+- "Right now" reads the same two feeds as Today on a county page (airport weather, USGS river flow), only once the visitor is two
   chapters away, then every 5 and 15 minutes. A county shows its nearest station's own temperature and its largest
   reporting gauge's own flow, never an average or a filled-in value. A source that does not answer leaves the map gray,
-  says so and offers a retry; a failed refresh keeps the last answer and says that. Warnings stay on `/today`, and the
+  says so and offers a retry; a failed refresh keeps the last answer and says that. Warnings stay on the county page, and the
   card says this is not a warning service.
 - Reduced motion: no camera flight, dust or lightning, and Play moves in still steps. Without WebGL a flat map shows the same figures, and
   the text reads without either.

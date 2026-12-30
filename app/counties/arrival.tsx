@@ -160,7 +160,7 @@ export function Arrival(props: ArrivalProps) {
       <p className={styles.fact}>{fact.sentence}</p>
       <p className={styles.figure}><b>{fact.show}<i ref={number as React.RefObject<HTMLElement>} aria-hidden="true" /></b> <span>{fact.unit}</span>{(act === "borders" || act === "river") && <em aria-hidden="true"><strong ref={year as React.RefObject<HTMLElement>} /><small ref={note as React.RefObject<HTMLElement>} /></em>}</p>
       <p className={styles.source}><a href={fact.source.section ? `#${fact.source.section}` : fact.source.href}>{fact.source.label}{ranked && fact.year ? `, ${fact.year}` : ""}</a></p>
-      <CountyNow fips={fips} name={`${name} County`} slug={slug} center={props.center} />
+      <CountyNow fips={fips} name={`${name} County`} center={props.center} />
       <p className={styles.caption} aria-hidden="true"><strong>{caption}</strong><span>{scale}</span></p>
     </div>
     <div ref={foot} className={styles.foot}>

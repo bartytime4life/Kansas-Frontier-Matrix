@@ -60,7 +60,7 @@ denied with HTTP 403. This candidate has not been merged, published or deployed.
 
 ## Topics index navigation
 
-The subject index at `/topics` uses document scrolling so readers can move
+The subject index at `/topics` was joined into the model on 2026-12-30; the expert map's topic guide holds its subtopics, limits and tools. It used document scrolling so readers can move
 between the group links, subject cards and their expandable source lists. Its
 header links wrap on narrow screens. Each map-layer or imagery link identifies its
 subject in its accessible name while retaining the same visible label and URL.

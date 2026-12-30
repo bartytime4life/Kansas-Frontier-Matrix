@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { TopicId } from "./layer-workspaces";
 
 /** A few good first maps, each opened with one tap. */
@@ -16,6 +15,5 @@ export function MapStart({ fresh, onChoose }: { fresh: boolean; onChoose: (topic
   return <nav className="map-start" data-fresh={fresh} aria-label="Maps to start with">
     <span>Start with</span>
     {STARTING_MAPS.map(map => <button type="button" key={map.topic} onClick={() => onChoose(map.topic)}>{map.name}</button>)}
-    <Link href="/topics" prefetch={false}>All topics</Link>
   </nav>;
 }

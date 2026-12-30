@@ -152,31 +152,14 @@ test("grouped accessible selector validates topic values and guides dispatch exi
   h.dispose();
 });
 
-test("rendered topic index binds counts to current inventories and opens valid topic and imagery links", async () => {
-  const h = await componentHarness("app/topics/page.tsx", { "next/link": { default: "a" }, "../layer-workspaces": topics, "../live-context": context, "../earth-engine-context": imagery, "../feature-catalog": features, "./topics.module.css": { default: {} } });
-  const tree = h.render(h.exports.default, {});
-  const cards = nodes(tree, node => node.type === "article");
-  assert.equal(cards.length, topics.TOPIC_STRUCTURE.length);
-  for (const card of cards) {
-    const topic = topics.topicDefinition(card.props.id);
-    const summaries = nodes(card, node => node.type === "summary");
-    assert.equal(summaries[0].props.children.at(-1), context.OFFICIAL_CONTEXT_SOURCES.filter(source => topics.officialSourceTopics(source.id).includes(card.props.id)).length);
-    const layerLink = findNode(card, node => node.props?.href === `/?topic=${topic.id}`);
-    assert.equal(layerLink.props["aria-label"], `Browse map layers for ${topic.title}`);
-    const imageryLink = findNode(card, node => node.props?.href === `/?topic=${topic.id}&layerView=imagery`);
-    if (imagery.EARTH_ENGINE_CONTEXT_LAYERS.some(layer => topics.imageryTopics(layer.id).includes(topic.id))) {
-      assert.equal(imageryLink.props["aria-label"], `Browse related imagery for ${topic.title}`);
-    } else {
-      assert.equal(imageryLink, undefined);
-    }
-  }
-  for (const anchor of nodes(tree, node => typeof node.props?.href === "string" && node.props.href.startsWith("/?topic="))) {
-    const params = new URLSearchParams(anchor.props.href.slice(2));
-    assert.notEqual(topics.restoreTopic(params.get("topic")), "all");
-  }
-  for (const anchor of nodes(tree, node => typeof node.props?.href === "string" && node.props.href.startsWith("/"))) {
-    const url = new URL(anchor.props.href, "https://example.test");
-    await access(`app${url.pathname === "/" ? "" : url.pathname}/page.tsx`);
+test("the expert map's guide to a subject holds what the older list of subjects held", async () => {
+  const h = await componentHarness("app/topic-navigation.tsx", { "next/link": { default: "a" }, "./layer-workspaces": topics }, { URLSearchParams });
+  for (const topic of topics.TOPIC_STRUCTURE) {
+    const guide = h.render(h.exports.TopicGuide, { value: topic.id }), text = JSON.stringify(guide);
+    for (const words of [topic.description, topic.limitation, ...topic.facets]) assert.ok(text.includes(JSON.stringify(words).slice(1, -1)), `${topic.id}: ${words.slice(0, 40)}`);
+    const links = nodes(guide, node => node.type === "a").map(node => node.props.href);
+    assert.deepEqual(links, topic.resources.map(resource => resource.href));
+    for (const href of links.filter(href => href.startsWith("/"))) { const { pathname } = new URL(href, "https://example.test"); await access(`app${pathname === "/" ? "" : pathname}/page.tsx`).catch(() => access(`app${pathname}/page.jsx`)); }
   }
   h.dispose();
 });

@@ -2987,16 +2987,17 @@ for (const [width, height] of [[1366, 768], [390, 844]]) {
         }
       }
     });
-    await t.test('real Topics link and browser back/forward', async () => {
+    await t.test('a real subject link and browser back/forward', async () => {
       await p.call('Storage.clearDataForOrigin', { origin: origin.origin, storageTypes: 'local_storage' });
-      await p.call('Page.navigate', { url: new URL('/topics', origin).href });
-      await p.wait(`document.querySelector('a[href="/?topic=engineering"]')`, 'Topics catalogue');
+      await p.call('Page.navigate', { url: new URL('/science?show=sources', origin).href });
+      await p.wait(`document.querySelector('a[href="/?topic=engineering"]')`, 'the subjects on the Labs page');
+      await p.evaluate(`document.querySelector('a[href="/?topic=engineering"]').closest('details')?.setAttribute('open','')`);
       await p.evaluate(`document.querySelector('a[href="/?topic=engineering"]').focus()`);
       await p.key('Enter', 'Enter', 13);
       await p.wait(`document.querySelector('[aria-label="Layer topic"]')?.value === 'engineering'`, 'real catalogue link');
       await p.unobstructed('[aria-label="Layer topic"]');
       await p.evaluate('history.back()');
-      await p.wait(`location.pathname === '/topics' && document.querySelector('a[href="/?topic=engineering"]')`, 'back to catalogue');
+      await p.wait(`location.pathname === '/science' && document.querySelector('a[href="/?topic=engineering"]')`, 'back to catalogue');
       await p.evaluate('history.forward()');
       await p.wait(`document.querySelector('[aria-label="Layer topic"]')?.value === 'engineering'`, 'forward restores topic');
       await p.unobstructed('[aria-label="Layer topic"]');
@@ -3018,10 +3019,10 @@ for (const [width, height] of [[1366, 768], [390, 844]]) {
   });
 }
 
-test('Topics and missing pages scroll at a short phone viewport', { timeout: 45000 }, async t => {
+test('The list of everything and missing pages scroll at a short phone viewport', { timeout: 45000 }, async t => {
   const width = 320, height = 320;
   const b = await browser(t, 'default'), p = await pageSession(b, width, height);
-  for (const [path, selector] of [['/topics', 'main a[aria-label^="Browse map layers for "]'], ['/missing-page-check', 'main.kfm-not-found nav a']]) {
+  for (const [path, selector] of [['/all-pages', 'main section li a'], ['/missing-page-check', 'main.kfm-not-found nav a']]) {
     await p.call('Page.navigate', { url: new URL(path, origin).href });
     await p.wait(`location.pathname===${JSON.stringify(path)} && document.readyState==='complete' && document.querySelector(${JSON.stringify(selector)})`, 'document route is ready');
     assert.equal(await p.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), false, path);
@@ -5513,7 +5514,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
       await p.evaluate(`document.querySelector('${selector}').focus({preventScroll:true})`);
       assert.equal(await p.evaluate(`document.activeElement?.matches('${selector}:focus-visible')`), true, 'the direct entry has visible keyboard focus');
       await p.key('Enter', 'Enter', 13);
-      const labs = '[data-site-panel] h2 a[href="/science"]';
+      const labs = '[data-site-panel] a[href="/science"]';
       await p.wait(`document.querySelector('${labs}')`, 'the shared menu opens over the map');
       await p.evaluate(`document.querySelector('${labs}').focus()`); await p.key('Enter', 'Enter', 13);
       await verifyScience();

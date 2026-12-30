@@ -468,14 +468,13 @@ test('an open category map says what to try, and offers no way to be led off it'
 });
 
 test('an empty map offers a few starting maps that stay still, each opened by one tap',async()=>{
- const h=await componentHarness('app/map-start.tsx',{'next/link':{default:'a'}}),calls=[];
+ const h=await componentHarness('app/map-start.tsx',{}),calls=[];
  const tree=h.render(h.exports.MapStart,{fresh:true,onChoose:topic=>calls.push(topic)});
  const maps=h.exports.STARTING_MAPS;
  assert.ok(maps.length<=7,'a short list');
  for(const {topic} of maps)assert.ok(topic==='drought'||TOPIC_STRUCTURE.some(known=>known.id===topic),topic);
  const press=node=>{if(node?.type==='button')node.props.onClick();[node?.props?.children].flat(Infinity).filter(child=>child?.props).forEach(press);};press(tree);
  assert.deepEqual(calls,[...maps.map(({topic})=>topic)]);
- assert.equal(findNode(tree,node=>node.type==='a').props.href,'/topics','every other topic is one tap away');
  h.dispose();
 });
 

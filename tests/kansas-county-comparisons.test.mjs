@@ -573,8 +573,8 @@ test('Kansas only: a county in another state is not looked up and not denied',()
 });
 
 test('for the weather now, the chat points to the page that has it',()=>{
- for(const [question,url] of [['How hot is it in Reno County right now?','/today?county=reno'],['Is it raining in Ellis County?','/today?county=ellis'],['Is there a tornado warning in Butler County?','/today?county=butler'],['What is the temperature in Hays today?','/today?county=ellis'],['Which county is the hottest right now?','/today'],['Which county got the most rain this week?','/today']]){
-  const found=reply(question);assert.equal(found?.reason,'SITE_NOTE',question);assert.ok(found.text.startsWith('The chat has no live weather. “Today in my county” has the latest report'),question);assert.deepEqual(LINKS(found),[url],question);
+ for(const [question,url] of [['How hot is it in Reno County right now?','/counties/reno#county-today'],['Is it raining in Ellis County?','/counties/ellis#county-today'],['Is there a tornado warning in Butler County?','/counties/butler#county-today'],['What is the temperature in Hays today?','/counties/ellis#county-today'],['Which county is the hottest right now?','/counties'],['Which county got the most rain this week?','/counties']]){
+  const found=reply(question);assert.equal(found?.reason,'SITE_NOTE',question);assert.ok(found.text.startsWith('The chat has no live weather. Each county page has it under “Today”: the latest report'),question);assert.deepEqual(LINKS(found),[url],question);
  }
  assert.match(reply('How much rain does Reno County get?').text,/^Reno County gets 30\.5 inches of rain and snow in an average year/);
  for(const question of ['Why is it so hot in Reno County today?','What was the weather in Reno County in 1936?','Is Haskell County a dry county today?'])assert.equal(reply(question),null,question);

@@ -1,4 +1,4 @@
-// Reads the site's live feeds for one county, for /today. Nothing here is estimated: a reading is the provider's, or missing.
+// Reads the site's live feeds for one county, for the first part of its page. Nothing here is estimated: a reading is the provider's, or missing.
 import type { Feature, FeatureCollection } from "geojson";
 import type { MetarObservation } from "./aviation-weather";
 import type { CountyAlert } from "./county-alerts";
@@ -7,7 +7,7 @@ import { distanceKm } from "./growing-degree-days";
 import { skyCover } from "./surface-obs";
 
 /** A county as the page needs it. Gauges are the USGS stream gauges listed as still reporting: [site number, readable name]. */
-export type TodayCounty = Readonly<{ slug: string; name: string; fips: string; center: readonly [number, number]; path: string; gauges: readonly (readonly [string, string])[] }>;
+export type TodayCounty = Readonly<{ slug: string; name: string; fips: string; center: readonly [number, number]; gauges: readonly (readonly [string, string])[] }>;
 
 export const KM_PER_MILE = 1.609344;
 export const miles = (km: number) => { const value = Math.round(km / KM_PER_MILE); return value < 1 ? "less than a mile" : value === 1 ? "1 mile" : `${value} miles`; };

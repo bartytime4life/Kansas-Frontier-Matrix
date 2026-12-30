@@ -11,6 +11,9 @@ export function fromAddress(search: string, counties: readonly County[]): Shown 
   const options = (topic?.options ?? ["now"]) as readonly string[], shown = asked.get("show"), year = Number(asked.get("year")), picked = place("place"), other = place("with");
   return { picked, other: picked && other !== picked ? other : null, topic: topic?.id ?? null, shown: shown && options.includes(shown) ? shown : options[0], year: Number.isInteger(year) && year > 1800 && year < 2200 ? year : null };
 }
+/** "/topics#water" was a list of subjects. The browser carries the part after # here, and the model opens the topic that holds it. */
+const SUBJECTS: Readonly<Record<string, TopicId>> = { weather: "weather", disaster: "weather", sky: "weather", water: "water", groundwater: "water", agriculture: "farms", people: "people", government: "people", places: "people", geology: "ground", terrain: "ground", ecology: "ground", flora: "ground", fauna: "ground", land: "ground", history: "history" };
+export const subjectAddress = (hash: string) => { const subject = hash.replace(/^#/, ""); return Object.hasOwn(SUBJECTS, subject) ? `?topic=${SUBJECTS[subject]}` : null; };
 /** The part after the path, with its question mark, or nothing for the plain model. */
 export function toAddress({ picked, other, topic, shown, year }: Shown, counties: readonly County[]): string {
   const next = new URLSearchParams(), slug = (fips: string | null) => counties.find(item => item.fips === fips)?.slug;

@@ -195,7 +195,7 @@ export function Journey({ data, initial, share, url }: { data: JourneyData; init
             {picture && <figure className={styles.picture}>{/* eslint-disable-next-line @next/next/no-img-element -- a fixed local file, already sized */}
               <img src={picture.src} width={picture.width} height={picture.height} alt={picture.alt} loading="lazy" />
               <figcaption>{picture.caption} <a href={picture.href}>{picture.credit}</a></figcaption></figure>}
-            {story.link && <p className={styles.more}><Link href={story.id === "now" && county ? `/today?county=${county.slug}` : story.link.href} prefetch={false}>{story.link.label} →</Link></p>}
+            {story.link && <p className={styles.more}><Link href={story.id === "now" && county ? `/counties/${county.slug}#county-today` : story.link.href} prefetch={false}>{story.link.label} →</Link></p>}
           </div>
         </section>;
       })}
@@ -206,7 +206,7 @@ export function Journey({ data, initial, share, url }: { data: JourneyData; init
           {county ? <>
             <p>About {number(county.people[1])} people live here. Keep going with the place you followed.</p>
             <ul className={styles.doors}>
-              <li><Link href={`/today?county=${county.slug}`} prefetch={false}><b>Today</b>Warnings, weather, rivers and drought right now</Link></li>
+              <li><Link href={`/counties/${county.slug}#county-today`} prefetch={false}><b>Today</b>Warnings, weather, rivers and drought right now</Link></li>
               <li><Link href={`/counties/${county.slug}`} prefetch={false}><b>The whole story</b>Everything the site holds about {county.name}</Link></li>
               <li><Link href={`/county-family-tree?county=${county.slug}`} prefetch={false}><b>Family tree</b>The older counties it was made from</Link></li>
               <li><Link href={`/county-poster?county=${county.slug}`} prefetch={false}><b>Poster</b>Print it or save it</Link></li>

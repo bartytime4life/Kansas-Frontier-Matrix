@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compareSpreads, evidenceByDate, replays } from "../app/science/wheat-trade/model.mjs";
@@ -39,10 +40,8 @@ test("signed spread changes are exact cents and unavailable values do not become
 });
 
 test("built market route links Agriculture & soils to reviewed bids and keeps the freight replay", async () => {
+  assert.match(await readFile("app/layer-workspaces.ts", "utf8"), /id: "agriculture"[^\n]*href: "\/science\/wheat-trade"/);
   const { default: handler } = await import("../dist/server/index.js");
-  const topics = await handler(new Request("https://kansasfrontiermatrix.com/topics"));
-  assert.equal(topics.status, 200);
-  assert.match(await topics.text(), /href="\/science\/wheat-trade"[^>]*>Grain markets/);
 
   const market = await handler(new Request("https://kansasfrontiermatrix.com/science/wheat-trade"));
   assert.equal(market.status, 200);

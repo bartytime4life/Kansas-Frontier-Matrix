@@ -8,6 +8,7 @@ test('a mistyped address goes to the page it means', () => {
     ['/labs/observatory', '/compare?what=places'], ['/labs/observatory?county=20055&view=equity#population-balance', '/compare?what=places&county=20055&view=equity#population-balance'],
     ['/science/compare?year=2022&compare=2020', '/compare?what=years&year=2022&compare=2020'], ['/labs/signals?preset=soil', '/compare?what=records&preset=soil'], ['/Labs/Signals', '/compare?what=records'],
     ['/labs', '/science?show=charts'], ['/labs/', '/science?show=charts'], ['/labs?story=river-memory&view=abc', '/science?show=charts&story=river-memory&view=abc'], ['/labs?find=water', '/science?show=charts&find=water'],
+    ['/topics', '/kansas'], ['/explore', '/all-pages#guides'], ['/today', '/counties'], ['/today?county=riley', '/counties/riley#county-today'], ['/today?county=riley&from=mail', '/counties/riley?from=mail#county-today'], ['/today?county=nowhere', '/counties?county=nowhere'], ['/Today', '/counties'],
     ['/research', '/science?show=sources'], ['/research?compare=a,b&q=well', '/science?show=sources&compare=a,b&q=well'], ['/lab', '/science'],
     ['/counties/Johnson', '/counties/johnson'], ['/counties/johnson-county', '/counties/johnson'], ['/counties/Johnson%20County', '/counties/johnson'], ['/counties/johnson-county-ks', '/counties/johnson'],
     ['/county/riley', '/counties/riley'], ['/counties/St.%20John', '/counties/st-john'], ['/Counties', '/counties'], ['/labs/River-Flow?a=1', '/labs/river-flow?a=1']])

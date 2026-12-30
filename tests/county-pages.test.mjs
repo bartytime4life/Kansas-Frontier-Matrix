@@ -82,7 +82,7 @@ test('the sitemap lists every county and the public reading pages that were miss
   const guides = [{ slug: 'kansas-bridges' }, { slug: 'frontier-trails' }];
   const discovery = await compile('app/crawler-discovery.ts', { './county-pages': pages, './landing-guides': { LANDING_GUIDES: guides }, './public-site-origin': await compile('app/public-site-origin.ts') });
   const locs = [...discovery.SITEMAP_XML.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1].replace(discovery.PUBLIC_SITE_ORIGIN, ''));
-  assert.equal(locs.length, 4 + guides.length + 1 + 105 + discovery.PUBLIC_PAGES.length);
+  assert.equal(locs.length, 3 + guides.length + 1 + 105 + discovery.PUBLIC_PAGES.length);
   assert.equal(new Set(locs).size, locs.length, 'no address twice');
   assert.ok(locs.includes('/counties')); assert.ok(locs.includes('/counties/sedgwick')); assert.ok(locs.includes('/counties/wyandotte'));
   const disallowed = [...discovery.ROBOTS_TEXT.matchAll(/^Disallow: (\/[a-z/-]+)$/gm)].map(match => match[1]);

@@ -22,7 +22,7 @@ The same picture, tall (1080 × 1350) or wide (1200 × 630), can be shared or sa
   a running build. Run it for a county after its fact changes; `tests/share-pictures.test.mjs` fails until you do.
 - Each file is named by its own bytes, because the apps that show links keep a picture by its address.
 - `app/share-pictures.ts` writes the tags a link reader looks for. A page needs both kinds (Open Graph and X), or it inherits the
-  site's general picture. `/journey`, `/today`, `/county-family-tree` and `/county-poster` show the county's picture when the
+  site's general picture. `/journey`, `/county-family-tree` and `/county-poster` show the county's picture when the
   address names one.
 - `robots.txt` keeps addresses with a question mark away from search engines. A second group lets link readers open `?county=`.
 - `app/share-picture/share-picture.tsx` is the button and its window. The picture stays in the visitor's browser until they send it.

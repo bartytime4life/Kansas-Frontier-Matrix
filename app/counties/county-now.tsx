@@ -1,7 +1,6 @@
 "use client";
 
 // What is happening in this county now: the nearest airport's temperature and any weather alert that names the county.
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { airport } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
@@ -15,7 +14,7 @@ const MINUTE = 60_000;
 const isWeather = (value: unknown): value is { records: MetarObservation[] } => validSurfaceEnvelope(value);
 const isAlerts = (value: unknown): value is { countyAlerts: CountyAlert[] } => Array.isArray((value as { countyAlerts?: unknown } | null)?.countyAlerts);
 
-export function CountyNow({ fips, name, slug, center }: { fips: string; name: string; slug: string; center: readonly [number, number] }) {
+export function CountyNow({ fips, name, center }: { fips: string; name: string; center: readonly [number, number] }) {
   // The feeds wait until the page itself has arrived, so they never slow the first picture.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -31,5 +30,5 @@ export function CountyNow({ fips, name, slug, center }: { fips: string; name: st
   const events = `${named.slice(0, 2).join(", ")}${named.length > 2 ? ` and ${named.length - 2} more` : ""}`;
   const warned = alerts.data && named.length ? <strong>{alerts.failed ? "In force when last checked" : "In force"}: {events}.</strong>
     : alerts.failed ? "Weather alerts aren’t available right now." : alerts.data ? "No weather alert names this county." : "";
-  return <p className={styles.now} data-end role="status" aria-label={`Today in ${name}`}><b>Today</b> <span>{air} {warned}</span> <Link href={`/today?county=${slug}`}>More about today</Link></p>;
+  return <p className={styles.now} data-end role="status" aria-label={`Today in ${name}`}><b>Today</b> <span>{air} {warned}</span> <a href="#county-today">More about today</a></p>;
 }

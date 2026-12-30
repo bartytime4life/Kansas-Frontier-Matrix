@@ -1,4 +1,4 @@
-// The one list of public pages behind the shared menu, the All pages directory and the footer.
+// The one list of public pages behind the shared menu, "Everything on the site" and the footer.
 // tests/site-navigation.test.mjs fails when a page exists but is missing here, so nothing gets orphaned.
 // A page has one name: the title here. Its browser title starts with the same words.
 export type SitePage = Readonly<{ href: string; title: string; about: string }>;
@@ -12,22 +12,21 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
     { id: "map", title: "The map", about: "Start on the map or with a ready-made view of it.", pages: [
       page("/kansas", "Map", "Kansas on one solid map: pick a place, a topic and a year."),
       page("/?map=expert", "Expert map", "Every layer, date and source, for detailed work."),
-      page("/topics", "Browse by topic", "Water, weather, history, land and every other subject."),
-      page("/explore", "Map guides", "Short guides that open the map with the right layers on."),
+      page("/observatory", "Event Observatory", "Replay dated radar, smoke, river and weather records."),
+      page("/satellites", "Satellite library", "Satellite pictures of Kansas by date."),
+      page("/terrain", "3D terrain", "Konza Prairie in three dimensions."),
+    ] },
+    { id: "guides", title: "Map guides", about: "Short guides that open the expert map with the right layers on.", pages: [
       page("/explore/drought-and-water", "Kansas drought outlook, rivers and groundwater", "Guide to the drought outlook, stream gauges and aquifer."),
       page("/explore/frontier-trails", "Frontier trails across Kansas", "Guide to the historic trails across Kansas."),
       page("/explore/historic-places", "Historic places in Kansas", "Guide to places on the National Register."),
       page("/explore/hunting-and-wildlife-areas", "Kansas wildlife areas and walk-in hunting access", "Guide to public wildlife and hunting access."),
       page("/explore/kansas-bridges", "Kansas bridges on one map", "Guide to state, local, historic and closed bridges."),
-      page("/observatory", "Event Observatory", "Replay dated radar, smoke, river and weather records."),
-      page("/satellites", "Satellite library", "Satellite pictures of Kansas by date."),
-      page("/terrain", "3D terrain", "Konza Prairie in three dimensions."),
     ] },
   ] },
   { id: "counties", title: "Counties", href: "/counties", about: "Everything the site holds about a place.", sections: [
     { id: "counties", title: "Your county", about: "Everything the site holds about a place.", pages: [
-      page("/counties", "Counties", "All 105 counties: history, people, water, climate, farms and storms."),
-      page("/today", "Today in my county", "Current warnings, weather, rivers and drought."),
+      page("/counties", "Counties", "All 105 counties: weather warnings and rivers today, history, people, water, climate, farms and storms."),
       page("/my-places", "My places", "Counties and rivers you keep, on this device only."),
       page("/records", "Kansas records", "The highest, lowest, oldest and largest in the data."),
       page("/county-family-tree", "County family tree", "Which older counties each county was made from."),
@@ -107,6 +106,16 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
   ] },
 ];
 
+/** What the menu shows: at most five places under each word. Everything else is behind one link, "Everything on the site". */
+export const EVERYTHING = { href: "/all-pages", title: "Everything on the site" } as const;
+export const MENU: readonly Readonly<{ choice: string; places: readonly Readonly<{ href: string; title: string }>[] }>[] = [
+  { choice: "map", places: [{ href: "/kansas", title: "The map of Kansas" }, { href: "/?map=expert", title: "Expert map" }] },
+  { choice: "counties", places: [{ href: "/counties", title: "All counties" }, { href: "/my-places", title: "My places" }, { href: "/compare", title: "Compare" }, { href: "/county-poster", title: "County posters" }] },
+  { choice: "stories", places: [{ href: "/journey", title: "The Kansas journey" }, { href: "/light-table", title: "The Light Table" }, { href: "/kansas-through-time", title: "Kansas through time" }, { href: "/labs/treaty-lands", title: "Treaty lands" }, { href: "/kansas-guess", title: "Kansas Guess" }] },
+  { choice: "labs", places: [{ href: "/field-lab", title: "The Field Lab" }, { href: "/science", title: "Labs" }] },
+  { choice: "data", places: [{ href: "/datasets", title: "Data" }, { href: "/latest", title: "Latest Kansas numbers" }, { href: "/about", title: "About" }, { href: "/science/services", title: "Custom science projects" }] },
+];
+
 export const SITE_SECTIONS: readonly SiteSection[] = SITE_CHOICES.flatMap(choice => choice.sections);
 export const SITE_PAGES: readonly SitePage[] = SITE_SECTIONS.flatMap(section => section.pages);
 /** Pages that work at their own address but have nothing to show yet, so no list points at them. */
@@ -114,28 +123,30 @@ export const QUIET_PAGES: readonly SitePage[] = [
   page("/curated", "Curated snapshots", "Hand-picked sets of records."),
 ];
 
-/** Where an address belongs: its choice in the menu, and its name when it is one of the listed pages. */
+/** Where an address belongs: its choice in the menu, and its name when it is one of the listed pages. Search belongs to no word. */
 export function sitePlace(pathname: string | null): { choice: SiteChoice | null; page: SitePage | null } {
   const path = (pathname ?? "").replace(/\/$/, "") || "/";
   // Two pages answer at "/": the model, and the expert map behind its own link.
   if (path === "/") return { choice: SITE_CHOICES[0], page: null };
   let best: { choice: SiteChoice; page: SitePage } | null = null;
   for (const choice of SITE_CHOICES) for (const section of choice.sections) for (const item of section.pages) {
-    if (item.href === path) return { choice, page: item };
+    if (item.href === path) return { choice: path === "/knowledge" ? null : choice, page: item };
     // /counties/sumner belongs with /counties; the longest match wins.
     if (path.startsWith(`${item.href}/`) && item.href.length > (best?.page.href.length ?? 0)) best = { choice, page: item };
   }
-  return { choice: best?.choice ?? null, page: null };
+  return { choice: best?.page.href === "/knowledge" ? null : best?.choice ?? null, page: null };
 }
 
 const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "");
-/** Pages whose name or description holds every word of a search. A name counts before a description. */
+const stems = (term: string) => plain(term).split(/[^a-z0-9]+/).filter(word => word.length > 2 && word !== "the" && word !== "and").map(word => word.length > 4 ? word.replace(/(?:ies|es|s|y)$/, "") : word);
+const starts = (text: string, word: string) => ` ${plain(text).replace(/[^a-z0-9]+/g, " ")}`.includes(` ${word}`);
+/** Whether a page's name or description holds every word of a search. "posters" finds "poster" and the other way round; words of one or two letters say nothing. */
+export const pageMatches = (item: SitePage, term: string) => stems(term).every(word => starts(`${item.title} ${item.about}`, word));
+/** Pages that match a search. A name counts before a description. */
 export function pagesFor(term: string, most = 4): readonly SitePage[] {
-  // "posters" finds "poster" and the other way round; words of one or two letters say nothing.
-  const words = plain(term).split(/[^a-z0-9]+/).filter(word => word.length > 2 && word !== "the" && word !== "and").map(word => word.length > 4 ? word.replace(/(?:ies|es|s|y)$/, "") : word);
+  const words = stems(term);
   if (!words.length) return [];
-  const starts = (text: string, word: string) => ` ${plain(text).replace(/[^a-z0-9]+/g, " ")}`.includes(` ${word}`);
-  return SITE_PAGES.filter(item => item.href !== "/knowledge" && words.every(word => starts(`${item.title} ${item.about}`, word)))
+  return SITE_PAGES.filter(item => item.href !== "/knowledge" && pageMatches(item, term))
     .map(item => ({ item, inName: words.filter(word => starts(item.title, word)).length }))
     .sort((a, b) => b.inName - a.inName).slice(0, most).map(({ item }) => item);
 }
@@ -145,10 +156,10 @@ const pick = (...hrefs: string[]) => hrefs.map(href => {
   if (!found) throw new Error(`No public page at ${href}`);
   return found;
 });
-/** The short set under every page. Everything else is one step away on All pages. */
+/** The short set under every page. Everything else is one step away. */
 export const FOOTER_GROUPS = [
-  { title: "Map", pages: pick("/kansas", "/?map=expert", "/topics", "/explore", "/satellites") },
-  { title: "Counties", pages: pick("/counties", "/today", "/my-places", "/records") },
+  { title: "Map", pages: pick("/kansas", "/?map=expert", "/satellites") },
+  { title: "Counties", pages: pick("/counties", "/my-places", "/compare", "/records") },
   { title: "Stories", pages: pick("/journey", "/light-table", "/kansas-through-time", "/kansas-guess", "/older-map") },
   { title: "Labs", pages: pick("/science", "/field-lab", "/labs/reports") },
   { title: "Data", pages: pick("/datasets", "/knowledge", "/data-library", "/about", "/privacy") },

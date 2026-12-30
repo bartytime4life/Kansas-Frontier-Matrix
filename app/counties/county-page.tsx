@@ -34,6 +34,8 @@ import { CountyFold, CountyTopic } from "./county-fold";
 import { topicHolds } from "./county-topics";
 import { CountySections } from "./county-sections";
 import { SiteMenu } from "../site-menu";
+import { CountyToday } from "../today/today-board";
+import { countyWater, readableStation } from "../kansas-watersheds";
 
 const description = (name: string, period: string) =>
   `${name}, Kansas at a glance: history since its founding, census population since 1860, its towns, watersheds and stream gauges, climate since 1895, storm history since 1950, farms, earthquakes since 1973, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
@@ -64,6 +66,7 @@ export function CountyPage({ slug }: { slug: string }) {
     <CountyArrival fips={county.fips} />
     <article id="county-everything" className={`kfm-look kfm-paper ${explore.article} ${styles.countyArticle}`}>
       <div className={styles.foldHead}><h2>More about {county.name}</h2><CountySections /></div>
+        <section aria-labelledby="county-today" className={styles.topic}><CountyToday county={{ slug: county.slug, name: county.name, fips: county.fips, center: county.center, gauges: (countyWater(county.fips)?.gauges ?? []).filter(gauge => gauge.reporting).map(gauge => [gauge.site, readableStation(gauge.name)] as const) }} /></section>
         <CountyTopic id="weather" title="Weather" holds={topicHolds("weather", county.fips)}>
           <CountyClimateSection fips={county.fips} name={county.name} />
           <CountyStormsSection fips={county.fips} name={county.name} />

@@ -31,7 +31,6 @@ export default function Page() {
       <p><Link href="/compare?what=places">Compare two counties →</Link> · <Link href="/records">Kansas records →</Link> · <Link href="/datasets">Download the county datasets →</Link></p>
       <h2>More to do with a county</h2>
       <ul>
-        <li><Link href="/today">Today in my county</Link> shows current warnings, weather, rivers and drought.</li>
         <li><Link href="/my-places">My places</Link> keeps the counties and rivers you choose together.</li>
         <li><Link href="/kansas-through-time">Kansas through time</Link> puts every county table on one time slider, with a 3D view.</li>
         <li><Link href="/journey">The Kansas journey</Link> follows the county you pick through the state’s history in 3D.</li>

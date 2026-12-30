@@ -18,7 +18,7 @@ import { answerFor, type Era, yearsRedrawn } from "./answers";
 import { Card, type CardPanel } from "./card";
 import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
-import { fromAddress, START, toAddress, type Shown } from "./model-address";
+import { fromAddress, START, subjectAddress, toAddress, type Shown } from "./model-address";
 import { PlaceField } from "./place-field";
 import type { ArriveScene, Named, Paint } from "./scene";
 import { big, isLive, LOOKS, NO_FIGURE, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
@@ -89,6 +89,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   }, [counties, settle, write]);
   useEffect(() => {
     const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); load(next.shown); };
+    const older = location.search ? null : subjectAddress(location.hash); if (older) { history.replaceState(history.state, "", `/kansas${older}`); back(); }
     addEventListener("popstate", back); return () => { removeEventListener("popstate", back); clearTimeout(writing.current?.timer); };
   }, [counties, load]);
 

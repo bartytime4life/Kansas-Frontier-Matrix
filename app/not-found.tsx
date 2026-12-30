@@ -3,7 +3,7 @@ import Link from "next/link";
 const ROUTES = [
   ["/kansas", "Map", "Kansas on one solid map: pick a place, a topic and a year."],
   ["/counties", "Counties", "History, people, water and weather for all 105 counties."],
-  ["/all-pages", "All pages", "Everything on the site in one list."],
+  ["/all-pages", "Everything on the site", "Every page in one list you can search."],
 ] as const;
 
 /** Shared recovery page for unknown or retired destinations. */

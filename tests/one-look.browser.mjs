@@ -10,8 +10,8 @@ assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'never 
 const SCREENS = { desktop: { viewport: { width: 1280, height: 800 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 'small phone': { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };
 /** Every page but the full-screen ones, which keep their own look, and the poster page, whose small print is a picture of a poster. */
 const PAGES = [
-  '/counties/sedgwick', '/topics', '/explore', '/explore/drought-and-water', '/explore/frontier-trails', '/explore/historic-places',
-  '/explore/hunting-and-wildlife-areas', '/explore/kansas-bridges', '/satellites', '/terrain', '/counties', '/today', '/my-places', '/records',
+  '/counties/sedgwick', '/explore/drought-and-water', '/explore/frontier-trails', '/explore/historic-places',
+  '/explore/hunting-and-wildlife-areas', '/explore/kansas-bridges', '/satellites', '/terrain', '/counties', '/my-places', '/records',
   '/county-family-tree', '/compare', '/labs/county-coverage', '/labs/treaty-lands', '/labs/kansas-in-congress', '/field-notes',
   '/labs/black-gold', '/labs/ghost-towns', '/labs/paper-towns', '/labs/where-from-1875', '/labs/newspaper-pulse', '/labs/fort-larned',
   '/labs/then-now', '/history/people-events', '/history/prentis-1909', '/civic', '/kansas-guess', '/older-map', '/sanborn', '/science', '/science?show=all',

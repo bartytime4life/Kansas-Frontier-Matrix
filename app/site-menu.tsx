@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { assistantSurfaceForPath } from "./assistant-surfaces.mjs";
-import { SITE_CHOICES, hasOwnMenu, sitePlace } from "./site-pages";
+import { EVERYTHING, MENU, SITE_CHOICES, hasOwnMenu, sitePlace } from "./site-pages";
 import styles from "./site-menu.module.css";
 
 /** Pages with their own Ask KFM panel open it in place; everywhere else the chat opens on the map. */
@@ -23,18 +23,18 @@ function SearchBox({ id }: { id: string }) {
 }
 
 /**
- * The Menu button and the full list behind it. Before the script runs it is a plain link to All pages.
+ * The Menu button and the short list behind it. Before the script runs it is a plain link to everything on the site.
  * The list is only built when it is opened, so it adds nothing to a page's own HTML.
  */
 export function SiteMenu({ small = false }: { small?: boolean }) {
-  const path = usePathname(), place = sitePlace(path);
+  const path = usePathname(), at = (path ?? "").replace(/\/$/, "");
   const [open, setOpen] = useState(false), panel = useRef<HTMLDialogElement>(null), button = useRef<HTMLAnchorElement>(null);
   useEffect(() => { if (open && panel.current && !panel.current.open) panel.current.showModal(); }, [open]);
   const [from, setFrom] = useState(path);
   if (from !== path) { setFrom(path); setOpen(false); }
   const close = () => { setOpen(false); button.current?.focus({ preventScroll: true }); };
   return <>
-    <a ref={button} href="/all-pages" role="button" className={small ? styles.small : styles.button} aria-haspopup="dialog" aria-expanded={open} data-site-menu
+    <a ref={button} href={EVERYTHING.href} role="button" className={small ? styles.small : styles.button} aria-haspopup="dialog" aria-expanded={open} data-site-menu
       onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); setOpen(true); }}
       onKeyDown={event => { if (event.key === " ") { event.preventDefault(); setOpen(true); } }}>
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Menu
@@ -47,23 +47,16 @@ export function SiteMenu({ small = false }: { small?: boolean }) {
         <p>Kansas Frontier Matrix</p>
         <button type="button" onClick={() => panel.current?.close()}>Close</button>
       </div>
-      {/* On a phone the full list is long, so the five choices come first and fit without scrolling. */}
-      <nav className={styles.quick} aria-label="Main">
-        {SITE_CHOICES.map(choice => <Link key={choice.id} href={choice.href} prefetch={false} aria-current={place.choice === choice ? "true" : undefined}>{choice.title}</Link>)}
-      </nav>
-      <div className={styles.finder}><SearchBox id="site-menu-search" /><Ask className={styles.ask} /></div>
-      <nav className={styles.lists} aria-label="All pages by choice">
-        {SITE_CHOICES.map(choice => <div key={choice.id}>
-          <h2><Link href={choice.href} prefetch={false} aria-current={place.choice === choice ? "true" : undefined}>{choice.title}</Link></h2>
-          {choice.sections.map(section => <div key={section.id}>
-            {choice.sections.length > 1 && <h3>{section.title}</h3>}
-            <ul>{section.pages.filter(page => page.href !== choice.href).map(page => <li key={page.href}>
-              <Link href={page.href} prefetch={false} aria-current={place.page === page ? "page" : undefined}>{page.title}</Link>
-            </li>)}</ul>
-          </div>)}
+      <div className={styles.finder}><SearchBox id="site-menu-search" /></div>
+      <nav className={styles.lists} aria-label="Main">
+        {MENU.map(({ choice, places }) => <div key={choice}>
+          <h2>{SITE_CHOICES.find(item => item.id === choice)!.title}</h2>
+          <ul>{places.map(item => <li key={item.href}>
+            <Link href={item.href} prefetch={false} aria-current={item.href === at ? "page" : undefined}>{item.title}</Link>
+          </li>)}</ul>
         </div>)}
       </nav>
-      <p className={styles.all}><Link href="/all-pages" prefetch={false}>All pages, with what each one does</Link></p>
+      <p className={styles.all}><Link href={EVERYTHING.href} prefetch={false}>{EVERYTHING.title}</Link> <Ask className={styles.ask} /></p>
     </dialog>}
   </>;
 }
@@ -81,15 +74,15 @@ function Ask({ className }: { className: string }) {
 export function SiteHeader() {
   const path = usePathname(), place = sitePlace(path);
   if (hasOwnMenu(path)) return null;
-  const here = (path ?? "").replace(/\/$/, "");
+  const at = (path ?? "").replace(/\/$/, ""), here = place.choice?.title ?? place.page?.title;
   return <header className={styles.bar} data-site-header>
     <Link href="/kansas" prefetch={false} className={styles.brand} aria-label="Kansas Frontier Matrix, open the map"><b>KFM</b><span>Kansas Frontier Matrix</span></Link>
     <nav className={styles.choices} aria-label="Main">
-      {SITE_CHOICES.map(choice => <Link key={choice.id} href={choice.href} prefetch={false} aria-current={choice.href === here ? "page" : place.choice === choice ? "true" : undefined}>{choice.title}</Link>)}
+      {SITE_CHOICES.map(choice => <Link key={choice.id} href={choice.href} prefetch={false} aria-current={choice.href === at ? "page" : place.choice === choice ? "true" : undefined}>{choice.title}</Link>)}
     </nav>
-    {place.choice && <p className={styles.here}><span className="sr-only">You are in </span>{place.choice.title}</p>}
+    {here && <p className={styles.here}><span className="sr-only">You are in </span>{here}</p>}
     <div className={styles.tools}>
-      <Link href="/knowledge" prefetch={false} className={styles.find} aria-current={here === "/knowledge" ? "page" : undefined}>
+      <Link href="/knowledge" prefetch={false} className={styles.find} aria-current={at === "/knowledge" ? "page" : undefined}>
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m13 13 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><span>Search</span></Link>
       <Ask className={styles.askBar} />
       <SiteMenu />

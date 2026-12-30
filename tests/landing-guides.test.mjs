@@ -43,9 +43,8 @@ test("guides for layers drawn as counted circles tell visitors what the circles 
   }
 });
 
-test("the sitemap lists the guide index and every guide", async () => {
+test("the sitemap lists every guide", async () => {
   const discovery = await readFile("app/crawler-discovery.ts", "utf8");
-  assert.match(discovery, /\/explore<\/loc>/);
   assert.match(discovery, /LANDING_GUIDES\.map\(guide => `  <url><loc>\$\{PUBLIC_SITE_ORIGIN\}\/explore\/\$\{guide\.slug\}<\/loc>/);
   for (const guide of guides.LANDING_GUIDES) {
     const page = await readFile(`app/explore/${guide.slug}/page.tsx`, "utf8");
