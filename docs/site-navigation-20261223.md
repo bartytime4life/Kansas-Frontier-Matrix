@@ -20,7 +20,7 @@ the map, and pages added in December could be reached from only one or two place
   time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The Kansas
   model at `/` and `/kansas` has it too, and its steps keep the address `/kansas` ([the Kansas model](opening-view.md)).
   `tests/opening-menu.browser.mjs` checks this.
-- **One list and one name for each page.** `app/site-pages.ts` fills the menu, Everything on the site (`/all-pages`) and the footer. A page's browser
+- **One list and one name for each page.** `app/site-pages.ts` fills the menu, Everything on the site (`/all-pages`) and the short row at the end of a page. A page's browser
   title starts with the same name.
 - **A page's own tools** sit in one row below its title (`<PageTools>`, and `<LabTools>` on the labs).
 - **"Map" opens the Kansas model.** The older map with every layer is "Expert map", at `/?map=expert`. The welcome opens from the "?" button or from `/?welcome=1`. The setting that kept it from opening is gone.
@@ -82,11 +82,23 @@ the map, and pages added in December could be reached from only one or two place
 
 County Observatory, Compare years and Signal Studio are one page, [Compare](compare.md). Their older addresses open the matching choice.
 
+## The end of a page (since 2026-12-30)
+
+- A page ends with **Where to go next**: one to three pages that fit it, from `STEPS` in `app/next-steps.ts`. A page whose own last lines already say that, or
+  that fills the screen, is in `ENDS_ITSELF` instead. Every listed page must be in exactly one of the two; `tests/site-navigation.test.mjs` checks it.
+- Below that is one short row, the same everywhere: `FOOTER_PAGES` in `app/site-pages.ts`, six links at most. Everything else is one tap away in
+  Everything on the site. Do not add a list of links to the end of a page.
+- Long notes go in one closed "Sources and method" section.
+- **Write for a visitor.** Say what happened and what to do next: "NOAA's records did not load. Try again, or open the source below." No software names, code
+  names, file formats as explanations, or reports about our own process. The Expert map's Status panel is the one place for technical detail.
+- While its records load, a section keeps a screen of room (`aria-busy="true"` or `data-loading`, see the end of `app/look.css`), so nothing below it jumps.
+- A record collection's name is written in plain words by `recoveredTitle` in `app/recovered-topics.mjs`; its source code stays in its ID, which search reads.
+
 ## Adding a page
 
 Add it to `app/site-pages.ts`, and to `PUBLIC_PAGES` in `app/crawler-discovery.ts` if search engines should see it.
 `tests/site-navigation.test.mjs` fails until it is listed. A page that works but has nothing to show yet goes in `QUIET_PAGES`, which
-keeps it out of the list. Give it `kfm-look`. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
+keeps it out of the list. Give it one to three next steps in `app/next-steps.ts`. Give it `kfm-look`. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
 changes what the page shows a name in the address with `useKept`.
 
 ## Testing it

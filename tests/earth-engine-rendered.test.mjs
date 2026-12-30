@@ -6,7 +6,7 @@ test("production Node handler serves discoverable Earth Engine workspace with ho
   const response = await handler(new Request("http://localhost/earth-engine", { headers: { accept: "text/html" } }));
   assert.equal(response.status, 200);
   const html = await response.text();
-  for (const label of ["Earth Engine datasets", "Dataset discovery &amp; export recipes", "Cropland Data Layer", "TerraClimate drought index", "Analysis year", "Download recipe", "Compare datasets"]) assert.ok(html.includes(label), label);
+  for (const label of ["Earth Engine datasets", "Dataset discovery &amp; export recipes", "Cropland Data Layer", "TerraClimate drought index", "Analysis year", "Download the script (.js)", "Compare datasets"]) assert.ok(html.includes(label), label);
   assert.doesNotMatch(html, /href="\/data(?:[?"\/])/);
   assert.doesNotMatch(html, /Display inventory unavailable|Installed coverage cannot be confirmed|Checking reviewed imagery/);
   const home = await handler(new Request("http://localhost/", { headers: { accept: "text/html" } }));

@@ -9,18 +9,18 @@ export function BasemapCacheControls() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    const refresh = () => { void connectBasemapCache(true).then(s => { if (active) { setEnabled(basemapCacheEnabled()); setStatus(s); setMessage(s ? "Connected to this PC" : "PC cache unavailable · maps use the provider directly"); } }); };
+    const refresh = () => { void connectBasemapCache(true).then(s => { if (active) { setEnabled(basemapCacheEnabled()); setStatus(s); setMessage(s ? "Using the maps saved on this computer" : "No saved maps found. The map loads from the internet as usual."); } }); };
     refresh(); const timer = setInterval(refresh, 10_000);
     return () => { active = false; clearInterval(timer); };
   }, []);
   const action = async (name: "overview" | "cancel" | "connect") => {
     setBusy(true);
-    try { const s = name === "connect" ? await connectBasemapCache(true) : await basemapCacheAction(name); setStatus(s); setMessage(s ? "Connected to this PC" : "PC cache unavailable · maps use the provider directly"); }
+    try { const s = name === "connect" ? await connectBasemapCache(true) : await basemapCacheAction(name); setStatus(s); setMessage(s ? "Using the maps saved on this computer" : "No saved maps found. The map loads from the internet as usual."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Cache unavailable"); }
     finally { setBusy(false); }
   };
-  return <section className="basemap-pc-cache" aria-label="Basemaps on this PC">
-    <h3>Basemaps on this PC</h3>
+  return <section className="basemap-pc-cache" aria-label="Maps saved on this computer">
+    <h3>Maps saved on this computer</h3>
     <p>Save viewed Kansas aerial, standard vector and USGS topo tiles for faster repeat visits, including the cutaway. Original tile detail is preserved.</p>
     <label><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setBasemapCacheEnabled(event.target.checked); }} /> Use and save local basemap tiles</label>
     <p role="status">{message}</p>
@@ -28,6 +28,6 @@ export function BasemapCacheControls() {
     <div className="panel-footer-actions"><button type="button" disabled={busy} onClick={() => void action("connect")}>Reconnect</button><button type="button" disabled={!status || busy || status.job.state === "running"} onClick={() => void action("overview")}>Save Kansas overview</button>{status?.job.state === "running" && <button type="button" disabled={busy} onClick={() => void action("cancel")}>Stop download</button>}</div>
     <small>The overview saves Kansas aerial and USGS topo zooms 4–9, up to 512 MiB per run. Fine aerial detail saves as you zoom; whole-state high-resolution packages are excluded. Esri and OpenStreetMap raster stay online. This is a partial display cache, not an offline copy of the app.</small>
     <p><strong>Display context, not KFM evidence.</strong> Cached imagery keeps its original source date. Kansas aerial remains 2024; exact local flight date is unresolved. Download time is not observation time. Expired tiles refresh from their provider; failed refreshes remain unavailable.</p>
-    <details><summary>Set up another PC</summary><p>Install the local companion following <code>docs/basemap-cache.md</code>. It uses your initialized <code>KFM_DATA_ROOT</code>; the runbook includes standalone and KFM repository commands, startup and removal. Your browser may ask to allow access to this PC.</p></details>
+    <details><summary>How to set it up</summary><p>This is for people who run the project’s code themselves. The guide is <code>docs/basemap-cache.md</code> in the code.</p></details>
   </section>;
 }

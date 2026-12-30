@@ -205,12 +205,12 @@ export default function DataLibrary(){
   const timer=setTimeout(()=>{
    if(version!==generation.current)return;
    cancelPendingRead();setBusy(false);setRetryAfter(after??'');
-   setStatus('The archive did not respond in time. Retry when the PC is available.');
+   setStatus('The archive did not answer. Please try again later.');
   },25000);
   try{
    const result=await fetchArchive(`recovered-${collection.database}`,{collection:id,limit:'20',...(after?{after}:{})},controller.signal);
    if(version!==generation.current||controller.signal.aborted)return;
-   setAnswer(result);setRetainedPage(false);setPage(n=>after?n+1:1);setStatus(result.count?`${result.count} ${result.count===1?'record':'records'} on this page. ${result.hasMore?'More pages are available.':'End of this collection.'}`:after?'No further records returned.':'No retained records returned for this collection.');
+   setAnswer(result);setRetainedPage(false);setPage(n=>after?n+1:1);setStatus(result.count?`${result.count} ${result.count===1?'record':'records'} on this page. ${result.hasMore?'More pages are available.':'End of this collection.'}`:after?'No further records returned.':'This collection returned no records.');
   }catch(error){if(version===generation.current){setRetryAfter(after??'');setStatus(error instanceof Error?error.message:'Archive unavailable.');}}
   finally{clearTimeout(timer);if(version===generation.current){request.current=null;setBusy(false);}}
  }
@@ -237,14 +237,14 @@ export default function DataLibrary(){
   <div className={styles.summary}>
    <strong>{RECOVERED_COLLECTIONS.length} record collections</strong>
    <span>{RECOVERED_COLLECTIONS.filter(c=>c.geometry).length} can be mapped</span>
-   <span role="status">{checkingCatalog?'Checking archive connection…':!fresh?'Archive connection status unavailable':fresh.online?'Archive relay connected':'Archive relay offline'}</span>
+   <span role="status">{checkingCatalog?'Checking the archive…':!fresh?'We can’t tell if the archive is open right now. Try a collection to find out.':fresh.online?'The archive is open':'The archive is closed right now. The collections are listed, but their records can’t be read.'}</span>
    {fresh?.at&&<span>{fresh.state==='stale'||!fresh.online?'Last known load dates':'Load dates checked'} <time dateTime={fresh.at}>{fresh.at.slice(0,16).replace('T',' ')} UTC</time></span>}
    <a className={styles.searchJump} href="#archive-search-title">Search newspaper and archive text ↓</a>
   </div>
   {selected.length>0&&<aside className={`${styles.tray} ${browserStyles.selectionTray}`} aria-label="Selected archive map collections">
    <div>
     <strong role="status" aria-atomic="true">{selected.length} {selected.length===1?'collection':'collections'} selected for the map</strong>
-    <small>Explorer requests up to 50 records per layer in a 1° × 1° area around the map center. Coverage varies. Load more in Layers.</small>
+    <small>The map opens with up to 50 records of each, near its center. You can load more there.</small>
    </div>
    <Link href={recoveredMapUrl(selected)}>Open together on map →</Link>
    <button type="button" aria-label="Clear map selection" onClick={()=>removeMapChoice()}>Clear</button>
@@ -261,29 +261,29 @@ export default function DataLibrary(){
     <div className={browserStyles.filters}>
      <div className={browserStyles.filterTools}><label>Find a collection<input ref={finder} type="search" value={search} onChange={e=>filter({find:e.target.value})} maxLength={80} placeholder="Wells, Census, wind speed…" aria-describedby="collection-results-summary"/></label>{hasFilters&&<button type="button" aria-label="Clear collection filters" onClick={clearFilters}>Clear</button>}</div>
      <label className={browserStyles.mapFilter}><input type="checkbox" checked={mappedOnly} onChange={e=>filter({mappedOnly:e.target.checked})}/>With map geometry</label>
-     <p className={`kfm-small ${browserStyles.hint}`}>Search names, topics, sources and field names. Record availability is checked when you read a collection.</p>
+     <p className={`kfm-small ${browserStyles.hint}`}>Search by name, topic or source.</p>
     </div>
     <p id="collection-results-summary" role="status" aria-live="polite" aria-atomic="true">{matching.length} of {RECOVERED_COLLECTIONS.length} collections</p>
     <div ref={collectionScroll} className={styles.results}>{matching.map(c=>{const through=loadedThrough(collectionFreshness(c.id));return <button type="button" key={c.id} aria-pressed={c.id===id} onClick={()=>choose(c.id)}><strong>{c.title}</strong>{selected.includes(c.id)&&<span className={browserStyles.mapBadge}>Selected for map</span>}<small>{c.geometry?'Records + map geometry':'Records & reference tables'} · {c.database==='bulk'?'bulk archive':'observation archive'}{through?` · loaded ${through}`:''}</small></button>;})}</div>
     {!matching.length&&<Notice kind="empty" title="No matching collections" actions={<button type="button" onClick={clearFilters}>Show all collections</button>}>{mappedOnly?'Try fewer words or include collections without map geometry.':'Try fewer words, a source family or a field name.'}{collection?' Your collection choice and map selection are unchanged.':''}</Notice>}
    </section>
    <section className={`kfm-card ${styles.content}`} aria-label="Collection records">
-    {collection?<><h2 ref={collectionHeading} className={browserStyles.heading} tabIndex={-1}>{collection.title}</h2><button type="button" className={browserStyles.back} onClick={()=>finder.current?.focus()}>Back to collection finder</button><p>Original codes, units, missing values and quality flags are preserved. Each record keeps its own date; editions can overlap. These pages are ordered by record identity, not map position.</p>
-     {fresh?.at&&<p className={styles.note}>On the PC: {freshnessLine(collectionFreshness(id))} A record missing here may simply not be loaded yet.</p>}
-     <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void read()}>Read first page</button>{compared.length>0&&<a className={browserStyles.mapLink} href="#archive-comparison-heading">Compare pinned records ({compared.length}) ↓</a>}{selected.length>0&&<button type="button" onClick={reviewMap}>Review selected layers ↑</button>}{selected.length>0&&<Link className={browserStyles.mapLink} href={recoveredMapUrl(selected)}>Open selected map ({selected.length}) →</Link>}{collection.geometry&&<button type="button" aria-pressed={selected.includes(id)} onClick={()=>setSelected(current=>current.includes(id)?current.filter(v=>v!==id):[...current,id])}>{selected.includes(id)?'Remove from map selection':'Add to map selection'}</button>}</div>
+    {collection?<><h2 ref={collectionHeading} className={browserStyles.heading} tabIndex={-1}>{collection.title}</h2><button type="button" className={browserStyles.back} onClick={()=>finder.current?.focus()}>Back to collection finder</button><p>Records are shown as the source wrote them, with their own dates, units and gaps.</p>
+     {fresh?.at&&<p className={styles.note}>Collected: {freshnessLine(collectionFreshness(id))} A record missing here may simply not be loaded yet.</p>}
+     <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void read()}>Read the records</button>{compared.length>0&&<a className={browserStyles.mapLink} href="#archive-comparison-heading">Compare pinned records ({compared.length}) ↓</a>}{selected.length>0&&<button type="button" onClick={reviewMap}>Review selected layers ↑</button>}{selected.length>0&&<Link className={browserStyles.mapLink} href={recoveredMapUrl(selected)}>Open selected map ({selected.length}) →</Link>}{collection.geometry&&<button type="button" aria-pressed={selected.includes(id)} onClick={()=>setSelected(current=>current.includes(id)?current.filter(v=>v!==id):[...current,id])}>{selected.includes(id)?'Remove from map selection':'Add to map selection'}</button>}</div>
      <div className={styles.readFeedback}>
       <p role="status" aria-atomic="true">{status}</p>
       {retainedPage&&answer&&<p className={styles.note}>Page {page} below is the previous successful read. It stays available while you load or retry another page.</p>}
       <div className={styles.actions}>{(busy||retryAfter!==null)&&<button type="button" onClick={busy?cancelRead:()=>void read(retryAfter||undefined)}>{busy?'Cancel read':'Retry page'}</button>}{answer&&<a href="#collection-record-pages">Jump to loaded records ↓</a>}</div>
      </div>
-     {!collection.geometry&&<p className={styles.note}>Available as source records. This table has no stored GeoJSON geometry; geographic joins require the matching place identity and edition.</p>}
-    </>:<><h2>Every collection has a place here</h2><p>Start with a collection. Measurements and text remain useful even when they have no location to draw. Geometry collections can be selected together and opened on the map.</p><p role="status">{status}</p></>}
-    {answer&&<><div className={styles.actions} id="collection-record-pages" tabIndex={-1}><strong>Page {page}</strong><button type="button" onClick={download}>Download this page · JSON</button>{answer.nextCursor&&<button type="button" disabled={busy} onClick={()=>void read(answer.nextCursor!)}>Next records</button>}</div>
-     {answer.cache?.state==='stale'&&<p className={styles.note}>Cached records. The PC could not refresh this page; retained source dates still apply.</p>}
+     {!collection.geometry&&<p className={styles.note}>This table has no shapes to draw on a map.</p>}
+    </>:<><h2>Choose a collection</h2><p>Open one to read its records as a table. Collections marked “With map geometry” can also be shown on the map, several at a time.</p><p role="status">{status}</p></>}
+    {answer&&<><div className={styles.actions} id="collection-record-pages" tabIndex={-1}><strong>Page {page}</strong><button type="button" onClick={download}>Download this page (JSON)</button>{answer.nextCursor&&<button type="button" disabled={busy} onClick={()=>void read(answer.nextCursor!)}>Next records</button>}</div>
+     {answer.cache?.state==='stale'&&<p className={styles.note}>These are saved records. The archive could not be reached for newer ones.</p>}
      <p className={`kfm-small ${styles.meta}`}>Received {answer.generatedAt}. This is retrieval time, not observation time. {answer.source.notes}</p>
      {answer.rows.map((row,index)=><details className={styles.record} key={`${id}-${page}-${String(row.id)}`}><summary>{rowLabel(row,index)}</summary><button type="button" aria-pressed={compared.some(record=>record.key===comparisonKey(id,row.id))} onClick={()=>pin(row)}>{compared.some(record=>record.key===comparisonKey(id,row.id))?'Unpin from comparison':'Pin for comparison'}</button><dl>{Object.entries((row.values??{}) as Record<string,unknown>).map(([key,value])=><div key={key}><dt>{key}</dt><dd className={isLongField(value)?browserStyles.longFieldValue:undefined}><RecordField value={value} id={id} database={collection!.database} record={String(row.id)} field={key} revision={answer}/></dd></div>)}</dl>{!!row.provenance&&<p className={`kfm-small ${styles.meta}`}>Source provenance: {textValue(row.provenance)}</p>}</details>)}
     </>}
-    {collection&&<div className={styles.collectionDetails}><details><summary>{collection.columns.length} available fields</summary><p className={styles.fields}>{collection.columns.join(' · ')}</p></details><CollectionMetadataPanel collection={collection}/><p><Link href={libraryAddress(labUrl(id))}>Profile records &amp; build a research brief →</Link></p></div>}
+    {collection&&<div className={styles.collectionDetails}><details><summary>{collection.columns.length} available fields</summary><p className={styles.fields}>{collection.columns.join(' · ')}</p></details><CollectionMetadataPanel collection={collection}/><p><Link href={libraryAddress(labUrl(id))}>Look at one collection up close →</Link></p></div>}
    </section>
   </div>
   <section className={browserStyles.comparison} aria-labelledby="archive-comparison-heading">
@@ -292,8 +292,8 @@ export default function DataLibrary(){
    {compared.length===0&&<p className={`kfm-small ${styles.meta}`}>Read a collection, open a record and choose “Pin for comparison”.</p>}
    <p role="status" aria-live="polite">{comparisonStatus||`${compared.length} of ${COMPARISON_LIMIT} records pinned.`}</p>
    {compared.length>0&&<>
-    <p className={styles.note}>Original values: check units, dates and place identities. No automatic matching, conversion or updates.</p>
-    <div className={styles.actions}><button type="button" onClick={downloadComparison}>Download comparison · JSON</button><button type="button" onClick={()=>removeCompared()}>Clear comparison</button><span>{compared.length} of {COMPARISON_LIMIT} records · original values</span></div>
+    <p className={styles.note}>These are the original values. Check that their units, dates and places match before you compare them.</p>
+    <div className={styles.actions}><button type="button" onClick={downloadComparison}>Download the comparison (JSON)</button><button type="button" onClick={()=>removeCompared()}>Clear comparison</button><span>{compared.length} of {COMPARISON_LIMIT} records · original values</span></div>
     <div className={browserStyles.comparisonScroll} role="region" aria-label="Record comparison; scroll horizontally for more records" tabIndex={0}>
      <table className={browserStyles.comparisonTable}>
       <caption>Original fields and separate source context</caption>
@@ -314,10 +314,10 @@ export default function DataLibrary(){
       </tbody>
      </table>
     </div>
-    <p className={`kfm-small ${styles.meta}`}>“Field absent” differs from a supplied null, empty text or zero. Long fields remain marked previews. Download retains each record and its provenance; it does not certify a finding or release data.</p>
+    <p className={`kfm-small ${styles.meta}`}>“Field absent” means the source has no such field, which is not the same as empty or zero. The download holds every record with its source.</p>
    </>}
   </section>
   <div id="archive-text-search"><ArchiveSearch loadedThrough={{newspapers:loadedThrough(collectionFreshness('bulk-newspaper-pages')),texts:loadedThrough(fresh?.datasets.get('archive-search')?.freshness)}}/></div>
-  <footer><Link href="/?panel=layers">Map layers &amp; dated observation tools</Link><p>Record counts are page counts. A partial page is not statewide coverage. Provider attribution remains with the data, including <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>.</p></footer><SiteFooter />
+  <footer><Link href="/?panel=layers">Open the expert map’s layers</Link><p>A page of records is not the whole state. Credits stay with the data, including <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>.</p></footer><SiteFooter />
  </main>;
 }

@@ -8,7 +8,7 @@ type Card = CardPipelineBinding & { state: string; coverage: string; expansion: 
 type Snapshot = { format: string; checkedAt: string; state: string; cards: Card[]; sources: (PipelineDefinition & { health: PipelineHealthSummary })[] };
 const modes: Record<string, string> = {
   display: 'Explorer display · checked when selected', candidate: 'Proposed pipeline · acquisition disabled',
-  'pc-capture': 'PC capture adapter · hosted release checked separately', calculated: 'Calculated context · not measured observations',
+  'pc-capture': 'Collected every hour', calculated: 'Calculated context · not measured observations',
   index: 'Search index · check permitted record coverage',
 };
 const labels: Record<string, string> = {
@@ -42,11 +42,11 @@ export default function PipelineDashboard({ initial }: { initial: Snapshot }) {
   return <main className="kfm-look pipeline-workspace">
     <h1>Card pipelines &amp; source coverage</h1>
     <p>Follow each current topic card and map recipe to its source context, planned data and review requirements.</p>
-    <p>Existing map displays are checked when selected in the Explorer. This page checks approved hosted snapshots; it does not measure the private PC’s capture jobs.</p>
+    <p>This page checks the records already published. Map layers are checked when you switch them on.</p>
     <div className="pipeline-toolbar"><label>Show <select value={filter} onChange={event => setFilter(event.target.value)}>
       {(['topic', 'recipe'] as const).map(kind => <option key={kind} value={kind}>{snapshot.cards.filter(card => card.kind === kind).length} {kind === 'topic' ? 'welcome topics' : 'map recipes'}</option>)}
     </select></label><button type="button" disabled={checking} onClick={() => setAttempt(value => value + 1)}>{checking ? 'Checking…' : 'Check snapshots'}</button></div>
-    <p role="status">{error ? 'Snapshot check failed. Last checked details may be out of date.' : checking ? 'Checking hosted snapshots…' : snapshot.state === 'setup-pending' ? 'Hosted snapshot publication is not configured here. Local PC activity is separate.' : snapshot.state === 'degraded' ? 'Some hosted snapshots could not be checked.' : `Hosted snapshots checked ${snapshot.checkedAt}`}</p>
+    <p role="status">{error ? 'Snapshot check failed. Last checked details may be out of date.' : checking ? 'Checking hosted snapshots…' : snapshot.state === 'setup-pending' ? 'Nothing has been published yet.' : snapshot.state === 'degraded' ? 'Some hosted snapshots could not be checked.' : `Hosted snapshots checked ${snapshot.checkedAt}`}</p>
     <div className="pipeline-cards">{snapshot.cards.filter(card => card.kind === filter).map(card => <article key={card.id}>
       <h2>{card.title}</h2><p className="pipeline-status">{error ? 'Current snapshot status unknown' : labels[card.state] ?? card.state}</p>
       {card.demo && <p>Illustrative demonstrations are separate from factual evidence.</p>}

@@ -49,7 +49,7 @@ export function freshnessLine(f:Freshness|null|undefined):string{
  if(!f)return 'Load date not reported.';
  if('reason' in f){
   if(f.reason==='COLLECTION_FILE_KEY_MISSING')return 'This collection has no file-level retrieval metadata.';
-  if(f.reason==='INDEX_MISSING')return 'Load date not indexed on the PC yet.';
+  if(f.reason==='INDEX_MISSING')return 'The date it was collected is not known yet.';
   if(f.reason==='NO_FILES')return 'No file loaded yet.';
   return 'Load date not available.';
  }

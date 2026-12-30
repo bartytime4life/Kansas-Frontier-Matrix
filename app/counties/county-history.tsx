@@ -53,7 +53,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
     </details>
 
     <h4>Questions this release answers</h4>
-    <p className={styles.source}>These answers are computed from the released table, not written by AI. Each names the release and the checksum of the file it came from. Ask the same questions for any county at <code>/api/county-history/answer?fips={fips}&amp;q=formed</code> (questions: formed, boundary, peak, population with a census year).</p>
+    <p className={styles.source}>These answers are worked out from the table, not written by AI. Ask the same questions for any county at <code>/api/county-history/answer?fips={fips}&amp;q=formed</code> (questions: formed, boundary, peak, population with a census year).</p>
     <dl className={styles.answers}>
       {[answerCountyQuestion(fips, name, "formed"), answerCountyQuestion(fips, name, "boundary"), answerCountyQuestion(fips, name, "peak"), answerCountyQuestion(fips, name, "population", 1900)].map(item => <div key={item.question}>
         <dt>{item.question}</dt>
@@ -83,6 +83,6 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
 
     <p className={styles.source}>The census counted each county as it existed that year. Before about 1890 the boundary often changed between censuses, so early numbers do not cover the same area as later ones. &ldquo;Not counted&rdquo; means the county was not yet organized or the source has no count.</p>
     <p className={styles.source}>Boundaries: <a href={source.boundaries.url}>{source.boundaries.title}</a>, {source.boundaries.publisher}, <a href={source.boundaries.termsUrl}>free for any lawful use</a>. The drawings are simplified from the atlas; the atlas runs to {historyDate(source.boundaries.through)}. Population: <a href={source.population.url}>{source.population.title}</a>, {source.population.publisher}.</p>
-    <p className={styles.source}>This section comes from {source.dataset}, the first dataset released by Kansas Frontier Matrix ({source.release}), with checksums checked when the page is built.</p>
+    <p className={styles.source}>This section comes from {source.dataset}, the first dataset released by Kansas Frontier Matrix ({source.release}).</p>
   </CountyFold>;
 }

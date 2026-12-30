@@ -127,8 +127,8 @@ function SampleProfile({ preview, selected, select, id }: { preview: NeonLidarPr
   const negative = profile?.samples.filter(sample => sample.differenceIssue === "negative").length ?? 0;
   const nonfinite = profile?.samples.filter(sample => sample.differenceIssue === "nonfinite").length ?? 0;
   return <section className={styles.profile} aria-labelledby={`${id}-heading`}>
-    <div className={styles.profileHeading}><div><p className={styles.eyebrow}>LINKED SAMPLE PROFILE</p><h3 id={`${id}-heading`}>Follow a line through the tile</h3></div><div className={styles.profileAxis} role="group" aria-label="Profile direction"><button type="button" aria-pressed={axis === "row"} onClick={() => setAxis("row")}>Across row <span>W → E</span></button><button type="button" aria-pressed={axis === "column"} onClick={() => setAxis("column")}>Down column <span>N → S</span></button></div></div>
-    {!profile ? <p className={styles.profilePrompt}>Choose a valid row and column above to compare retained samples along that line. Clearing either coordinate removes the profile.</p> : <>
+    <div className={styles.profileHeading}><div><p className={styles.eyebrow}>One line</p><h3 id={`${id}-heading`}>Follow a line through the tile</h3></div><div className={styles.profileAxis} role="group" aria-label="Profile direction"><button type="button" aria-pressed={axis === "row"} onClick={() => setAxis("row")}>Across row <span>W → E</span></button><button type="button" aria-pressed={axis === "column"} onClick={() => setAxis("column")}>Down column <span>N → S</span></button></div></div>
+    {!profile ? <p className={styles.profilePrompt}>Choose a row and a column above to see the heights along that line.</p> : <>
       <div className={styles.profileSelection}><p><strong>{axis === "row" ? "Row" : "Column"} {profile.fixedIndex+1}</strong><span>Selected: row {selected!.row+1}, column {selected!.column+1} · {profileNumber(profile.samples[selectedIndex].distance_m)} m from first center</span></p><span className={styles.profileSampleCount}>{profile.samples.length} retained positions</span></div>
       <div className={styles.profileNavigator}><button type="button" onClick={() => selectIndex(selectedIndex-1)} disabled={selectedIndex === 0} aria-label="Previous profile sample">← Previous</button><label htmlFor={`${id}-sample`}>Shared sample · {selectedIndex+1} of {profile.samples.length}<input id={`${id}-sample`} type="range" min={1} max={profile.samples.length} step={1} value={selectedIndex+1} aria-valuetext={`Row ${selected!.row+1}, column ${selected!.column+1}, ${profileNumber(profile.samples[selectedIndex].distance_m)} projected meters from first sample center`} onChange={event => selectIndex(Number(event.target.value)-1)} /></label><button type="button" onClick={() => selectIndex(selectedIndex+1)} disabled={selectedIndex === profile.samples.length-1} aria-label="Next profile sample">Next →</button></div>
       <div className={styles.profilePlots}><ProfilePlot profile={profile} selectedIndex={selectedIndex} select={selectIndex} title="Elevation · ground and surface" series={ELEVATION_SERIES} includeZero={false} id={`${id}-elevation`} /><ProfilePlot profile={profile} selectedIndex={selectedIndex} select={selectIndex} title="Height · canopy and source difference" series={HEIGHT_SERIES} includeZero id={`${id}-height`} /></div>
@@ -156,7 +156,7 @@ export function useNeonLidarPreview() {
     try {
       const parsed = parseNeonLidarPreview(await readNeonLidarLocalJson(file, request.signal));
       if (!parsed) throw new Error("Preview validation failed. Choose a kfm-neon-lidar-preview-v1 file from the local preparer; all three grids must share one tile and reference system.");
-      if (request.current()) { setPreview(parsed); setNotice("Local preview loaded. Nothing has been uploaded, saved, admitted or released."); }
+      if (request.current()) { setPreview(parsed); setNotice("Your file is open. It stays on your device."); }
     } catch (error: unknown) {
       if (request.current()) { setFailed(true); setNotice(error instanceof Error ? error.message : "The local preview could not be read."); }
     } finally { if (request.current()) setReading(false); }
@@ -203,24 +203,24 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
   const saturated = mode === "chm" ? samples?.filter(value => value !== null && value > 30).length ?? 0 : 0;
   return <section id={anchorId} className={`${styles.panel} ${embedded ? styles.embedded : ""}`} aria-labelledby={`${id}-heading`}>
     <div className={styles.heading}>
-      <div><p className={styles.eyebrow}>NEON / TERRAIN + VEGETATION</p><h2 id={`${id}-heading`}>Read the same ground</h2></div>
-      <span className={styles.badge}>{pilotReceipt ? "Provider preview · review pending" : "Local preview · not admitted"}</span>
+      <div><p className={styles.eyebrow}>Konza Prairie</p><h2 id={`${id}-heading`}>Read the same ground</h2></div>
+      <span className={styles.badge}>{pilotReceipt ? "Measured in 2024" : "Your own file"}</span>
     </div>
-    <p className={styles.intro}>Compare ground, surface and provider canopy height on one 1 km tile. Free, no subscription.</p>
-    <div className={styles.loadActions}><button type="button" className={styles.pilotButton} disabled={reading} onClick={() => void loadPilot()}>Load Konza Prairie pilot</button>
+    <p className={styles.intro}>Compare the ground, the surface and plant height on one square kilometer.</p>
+    <div className={styles.loadActions}><button type="button" className={styles.pilotButton} disabled={reading} onClick={() => void loadPilot()}>Load the Konza Prairie measurements</button>
       <button type="button" onClick={clear} disabled={!preview && !reading && !failed}>{reading ? "Cancel local read" : "Clear preview"}</button>
-      {!embedded && <a href="/labs/terrain">Analyze in the Science lab →</a>}
+      {!embedded && <a href="/labs/terrain">Open the charts →</a>}
     </div>
-    <details className={styles.localImport}><summary>Import your own prepared preview</summary><div className={styles.importControls}>
-      <label htmlFor={`${id}-file`}>Prepared preview JSON <span>2 MiB maximum · stays in this tab; not uploaded</span><input id={`${id}-file`} type="file" accept="application/json,.json" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ""; }} /></label>
+    <details className={styles.localImport}><summary>Use your own file</summary><div className={styles.importControls}>
+      <label htmlFor={`${id}-file`}>Prepared preview JSON <span>2 MB at most. It stays on your device.</span><input id={`${id}-file`} type="file" accept="application/json,.json" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ""; }} /></label>
     </div></details>
     <p className={failed ? styles.error : styles.notice} role="status" aria-live="polite" aria-busy={reading}>{notice}</p>
     {!preview ? <div className={styles.empty}>
-      <span className={styles.emptyMark} aria-hidden="true">01 / 02 / 03</span><h3>Three surfaces. One numeric probe.</h3>
-      <p>Load the Konza Prairie pilot, or import a prepared NEON preview JSON from your data workstation with matching ground, surface and canopy samples. The viewer starts with no sample terrain.</p>
+      <span className={styles.emptyMark} aria-hidden="true">01 / 02 / 03</span><h3>Ground, surface and plants</h3>
+      <p>Load the Konza Prairie measurements, or open a file you prepared yourself.</p>
       <p>Use a Kansas NEON tile from Konza Prairie (KONZ), the Konza agricultural site (KONA), or the University of Kansas Field Station (UKFS). These site tiles do not cover all of Kansas.</p>
     </div> : <>
-      {pilotReceipt && <div className={styles.pilotReview}><p><strong>Provider preview · processed on the data workstation.</strong> Scientific review pending; independent accuracy and vertical reference are unverified.</p><p className={pilotReceipt.cache.state === "stale" ? styles.warning : styles.precision}>Cache {pilotReceipt.cache.state} · <time dateTime={pilotReceipt.cache.at}>{pilotReceipt.cache.at}</time>{pilotReceipt.cache.state === "stale" ? ". This cached preview is stale; it is not a new observation." : ". Acquisition dates remain separate from cache time."}</p><p className={styles.warning}>Native CHM maximum {pilotReceipt.review.canopy_native_max_m.toFixed(2)} m; {pilotReceipt.review.canopy_native_cells_above_50m} native cells above 50 m. Outliers retained for review, not identified as trees.</p></div>}
+      {pilotReceipt && <div className={styles.pilotReview}><p><strong>From the National Ecological Observatory Network.</strong> How exact the heights are has not been checked independently.</p><p className={pilotReceipt.cache.state === "stale" ? styles.warning : styles.precision}>Cache {pilotReceipt.cache.state} · <time dateTime={pilotReceipt.cache.at}>{pilotReceipt.cache.at}</time>{pilotReceipt.cache.state === "stale" ? ". This cached preview is stale; it is not a new observation." : ". Acquisition dates remain separate from cache time."}</p><p className={styles.warning}>Native CHM maximum {pilotReceipt.review.canopy_native_max_m.toFixed(2)} m; {pilotReceipt.review.canopy_native_cells_above_50m} native cells above 50 m. Outliers retained for review, not identified as trees.</p></div>}
       {preview.data_kind === "synthetic-test" && <p className={styles.synthetic}><strong>Synthetic test grid · not observed terrain.</strong> These analytic values demonstrate the viewer and do not describe this NEON site.</p>}
       <div className={styles.identity}><strong>{preview.source.site}</strong><span>Catalog month {preview.source.month}</span><span>Recorded run {preview.source.acquisition_run}</span><span>{preview.source.release}</span><code>{preview.source.tile}</code></div>
       <div className={styles.modeControls} role="group" aria-label="Raster surface">
@@ -241,7 +241,7 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
           <p className={styles.noData}><span aria-hidden="true" />Hatching = NoData. Zero is a valid value.</p>
         </figure>
         <aside className={styles.probe} aria-labelledby={`${id}-probe-heading`}>
-          <p className={styles.eyebrow}>SHARED SAMPLE / METERS</p><h3 id={`${id}-probe-heading`}>Read the same place</h3>
+          <p className={styles.eyebrow}>One point, in meters</p><h3 id={`${id}-probe-heading`}>Read the same place</h3>
           <div className={styles.probeControls}>
             <label htmlFor={`${id}-row`}>Row · north to south<input id={`${id}-row`} type="number" min={1} max={preview.grid.height} step={1} placeholder={`1–${preview.grid.height}`} value={coordinateDraft.row} onChange={event => selectAxis("row", event.target.value)} /></label>
             <label htmlFor={`${id}-column`}>Column · west to east<input id={`${id}-column`} type="number" min={1} max={preview.grid.width} step={1} placeholder={`1–${preview.grid.width}`} value={coordinateDraft.column} onChange={event => selectAxis("column", event.target.value)} /></label>
@@ -255,8 +255,8 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
               <div className={styles.difference}><dt>DSM − DTM · surface above ground</dt><dd>{meters(probe.surfaceAboveGround)}</dd></div>
             </dl>
             <p>DSM − DTM includes structures; it is a separate source difference, not the provider CHM.</p>
-            {probe.differenceIssue === "negative" && <p className={styles.warning}>Negative source difference: retain for QA; it has not been clamped to zero.</p>}
-            {probe.differenceIssue === "nonfinite" && <p className={styles.warning}>Source difference exceeds numeric limits and needs QA.</p>}
+            {probe.differenceIssue === "negative" && <p className={styles.warning}>The surface reads lower than the ground here. That is a measuring error, shown as it is.</p>}
+            {probe.differenceIssue === "nonfinite" && <p className={styles.warning}>These two readings don’t fit together, so no difference is shown.</p>}
             {probe.chm === 0 && <p className={styles.warning}>Zero CHM does not establish bare earth. Heights below the sensor-dependent floor may be suppressed.</p>}
           </>}
           <p className={styles.precision}>Two decimals express display precision, not measurement accuracy. Sampling omits detail between preview cells.</p>
@@ -264,7 +264,7 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
       </div>
       <SampleProfile preview={preview} selected={selected} select={selection => setCoordinateDraft({ row: String(selection.row+1), column: String(selection.column+1) })} id={`${id}-profile`} />
       <details className={styles.provenance}>
-        <summary>Provenance, reference systems &amp; scientific limits</summary>
+        <summary>Sources and method</summary>
         <dl className={styles.metadata}>
           <div><dt>Prepared</dt><dd><time dateTime={preview.generated_at}>{preview.generated_at}</time></dd></div>
           <div><dt>Attribution</dt><dd>{preview.source.attribution}</dd></div>
@@ -274,7 +274,7 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
         </dl>
         <p>Nearest-neighbor display retains individual source samples. NoData is missing coverage, and zero canopy can include suppressed low vegetation. Canopy height alone does not identify species, biomass, carbon, grass growth, tree counts or change.</p>
         <p>The catalog month is not an exact flight date. Site, catalog month, acquisition run and release are recorded during preparation; local hashes do not independently authenticate the run or release.</p>
-        <p>Original file SHA-256 values below are recorded by the local preparer. This browser has not verified those GeoTIFFs, provider checksums, survey accuracy or metadata claims.</p>
+        <p>The file checks below were written down when the files were prepared. This page has not checked the original files again.</p>
         <p>NEON data use <a href="https://www.neonscience.org/usage-policies" target="_blank" rel="noreferrer">CC BY 4.0 and NEON attribution policies ↗</a>. Direct provider downloads require <a href="https://www.neonscience.org/about/user-accounts" target="_blank" rel="noreferrer">free NEON sign-in or an API token ↗</a>; this local viewer requires no account.</p>
         {pilotReceipt && <><p>Native maximum DSM − DTM: {pilotReceipt.review.surface_minus_ground_native_max_m.toFixed(2)} m, distinct from provider CHM.</p><ul>{pilotReceipt.review.notes.map((note, index) => <li key={index}>{note}</li>)}</ul></>}
         <ul className={styles.files}>{preview.source.files.map(file => <li key={file.kind}><strong>{file.kind.toUpperCase()} · {file.product}</strong><code>{file.name}</code><span>{file.bytes.toLocaleString("en-US")} bytes</span><code>SHA-256 {file.sha256}</code></li>)}</ul>

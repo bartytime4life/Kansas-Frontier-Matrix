@@ -13,7 +13,7 @@ export default function EarthEngineDownloads({ dataset, year, invalid }: Props) 
     <h3>Source files &amp; reviewed captures</h3>
     <p>{dataset.provider} · {year ?? "source mosaic"} · {dataset.resolution}</p>
     <p>{dataset.limitation}</p>
-    <p role="status">{invalid ? "Choose a valid source period above." : "Hosted capture is not configured for this source. Reviewed map layers remain separate from original provider files."}</p>
+    <p role="status">{invalid ? "Choose a valid source period above." : "There is no saved copy of this source here."}</p>
     <a href={earthEngineUrl(dataset)} target="_blank" rel="noreferrer">Open provider catalog ↗</a>
     <p><Link href="/?layers=sources">View source status in Layers →</Link></p>
   </section>;

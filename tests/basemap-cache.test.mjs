@@ -60,5 +60,5 @@ test('rendered controls connect, toggle, start and cancel the bounded download',
  findNode(tree,n=>n.type==='input').props.onChange({target:{checked:false}});assert.equal(enabled,false);
  button('Save Kansas overview').props.onClick();await settle();tree=draw();assert.equal(button('Save Kansas overview').props.disabled,true);assert.ok(button('Stop download'));
  button('Stop download').props.onClick();await settle();tree=draw();assert.deepEqual(actions,['overview','cancel']);
- current=null;interval();await settle();tree=draw();assert.equal(button('Save Kansas overview').props.disabled,true);assert.match(findNode(tree,n=>n.props?.role==='status').props.children,/unavailable/);h.dispose();
+ current=null;interval();await settle();tree=draw();assert.equal(button('Save Kansas overview').props.disabled,true);assert.match(findNode(tree,n=>n.props?.role==='status').props.children,/No saved maps found/);h.dispose();
 });

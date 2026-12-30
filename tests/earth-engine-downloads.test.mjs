@@ -29,7 +29,7 @@ test('hosted annual discovery preserves the provider, selected year, resolution 
  assert.equal(text(paragraphs[0]), `${source.provider} · 2023 · ${source.resolution}`);
  assert.equal(text(paragraphs[1]), source.limitation);
  assert.equal(text(findNode(tree, node => node.props?.role === 'status')),
-  'Hosted capture is not configured for this source. Reviewed map layers remain separate from original provider files.');
+  'There is no saved copy of this source here.');
  assert.equal(findNode(tree, node => ['button','form','input'].includes(node.type)), undefined);
 });
 

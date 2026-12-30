@@ -46,7 +46,7 @@ export default function DataStatus() {
   return <main className={`kfm-look ${styles.page}`}>
     <Link href="/?layers=sources">Source status in Layers</Link>
     <h1>Database &amp; intake status</h1>
-    <p className={styles.intro}>Check hosted storage and capture review separately from the data on your PC. Each measurement keeps its own date and scope.</p>
+    <p className={styles.intro}>For the people who run this site: how much is stored, and what still waits for a check.</p>
     <div className={styles.grid}>
       <section className={styles.card} aria-labelledby="hosted-sql-title" aria-busy={loading}>
         <p className={styles.eyebrow}>HOSTED WEBSITE</p><h2 id="hosted-sql-title">SQL database</h2>
@@ -58,17 +58,17 @@ export default function DataStatus() {
         <button type="button" onClick={() => void refresh()} disabled={loading}>{loading ? 'Checking…' : 'Refresh database status'}</button>
       </section>
       <section className={styles.card} aria-labelledby="local-data-title">
-        <p className={styles.eyebrow}>LOCAL PC · PRIVATE REPORT</p><h2 id="local-data-title">Local database &amp; intake</h2>
-        <p>This website cannot inspect the PC from your phone. Open a status report generated on that PC to view its recorded measurements here.</p>
+        <p className={styles.eyebrow}>Your own report</p><h2 id="local-data-title">Local database &amp; intake</h2>
+        <p>Open a status report file to read it here. It stays on your device.</p>
         <label className={styles.file}>Open local status report<input type="file" accept="application/json,.json" onChange={event => { void openReport(event.target.files?.[0]); event.target.value = ''; }} /></label>
         <p className={styles.note}>The report stays in this browser tab. It is not uploaded or saved by this page.</p>
         {reading && <p role="status">Reading report…</p>}{fileError && <p role="alert">{fileError}</p>}
         {local ? <>
-          <p>Recorded <time dateTime={local.checkedAt}>{local.checkedAt}</time> · not a live PC connection</p>
+          <p>Recorded <time dateTime={local.checkedAt}>{local.checkedAt}</time> · as saved, not live</p>
           <Usage used={local.sql.usedBytes} target={local.sql.targetBytes} label="Recorded local SQL file usage" />
           <p className={styles.note}>{local.sql.catalogCount ?? 'Unknown'} selected catalogs; {gigabytes(local.sql.journalBytes)} in journal and shared-memory files. Exports, backups and unselected databases are excluded.</p>
           <h3>Intake · {local.intake.files?.toLocaleString() ?? 'Unknown'} indexed files</h3>
-          {local.intake.counts ? <dl className={styles.metrics}>{Object.entries(INTAKE_LABELS).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{local.intake.counts![key as keyof typeof INTAKE_LABELS].toLocaleString()}</dd></div>)}</dl> : <p>Intake could not be measured on the PC.</p>}
+          {local.intake.counts ? <dl className={styles.metrics}>{Object.entries(INTAKE_LABELS).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{local.intake.counts![key as keyof typeof INTAKE_LABELS].toLocaleString()}</dd></div>)}</dl> : <p>This report has no intake count.</p>}
           <h3>Review and sharing holds</h3>
           {coverage ? <>
             {coverage.unreadable > 0 && <p className={styles.warning} role="status">
@@ -84,13 +84,13 @@ export default function DataStatus() {
               <div><dt>Empty hold list</dt><dd>{coverage.empty.toLocaleString()}</dd></div>
               <div><dt>Unreadable</dt><dd>{coverage.unreadable.toLocaleString()}</dd></div>
             </dl>
-          </> : <p className={styles.note}>Decision coverage is unknown. Generate a new report on the PC to check for unreadable hold lists.</p>}
+          </> : <p className={styles.note}>This report does not say how many decisions are missing. Make a new one to find out.</p>}
           {local.intake.holds.length > 0 && <ul className={styles.reasons}>{local.intake.holds.map(hold =>
             <li key={hold.code}><strong>{hold.files.toLocaleString()}</strong> {HOLD_LABELS[hold.code]}</li>)}</ul>}
           <p className={styles.note}>One file can have several holds. An empty list or completed local review does not authorize public map display.</p>
           <button type="button" onClick={() => { advanceFileVersion(); setLocal(null); setFileError(''); setReading(false); }}>Clear local report</button>
         </> : <p role="status">Local database size and intake counts: unknown until a report is opened.</p>}
-        <details><summary>How to create a status report</summary><p>On the operator PC, run the repository’s <code>scripts/pc-pipeline/data-status.mjs</code> with the intake index and the SQL catalogs you want measured. See the database status guide in the repository. The report contains totals and fixed hold categories, without file paths or source records.</p></details>
+        <details><summary>How to create a status report</summary><p>The database status guide in the project’s code explains how. The report holds totals only, no file names and no records.</p></details>
       </section>
     </div>
     <div className={styles.archive}><HostedSourceStatus /></div>

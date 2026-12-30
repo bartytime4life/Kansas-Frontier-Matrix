@@ -6,7 +6,7 @@ import { StepPlayer } from "../history-timelines/player";
 import styles from "../history-timelines/timelines.module.css";
 import { biographyUrl, matches, PARTY_COLORS, seatLabel, seatLanes, servedIn, type Congress, type Span } from "./congress-model";
 
-const FIRST = 1854, LAST = 2026, WIDTH = 1140, LEFT = 170, RIGHT = 12, TOP = 26, LANE = 17, GAP = 9;
+const FIRST = 1854, LAST = 2026, WIDTH = 1140, LEFT = 192, RIGHT = 12, TOP = 26, LANE = 17, GAP = 9;
 const key = (span: Span) => `${span.id}-${span.seat}-${span.start}`;
 const years = (span: Span) => { const a = span.start.slice(0, 4), b = span.end.slice(0, 4); return a === b ? a : `${a}–${b}`; };
 const x = (date: string) => LEFT + (Math.max(Date.UTC(FIRST - 1, 11, 1), Date.parse(date)) - Date.UTC(FIRST - 1, 11, 1)) / (Date.UTC(2030, 0) - Date.UTC(FIRST - 1, 11, 1)) * (WIDTH - LEFT - RIGHT);

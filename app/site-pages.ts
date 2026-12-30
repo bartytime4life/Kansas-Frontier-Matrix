@@ -156,14 +156,8 @@ const pick = (...hrefs: string[]) => hrefs.map(href => {
   if (!found) throw new Error(`No public page at ${href}`);
   return found;
 });
-/** The short set under every page. Everything else is one step away. */
-export const FOOTER_GROUPS = [
-  { title: "Map", pages: pick("/kansas", "/?map=expert", "/satellites") },
-  { title: "Counties", pages: pick("/counties", "/my-places", "/compare", "/records") },
-  { title: "Stories", pages: pick("/journey", "/light-table", "/kansas-through-time", "/kansas-guess", "/older-map") },
-  { title: "Labs", pages: pick("/science", "/field-lab", "/labs/reports") },
-  { title: "Data", pages: pick("/datasets", "/knowledge", "/data-library", "/about", "/privacy") },
-] as const;
+/** The one short row under every page. The next steps above it are in app/next-steps.ts. */
+export const FOOTER_PAGES = pick("/counties", "/science", "/datasets", "/about", "/privacy");
 
 /** Full-screen workspaces with no page bottom, so no footer. */
 export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/kansas", "/field-lab", "/light-table", "/observatory"];

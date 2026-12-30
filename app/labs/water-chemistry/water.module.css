@@ -170,7 +170,7 @@
 .tableScroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tableScroll th, .tableScroll td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .tableScroll thead th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--kfm-raised); }
-.tableScroll tbody th { font-weight: 500; }
+.tableScroll tbody th { font-weight: 500; white-space: nowrap; }
 .tableScroll button { font-size: 13px; }
 .tableScroll tr[data-selected="true"] { background: var(--kfm-raised); }
 .recordDetail { margin-block: 14px; }
@@ -191,7 +191,7 @@
 
 @media (max-width: 470px) {
   .median strong { font-size: 24px; }
-  .tableScroll th, .tableScroll td { padding-inline: 6px; font-size: 12px; }
+  .tableScroll th, .tableScroll td { min-width: 92px; padding-inline: 8px; font-size: 13px; }
   .tableScroll button { font-size: 12px; padding-inline: 6px; white-space: nowrap; }
   .filters label { min-width: 0; flex: 1 1 141px; }
   .filters select { min-width: 0; width: 100%; }

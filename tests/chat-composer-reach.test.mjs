@@ -157,7 +157,7 @@ test('only an error from the visitor\'s own action scrolls to it, without being 
   const {h}=await renderChat();
   let revealsAlert;
   try{revealsAlert=h.exports.revealsAlert;}finally{h.dispose();}
-  const background='Connection interrupted. Your accepted question is retained; checking again.';
+  const background='The connection dropped. Your question is safe; checking again.';
   assert.equal(revealsAlert('',background),false,'no error');
   assert.equal(revealsAlert(background,background),false,'a background status-poll message stays in place');
   assert.equal(revealsAlert('Cancellation could not be confirmed.',background),true,'a failed visitor action is revealed');
@@ -175,7 +175,7 @@ test('status notices and alerts render inside the scroll region, not above the p
  const loading=await renderChat(async()=>Response.json({configured:true,online:false,ready:false,evidenceSearchAvailable:true,requiresLogin:false}));
  try{assert.ok(inBody(loading.render(),node=>node.props?.className==='notice'&&/Choose Find evidence/.test(text(node))));}finally{loading.h.dispose();}
  const offline=await renderChat(async()=>Response.json({reasonCode:'AI_UNAVAILABLE'},{status:503}));
- try{assert.ok(inBody(offline.render(),node=>node.props?.role==='alert'&&/Could not connect/.test(text(node))));}finally{offline.h.dispose();}
+ try{assert.ok(inBody(offline.render(),node=>node.props?.role==='alert'&&/Can’t reach Ask KFM/.test(text(node))));}finally{offline.h.dispose();}
  const rejected=await renderChat(async(url,options)=>url.endsWith('/status')?ready():options.method==='POST'?Response.json({reasonCode:'USER_BUSY'},{status:429}):ready());
  try{
   let tree=rejected.render();findNode(tree,node=>node.type==='textarea').props.onChange({target:{value:'Explain this county.'}});tree=rejected.render();
@@ -195,7 +195,7 @@ test('the pinned action row states each mode\'s trust boundary without opening o
  }finally{plain.h.dispose();}
  const sample={...focus,context:{...focus.context,selection:{kind:'subsurface',tileId:'tile-160-255',recordId:'synthetic-core',intervalIndex:1}}};
  const source=await renderChat(async()=>ready(),{focus:sample,place:''});
- try{assert.match(line(source.render()),/^Source summary · no model required · not admitted evidence/);}finally{source.h.dispose();}
+ try{assert.match(line(source.render()),/^Taken from the source, without AI/);}finally{source.h.dispose();}
 });
 
 test('the dialog keeps its accessible name while duplicate map context is removed',async()=>{

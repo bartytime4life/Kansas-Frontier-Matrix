@@ -46,14 +46,15 @@
 .card ul { margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
 .card li { padding: 5px 0; border-top: 1px solid #22303f; }
 .card a { color: #9ac7f7; }
-.card summary { min-height: 32px; cursor: pointer; font-size: 0.9rem; }
+.card summary { min-height: 44px; align-content: center; cursor: pointer; font-size: 0.9rem; }
 .show { min-height: 44px; padding: 0 14px; margin-top: 8px; border-radius: 8px; border: 1px solid #4a5f75; background: transparent; color: #e6edf5; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .heading { margin: 10px 0 0; font-size: 1.2rem; color: #e6edf5; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.9rem; color: #c8d4df; }
 .table th, .table td { padding: 8px 10px; border-bottom: 1px solid #22303f; text-align: left; }
 .table .number { text-align: right; font-variant-numeric: tabular-nums; }
 .table a { color: #9ac7f7; }
+@media (max-width: 640px) { .scroll .table :is(th, td) { min-width: 118px; } }
 .note { margin: 0; font-size: 0.88rem; color: #aebdcb; line-height: 1.55; }
-@media (max-width: 640px) { .controls { flex-wrap: wrap; gap: 4px 12px; } .readout { font-size: 1.3rem; } .slider { flex: 1 0 100%; } .chart .axis { font-size: 34px; } .scroll .chart .axis { font-size: 15.5px; } .scroll .chart .seat { font-size: 15.5px; } }
+@media (max-width: 640px) { .controls { flex-wrap: wrap; gap: 4px 12px; } .readout { font-size: 1.3rem; } .slider { flex: 1 0 100%; } .chart .axis { font-size: 34px; } .chart.narrow .axis { font-size: 13.5px; } .chart.narrow .stem { stroke-width: 2.5; } .scroll .chart .axis { font-size: 15.5px; } .scroll .chart .seat { font-size: 15.5px; } }
 @media (prefers-reduced-motion: reduce) { .area, .county { transition: none; } }
-@media (max-width: 360px) { .chart { overflow: visible; } .chart .axis { font-size: 42px; } .odd { display: none; } }
+@media (max-width: 360px) { .chart { overflow: visible; } .chart:not(.narrow) .axis { font-size: 42px; } .chart.narrow .axis { font-size: 17px; } .odd { display: none; } }

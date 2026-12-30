@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from 'next/link';
 type CaptureStatus = { state: string; configured: boolean; limitBytes: number; usedBytes: number | null; captures: number | null; lastTick: number | null; sources: { id: string; name: string; intervalMs: number; state: string; checkedAt?: number | null; retryAt?: number | null; attempts?: number; lastError?: string | null }[] };
-const STATUS_LABELS: Record<string, string> = { "storage-not-configured": "Archive setup pending", "configuration-required": "Archive setup pending", "storage-unavailable": "Archive unavailable", paused: "Capture paused", "awaiting-scheduled-tick": "Waiting for scheduled capture" };
+const STATUS_LABELS: Record<string, string> = { "storage-not-configured": "Not switched on yet", "configuration-required": "Not switched on yet", "storage-unavailable": "Archive unavailable", paused: "Saving is paused", "awaiting-scheduled-tick": "Waiting for the next save" };
 const HOLD_REASONS: Record<string, string> = {
   UPSTREAM_UNAVAILABLE: 'The source did not respond successfully.', UPSTREAM_TIMEOUT: 'The source response timed out.',
   CONTENT_TYPE_REJECTED: 'The source returned an unexpected file type.', RESPONSE_TOO_LARGE: 'The source response exceeded its allowed size.',
-  ARCHIVE_LIMIT_REACHED: 'The hosted archive reached its storage limit.', CAPTURE_INTEGRITY_FAILED: 'The capture failed its integrity check.',
-  LEASE_LOST: 'The capture worker lost ownership of this attempt.', PIPELINE_PAUSED: 'The capture pipeline is paused.',
-  STORAGE_UNAVAILABLE: 'Hosted archive storage is unavailable.',
+  ARCHIVE_LIMIT_REACHED: 'The archive is full.', CAPTURE_INTEGRITY_FAILED: 'The saved copy did not pass its check.',
+  LEASE_LOST: 'This save was interrupted.', PIPELINE_PAUSED: 'Saving is paused.',
+  STORAGE_UNAVAILABLE: 'The archive can’t be reached.',
 };
 const count = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const nullableCount = (value: unknown): value is number | null => value === null || count(value);
@@ -56,19 +56,19 @@ export function HostedSourceStatus() {
   }, []);
   // Mounted only inside the source panel; no timer or map render-loop work.
   useEffect(() => { void refresh(); return () => { request.current?.abort(); request.current = null; }; }, [refresh]);
-  return <section className="hosted-source-status" aria-label="Hosted source archive" aria-busy={loading}>
-    <header><strong>Hosted source archive</strong><span>{failed ? "Status unavailable" : loading ? "Checking…" : status ? STATUS_LABELS[status.state] : "Status unavailable"}</span></header>
-    <p>Scheduled captures preserve original source data for review. Archived captures remain private and do not change the map’s live layers.</p>
-    <p><Link href="/curated">Curated source snapshots, map and downloads</Link> · <Link href="/data-status">Database &amp; intake status</Link></p>
-    {failed && <p role="status">Archive status could not be verified. {status ? "Showing the last verified response; refresh to check again." : "No archive totals or capture state are confirmed."}</p>}
-    {status && <><dl><div><dt>Archive limit</dt><dd>{status.limitBytes / 1e9} GB</dd></div><div><dt>Stored</dt><dd>{status.usedBytes === null ? "Not verified" : `${(status.usedBytes / 1e9).toFixed(3)} GB`}</dd></div><div><dt>Captures</dt><dd>{status.captures ?? "Not verified"}</dd></div><div><dt>Last capture check</dt><dd>{status.lastTick !== null ? new Date(status.lastTick).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "Not yet recorded"}</dd></div></dl>
-      <ul>{status.sources.map(source => <li key={source.id}><strong>{source.name}</strong><span>{source.state === "quarantined" ? "Captured · awaiting review" : source.state === "quarantined-invalid" ? "Captured · validation needs attention" : source.state === "retry-held" ? "Retry held" : "No verified capture"}</span>
+  return <section className="hosted-source-status" aria-label="Saved copies of live sources" aria-busy={loading}>
+    <header><strong>Saved copies of live sources</strong><span>{failed ? "Status unavailable" : loading ? "Checking…" : status ? STATUS_LABELS[status.state] : "Status unavailable"}</span></header>
+    <p>The site can save its live sources from time to time, so old readings are not lost. A saved copy is not shown until it is checked, and it does not change the live map.</p>
+    <p><Link href="/curated">See the saved copies on a map and download them</Link> · <Link href="/data-status">What is stored</Link></p>
+    {failed && <p role="status">Archive status could not be verified. {status ? "Showing the last verified response; refresh to check again." : "No totals to show right now."}</p>}
+    {status && <><dl><div><dt>Archive limit</dt><dd>{status.limitBytes / 1e9} GB</dd></div><div><dt>Stored</dt><dd>{status.usedBytes === null ? "Not verified" : `${(status.usedBytes / 1e9).toFixed(3)} GB`}</dd></div><div><dt>Captures</dt><dd>{status.captures ?? "Not verified"}</dd></div><div><dt>Last checked</dt><dd>{status.lastTick !== null ? new Date(status.lastTick).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "Not yet recorded"}</dd></div></dl>
+      <ul>{status.sources.map(source => <li key={source.id}><strong>{source.name}</strong><span>{source.state === "quarantined" ? "Saved, not checked yet" : source.state === "quarantined-invalid" ? "Saved, but the check found a problem" : source.state === "retry-held" ? "Retry held" : "Nothing saved yet"}</span>
         {source.state === 'quarantined' && <span>Source review and an approved release are still required before public display.</span>}
-        {source.state === 'quarantined-invalid' && <span>Resolve the capture’s validation issue before review.</span>}
-        {source.state === 'retry-held' && <><span>{source.lastError ? HOLD_REASONS[source.lastError] : 'The latest capture attempt needs attention; no specific reason was verified.'}</span>
-          <span>{source.attempts !== undefined && source.attempts >= 3 ? 'This capture has exhausted its three attempts. Check the next scheduled capture.' : source.retryAt ? `Retry eligible after ${new Date(source.retryAt).toISOString()}; it runs only when scheduling and storage permit.` : 'A retry time has not been verified.'}</span></>}
+        {source.state === 'quarantined-invalid' && <span>The problem must be fixed before it is shown.</span>}
+        {source.state === 'retry-held' && <><span>{source.lastError ? HOLD_REASONS[source.lastError] : 'The last save did not work. The reason is not known.'}</span>
+          <span>{source.attempts !== undefined && source.attempts >= 3 ? 'This save failed three times. It will try again at the next set time.' : source.retryAt ? `Retry eligible after ${new Date(source.retryAt).toISOString()}; it runs only when scheduling and storage permit.` : 'A retry time has not been verified.'}</span></>}
       </li>)}</ul></>}
     <div><button type="button" disabled={loading} onClick={() => { setLoading(true); setFailed(false); void refresh(); }}>{loading ? "Checking…" : "Refresh archive status"}</button></div>
-    <p className="source-archive-limitation">Only the listed feeds have a capture adapter. Provider archives and map tiles keep their separate coverage.</p>
+    <p className="source-archive-limitation">Only the sources listed here are saved this way.</p>
   </section>;
 }

@@ -43,9 +43,9 @@ function CoverageCell({ cell, source }) {
       {cell.missingPeriods > 0 && cell.records > 0 && <small>{number(cell.missingPeriods)} periods without a record</small>}
     </>}
     {cell.state === 'not-checked' && <small>File has not been checked.</small>}
-    {cell.state === 'checking' && <small>Reading the captured file.</small>}
+    {cell.state === 'checking' && <small>Loading.</small>}
     {cell.state === 'unavailable' && <small>Counts unknown; retry the source above.</small>}
-    {cell.state === 'empty' && <small>No record in this captured period.</small>}
+    {cell.state === 'empty' && <small>No record in these years.</small>}
   </td>;
 }
 
@@ -56,7 +56,7 @@ function SourceCard({ source, retry }) {
     <p className={styles.vintage}>{source.vintage}</p>
     <dl>
       <div><dt>Reporting period</dt><dd>{source.periodLabel}</dd></div>
-      <div><dt>Captured file prepared</dt><dd><time dateTime={source.capturedAt ?? undefined}>{captureDate(source.capturedAt)}</time></dd></div>
+      <div><dt>File saved</dt><dd><time dateTime={source.capturedAt ?? undefined}>{captureDate(source.capturedAt)}</time></dd></div>
     </dl>
     {source.state === 'ready' ? <p className={styles.sourceResult}><strong>{number(source.countiesPresent)} / 105 counties</strong> with records<br />
       {number(source.records)} records · {number(source.countiesAbsent)} counties without records
@@ -65,9 +65,9 @@ function SourceCard({ source, retry }) {
     {source.state === 'unavailable' && <button type="button" onClick={retry}>Retry {source.label.toLowerCase()}</button>}
     <details><summary>Interpretation and source identity</summary>
       <p>{source.note}</p>
-      <p>Counts describe records in this captured file. A record may have missing fields or cover only part of a reporting period. The file is checked against its recorded size, SHA-256 and data format before counts appear.</p>
-      <a href={source.path} download>Captured display file ↓</a>
-      <p className={styles.hash}><span>Recorded SHA-256</span><code>{source.sha256}</code></p>
+      <p>These count the records in the saved file. A record may have gaps or cover only part of a period.</p>
+      <a href={source.path} download>Download the file</a>
+      <p className={styles.hash}><span>File check</span><code>{source.sha256}</code></p>
       {source.state === 'ready' && <ul>{source.sourceUrls.map(url => <li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ul>}
     </details>
     <Link className={styles.sourceLink} href={source.href} prefetch={false}>Open the analysis ↗</Link>
@@ -98,30 +98,30 @@ export default function CountyCoverage({ droughtManifest }) {
   return <div className={styles.page}>
     <main className={styles.main}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>105 KANSAS COUNTIES · CAPTURED PUBLIC DATA</p>
+        <p className={styles.eyebrow}>All 105 Kansas counties</p>
         <h1>County data coverage</h1>
-        <p className={styles.lead}>See which counties have records in four public datasets, how many reporting periods they cover, and when the files were captured.</p>
-        <p className={styles.scope}>Coverage is based on these four captured public files. It does not show current intake or the full catalog. Reporting periods and capture dates are shown separately.</p>
+        <p className={styles.lead}>See which counties have records in four public sets of figures, and for how many years.</p>
+        <p className={styles.scope}>This covers four public files saved on the dates shown. It is not everything on this site.</p>
         <a className={styles.jump} href="#county-coverage-table">Go to the county table ↓</a>
       </header>
-      <section className={styles.sourceGrid} aria-label="Captured datasets and dates">
+      <section className={styles.sourceGrid} aria-label="The four files and their dates">
         {model.sources.map(source => <SourceCard key={source.id} source={source} retry={retries[source.id]} />)}
       </section>
       <section className={styles.board} aria-labelledby="county-table-heading">
         <div className={styles.boardHeading}><div><h2 id="county-table-heading">Every county, with the gaps visible</h2>
-          <p role="status">{model.checkedSources} of 4 captured files checked · {visible.length} of 105 counties shown</p></div>
+          <p role="status">{model.checkedSources} of 4 files loaded · {visible.length} of 105 counties shown</p></div>
           <button type="button" disabled={!model.checkedSources} onClick={() => downloadCSV('kfm-county-coverage.csv', coverageCsv(model))}>Download all county coverage CSV ↓</button>
         </div>
         <div className={styles.filters}>
           <label>Find a county or FIPS<input type="search" value={query} maxLength={80} onChange={event => setQuery(event.target.value)} placeholder="County name or five-digit code" /></label>
           <label>Show<select value={filter} onChange={event => setFilter(event.target.value)}>
-            <option value="all">All counties</option><option value="gaps">Missing captured periods</option><option value="unavailable">Unavailable source checks</option>
+            <option value="all">All counties</option><option value="gaps">Missing periods</option><option value="unavailable">Unavailable source checks</option>
           </select></label>
           {(query || filter !== 'all') && <button type="button" onClick={() => { setQuery(''); setFilter('all'); }}>Clear filters</button>}
         </div>
-        <p id="county-coverage-help" className={styles.tableHelp}>Each fraction counts records present out of reporting periods examined in that source. “No records here” describes the captured file; “Unavailable” means the check failed. Swipe horizontally for all four datasets on a narrow screen.</p>
+        <p id="county-coverage-help" className={styles.tableHelp}>Each fraction is the records present out of the periods that source could have. “Unavailable” means the file did not load. On a phone, swipe sideways to see all four.</p>
         <div className={styles.tableScroll} id="county-coverage-table" role="region" aria-label="County coverage table, horizontally scrollable" aria-describedby="county-coverage-help" tabIndex={0}>
-          <table><caption>County records in independently dated, captured public files</caption>
+          <table><caption>County records in four public files</caption>
             <thead><tr><th scope="col">County / Census FIPS</th>{model.sources.map(source => <th scope="col" key={source.id}>{source.label}</th>)}</tr></thead>
             <tbody>{visible.map(county => <tr key={county.fips} data-county={county.fips}>
               <th scope="row"><Link href={'/compare?what=places&county=' + county.fips} prefetch={false}>{county.name}</Link><small>{county.fips}</small></th>
@@ -130,10 +130,10 @@ export default function CountyCoverage({ droughtManifest }) {
           </table>
         </div>
         {!visible.length && <p className={styles.empty} role="status">No counties match these filters. Clear the filters to return to all 105.</p>}
-        <p className={styles.exportNote}>The CSV includes all 105 counties and all four source states, regardless of the current filter. Unknown counts stay blank. Source periods, capture dates and file hashes travel with every row.</p>
+        <p className={styles.exportNote}>The spreadsheet file has all 105 counties, whatever you have filtered. An unknown count is left blank.</p>
       </section>
       <section className={styles.beyond} aria-labelledby="coverage-scope-heading"><h2 id="coverage-scope-heading">What this board covers</h2>
-        <p>Each row uses the official five-digit Census code for a Kansas county. A source contributes counts only after its captured file has been checked. Successful sources stay visible if another source is unavailable.</p>
+        <p>Each row uses the county’s official five-digit Census code. If one source does not load, the others still show.</p>
         <p>A record may contain missing fields or cover fewer days than its reporting period. Check the source notes before comparing counties. Other collections are not assessed by this board.</p>
         <div><Link href="/data-library">Browse other public collections ↗</Link><Link href="/labs/county-drought">Explore county drought and winter wheat ↗</Link></div>
       </section>

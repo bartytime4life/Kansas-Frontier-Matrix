@@ -49,7 +49,7 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
   if(study.study){assert.equal(attachment.view.settings.reportStudy,study.study);assert.equal(attachment.labUrl,tool.href);assert.deepEqual(attachment.chart,tool.preview,'card and applied report use the same retained figure');}
   assert.doesNotMatch(JSON.stringify(attachment),/"latitude"|"longitude"|"geometry"/);
   if(!i){
-   await activate(button('New report with this source'));
+   await activate(button('New report'));
    await p.wait(`location.search.includes('id=')&&document.querySelectorAll('.kfm-report-attachment').length===1`,'first source is saved in a real draft');
    id=await evaluate(`new URLSearchParams(location.search).get('id')`);
    await evaluate(`(()=>{const e=document.querySelector('.kfm-report-fields input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(title)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
@@ -64,7 +64,7 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
  assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true);await shot('report','#report-sources');
  const hrefs=await evaluate(`[...document.querySelectorAll('.kfm-report-attachment .kfm-research-actions a')].map(a=>a.getAttribute('href'))`);
  assert.deepEqual(hrefs,captured.map(a=>a.labUrl));
- await activate(button('JSON + source receipts'));const report=readResearchReportBackup(await native.read(reportFileName(title,'json')));
+ await activate(button('Download a copy (JSON)'));const report=readResearchReportBackup(await native.read(reportFileName(title,'json')));
  assert.equal(report.id,id);assert.equal(report.title,title);assert.deepEqual(report.attachments,captured);
  assert.equal(new Set(report.attachments.map(a=>a.id)).size,cases.length);
  // Reopen the paired study from the combined report, including both prior

@@ -184,7 +184,7 @@ test("initial page is a truthful loading state and keeps analytical exports disa
   assert.match(html, /Loading WICHITA/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Download the details \(JSON\)/);
   assert.doesNotMatch(html, /class="metrics"/);
   assert.doesNotMatch(html, /class="events"/);
 });
@@ -267,14 +267,14 @@ test("event panel shows dated confirmed runs, coverage, partial boundaries and i
   assert.match(html, /3 <span>days/);
   assert.match(html, /98\.6 °F/);
   assert.match(html, /Before: selection edge · continuation unknown · After: unavailable day · continuation unknown/);
-  assert.match(html, /Selection edges can clip a run/);
-  assert.match(html, /Unavailable days stop confirmation; weather may continue across an unavailable neighbor or outside the selection/);
+  assert.match(html, /the end of your period ends the run/);
+  assert.match(html, /A missing day .* though the weather may have gone on/);
   assert.match(html, /A qualified nonmatching day is an observed threshold failure/);
   assert.match(html, /Only qualified daily maximum temperatures extend these runs; precipitation flags do not affect them/);
   assert.doesNotMatch(html, /traces, partial-period amounts/);
   assert.match(html, /aria-label="Inspect 2025-01-01 maximum temperature readings"/);
   assert.match(html, /Download events CSV/);
-  assert.match(html, /Download events JSON/);
+  assert.match(html, /Download the runs \(JSON\)/);
   assert.match(html, /not formal heatwave/);
 });
 

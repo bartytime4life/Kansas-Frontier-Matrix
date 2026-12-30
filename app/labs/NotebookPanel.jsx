@@ -37,16 +37,16 @@ export default function NotebookPanel({ workspace, state, sourceBindings, onRest
       const params = new URLSearchParams(window.location.search);
       if (!params.has('investigation')) return;
       try {
-        if (params.getAll('investigation').length !== 1) throw new Error('This link contains more than one investigation. Open the saved entry from your research notebook.');
+        if (params.getAll('investigation').length !== 1) throw new Error('This link names more than one entry. Open the one you want from your notebook.');
         const entry = getLocalInvestigation(params.get('investigation'));
-        if (!entry) throw new Error('That investigation is not saved in this browser. Import its notebook JSON here to reopen it.');
-        if (entry.workspace !== workspace) throw new Error('That investigation belongs to the other workspace. Open it from your research notebook.');
+        if (!entry) throw new Error('That entry is not saved in this browser. Add the notebook that holds it below.');
+        if (entry.workspace !== workspace) throw new Error('That entry belongs to another tool. Open it from your notebook.');
         const checked = { ...entry, state: validateInvestigationState(workspace, entry.state, { privateData: entry.privateData }) };
         if (!matches(checked)) { setPending(checked); return; }
         const savedNotes = validateInvestigationNotes(checked.notes ?? '');
-        onRestore(checked); setNotes(savedNotes); setStatus(`Reopened “${entry.title}” with matching source fingerprints and its saved notes.`);
+        onRestore(checked); setNotes(savedNotes); setStatus(`Reopened “${entry.title}” with its notes and the same records.`);
       } catch (error) {
-        setStatus(error.message || 'This saved investigation could not be restored.');
+        setStatus(error.message || 'This saved work could not be opened.');
         requestAnimationFrame(() => { if (live) { feedback.current?.scrollIntoView({ block: 'center' }); feedback.current?.focus({ preventScroll: true }); } });
       }
     });
@@ -55,34 +55,34 @@ export default function NotebookPanel({ workspace, state, sourceBindings, onRest
   const refresh = () => setEntries(listLocalInvestigations());
   const save = () => {
     try {
-      if (!available) throw new Error('Wait for the selected source files to finish verification before saving this investigation.');
+      if (!available) throw new Error('Wait for the records to load, then save.');
       const checkedState = validateInvestigationState(workspace, state, { privateData });
       const checkedNotes = validateInvestigationNotes(notes);
       const entry = saveLocalInvestigation({ workspace, title: title.trim() || suggestedTitle || `${investigationWorkspace(workspace)?.label || 'Science'} investigation`, notes: checkedNotes, state: checkedState, sourceBindings, ...(privateData ? { privateData } : {}) });
       refresh(); setTitle(''); setStatus(`Saved “${entry.title}” in this browser${privateData ? ', including your private county data' : ''}.`);
-    } catch (error) { setStatus(error.message || 'Browser storage is unavailable. Download an analysis receipt instead.'); }
+    } catch (error) { setStatus(error.message || 'This browser won’t let the site save. Download the results instead.'); }
   };
   const restore = (entry, allowChangedSources = false) => {
     try {
       const fresh = getLocalInvestigation(entry.id);
-      if (!fresh || fresh.workspace !== workspace) throw new Error('That investigation is no longer available in this workspace. Your current view was kept.');
-      if (!sameInvestigationEntry(fresh,entry)) { setPending(null); refresh(); setStatus('This saved investigation changed while you were reviewing it. Review the latest saved entry before reopening; your current view and notes were kept.'); return; }
+      if (!fresh || fresh.workspace !== workspace) throw new Error('That saved work is no longer here. What you see now is unchanged.');
+      if (!sameInvestigationEntry(fresh,entry)) { setPending(null); refresh(); setStatus('This saved work changed in another tab. Look at it again before you open it. What you see now is unchanged.'); return; }
       const checked = { ...fresh, state: validateInvestigationState(workspace, fresh.state, { privateData: fresh.privateData }) };
       const matched = matches(checked);
       if (!matched && !allowChangedSources) { setPending(checked); setStatus(''); return; }
       const savedNotes = validateInvestigationNotes(checked.notes ?? '');
-      onRestore(checked); setNotes(savedNotes); setPending(null); setStatus(matched ? `Reopened “${entry.title}” with matching source fingerprints and its saved notes.` : `Reopened “${entry.title}” and its notes with current sources. The original saved entry is kept; results may differ.`);
+      onRestore(checked); setNotes(savedNotes); setPending(null); setStatus(matched ? `Reopened “${entry.title}” with its notes and the same records.` : `Reopened “${entry.title}” and its notes with current sources. The original saved entry is kept; results may differ.`);
     }
-    catch (error) { setStatus(error.message || 'This saved investigation could not be restored.'); }
+    catch (error) { setStatus(error.message || 'This saved work could not be opened.'); }
   };
-  const remove = id => { try { deleteLocalInvestigation(id); refresh(); if (pending?.id === id) setPending(null); setStatus('Saved investigation removed from this browser.'); } catch (error) { setStatus(error.message); } };
-  const exportNotebook = () => { try { downloadJSON(exportLocalInvestigations()); setStatus('Notebook downloaded. It includes personal notes and any private county data attached to saved investigations.'); } catch (error) { setStatus(error.message); } };
+  const remove = id => { try { deleteLocalInvestigation(id); refresh(); if (pending?.id === id) setPending(null); setStatus('Deleted from this browser.'); } catch (error) { setStatus(error.message); } };
+  const exportNotebook = () => { try { downloadJSON(exportLocalInvestigations()); setStatus('Notebook downloaded. It holds your notes and any county file of your own that you added.'); } catch (error) { setStatus(error.message); } };
   const exportEntry = entry => {
     try {
       downloadJSON(exportLocalInvestigation(entry.id, { expectedEntry: entry }), 'kfm-investigation.json');
-      setStatus(`Downloaded “${entry.title}” as one notebook entry with its saved notes, settings and source fingerprints${entry.privateData ? ', including its private county attachment' : ''}. Unsaved edits are excluded.`);
+      setStatus(`Downloaded “${entry.title}” with its notes and settings${entry.privateData ? ', including its private county attachment' : ''}. Unsaved edits are excluded.`);
     } catch (error) {
-      setStatus(error.message || 'This investigation could not be downloaded.');
+      setStatus(error.message || 'This could not be downloaded.');
       try { refresh(); } catch { /* Keep the previous view and original download error. */ }
     }
   };
@@ -90,15 +90,15 @@ export default function NotebookPanel({ workspace, state, sourceBindings, onRest
   let pendingBindings = {};
   if (pending) { try { pendingBindings = bindingsFor(pending); } catch { /* Unavailable source stays a visible mismatch. */ } }
   return <section className={styles.notebook} aria-labelledby={`${workspace}-notebook-title`}>
-    <div className={styles.heading}><div><span>YOUR RESEARCH NOTEBOOK</span><h2 id={`${workspace}-notebook-title`}>Keep a question open.</h2><p>Saved on this browser only. Reopen the settings and source fingerprints that shaped your investigation.</p></div><Link prefetch={false} href="/labs/notebook" className={styles.local}>ALL SAVED RESEARCH ↗</Link></div>
-    <div className={styles.save}><label>Investigation name<input type="text" maxLength={120} value={title} onChange={event => setTitle(event.target.value)} placeholder={suggestedTitle || 'What are you investigating?'}/></label></div>
+    <div className={styles.heading}><div><span>Your notebook</span><h2 id={`${workspace}-notebook-title`}>Save this in your notebook</h2><p>Kept in this browser only. Open it later with the same settings and notes.</p></div><Link prefetch={false} href="/labs/notebook" className={styles.local}>Everything you saved →</Link></div>
+    <div className={styles.save}><label>Name<input type="text" maxLength={120} value={title} onChange={event => setTitle(event.target.value)} placeholder={suggestedTitle || 'What are you investigating?'}/></label></div>
     <NotesEditor id={`${workspace}-research-notes`} value={notes} onChange={setNotes}/>
     {privateData && <p className={styles.private}>Your uploaded county values will be included in this browser’s saved copy. They are excluded from share links.</p>}
-    <div className={styles.saveAction}><span>{available ? 'Keep the current controls, source fingerprints and notes together.' : 'Saving becomes available after the selected source files are verified. Your notes can be drafted now.'}</span><button type="button" disabled={!available} onClick={save}>Save investigation +</button></div>
+    <div className={styles.saveAction}><span>{available ? 'Saves what you chose above, with your notes.' : 'You can save once the records have loaded. You can write notes now.'}</span><button type="button" disabled={!available} onClick={save}>Save</button></div>
     {status && <p ref={feedback} tabIndex={-1} className={styles.status} role="status">{status}</p>}
-    {pending && <section ref={review} tabIndex={-1} className={styles.changed} aria-label="Review changed sources before reopening"><span>SOURCE CHECK</span><h3>Reopen with a changed record?</h3><p>“{pending.title}” was saved with different source fingerprints. The original snapshots are not loaded here. Current sources can change the results; this check is not a scientific release approval.</p><ul>{[...new Set([...Object.keys(pending.sourceBindings), ...Object.keys(pendingBindings)])].filter(id => pending.sourceBindings[id] !== pendingBindings[id]).map(id => <li key={id}>{id} · saved {pending.sourceBindings[id]?.slice(0, 12) || 'not included'} / current {pendingBindings[id]?.slice(0, 12) || 'not included'}</li>)}</ul><div><button type="button" onClick={() => restore(pending, true)}>Reopen with current sources</button><button type="button" onClick={() => { setPending(null); setStatus('Saved investigation kept. Current settings were not changed.'); }}>Keep current view</button></div></section>}
-    {shown.length ? <ul className={styles.entries}>{shown.map(entry => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.createdAt?.slice(0, 10)} · {matches(entry) ? 'Source fingerprints match' : 'Sources changed since saving'}{entry.privateData ? ' · private data attached' : ''}</small><button type="button" className={styles.backup} aria-label={`Download saved investigation ${entry.title} as notebook JSON`} aria-describedby={`${workspace}-backup-${entry.id}`} onClick={() => exportEntry(entry)}>Download entry JSON ↓</button><p className={styles.backupHint} id={`${workspace}-backup-${entry.id}`}>One saved entry: settings, fingerprints{entry.notes ? ', personal notes' : ''}{entry.privateData ? ' and private CSV values' : ''}. Unsaved edits excluded.</p></div><button type="button" onClick={() => restore(entry)}>Reopen ↗</button><button type="button" className={styles.remove} aria-label={`Delete saved investigation ${entry.title}`} onClick={() => remove(entry.id)}>×</button></li>)}</ul> : <p className={styles.empty}>Save this view to make it the beginning of your next visit.</p>}
-    <div className={styles.foot}><span>Up to 12 investigations. Clearing browser storage removes local copies.</span><button type="button" disabled={!entries.length} onClick={exportNotebook}>Download notebook JSON ↓</button></div>
+    {pending && <section ref={review} tabIndex={-1} className={styles.changed} aria-label="Review changed sources before reopening"><span>The records changed</span><h3>Open it with the newer records?</h3><p>“{pending.title}” was saved with older records, which are no longer here. The results may differ.</p><ul>{[...new Set([...Object.keys(pending.sourceBindings), ...Object.keys(pendingBindings)])].filter(id => pending.sourceBindings[id] !== pendingBindings[id]).map(id => <li key={id}>{id} · saved {pending.sourceBindings[id]?.slice(0, 12) || 'not included'} / current {pendingBindings[id]?.slice(0, 12) || 'not included'}</li>)}</ul><div><button type="button" onClick={() => restore(pending, true)}>Open with the newer records</button><button type="button" onClick={() => { setPending(null); setStatus('Nothing was deleted.'); }}>Keep current view</button></div></section>}
+    {shown.length ? <ul className={styles.entries}>{shown.map(entry => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.createdAt?.slice(0, 10)} · {matches(entry) ? 'Same records as when saved' : 'The records changed since you saved'}{entry.privateData ? ' · private data attached' : ''}</small><button type="button" className={styles.backup} aria-label={`Download ${entry.title} as a notebook file`} aria-describedby={`${workspace}-backup-${entry.id}`} onClick={() => exportEntry(entry)}>Download this one</button><p className={styles.backupHint} id={`${workspace}-backup-${entry.id}`}>One saved entry: settings{entry.notes ? ', personal notes' : ''}{entry.privateData ? ' and private CSV values' : ''}. Unsaved edits excluded.</p></div><button type="button" onClick={() => restore(entry)}>Reopen ↗</button><button type="button" className={styles.remove} aria-label={`Delete ${entry.title}`} onClick={() => remove(entry.id)}>×</button></li>)}</ul> : <p className={styles.empty}>Nothing saved from this page yet.</p>}
+    <div className={styles.foot}><span>Holds up to 12. Clearing this browser’s data removes them.</span><button type="button" disabled={!entries.length} onClick={exportNotebook}>Download your notebook</button></div>
     <NotebookTransfer onChange={refresh}/>
   </section>;
 }

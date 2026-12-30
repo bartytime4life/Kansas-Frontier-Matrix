@@ -3,6 +3,7 @@ import { useState } from "react";
 import { oneOf, useKept, wholeNumber } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import { StepPlayer } from "../history-timelines/player";
+import { useNarrow } from "../history-timelines/narrow";
 import styles from "../history-timelines/timelines.module.css";
 import { amount, editionFor, PRODUCTS, ranking, shadeClass, type OilGas, type Product } from "./oil-gas-model";
 
@@ -12,7 +13,7 @@ const whole = new Intl.NumberFormat("en-US"), compact = new Intl.NumberFormat("e
 
 /** One yearly series with a year cursor; a year without a figure breaks the line. Click or drag to move the year. */
 function YearLine({ values, from, unit, label, year, range, onYear }: { values: (number | null)[]; from: number; unit: string; label: string; year: number; range: [number, number]; onYear: (year: number) => void }) {
-  const width = 1000, height = 210, left = 62, right = 14, top = 14, bottom = 30, end = from + values.length - 1;
+  const narrow = useNarrow(), width = narrow ? 400 : 1000, height = 210, left = narrow ? 46 : 62, right = 14, top = 14, bottom = 30, end = from + values.length - 1;
   const [over, setOver] = useState<number | null>(null);
   const peak = Math.max(1, ...values.map(value => value ?? 0)), power = 10 ** Math.floor(Math.log10(peak)), max = Math.ceil(peak / power * 2) / 2 * power;
   const x = (at: number) => left + (at - from) / (end - from) * (width - left - right), y = (value: number) => top + (1 - value / max) * (height - top - bottom);
@@ -22,9 +23,9 @@ function YearLine({ values, from, unit, label, year, range, onYear }: { values: 
   const at = (clientX: number, box: DOMRect) => Math.max(from, Math.min(end, Math.round(from + ((clientX - box.left) / box.width * width - left) / (width - left - right) * (end - from))));
   return <figure style={{ margin: 0 }}>
     <figcaption className={styles.status}>{label}. <strong>{shown}</strong>: {value === null ? "no figure" : `${whole.format(value)} ${unit}`}</figcaption>
-    <svg className={styles.chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}, ${from} to ${end}, in ${unit}`}>
+    <svg className={`${styles.chart} ${narrow ? styles.narrow : ""}`} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}, ${from} to ${end}, in ${unit}`}>
       {[0, max / 2, max].map(tick => <g key={tick}><line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} className={styles.grid} /><text x={left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{compact.format(tick)}</text></g>)}
-      {Array.from({ length: end - from + 1 }, (_, i) => from + i).filter(item => item % 5 === 0).map(item => <text key={item} x={x(item)} y={height - 8} textAnchor={item === end ? "end" : "middle"} className={`${styles.axis} ${(end - item) % 10 ? styles.odd : ""}`}>{item}</text>)}
+      {Array.from({ length: end - from + 1 }, (_, i) => from + i).filter(item => item % (narrow ? 10 : 5) === 0).map(item => <text key={item} x={x(item)} y={height - 8} textAnchor={item === end ? "end" : "middle"} className={`${styles.axis} ${!narrow && (end - item) % 10 ? styles.odd : ""}`}>{item}</text>)}
       <path d={path} className={styles.line} />
       {values.map((item, i) => item !== null && (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null && <circle key={i} cx={x(from + i)} cy={y(item)} r={3} fill="#519ced" />)}
       <line x1={x(shown)} x2={x(shown)} y1={top} y2={height - bottom} className={styles.cursor} />

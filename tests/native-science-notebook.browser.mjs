@@ -27,7 +27,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   for(const [workspace,selection] of Object.entries(selections)){
    const state=nativeInvestigationState(workspace,selection),path=nativeInvestigationPath(workspace,state),title='CI notebook '+workspace,note='PRIVATE-NOTE-'+workspace;
    await p.call('Page.navigate',{url:new URL(path,origin).href});
-   const save=button('#science-notebook','Save investigation +');
+   const save=button('#science-notebook','Save');
    await p.wait(`(${save})&&!(${save}).disabled`,'selected '+workspace+' source files finish verification');
    // On the Compare page saving is one of the closed parts below the answer.
    const closed=`document.querySelector('#science-notebook').closest('details:not([open])')`;
@@ -36,7 +36,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    await fill(`document.querySelector('#science-notebook textarea')`,note);
    const formMetrics=await p.evaluate(`(()=>{
     const root=document.querySelector('#science-notebook'),label=root.querySelector('label[for="${workspace}-research-notes"]'),counter=label.nextElementSibling;
-    const action=[...root.querySelectorAll('button')].find(e=>e.textContent==='Save investigation +'),local=root.querySelector('a[href="/labs/notebook"]');
+    const action=[...root.querySelectorAll('button')].find(e=>e.textContent==='Save'),local=root.querySelector('a[href="/labs/notebook"]');
     const size=e=>parseFloat(getComputedStyle(e).fontSize);
     return {counter:size(counter),guidance:size(action.parentElement.querySelector('span')),local:size(local),localHeight:local.getBoundingClientRect().height};
    })()`);
@@ -65,7 +65,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    }
   }
   await p.call('Page.navigate',{url:new URL('/labs/notebook',origin).href});
-  await p.wait(`document.querySelectorAll('[aria-label^="Open saved investigation CI notebook "]').length===6`,'the unified hub links all six saved tools');
+  await p.wait(`document.querySelectorAll('[aria-label^="Open CI notebook "]').length===6`,'the unified hub links all six saved tools');
   const first=saved[0],edit=`document.querySelector('[aria-label="Edit research notes for CI notebook weather"]')`;
   await enter(edit);
   await fill(`document.querySelector('#notes-draft-${first.id}')`,'PRIVATE-UPDATED-NOTE');
@@ -95,7 +95,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   assert.deepEqual(displayedHashes,Object.values(first.sourceBindings),'larger source text retains every fingerprint character');
   assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false,'expanded fingerprints wrap within the reading viewport');
   await capture('native-notebook-sources','#investigation-title-'+first.id);
-  await enter(`document.querySelector('[aria-label="Download saved investigation CI notebook weather as notebook JSON"]')`);
+  await enter(`document.querySelector('[aria-label="Download CI notebook weather as a notebook file"]')`);
   const single=JSON.parse(await downloaded('kfm-investigation.json'));
   assert.equal(single.format,'kfm-science-notebook-v2');assert.deepEqual(single.entries,[edited],'one-entry backup retains only the selected saved analysis and its saved reasoning');
   assert.equal(await p.evaluate(`(${stored}).entries.length`),6,'exporting one entry cannot change the source notebook');
@@ -106,11 +106,11 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   // file input and inspect the preview before the explicit additive commit.
   // SSR exposes the file input before React attaches onChange. Wait for
   // the hydrated empty destination after both reloads, not just the input.
-  const freshDestination=`[...document.querySelectorAll('main dt')].some(dt=>dt.textContent.trim()==='Saved / 12' && dt.nextElementSibling?.textContent==='0') && !!document.querySelector('input[aria-label="Choose science notebook JSON to preview"]')`;
+  const freshDestination=`[...document.querySelectorAll('main dt')].some(dt=>dt.textContent.trim()==='Saved / 12' && dt.nextElementSibling?.textContent==='0') && !!document.querySelector('input[aria-label="Choose a notebook file to look at first"]')`;
   await p.evaluate(`localStorage.removeItem(${JSON.stringify(storageKey)})`);await p.call('Page.reload');
   await p.wait(freshDestination,'the fresh notebook exposes its import control');
   {
-   const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose science notebook JSON to preview"]'});
+   const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose a notebook file to look at first"]'});
    await p.call('DOM.setFileInputFiles',{nodeId,files:[join(downloadPath,'kfm-investigation.json')]});
    await p.wait(`!!(${button('main','Add 1 investigation to this browser')})`,'a one-entry backup uses the existing import preview');
    assert.equal(await p.evaluate(`localStorage.getItem(${JSON.stringify(storageKey)})`),null,'single-entry preview cannot write the destination');
@@ -121,7 +121,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    await p.evaluate(`localStorage.removeItem(${JSON.stringify(storageKey)})`);await p.call('Page.reload');
    await p.wait(freshDestination,'a fresh disposable destination still accepts the original full-book backup');
   }
-  const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose science notebook JSON to preview"]'});
+  const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose a notebook file to look at first"]'});
   await p.call('DOM.setFileInputFiles',{nodeId,files:[join(downloadPath,'kfm-local-investigations.json')]});
   await p.wait(`!!(${button('main','Add 6 investigations to this browser')})`,'the actual downloaded v2 file previews all native entries');
   assert.equal(await p.evaluate(`localStorage.getItem(${JSON.stringify(storageKey)})`),null,'preview cannot write the destination');
@@ -129,17 +129,17 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   await p.wait(`(${stored})?.entries.length===6`,'the explicit import restores the six entries');
   assert.deepEqual(await p.evaluate(`(${stored}).entries`),document.entries);
   await fill(`document.querySelector('input[type=search]')`,'PRIVATE-UPDATED-NOTE');
-  await enter(button('[aria-label="Filter investigations by workspace"]','Heat & Rain'));
-  await p.wait(`document.querySelectorAll('[aria-label^="Open saved investigation CI notebook "]').length===1`,'the notebook search and workspace filter select one investigation');
+  await enter(button('[aria-label="Show only"]','Heat & Rain'));
+  await p.wait(`document.querySelectorAll('[aria-label^="Open CI notebook "]').length===1`,'the notebook search and workspace filter select one investigation');
   assert.equal(await p.evaluate(`history.state[${JSON.stringify(NOTEBOOK_DESK_STATE_KEY)}]?.query`),'PRIVATE-UPDATED-NOTE');
   assert.equal(await p.evaluate('location.search'),'','private note-search text stays out of the address');
-  await enter(`document.querySelector('[aria-label="Open saved investigation CI notebook weather"]')`);
+  await enter(`document.querySelector('[aria-label="Open CI notebook weather"]')`);
   await p.wait(`document.querySelector('#science-notebook textarea')?.value==='PRIVATE-UPDATED-NOTE'`,'an imported investigation reopens with its updated reasoning');
   assert.equal(await p.evaluate('location.pathname+location.search'),nativeInvestigationPath('weather',first.state,first.id));
   await p.evaluate('history.back()');
   await p.wait(`location.pathname==='/labs/notebook'&&document.querySelector('input[type=search]')?.value==='PRIVATE-UPDATED-NOTE'`,'Back restores the local notebook search');
-  await p.wait(`document.activeElement?.getAttribute('aria-label')==='Open saved investigation CI notebook weather'`,'Back returns keyboard focus to the saved investigation');
-  assert.equal(await p.evaluate(`([...document.querySelectorAll('[aria-label="Filter investigations by workspace"] button')].find(e=>e.textContent==='Heat & Rain')).getAttribute('aria-pressed')`),'true');
+  await p.wait(`document.activeElement?.getAttribute('aria-label')==='Open CI notebook weather'`,'Back returns keyboard focus to the saved investigation');
+  assert.equal(await p.evaluate(`([...document.querySelectorAll('[aria-label="Show only"] button')].find(e=>e.textContent==='Heat & Rain')).getAttribute('aria-pressed')`),'true');
   assert.equal(await p.evaluate('location.search'),'');
   assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false);
  }finally{t.diagnostic(JSON.stringify({boundary:'Disposable notebook; shipped captured files; synthetic CI only. No provider, deployment, physical-device, private-store or release acceptance.',width,height,saved:saved.map(e=>({workspace:e.workspace,id:e.id,state:e.state,sourceBindings:e.sourceBindings}))}));}

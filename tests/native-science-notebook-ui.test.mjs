@@ -39,8 +39,8 @@ test('Save stays disabled until the verified file identity matches the selected 
  assert.equal(render({ready:false}).available,false);assert.equal(render({verifiedBindings:{...bindings,'weather-usw00003928':'a'.repeat(64)}}).available,false);
  assert.equal(render({verifiedBindings:undefined}).available,false);const valid=render();assert.equal(valid.available,true);
  const storage=memory(),p=await panel(storage,{...valid,available:false});t.after(()=>p.h.dispose());
- assert.equal(button(p.render(),'Save investigation +').props.disabled,true);button(p.render(),'Save investigation +').props.onClick();assert.deepEqual(notebook.listLocalInvestigations(storage),[]);
- p.render(valid);button(p.render(valid),'Save investigation +').props.onClick();assert.equal(notebook.listLocalInvestigations(storage).length,1);
+ assert.equal(button(p.render(),'Save').props.disabled,true);button(p.render(),'Save').props.onClick();assert.deepEqual(notebook.listLocalInvestigations(storage),[]);
+ p.render(valid);button(p.render(valid),'Save').props.onClick();assert.equal(notebook.listLocalInvestigations(storage).length,1);
 });
 
 test('reopening targets its own station fingerprints, retains notes, preserves router state and notifies only the native reader',async t=>{
@@ -61,7 +61,7 @@ test('changed fingerprints require review, while deletion after review cannot re
  const props={workspace:'weather',state,sourceBindings:native.nativeSourceBindings('weather',state),onRestore:entry=>restored.push(entry),available:true};
  const p=await panel(storage,props,browser('?investigation='+entry.id));t.after(()=>p.h.dispose());
  let tree=p.render();assert.equal(restored.length,0);assert.ok(findNode(tree,node=>node.props?.['aria-label']==='Review changed sources before reopening'));
- notebook.deleteLocalInvestigation(entry.id,storage);button(tree,'Reopen with current sources').props.onClick();tree=p.render();assert.equal(restored.length,0);assert.match(text(tree),/no longer available/);
+ notebook.deleteLocalInvestigation(entry.id,storage);button(tree,'Open with the newer records').props.onClick();tree=p.render();assert.equal(restored.length,0);assert.match(text(tree),/no longer here/);
  assert.deepEqual(notebook.listLocalInvestigations(storage),[]);
 });
 
@@ -71,7 +71,7 @@ test('a changed saved identity must be reviewed again instead of applying a newe
  const p=await panel(storage,props,browser('?investigation='+entry.id));t.after(()=>p.h.dispose());
  let tree=p.render();const changed=JSON.parse(notebook.exportLocalInvestigations(storage));changed.entries[0].state.units='metric';changed.entries[0].notes='Other tab notes';
  notebook.deleteLocalInvestigation(entry.id,storage);notebook.importNotebook(JSON.stringify(changed),storage);
- button(tree,'Reopen with current sources').props.onClick();tree=p.render();assert.equal(restored.length,0);assert.match(text(tree),/changed while you were reviewing/);
+ button(tree,'Open with the newer records').props.onClick();tree=p.render();assert.equal(restored.length,0);assert.match(text(tree),/changed in another tab/);
  assert.equal(findNode(tree,node=>node.type==='notes-editor').props.value,'');assert.equal(notebook.getLocalInvestigation(entry.id,storage).notes,'Other tab notes');
 });
 
@@ -79,7 +79,7 @@ test('explicit source review applies supported settings and notes without rewrit
  const storage=memory(),state=native.nativeInvestigationState('weather',selection),entry=notebook.saveLocalInvestigation({workspace:'weather',title:'Earlier source',state,sourceBindings:{'weather-usw00003928':'a'.repeat(64)},notes:'Keep original reasoning'},storage),before=storage.getItem(notebook.NOTEBOOK_STORAGE_KEY),restored=[];
  const props={workspace:'weather',state,sourceBindings:native.nativeSourceBindings('weather',state),onRestore:value=>restored.push(value),available:true};
  const p=await panel(storage,props,browser('?investigation='+entry.id));t.after(()=>p.h.dispose());
- assert.equal(restored.length,0);button(p.render(),'Reopen with current sources').props.onClick();
+ assert.equal(restored.length,0);button(p.render(),'Open with the newer records').props.onClick();
  const tree=p.render();assert.equal(restored.length,1,text(tree));assert.deepEqual(restored[0].state,state);
  assert.equal(findNode(tree,node=>node.type==='notes-editor').props.value,'Keep original reasoning');
  assert.match(text(tree),/original saved entry is kept/);assert.equal(storage.getItem(notebook.NOTEBOOK_STORAGE_KEY),before);
@@ -94,13 +94,13 @@ test('a refused history update preserves the current view and draft notes and sh
  button(p.render(),'Reopen ↗').props.onClick();const tree=p.render();
  assert.equal(view.window.location.href,original);assert.deepEqual(view.events,[]);
  assert.equal(findNode(tree,node=>node.type==='notes-editor').props.value,'Unsaved current reasoning');
- assert.match(text(tree),/could not apply the saved settings/);assert.doesNotMatch(text(tree),/PRIVATE INTERNAL/);assert.equal(notebook.getLocalInvestigation(entry.id,storage).notes,'Saved notes');
+ assert.match(text(tree),/saved settings could not be opened\. What you see now is unchanged/);assert.doesNotMatch(text(tree),/PRIVATE INTERNAL/);assert.equal(notebook.getLocalInvestigation(entry.id,storage).notes,'Saved notes');
 });
 
 test('ambiguous investigation links cannot choose one saved record implicitly',async t=>{
  const storage=memory(),state=native.nativeInvestigationState('weather',selection),entry=notebook.saveLocalInvestigation({workspace:'weather',title:'Saved view',state,sourceBindings:native.nativeSourceBindings('weather',state)},storage),restored=[];
  const p=await panel(storage,{workspace:'weather',state,sourceBindings:native.nativeSourceBindings('weather',state),onRestore:value=>restored.push(value)},browser('?investigation='+entry.id+'&investigation=other'));t.after(()=>p.h.dispose());
- assert.equal(restored.length,0);assert.match(text(p.render()),/more than one investigation/);
+ assert.equal(restored.length,0);assert.match(text(p.render()),/names more than one entry/);
 });
 
 test('the actual six native readers replay every saved selector, including drought harvest years and weather units',async t=>{
@@ -186,7 +186,7 @@ test('an empty shared notebook offers the science directory and all eight worksp
   '../NotebookTransfer.jsx':{default:'notebook-transfer'},'../NotesEditor.jsx':{default:'notes-editor'},'../StarterInvestigations.jsx':{default:'starters'},'./notebook.module.css':{default:{}},
  },{window:view.window,queueMicrotask,requestAnimationFrame:fn=>(fn(),1)});t.after(()=>h.dispose());
  const render=()=>{const tree=h.render(h.exports.default,{});h.commit();return tree;};render();await settle();const tree=render();
- assert.ok(findNode(tree,node=>node.props?.href==='/science'&&node.props.children==='Choose a science tool ↗'));
- assert.match(text(tree),/Explore a science tool/);assert.doesNotMatch(text(tree),/both workspaces/);
+ assert.ok(findNode(tree,node=>node.props?.href==='/science'&&node.props.children==='All labs →'));
+ assert.match(text(tree),/Open a lab or a comparison/);assert.doesNotMatch(text(tree),/both workspaces/);
  for(const {label,id} of stateModel.INVESTIGATION_WORKSPACES){const labelText=id==='county'?'County':id==='signal'?'Signal':label;assert.ok(button(tree,labelText),label);}
 });

@@ -64,7 +64,7 @@ export async function connectBasemapCache(force = false): Promise<BasemapCacheSt
 
 export async function basemapCacheAction(action: "overview" | "cancel"): Promise<BasemapCacheStatus | null> {
   const s = await connectBasemapCache(true);
-  if (!s) throw new Error("Local cache is unavailable. Start the PC service, then reconnect.");
+  if (!s) throw new Error("No saved maps found on this computer.");
   const r = await fetch(`${BASEMAP_CACHE_ORIGIN}/${action}`, { method: "POST", headers: { "X-KFM-Session": s.sessionToken }, credentials: "omit", signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error("Local cache action failed.");
   return connectBasemapCache(true);

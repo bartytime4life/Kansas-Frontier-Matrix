@@ -8,7 +8,7 @@ const text = node => {
   return [node.props?.children].flat(Infinity).map(text).join('');
 };
 const empty = tree => findNode(tree, node => node.type === 'p' && node.props.role === 'status' && (
-  /^(Checking for source records|Source records are withheld|Source records are unavailable|No approved snapshot|No records in this snapshot|This partial snapshot)/.test(text(node))
+  /^(Checking for source records|There are no records to show yet|Source records are unavailable|No saved copy is ready|No records in this set|This copy is incomplete)/.test(text(node))
 ));
 const product = (overrides = {}) => ({
   state: 'empty', sourceId: 'usgs-streamflow', evidenceRole: 'EXTERNAL_CONTEXT_ONLY',
@@ -45,7 +45,7 @@ test('records explain a pending read without claiming a zero result', async t =>
   const tree = w.render();
   assert.equal(text(empty(tree)), 'Checking for source records…');
   assert.ok(findNode(tree, node => node.type === 'button' && node.props.disabled && text(node) === 'Checking…'));
-  assert.ok(findNode(tree, node => node.type === 'div' && node.props['aria-label'] === 'Dated Kansas provider context map'));
+  assert.ok(findNode(tree, node => node.type === 'div' && node.props['aria-label'] === 'Map of the saved Kansas records'));
 });
 
 const recordFixture = () => product({ state:'available', data:{type:'FeatureCollection',features:Array.from({length:63},(_,i)=>({
@@ -70,14 +70,14 @@ test('record search matches words in any order across IDs and labels, ignoring c
  const w=await workspace();t.after(()=>w.h.dispose());let tree=await w.show(recordFixture());
  action(tree,'Next records').props.onClick();tree=w.render();
  for(const [value,label] of [['SYNTHETIC 0063','SYNTHETIC-0063'],['river alert','Álert — river'],['RECORD 42','SYNTHETIC-0042']]){
-  query(tree).props.onChange({target:{value}});tree=w.render();assert.equal(recordRows(tree).length,1);assert.match(text(recordRows(tree)[0]),new RegExp(label));assert.match(text(tree),/Showing 1–1 of 1 matching records · 63 in this snapshot/);
+  query(tree).props.onChange({target:{value}});tree=w.render();assert.equal(recordRows(tree).length,1);assert.match(text(recordRows(tree)[0]),new RegExp(label));assert.match(text(tree),/Showing 1–1 of 1 matching records · 63 in this set/);
  }
 });
 
 test('no-match recovery restores the first page and returns focus to search',async t=>{
  const w=await workspace();t.after(()=>w.h.dispose());let tree=await w.show(recordFixture());
  query(tree).props.onChange({target:{value:'no matching station'}});tree=w.render();
- assert.equal(recordRows(tree).length,0);assert.match(text(tree),/No records match “no matching station” in this snapshot/);assert.equal(empty(tree),undefined);
+ assert.equal(recordRows(tree).length,0);assert.match(text(tree),/No records match “no matching station” in this set/);assert.equal(empty(tree),undefined);
  let focused=0;query(tree).props.ref.current={focus:()=>focused++};action(tree,'Clear search').props.onClick();tree=w.render();
  assert.equal(focused,1);assert.equal(query(tree).props.value,'');assert.equal(recordRows(tree).length,25);assert.match(text(tree),/Showing 1–25 of 63 records/);
 });
@@ -108,16 +108,16 @@ test('changing source resets record filters and never reuses the previous source
 
 test('withheld and missing approvals explain why records are not listed and retain the source reason', async t => {
   for (const [reason, message, sourceReason] of [
-    ['PIPELINE_NOT_CONFIGURED', 'Source records are withheld. See the publication reason above.', 'Published snapshots are not configured yet.'],
-    ['APPROVAL_REVOKED', 'Source records are withheld. See the publication reason above.', 'This snapshot has been withheld following review.'],
-    ['NO_APPROVED_RELEASE', 'No approved snapshot is available to list records.', 'No approved snapshot is available.'],
+    ['PIPELINE_NOT_CONFIGURED', 'There are no records to show yet. The reason is above.', 'Nothing has been prepared yet.'],
+    ['APPROVAL_REVOKED', 'There are no records to show yet. The reason is above.', 'This copy was checked and taken down.'],
+    ['NO_APPROVED_RELEASE', 'No saved copy is ready to show.', 'Nothing has been prepared yet.'],
   ]) {
     const w = await workspace(); t.after(() => w.h.dispose());
     const tree = await w.show({ state: 'withheld', reason });
     assert.equal(text(empty(tree)), message);
     assert.ok(findNode(tree, node => node.type === 'p' && text(node) === sourceReason));
     assert.ok(findNode(tree, node => node.type === 'button' && text(node) === 'Refresh'));
-    assert.doesNotMatch(text(tree), /No records in this snapshot/);
+    assert.doesNotMatch(text(tree), /No records in this set/);
   }
 });
 
@@ -132,7 +132,7 @@ test('failed reads and incomplete responses are unavailable, not successful empt
   ]) {
     const w = await workspace(); t.after(() => w.h.dispose());
     const tree = await w.show(value);
-    assert.doesNotMatch(text(tree), /No records in this snapshot/);
+    assert.doesNotMatch(text(tree), /No records in this set/);
     assert.ok(empty(tree), 'an empty records section still explains its state');
   }
 });
@@ -141,7 +141,7 @@ test('only a compatible successful zero-record collection is described as an emp
   for (const state of ['empty', 'available']) {
     const w = await workspace(); t.after(() => w.h.dispose());
     const tree = await w.show(product({ state }));
-    assert.equal(text(empty(tree)), 'No records in this snapshot.');
+    assert.equal(text(empty(tree)), 'No records in this set.');
     assert.equal(findNode(tree, node => node.type === 'ul' && node.props.className === 'curated-records'), undefined);
   }
 });
@@ -149,8 +149,8 @@ test('only a compatible successful zero-record collection is described as an emp
 test('a partial zero-record publication preserves the incomplete-coverage distinction', async t => {
   const w = await workspace(); t.after(() => w.h.dispose());
   const tree = await w.show(product({ state: 'partial' }));
-  assert.equal(text(empty(tree)), 'This partial snapshot supplies no records; coverage may be incomplete.');
-  assert.doesNotMatch(text(tree), /No records in this snapshot/);
+  assert.equal(text(empty(tree)), 'This copy is incomplete and has no records to show.');
+  assert.doesNotMatch(text(tree), /No records in this set/);
 });
 
 test('a populated snapshot retains its record list and free provenance download without an empty message', async t => {
@@ -162,5 +162,5 @@ test('a populated snapshot retains its record list and free provenance download 
   const list = findNode(tree, node => node.type === 'ul' && node.props.className === 'curated-records');
   assert.match(text(list), /USGS-test-gauge/);
   assert.ok(findNode(tree, node => node.type === 'a' && node.props.download === 'usgs-streamflow-' + 'a'.repeat(64) + '.json'));
-  assert.match(text(tree), /not admitted evidence or an emergency notification service/);
+  assert.match(text(tree), /For live warnings, go to weather\.gov/);
 });

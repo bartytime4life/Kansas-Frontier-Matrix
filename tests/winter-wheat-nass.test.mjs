@@ -131,7 +131,7 @@ test("rendered comparison keeps units, zero, flags and no-match labels visible f
   assert.match(sources, /Response saved 2026-12-04 21:00:00 UTC/);
   assert.match(sources, /Source file date: 2026-12-03/);
   assert.match(sources, /SHA-256/);
-  assert.match(sources, /does not establish what caused/);
+  assert.match(sources, /does not show what caused/);
   assert.equal(wheat.nassWheatSourceUrl("javascript:alert(1)"), null);
   assert.equal(wheat.nassWheatSourceUrl("https://usda.gov.example.org/a"), null);
 });

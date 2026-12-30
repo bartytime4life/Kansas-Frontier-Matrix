@@ -70,7 +70,7 @@ test('the pages say where the numbers come from and never compare dollars across
   assert.match(page, /countyObservatoryHref\(county\)/);
   for (const dollarsField of ['medianIncome', 'medianHomeValue', 'medianRent']) assert.ok(!new RegExp(`comparedWith\\(latest\\.${dollarsField}`).test(page), dollarsField);
   assert.ok(!facts.counties.some(county => 'medianIncome' in county.earlier || 'medianHomeValue' in county.earlier || 'medianRent' in county.earlier), 'earlier dollar amounts are not even carried');
-  assert.match(page, /not Kansas Frontier Matrix evidence/);
+  assert.match(page, /straight from their sources, and we have not checked them/);
   const route = await readFile('app/counties/[slug]/page.tsx', 'utf8');
   assert.match(route, /export function generateStaticParams\(\) \{ return COUNTY_PAGES\.map\(county => \(\{ slug: county\.slug \}\)\); \}/);
   assert.match(route, /countyMetadata\(\(await params\)\.slug\)/);

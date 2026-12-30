@@ -33,17 +33,14 @@ test('built public identity matches current inputs and About exposes usable proj
   assert.equal(actual.commitState, expected.commitState);
   assert.equal((await verifyHostedIdentity(expected, origin)).outcome, 'APPLICATION_INPUTS_MATCH');
   const about = await (await fetch(origin + '/about')).text();
-  for (const id of ['about-main', 'workflow', 'capabilities', 'project', 'sources']) {
+  for (const id of ['about-main', 'workflow', 'labels', 'project', 'sources']) {
     assert.ok(about.includes(`id="${id}"`), id);
     assert.ok(about.includes(`href="#${id}"`), 'keyboard/jump target '+id);
   }
   assert.ok(about.includes(actual.sourceDigest));
   assert.ok(about.includes('href="/api/build"'));
-  assert.ok(about.includes('docs/runbooks/godaddy-hosting.md'));
-  assert.ok(about.includes('Historical repository and Sites snapshots'));
   assert.ok(!about.includes('Canonical host:'));
   assert.ok(!about.includes('no inference endpoint is configured by default'));
-  assert.ok(about.includes('responses can be incomplete or withheld'));
 });
 
 // Exercise both delivery paths: the production server and the provider's durable

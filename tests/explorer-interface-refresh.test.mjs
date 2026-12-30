@@ -70,7 +70,7 @@ test("quick start routes only to existing controls and tolerates blocked storage
   assert.match(welcome, /role="dialog" aria-modal="false"/);
   assert.match(welcome, /className="welcome-primary topic-workspace" href="\/compare\?what=places"/, "the primary research action opens the working county comparison");
   for (const href of ["/compare?what=years", "/data-library", "/labs/notebook#saved-title"]) assert.ok(welcome.includes(`href="${href}"`), `${href} remains a direct research action`);
-  assert.match(welcome, /Saved investigations stay in this browser\./, "the saved notebook does not imply cross-device synchronization");
+  assert.match(welcome, /Saved work stays in this browser\./, "the saved notebook does not imply cross-device synchronization");
   assert.match(welcome, /<details className="welcome-preferences"><summary>Options<\/summary>/);
   assert.doesNotMatch(welcome, /className="welcome-science-entry"/, "homepage research does not repeat a second catalogue entry");
   assert.match(welcome, /root\.current\?\.contains\(event\.target\)/, "Escape only closes when focus is inside the retained welcome or its dialog");

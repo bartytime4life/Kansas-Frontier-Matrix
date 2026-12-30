@@ -46,14 +46,14 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   await shot('selected', '#harvest-comparison'); await shot('accounting', '[aria-label="Production difference accounting"]');
   await activate(button('Download selected range CSV')); const csv = await native.read('kfm-kansas-harvest-sorghum-2012-2023.csv');
   assert.equal(csv.split('\r\n').length, 13); assert.match(csv.split('\r\n')[2], /^"2013","Sorghum grain","3150000","2850000","59","168150000","retained historical publication estimate"/); assert.ok(csv.includes(snapshot.projectionSha256));
-  await activate(button('JSON + complete source receipt')); const json = JSON.parse(await native.read('kfm-kansas-harvest-sorghum-2012-2023.json'));
+  await activate(button('Download the details (JSON)')); const json = JSON.parse(await native.read('kfm-kansas-harvest-sorghum-2012-2023.json'));
   assert.deepEqual(json.selection, selection); assert.deepEqual(json.snapshot, snapshot); await validateHarvest(json.snapshot); assert.equal(json.productionChange, comp.productionChange);
   const href = harvestHistoryHref({ ...selection, snapshotSha256: snapshot.projectionSha256 });
   await p.documentAfter(new URL('/labs/reports?attach=1', origin).href, () => activate(button('Add selection to report')));
   await p.wait(`document.body?.textContent.includes('Source section ready to attach')`, 'real year-pair report handoff');
   const attach = await evaluate(`JSON.parse(sessionStorage.getItem('kfm-research-report-attachment-v1'))`);
   assert.equal(attach.labUrl, href); assert.deepEqual(attach.chart.values, [{ label: '2012', value: 39 }, { label: '2023', value: 52 }]); assert.equal(attach.sourceBindings.length, 2); assert.deepEqual(attach.table.rows.slice(-2).map(row => row.at(-1)), [comp.areaTerm, comp.yieldTerm]);
-  await activate(button('New report with this source')); await p.wait(`document.querySelector('.kfm-report-attachment a[href^="/labs/harvest-history?"]')`, 'source in report studio');
+  await activate(button('New report')); await p.wait(`document.querySelector('.kfm-report-attachment a[href^="/labs/harvest-history?"]')`, 'source in report studio');
   await activate(`document.querySelector('.kfm-report-attachment a[href^="/labs/harvest-history?"]')`); await p.wait(`location.pathname==='/labs/harvest-history'&&${readySelection(selection)}`, 'report reopens exact fingerprint-bound selection');
   await p.call('Page.navigate', { url: new URL(href.replace(snapshot.projectionSha256, 'a'.repeat(64)), origin).href });
   await p.wait(`${readySelection(selection)}&&document.body?.textContent.includes('linked capture differs')`, 'different capture is not silent exact replay');

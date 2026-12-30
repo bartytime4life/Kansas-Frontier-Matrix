@@ -118,7 +118,7 @@ test("centers the primary workflow on map-scoped custom reports", async () => {
   assert.match(source, /Map extent/);
   assert.match(source, /Visible layers/);
   assert.match(source, /onClick=\{\(\) => downloadCustomReport\("html"\)\}>Download report \.html/);
-  assert.match(source, /onClick=\{\(\) => downloadCustomReport\("json"\)\}>Report data \.json/);
+  assert.match(source, /onClick=\{\(\) => downloadCustomReport\("json"\)\}>Report data \(JSON\)/);
   assert.match(source, /setReportLayerIds\(activeLayers\.map/);
   assert.match(source, /const \[leftOpen, setLeftOpen\] = useState\(false\)/);
   assert.match(source, /const \[leftPanelMode, setLeftPanelMode\] = useState<LeftPanelMode>\("layers"\)/);
@@ -172,9 +172,9 @@ test("adds bounded smoke, water, elevation, tile, and scene navigation features"
   assert.match(page, /params\.set\("fov"/);
   assert.match(mapInterface, /Terrain \+ hillshade[\s\S]*CONTEXT ONLY/);
   assert.match(page, /3D SOURCE LEDGER/);
-  assert.match(page, /TERRAIN INVESTIGATION/);
+  assert.match(page, /LOOK AT THE GROUND/);
   assert.match(page, /unexaggeratedTerrainElevation\(map, coordinate\)/);
-  assert.match(page, /Renderer preview only—not analytical elevation or report evidence/);
+  assert.match(page, /Read from the picture; don’t use it for a survey/);
   assert.match(css, /\.terrain-profile-preview/);
   assert.match(page, /TERRAIN SCENE PASSPORT/);
   assert.match(page, /TOPOGRAPHIC HEIGHT/);
@@ -185,7 +185,7 @@ test("adds bounded smoke, water, elevation, tile, and scene navigation features"
   assert.match(page, /Lock for report/);
   assert.match(page, /unexaggeratedTerrainElevation\(map, \[event\.lngLat\.lng, event\.lngLat\.lat\]\)/);
   assert.match(page, /colorRampMeters/);
-  assert.match(page, /Vertical datum, analytical spacing, and KFM source admission are not asserted/);
+  assert.match(page, /Don’t use them for a survey/);
   assert.match(css, /\.terrain-scene-passport/);
   assert.match(css, /\.scene-structures-control/);
   assert.match(page, /STRUCTURE_3D_SOURCE/);
@@ -218,14 +218,14 @@ test("adds a MapLibre area-of-interest workflow and browser-local camera history
   assert.match(runtime, /updateAnalysisAreaSource/);
   assert.match(page, /"ANALYSIS_AREA"/);
   assert.match(page, /captureAnalysisArea/);
-  assert.match(page, /Locked the current MapLibre viewport as the report area of interest/);
+  assert.match(page, /The report will cover what the map shows now/);
   assert.match(page, /params\.set\("aoi"/);
   assert.match(page, /cameraHistoryRef/);
   assert.match(page, /travelCameraHistory/);
   assert.match(page, /Previous view/);
   assert.match(page, /boxZoomEnd/);
-  assert.match(page, /Capture report area/);
-  assert.match(page, /Shift-drag locked a browser-local MapLibre report area/);
+  assert.match(page, /Set the report area/);
+  assert.match(page, /Report area set/);
   assert.match(page, /compatible_record_count/);
   assert.match(css, /\.analysis-area-card/);
   assert.match(mapInterface, /Terrain \+ hillshade[\s\S]*CONTEXT ONLY/);
@@ -344,8 +344,8 @@ test("adds a no-upload KML and GeoJSON inspection preview without admission effe
   assert.match(importSource, /KML/);
   assert.match(importSource, /NetworkLink/);
   assert.doesNotMatch(importSource, /DOMParser|Math\.min\(\.\.\.positions/);
-  assert.match(page, /LOCAL IMPORT PREVIEW/);
-  assert.match(page, /Temporary Places, KFM-style/);
+  assert.match(page, /YOUR OWN FILE/);
+  assert.match(page, /See your own file on the map/);
   assert.match(page, /accept="\.kml,\.geojson,\.json/);
   assert.match(page, /importInspectionGenerationRef/);
   assert.match(page, /inspectionGeneration !== importInspectionGenerationRef\.current/);
@@ -408,7 +408,7 @@ test("keeps Focus Mode fail closed and share state complete", async () => {
   assert.match(source, /params\.set\("ws", currentWorkspace\)/);
   assert.match(source, /params\.get\("privacy"\) === "location-camera-redacted"/);
   assert.match(source, /window\.addEventListener\("popstate", handlePopState\)/);
-  assert.match(source, /WebGL2 is unavailable in this browser/);
+  assert.match(source, /This browser can’t draw the 3D map/);
   assert.match(source, /const restoringGlobe = params\.get\("proj"\) === "globe"/);
   assert.match(source, /clamp\(parseNumber\(params\.get\("z"\), KANSAS_VIEW\.zoom\), restoringGlobe \? 0 : 4, TERRAIN_DETAIL_MAX_ZOOM\)/);
   assert.match(source, /value === null \|\| value\.trim\(\) === ""/);
@@ -430,7 +430,7 @@ test("adds device-local Places trails and focused map controls", async () => {
   const places = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
   assert.match(page, /leftPanelMode !== "places"/);
-  assert.match(page, /className=\{`place-trail-list \$\{[^}]+\}`\} aria-label="Saved investigation places"/);
+  assert.match(page, /className=\{`place-trail-list \$\{[^}]+\}`\} aria-label="Saved places"/);
   assert.doesNotMatch(page, /MAP WORKBENCH|Map Workbench|map-tool-group-workbench|secondary-tools|More map tools/);
   assert.match(page, /<ExplorerControlsNavigation value=\{mapUtilityView\}/);
   assert.match(await readFile(new URL("../app/explorer-controls-navigation.tsx", import.meta.url), "utf8"), /Advanced tools/);
@@ -438,7 +438,7 @@ test("adds device-local Places trails and focused map controls", async () => {
   assert.match(page, /onClick=\{clearSelection\} disabled=\{!selected\}>Clear selection/);
   assert.match(page, /mapUtilityView === "import"/);
   assert.match(page, /onClick=\{openMapSettings\}>Style/);
-  assert.match(page, /Google Earth–inspired, KFM-governed/);
+  assert.match(page, /Your own tour of the map/);
   assert.match(page, /locationCameraRedacted \|\| locationDerivedViewRef\.current/);
   assert.match(css, /\.place-trail-list/);
   assert.match(css, /\.catalog-group-heading/);
@@ -835,7 +835,7 @@ test("connects bounded official context sources without admitting evidence", asy
   assert.match(registry.OFFICIAL_CONTEXT_BY_ID["raspberry-shake-stations"].boundary, /not realtime/i);
   assert.match(registry.OFFICIAL_CONTEXT_BY_ID["usgs-3dep-slope"].mapUrl, /^\/api\/terrain-tile\?kind=slope&z=\{z\}&x=\{x\}&y=\{y\}$/);
   assert.match(page, /Browse/);
-  assert.match(page, /Operational sources have their own observation clocks/);
+  assert.match(page, /Each live source has its own time/);
   assert.match(page, /Refresh \$\{officialRefreshPlan\.count\} selected/);
   assert.match(page, /Search layers, places, providers/);
   assert.match(page, /params\.set\("ctx"/);

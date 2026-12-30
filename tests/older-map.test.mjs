@@ -89,5 +89,5 @@ test("the game still plays when the browser blocks storage", async () => {
 
 test("the page is in the sitemap and linked from the county list and the other game", async () => {
   assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/older-map"/);
-  for (const file of ["app/counties/page.tsx", "app/kansas-guess/page.tsx"]) assert.match(await readFile(file, "utf8"), /href="\/older-map"/);
+  for (const file of ["app/next-steps.ts", "app/kansas-guess/page.tsx"]) assert.match(await readFile(file, "utf8"), /"[^"]*\/older-map/);
 });

@@ -16,7 +16,7 @@ function coverageDate(value) {
 export default function ScienceDataCoverage({ manifests }) {
   return <section className={styles.coverage} id="data-coverage" aria-labelledby="data-coverage-heading">
     <h2 id="data-coverage-heading">Data coverage and dates</h2>
-    <p>These historical snapshots have a fixed analysis window. The source capture date records when KFM collected the source material. Each lab shows its own missing observations within the window.</p>
+    <p>These records cover fixed years. The date says when they were copied from the source. Each lab shows its own gaps.</p>
     <p><Link href="/labs/county-coverage" prefetch={false}>Check data coverage for all 105 counties →</Link></p>
     <ul className={styles.coverageCards}>{sources.map(({ key, label, href, type }) => {
       const manifest = manifests[key];
@@ -26,7 +26,7 @@ export default function ScienceDataCoverage({ manifests }) {
         <dl>
           <dt>Analysis window</dt>
           <dd><time dateTime={manifest.period.from}>{coverageDate(manifest.period.from)}</time> to{" "}<time dateTime={manifest.period.to}>{coverageDate(manifest.period.to)}</time></dd>
-          <dt>Latest recorded capture</dt>
+          <dt>Last copied</dt>
           <dd><time dateTime={manifest.generatedAt}>{coverageDate(manifest.generatedAt)} UTC</time></dd>
         </dl>
         <a href={manifest.documentation}>Provider documentation <span aria-hidden="true">↗</span></a>

@@ -26,7 +26,7 @@ async function mount(storage,view,globals={}){
 }
 const input=tree=>findNode(tree,n=>n.type==='input'&&n.props.type==='search');
 const button=(tree,label)=>findNode(tree,n=>n.type==='button'&&n.props.children===label);
-const open=tree=>findNode(tree,n=>n.props?.['aria-label']==='Open saved investigation Kept comparison');
+const open=tree=>findNode(tree,n=>n.props?.['aria-label']==='Open Kept comparison');
 
 test('desk state keeps only bounded controls and preserves unrelated router state without mutating it',()=>{
  const original={router:{entry:'keep'},other:42},view={query,workspace:'comparison',returnId:'local-id',notes:'DO NOT COPY',state:{secret:1}};

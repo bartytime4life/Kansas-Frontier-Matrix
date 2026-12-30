@@ -51,9 +51,9 @@ export const PIPELINE_DEFINITIONS: readonly PipelineDefinition[] = Object.freeze
   ...ARCHIVE_LAYERS.map(layer => Object.freeze({ id:layer.id, title:layer.title, mode:"display" as const, wave:1, owner:"Read-only local SQL archive adapter", sourceRef:`local-data:${layer.dataset}`, cadence:"On demand; original source dates and archive coverage remain explicit", nextGate:"Existing public dataset allowlist; inspect query coverage, missing geometry and cache status. No new capture schedule or release approval is implied." })),
   ...OFFICIAL_CONTEXT_SOURCES.map(source => Object.freeze({ id: source.id, title: source.title,
     mode: PC_CAPTURE_IDS.includes(source.id) ? 'pc-capture' as const : 'display' as const, wave: 1,
-    owner: PC_CAPTURE_IDS.includes(source.id) ? 'PC capture worker and Explorer adapter' : 'Explorer official-context adapter',
-    cadence: PC_CAPTURE_IDS.includes(source.id) ? `Hourly PC capture; provider: ${source.cadence}` : source.cadence, sourceRef: `official-context:${source.id}`,
-    nextGate: PC_CAPTURE_IDS.includes(source.id) ? 'Review a source-specific release profile before publishing PC captures' : 'Display adapter exists; qualify a bounded capture before scheduling on the PC' })),
+    owner: PC_CAPTURE_IDS.includes(source.id) ? 'Collected every hour' : 'Read live from the source',
+    cadence: PC_CAPTURE_IDS.includes(source.id) ? `Every hour; at the source: ${source.cadence}` : source.cadence, sourceRef: `official-context:${source.id}`,
+    nextGate: PC_CAPTURE_IDS.includes(source.id) ? 'Check the saved records before they are published' : 'Shown on the map; not saved yet' })),
   ...SPECIALTY_LAYER_CATALOG.map(layer => Object.freeze({ id: `specialty:${layer.id}`, title: layer.title,
     mode: layer.id === 'daylight' ? 'calculated' as const : 'display' as const, wave: 1,
     owner: 'Existing specialty-layer adapter', sourceRef: `specialty-layer:${layer.id}`,
@@ -71,7 +71,7 @@ export const PIPELINE_DEFINITIONS: readonly PipelineDefinition[] = Object.freeze
     cadence: tool === 'animals' ? 'Selected event year 1995–2025; annual Animalia records, coarse source zoom at most six; provider index can change'
       : calculatedTools.has(tool) ? 'Calculated from the selected display, location and time; not a provider observation'
       : 'The existing control checks its own product edition, request bounds, source clocks and availability',
-    nextGate: 'Inspect this control and its source notes. No private PC capture or release is implied.',
+    nextGate: 'See this control and its source notes.',
   })),
   ...DOMAIN_PIPELINES,
 ]);

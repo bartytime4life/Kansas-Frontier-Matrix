@@ -48,7 +48,7 @@
 .coverage {
   display: flex;
   gap: 19px;
-  margin: 0;
+  margin: 16px 0 24px;
 }
 
 .coverage div {
@@ -56,7 +56,7 @@
   border-left: 1px solid var(--kfm-edge);
 }
 
-.coverage dt { color: var(--kfm-bg); font-size: 13px; }
+.coverage dt { color: var(--kfm-quiet); font-size: 13px; }
 .coverage dd { margin: 0; font: 1.4rem/1.3 var(--kfm-font); }
 
 .workspace {

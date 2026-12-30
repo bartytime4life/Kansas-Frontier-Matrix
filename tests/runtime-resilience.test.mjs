@@ -181,7 +181,7 @@ test("MapLibre event and startup telemetry uses finite classes without reading p
 
 test("control-owned and buffered radar source failures never become a fatal map runtime error", async () => {
   // Read each control's actual source IDs so a renamed source cannot silently
-  // fall through to "Map runtime error: MAP_SOURCE_FAILED" again.
+  // fall through to "Something went wrong on the map: MAP_SOURCE_FAILED" again.
   const read = (file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8");
   const [soil, crop, earthEngine] = await Promise.all([
     read("soil-moisture-control.tsx"), read("crop-casma-control.tsx"), read("earth-engine-display.tsx"),
@@ -217,7 +217,7 @@ test("control-owned and buffered radar source failures never become a fatal map 
 
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const eventHandler = page.slice(page.indexOf('map.on("error", (event) => {'));
-  const fatal = eventHandler.indexOf("Map runtime error:");
+  const fatal = eventHandler.indexOf("Something went wrong on the map:");
   assert.ok(eventHandler.indexOf("if (controlOwnsMapSourceErrors(sourceId)) return;") > 0);
   assert.ok(eventHandler.indexOf("if (controlOwnsMapSourceErrors(sourceId)) return;") < fatal);
   assert.match(eventHandler.slice(0, fatal), /const affectedOfficialContext = officialContextForMapSource\(sourceId\);/);

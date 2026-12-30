@@ -135,7 +135,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <p className={styles.source}>The U.S. Census Bureau publishes July 1 population estimates for {population.baseYear} and {population.year}. A later release can revise earlier years, and the page gives the two estimates without saying why they differ.</p>
       <p className={styles.source}>The U.S. Census Bureau&rsquo;s American Community Survey 5-year estimates summarize {earlier.period} and {latest.period}. Dollar amounts use each period&rsquo;s final year and appear for {latest.period} only.</p>
       <p className={styles.source}>The <a href="https://www2.census.gov/programs-surveys/acs/tech_docs/statistical_testing/2025_Instructions_for_Stat_Testing_ACS.pdf">Census Bureau comparison method</a> uses both periods&rsquo; margins of error. “Difference uncertain” means the survey does not establish a change at the 90% confidence level. The education and poverty figures use margins of error derived from Census estimates.</p>
-      <p className={explore.caution}>Census estimates and the KDOT inventory are public context from their providers, not Kansas Frontier Matrix evidence.</p>
+      <p className={explore.caution}>The Census estimates and the state’s bridge list come straight from their sources, and we have not checked them.</p>
       </CountyFold>
     </article>
     <nav className={`kfm-look ${styles.next}`} aria-label="What to do next">

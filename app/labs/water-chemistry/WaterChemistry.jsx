@@ -204,7 +204,7 @@ export default function WaterChemistry({ snapshot }) {
         <div className={styles.actions}>
           <button type="button" disabled={!rows.length} onClick={() => downloadCSV('sedgwick-nitrate-records.csv', waterCsvRecords(rows))}>Download visible records · CSV</button>
           <button type="button" onClick={() => saveText('sedgwick-nitrate-brief.md', waterBrief(snapshot), 'text/markdown')}>Download comparison brief · Markdown</button>
-          <button type="button" onClick={() => saveText('sedgwick-nitrate-snapshot.json', JSON.stringify(snapshot, null, 2), 'application/json')}>Download source snapshot · JSON</button>
+          <button type="button" onClick={() => saveText('sedgwick-nitrate-snapshot.json', JSON.stringify(snapshot, null, 2), 'application/json')}>Download the records (JSON)</button>
         </div>
       </section>
 
@@ -214,9 +214,9 @@ export default function WaterChemistry({ snapshot }) {
         <p>{snapshot.credit.name}. Results were reported as computations by the NWIS algorithm. This comparison retains routine surface-water samples with USGS collection method 15 and the US DH-81 sampler.</p>
         <ul>{waterLimits.map(limit => <li key={limit}>{limit}</li>)}</ul>
         <details className={styles.sourceReceipt}>
-          <summary>Acquisition and selection receipt</summary>
-          <p>Snapshot retrieved <time dateTime={resultSource.retrievedAt}>{resultSource.retrievedAt}</time>. Raw result response size {resultSource.rawBytes.toLocaleString('en-US')} bytes.</p>
-          <p>Raw response SHA-256 <code>{resultSource.sha256}</code></p>
+          <summary>How these samples were chosen</summary>
+          <p>Fetched <time dateTime={resultSource.retrievedAt}>{resultSource.retrievedAt}</time>. Raw result response size {resultSource.rawBytes.toLocaleString('en-US')} bytes.</p>
+          <p>File check <code>{resultSource.sha256}</code></p>
           <ul>{summaries.map(item => <li key={item.id}>{item.label} · {item.returned} provider rows, {item.retained} retained, {item.otherContext} outside the fixed comparison context, {item.qualifiedOther} with other qualifications.</li>)}</ul>
           <p>Station map link opens the nearby area. The provider records NAD83 and reports horizontal accuracy of {snapshot.station.horizontalAccuracy} {snapshot.station.horizontalAccuracyUnit}.</p>
         </details>

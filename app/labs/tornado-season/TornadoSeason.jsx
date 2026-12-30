@@ -82,7 +82,7 @@ function YearComparison({ annual, monthLabel, year, onSelect }) {
         </tr>)}</tbody>
       </table>
     </details>
-    <p className={styles.note}>The median is the middle yearly value, or the average of the two middle values. Zero means the snapshot has no records for that year and month selection. Reporting coverage changed over time.</p>
+    <p className={styles.note}>The median is the middle year. Zero means no tornado was recorded then. More tornadoes are reported now than long ago.</p>
   </section>;
 }
 
@@ -151,7 +151,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
       }
       setReceiptError('');
     } catch {
-      setReceiptError('The investigation receipt could not be downloaded. Try again after the archive loads.');
+      setReceiptError('The download is not ready. Try again when the records have loaded.');
     }
   }
 
@@ -179,9 +179,9 @@ export default function TornadoSeason({ initial, publicOrigin }) {
             <strong>{percent.format(shareOf(summary.aprilJuneDays, summary.days))}</strong>
             <p>{number.format(summary.aprilJuneDays)} of {number.format(summary.days)} dates</p>
           </article>
-        </div> : <p className={styles.notice} role="status">{state === 'waiting' || state === 'offline'
-          ? 'The NOAA snapshot could not be loaded. Retry here or open the source below.'
-          : 'Loading NOAA tornado records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button></p>}
+        </div> : <p className={styles.notice} data-loading={state === 'loading' || undefined} role="status">{state === 'waiting' || state === 'offline'
+          ? 'NOAA’s records did not load. Try again, or open the source below.'
+          : 'Loading NOAA tornado records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Try again</button></p>}
       </section>
 
       {summary && <>
@@ -191,14 +191,14 @@ export default function TornadoSeason({ initial, publicOrigin }) {
           <div className={styles.heading}>
             <div><h2 id="track-chart">Where did the reports occur?</h2><p>{monthLabel} · {yearLabel} · {number.format(rows.length)} records</p></div>
             <label>Map layer<select value={layer} onChange={event => update({ layer: event.target.value })}>
-              <option value="starts">Reported starts</option><option value="lines">Reported endpoints</option>
+              <option value="starts">Reported starts</option><option value="lines">Reported start and end</option>
             </select></label>
           </div>
           <div className={styles.map}>
             <SeasonMap coverage={coverage} layer={layer}/>
             <p role="status">{layer === 'starts'
               ? `${number.format(coverage.starts.length)} of ${number.format(rows.length)} records have a start in the map frame.`
-              : `${number.format(coverage.paths.length)} of ${number.format(rows.length)} records have both endpoints in the map frame.`}</p>
+              : `${number.format(coverage.paths.length)} of ${number.format(rows.length)} tornadoes have a start and an end on this map.`}</p>
           </div>
           <p className={styles.note}>Each line connects two reported points. The actual path and damage area can differ. {KANSAS_OUTLINE_CREDIT}</p>
         </section>
@@ -212,7 +212,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
             </div>
             <div className={styles.exportActions}>
               <button type="button" disabled={!rows.length} onClick={() => downloadCSV(csvName, seasonCsv(rows))}>Download selected records</button>
-              <button type="button" onClick={downloadReceipt}>Download investigation receipt</button>
+              <button type="button" onClick={downloadReceipt}>Download the details (JSON)</button>
             </div>
           </div>
           {receiptError && <p className={styles.notice} role="alert">{receiptError}</p>}
@@ -223,9 +223,9 @@ export default function TornadoSeason({ initial, publicOrigin }) {
 
       <section className={styles.section} aria-labelledby="season-method">
         <h2 id="season-method">What’s in the archive?</h2>
-        <p>The snapshot covers whole tornado records marked as starting in Kansas from 1950 through 2025. A track may end in another state. Earlier reports missed more events, especially weaker ones. The comparison describes the archive and its reporting coverage.</p>
+        <p>These are the tornadoes that started in Kansas from 1950 to 2025. Some ended in another state. Many weak ones were never reported in the early years, so a rise may only mean better reporting.</p>
         <p>Track counts use each archived record. A tornado day counts once for each distinct reported date in the selection.</p>
-        <p>Damage ratings switched from F to EF on February 1, 2007. The archive includes unknown ratings. Records without usable coordinates or endpoints stay in the counts and CSV.</p>
+        <p>The damage scale changed from F to EF on February 1, 2007. Some tornadoes have no rating or no place on the map; they are still counted.</p>
         <p><a href={source?.url || 'https://www.spc.noaa.gov/wcm/'}>NOAA Storm Prediction Center source ↗</a> · <a href="https://www.weather.gov/oun/efscale">National Weather Service rating guide ↗</a></p>
       </section>
     </div>

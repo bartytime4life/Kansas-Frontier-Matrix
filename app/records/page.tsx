@@ -39,11 +39,11 @@ export default function Page() {
         </Link></p>
         <details className={provenance.snapshot}>
           <summary aria-label={`Source data for ${section.title}`}>Source data</summary>
-          <p><a href={section.snapshot.path} download>Download source snapshot (JSON, {formatDownloadBytes(section.snapshot.bytes)})</a></p>
+          <p><a href={section.snapshot.path} download>Download the records (JSON, {formatDownloadBytes(section.snapshot.bytes)})</a></p>
           <p>SHA-256 <code>{section.snapshot.sha256}</code></p>
         </details>
       </section>)}
-      <p className={explore.caution}>These datasets are public context from their providers, not Kansas Frontier Matrix evidence. A record here can change when a provider revises its data.</p>
+      <p className={explore.caution}>These figures come straight from their sources, and we have not checked them. A record here can change when a source corrects its figures.</p>
       <p><Link href="/counties">Look up any county →</Link> · <Link href="/all-pages#guides">Map guides →</Link></p>
     </article>
   </main>;

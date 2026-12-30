@@ -150,6 +150,7 @@
 .event-research th, .event-research td { text-align: left; border: 1px solid var(--kfm-line); padding: 11px 13px; vertical-align: top; }
 .event-research th { background: var(--kfm-panel); }
 .event-research .research-table-wrap { overflow-x: auto; }
+@media (max-width: 760px) { .event-research .research-table-wrap :is(th, td) { min-width: 150px; } .event-research .research-table-wrap :is(th, td):first-child { min-width: 100px; } }
 @media (max-width: 360px) {
   .event-workspace .event-play-buttons select { padding-inline: 4px; }
   .event-play-buttons label { flex-direction: column; gap: 2px; }

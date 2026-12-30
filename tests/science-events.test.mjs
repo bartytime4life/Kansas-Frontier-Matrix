@@ -63,7 +63,7 @@ test("Observatory exposes the responsive Science Lab, real tools and archive not
   assert.match(toolbar, /noaa-storm-events/);
   assert.match(toolbar, /Tornado, flood, snow & ice history/);
   assert.match(toolbar, /Historical map editions \/ shapefiles|Map editions \/ shapefiles/);
-  assert.match(sources, /Science event visual grammar/);
+  assert.match(sources, /Sources and method/);
   assert.doesNotMatch(workspace, /href=["\{`]\/?(?:data|stewards)(?:["?`])/);
 });
 

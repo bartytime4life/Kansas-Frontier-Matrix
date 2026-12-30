@@ -195,12 +195,12 @@ test("loading and retry states keep comparison exports and share unavailable unt
   assert.match(html, /Loading the county figures/);
   assert.match(html, /aria-busy="true"/);
   assert.ok(html.includes('<label for="drought-threshold">County area threshold (%)</label>'));
-  for (const label of ["Copy comparison link", "Download comparison CSV", "Download analysis receipt"]) assert.match(html, new RegExp(`<button[^>]*disabled=""[^>]*>${label}`));
+  for (const label of ["Copy comparison link", "Download comparison CSV", "Download the details (JSON)"]) assert.match(html, new RegExp(`<button[^>]*disabled=""[^>]*>${label.replace(/[()]/g, "\\$&")}`));
   const element = ui.DroughtLoadState({ error: "Integrity check failed.", onRetry() {} });
   const errorHtml = renderToStaticMarkup(element);
   assert.match(errorHtml, /role="alert"/);
   assert.match(errorHtml, /Integrity check failed/);
-  assert.match(errorHtml, /Retry drought snapshot/);
+  assert.match(errorHtml, /Try again/);
 });
 
 test("winter wheat replay crosses the calendar boundary and counts real assessments in the window", () => {
@@ -247,7 +247,7 @@ test("winter wheat panel exposes distinct harvest years, reported support and of
   assert.doesNotMatch(html, /no local copy of USDA yield/);
   for (const agency of ["nass", "fsa", "rma"]) assert.match(html, new RegExp(`href="https://www\\.${agency}\\.usda\\.gov/`));
   const waiting = render(ui.WinterWheatReplay, { county, snapshot: null, loading: true });
-  assert.match(waiting, /Waiting for the verified county snapshot/);
+  assert.match(waiting, /Loading the county’s records/);
   assert.doesNotMatch(waiting, /Peak D2\+ county area/);
 });
 

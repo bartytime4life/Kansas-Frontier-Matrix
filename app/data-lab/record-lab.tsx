@@ -12,8 +12,8 @@ import {connectRecordContexts,recordContextBrief,type ContextSample} from './rec
 import {libraryAddress} from '../data-library/library-address.mjs';
 import styles from './lab.module.css';
 
-const DEFAULT_QUESTION = 'What do these records contribute to this investigation?';
-const INITIAL_STATUS = 'Choose a collection, then load a bounded record sample.';
+const DEFAULT_QUESTION = 'What do these records tell you?';
+const INITIAL_STATUS = 'Choose a collection, then load some of its records.';
 const READY_STATUS = 'Ready to load this collection.';
 type ResearchPack = (typeof RESEARCH_PACKS)[number];
 
@@ -114,7 +114,7 @@ export default function DataLab(){
  }
  async function restore(file:File){
   const attempt=++bundleVersion.current, generation=version.current;
-  if(file.size>MAX_LAB_BUNDLE_BYTES){setBundleStatus('Choose a Record Lab JSON file under 8 MB.');return;}
+  if(file.size>MAX_LAB_BUNDLE_BYTES){setBundleStatus('Choose a file you downloaded here, under 8 MB.');return;}
   setBundleStatus('Opening the saved lab bundle…');
   try {
    const contents=await file.text();
@@ -172,11 +172,11 @@ export default function DataLab(){
    <p role="status" aria-live="polite">{status}</p>
    {collection&&<CollectionMetadataPanel collection={collection} inLab/>}
    {profile&&collection&&snapshot&&<>
-    <div className={styles.metrics}><div><strong>{profile.sample.rows}</strong><span>Loaded records</span></div><div><strong>{profile.fields.length}</strong><span>Retained fields</span></div><div><strong>{profile.spatial.mappable}</strong><span>Usable stored geometries</span></div><div><strong>{profile.provenance.length}</strong><span>Returned source references</span></div></div>
-    {profile.providerIdentity&&<p className={styles.note}>Loaded metadata: {profile.providerIdentity.distinct} distinct provider identities · {profile.providerIdentity.additionalRows} additional rows repeat an identity · {profile.providerIdentity.missing} rows lack a complete provider identity. Repeated IDs are retained; this is not a deduplicated or current-version station/series list.</p>}
+    <div className={styles.metrics}><div><strong>{profile.sample.rows}</strong><span>Loaded records</span></div><div><strong>{profile.fields.length}</strong><span>Fields</span></div><div><strong>{profile.spatial.mappable}</strong><span>Usable stored geometries</span></div><div><strong>{profile.provenance.length}</strong><span>Returned source references</span></div></div>
+    {profile.providerIdentity&&<p className={styles.note}>Loaded metadata: {profile.providerIdentity.distinct} distinct provider identities · {profile.providerIdentity.additionalRows} additional rows repeat an identity · {profile.providerIdentity.missing} rows have no complete name from the source. The same place or series can appear more than once.</p>}
     {snapshot.origin==='saved-bundle'&&<p className={styles.note}>Showing records and source references from your saved file. An archive read loads a new sample from the provider relay.</p>}
     <p className={styles.note}>{profile.sample.scope} {profile.sample.hasMore?'More records remain outside this sample.':''}{profile.spatial.sampleBoundingBox&&<> Loaded geometry extent (longitude/latitude): {profile.spatial.sampleBoundingBox.join(', ')}. This is a sample extent, not collection coverage.</>}</p>
-    {profile.sample.stale&&<p className={styles.note}>Some pages came from stale cache. Source times remain authoritative; reloading does not make historical observations current.</p>}
+    {profile.sample.stale&&<p className={styles.note}>Some of these are saved records and may not be the newest.</p>}
     <RecordContextPanel key={id+'-'+contextGeneration} collection={collection} snapshot={snapshot} contexts={contexts} busy={busy} onChange={update=>{if(contextGeneration===version.current)setContexts(update);}}/>
     {eligible.length>0?<MeasurementExplorer key={id+'-'+contextGeneration} collection={collection} snapshot={snapshot} fields={eligible} busy={busy} save={save} view={measurementView} onViewChange={setMeasurementView}/>:<p className={styles.note}>The loaded sample has no eligible numeric fields to chart.</p>}
     <h3>Field completeness &amp; recorded measurements</h3><p>Zero is a value. Blank and absent values stay missing. Identifiers, dates, coordinates, categories and quality flags are excluded from measurement summaries. Documented integer rules exclude malformed values and special source codes from measurement summaries. The original records retain both.</p>
@@ -185,7 +185,7 @@ export default function DataLab(){
     {profile.provenance.length?<ul>{profile.provenance.map((p,i)=><li key={i}>{p.sourceId??'Source ID not supplied'} · {p.url?<a href={p.url} target="_blank" rel="noopener noreferrer">{snapshot.origin?'Link supplied by bundle':'Provider source'}</a>:'Source link not supplied'}<br/><code>SHA256: {p.sha256??'Not supplied'}</code></li>)}</ul>:<p>No per-record lineage was supplied for this sample.</p>}
     <h3>Build a research story</h3><p>Turn the observed sample into a source-linked draft. The brief records the sample, its sources and their limits. <a href="#research-question">Edit your research question</a>.</p>
     <details><summary>Preview the source-linked brief</summary><pre>{brief}</pre></details>
-    <div className={styles.actions}><button type="button" disabled={busy} onClick={bundle}>Download lab data + metadata · JSON</button><button type="button" disabled={busy} onClick={()=>save(`${id}-research-brief.md`,brief,'text/markdown')}>Download story brief · Markdown</button></div>
+    <div className={styles.actions}><button type="button" disabled={busy} onClick={bundle}>Download the records and their details (JSON)</button><button type="button" disabled={busy} onClick={()=>save(`${id}-research-brief.md`,brief,'text/markdown')}>Download story brief · Markdown</button></div>
     <p className={styles.note}>Credit: deterministic KFM record profiling. No AI review or approval is established by this output. Long-field previews remain explicitly marked in exports; use the Data library to read original text in full.</p>
    </>}
   </section>

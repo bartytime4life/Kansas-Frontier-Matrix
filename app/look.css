@@ -101,3 +101,6 @@
   .kfm-paper { --kfm-bg: #fff; --kfm-panel: #fff; --kfm-raised: #f2f5f5; --kfm-line: #b9c4cb; --kfm-edge: #66798d; --kfm-ink: #14202b; --kfm-soft: #26343f;
     --kfm-quiet: #44525e; --kfm-gold: #6b4e00; --kfm-link: #0c5460; --kfm-good: #17603a; --kfm-warn: #8a3d0c; color: #14202b; color-scheme: light; }
 }
+
+/* While its records load, a section keeps a screen of room, so nothing below it jumps when they arrive. */
+.kfm-look.kfm-look.kfm-look :is(section[aria-busy="true"], p[data-loading]) { min-height: 100svh; }

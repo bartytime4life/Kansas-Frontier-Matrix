@@ -2,7 +2,7 @@ import NotebookHub from './NotebookHub.jsx';
 
 export const metadata = {
   title: 'Notebook · Kansas Frontier Matrix',
-  description: 'Reopen the comparisons and investigations you saved, inspect source fingerprints, and carry your browser-local notebook between devices.',
+  description: 'Open the comparisons and lab results you saved, and take your notebook to another device.',
 };
 
 export default function NotebookPage() { return <NotebookHub/>; }

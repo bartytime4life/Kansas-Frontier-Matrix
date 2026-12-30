@@ -171,7 +171,7 @@ test('native QA warnings use the validated receipt and show no unvalidated stati
     const tree=h.render(h.exports.default),warning=findNode(tree,n=>n.props?.className==='reviewStrip'),text=visibleText(warning).replace(/\s+/g,' ');
     assert.doesNotMatch(text,/83\.41|5 cells/);
     if(loaded){assert.match(text,/90\.25 m maximum and 7 cells above 50 m/);assert.doesNotMatch(text,/Source-specific statistics appear/);}
-    else{assert.match(text,/after the receipt is validated/);assert.doesNotMatch(text,/maximum|cells above/);}
+    else{assert.match(text,/still being checked/);assert.doesNotMatch(text,/maximum|cells above/);}
     h.dispose();
   }
 });

@@ -12,5 +12,5 @@ export default function LabTools({children}){
  if(!story&&!children)return null;
  const preview=story&&readPreview(story.id);
  const start=()=>{try{window.location.assign(startResearchReport(previewAttachment(story.id)));}catch(err){setError(err.message||'Could not create a local report.');}};
- return <nav className={`${styles.tools} kfm-lab-tools`} aria-label="On this page">{story&&<a href="#applied-research-report">Report current view</a>}{preview&&<button type="button" onClick={start}>{preview.contextOnly?'Create regional context report':'Create lab overview report'}</button>}{children}{error&&<p role="status">{error}</p>}</nav>;
+ return <nav className={`${styles.tools} kfm-lab-tools`} aria-label="On this page">{story&&!preview&&<a href="#applied-research-report">Make a report from this view</a>}{preview&&<button type="button" onClick={start}>{preview.contextOnly?'Make a report about the region':'Make a report about this lab'}</button>}{children}{error&&<p role="status">{error}</p>}</nav>;
 }

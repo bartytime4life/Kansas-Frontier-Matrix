@@ -23,7 +23,7 @@ test('the production server links to the directory and renders all county profil
   assert.equal(directoryResponse.status, 200);
   const directory = await directoryResponse.text();
   assert.ok(directory.includes('Search by county name'));
-  assert.ok(directory.includes('href="/records"'));
+  assert.ok(directory.includes('href="/all-pages"'));
   const links = [...directory.matchAll(/href="(\/counties\/[a-z-]+)"/g)].map(match => match[1]);
   // The map, its ranked table and the name directory each link every county.
   assert.deepEqual([...new Set(links)].sort(), facts.counties.map(({slug}) => `/counties/${slug}`).sort());

@@ -784,7 +784,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
         </label>
         <p className="category-map-dock-reading" aria-live="polite">{fauna.reading}</p>
         {fauna.failed && <button type="button" className="category-map-dock-tool" onClick={onFaunaRetry}>Retry animal records</button>}
-        <p className="category-map-dock-reading">Compare documented record coverage with management areas to plan further investigation. The animal year is independent of the map calendar; it does not date the KDWP boundaries.</p>
+        <p className="category-map-dock-reading">Compare where animals were reported with the state’s management areas. The year of the reports is not the year of the areas.</p>
       </div>}
       {wildlifeAreas && onWildlifeAreas && <div className="category-map-dock-quakes" data-state={wildlifeAreas.state}>
         <strong>{wildlifeAreas.source.title}</strong>
@@ -913,26 +913,26 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
     </>}
     {look.tools?.includes("reviewed") && reviewed && onReviewed && <>
       <button type="button" data-category-tool="reviewed" className="category-map-dock-tool" aria-pressed={reviewed.on} onClick={() => onReviewed(!reviewed.on)}
-        title={reviewed.effectiveDay ? "Approved historical source snapshots, each at its own boundary date" : "Snapshots the site's publishing pipeline reviewed and stored, each at its own source time"}>{reviewed.on ? "Hide reviewed snapshots" : `Reviewed ${reviewed.source} snapshots`}</button>
+        title={reviewed.effectiveDay ? "Old county maps, each with its own date" : "Saved copies, each with its own time"}>{reviewed.on ? "Hide saved copies" : `Reviewed ${reviewed.source} snapshots`}</button>
       {reviewed.on && <div className="category-map-dock-reviewed">
         {reviewed.count > 1 && <div className="category-map-dock-range"><span id="category-map-dock-reviewed">Snapshot</span>
           <input type="range" min={0} max={reviewed.count - 1} step={1} value={Math.max(0, reviewed.index)} aria-labelledby="category-map-dock-reviewed"
             aria-valuetext={reviewed.effectiveDay ?? reviewed.publishedAt ?? "no snapshot"} onChange={event => { onReviewedPlay?.(false); onReviewedIndex?.(Number(event.target.value)); }} />
           <button type="button" aria-pressed={reviewed.playing && reviewed.motionAllowed} disabled={!reviewed.motionAllowed || Boolean(reviewed.effectiveDay)} onClick={() => onReviewedPlay?.(!reviewed.playing)}
-            title={reviewed.motionAllowed ? "Step through the stored snapshots, oldest to newest" : "Reduced motion is on; move Snapshot by hand"}>{reviewed.playing && reviewed.motionAllowed ? "Pause" : "Play"}</button></div>}
+            title={reviewed.motionAllowed ? "Step through the saved copies, oldest to newest" : "Your device asks for less motion, so move the date by hand"}>{reviewed.playing && reviewed.motionAllowed ? "Pause" : "Play"}</button></div>}
         <p className="category-map-dock-reading" aria-live={reviewed.playing ? "off" : "polite"}>{reviewed.loading ? "Reading the site database…"
           : reviewed.reason ? reviewed.reason
           : `Snapshot ${reviewed.index + 1} of ${reviewed.count} · ${reviewed.effectiveDay ? "boundary date " + reviewed.effectiveDay : "captured for " + reviewed.capturedFor} · published ${reviewed.publishedAt} · ${reviewed.features} ${reviewed.features === 1 ? "feature" : "features"}${reviewed.freshness === "stale" ? " · older than two hours" : ""}`}</p>
         {reviewed.effectiveDay && onReviewedDate && <button type="button" className="category-map-dock-tool" onClick={() => onReviewedDate(reviewed.effectiveDay!)}>Set map to {reviewed.effectiveDay}</button>}
-        {reviewed.historical && <small>Only approved snapshots are listed. Each is one exact date; missing dates and the 1873–1874 disputed coverage stay unavailable. Source areas are not counts of organized counties.</small>}
-        {onReviewedPick && reviewed.list && reviewed.list.length > 0 && <PickList summary={`Features in this snapshot (${shownOf(reviewed.list.length, reviewed.features ?? 0)})`}
-          label={reviewed.effectiveDay ? "Historical source areas, by name" : "Snapshot features, most significant first"} items={reviewed.list} selected={reviewed.pick ?? null} onPick={onReviewedPick} />}
+        {reviewed.historical && <small>Each map is for one exact date. The disputed lines of 1873 and 1874 are left out. The areas shown are not a count of organized counties.</small>}
+        {onReviewedPick && reviewed.list && reviewed.list.length > 0 && <PickList summary={`In this copy (${shownOf(reviewed.list.length, reviewed.features ?? 0)})`}
+          label={reviewed.effectiveDay ? "Historical source areas, by name" : "What is in this copy, most serious first"} items={reviewed.list} selected={reviewed.pick ?? null} onPick={onReviewedPick} />}
         {reviewed.selected && <div className="category-map-dock-quake-event" aria-live="polite">
           <p><b>{reviewed.selected.title}</b>{reviewed.selected.lines.map(line => <span key={line}><br />{line}</span>)}
             <br /><span className="category-map-dock-release">Release {reviewed.selected.release.slice(0, 12)}… · external context, not evidence</span></p>
           <div>{reviewed.selected.link && <a href={reviewed.selected.link.href} target="_blank" rel="noreferrer">{reviewed.selected.link.label}</a>}
-            <a href={reviewed.selected.download} download>Release JSON</a>
-            <button type="button" onClick={onReviewedClear} aria-label="Clear the selected snapshot feature">Clear</button></div>
+            <a href={reviewed.selected.download} download>Download the details (JSON)</a>
+            <button type="button" onClick={onReviewedClear} aria-label="Clear the selection">Clear</button></div>
         </div>}
       </div>}
     </>}

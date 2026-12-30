@@ -28,16 +28,11 @@ export default function Page() {
     <article className={explore.article}>
       <h2>Find a county</h2>
       <CountyDirectory counties={COUNTY_PAGES.map(county => ({ name: county.name, href: countyPath(county) }))} />
-      <p><Link href="/compare?what=places">Compare two counties →</Link> · <Link href="/records">Kansas records →</Link> · <Link href="/datasets">Download the county datasets →</Link></p>
       <h2>More to do with a county</h2>
       <ul>
+        <li><Link href="/compare?what=places">Compare</Link> sets two counties side by side.</li>
         <li><Link href="/my-places">My places</Link> keeps the counties and rivers you choose together.</li>
-        <li><Link href="/kansas-through-time">Kansas through time</Link> puts every county table on one time slider, with a 3D view.</li>
-        <li><Link href="/journey">The Kansas journey</Link> follows the county you pick through the state’s history in 3D.</li>
-        <li><Link href="/county-family-tree">County family tree</Link> shows which older counties each one was created from.</li>
         <li><Link href="/county-poster">County posters and postcards</Link> gives you a picture of any county to print.</li>
-        <li><Link href="/kansas-guess">Kansas Guess</Link> is a daily puzzle: name the county from its population line or its shape.</li>
-        <li><Link href="/older-map">Which map is older?</Link> shows two old maps of one place.</li>
       </ul>
     </article>
   </main>;

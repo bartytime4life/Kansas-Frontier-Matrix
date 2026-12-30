@@ -124,7 +124,7 @@ export function createTerrainController(container: HTMLElement, onChange: (state
       const stops = buildNeonStoryStops(dataset.receipt.preview), first = stops.find(stop => stop.id === "high-ground") || stops[0];
       publish({ dataset, stops, row: first ? String(first.row + 1) : "", column: first ? String(first.column + 1) : "", probe: first?.probe ?? null, activeStop: first?.id ?? null });
       apply(true);
-    }).catch(() => { if (!disposed && !failed) fail("The Konza Prairie dataset could not be loaded or validated. Retry, or open Terrain Science."); });
+    }).catch(() => { if (!disposed && !failed) fail("The Konza Prairie measurements could not be loaded. Try again, or open the flat view."); });
     styleTimer = setTimeout(() => fail("The local 3D map did not start. Retry, or use the 2D Science inspector."), 20_000);
     try {
       const lib = await runtime.loadMap();

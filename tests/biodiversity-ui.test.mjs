@@ -41,7 +41,7 @@ test('one Species card links three distinct retained group figures and saves onl
  for(const [index,group] of studies.BIODIVERSITY_LENSES.entries()){
   const link=links[index],overview=overviews.getStudyOverview('species',group),chart=overviews.overviewChart(overview),mark=findNode(link,n=>n.type==='figure-marks');
   assert.equal(link.props.href,`/labs/source-records?study=species&kingdom=${group}`);assert.match(text(link),new RegExp(studies.SPECIES_KINGDOMS[group].scientificName));
-  assert.ok(text(link).includes(overview.capturedAt.slice(0,10)));assert.match(text(link),/occurrence-record counts/);assert.deepEqual(mark.props.chart,chart);
+  assert.ok(text(link).includes(overview.capturedAt.slice(0,10)));assert.match(text(link),/Reports from 2020 to 2025/);assert.deepEqual(mark.props.chart,chart);
   assert.equal(chart.values.length,6);assert.doesNotMatch(text(link),/population|top taxa|county map/);
   assert.equal(nodes(link,n=>n.type==='a'||n.type==='button').length,1,'group links contain no nested interactive controls');
  }

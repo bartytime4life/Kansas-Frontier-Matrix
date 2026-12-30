@@ -36,7 +36,7 @@
 .quiet { min-height: 44px; padding: 0 18px; border: 1px solid #6d8294; border-radius: 999px; background: transparent; color: #eef3f7; font: inherit; font-size: 15px; cursor: pointer; }
 
 .dots { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; pointer-events: auto; }
-.dots a { position: relative; display: grid; place-items: center; width: 28px; height: 28px; }
+.dots a { position: relative; display: grid; place-items: center; width: 44px; height: 28px; }
 .dots a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9db0bf; transition: transform .25s ease, background-color .25s ease; }
 .dots a[aria-current]::before { background: #ffd98a; transform: scale(1.6); }
 .dots span { position: absolute; right: 30px; padding: 5px 10px; border-radius: 8px; background: rgba(9, 16, 24, .92); font-size: 13px; white-space: nowrap; opacity: 0; pointer-events: none; }
@@ -55,10 +55,10 @@
 .card h1 ~ .when { margin-top: 20px; }
 .card .own { padding: 10px 14px; border-radius: 10px; background: rgba(255, 217, 138, .13); color: #fff1cf; }
 .live b { color: #ffd98a; }
-.live button { min-height: 32px; padding: 0 12px; border: 1px solid #6d8294; border-radius: 999px; background: transparent; color: #eef3f7; font: inherit; font-size: 14px; cursor: pointer; }
+.live button { min-height: 44px; padding: 0 12px; border: 1px solid #6d8294; border-radius: 999px; background: transparent; color: #eef3f7; font: inherit; font-size: 14px; cursor: pointer; }
 .card .small { font-size: 13.5px; color: #b8c6d1; }
 .card a { color: #a9dfe6; text-decoration: underline; text-underline-offset: 3px; }
-.card .more a { display: inline-flex; align-items: center; min-height: 32px; }
+.card .more a { display: inline-flex; align-items: center; min-height: 44px; }
 .card .picker { display: grid; gap: 6px; font-size: 15px; }
 .card .picker select { width: 100%; }
 .card .start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; font-size: 14px; }

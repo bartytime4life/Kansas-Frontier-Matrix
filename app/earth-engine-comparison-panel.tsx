@@ -73,7 +73,7 @@ function ComparisonMaps({ pair, mode, divider, onFallback }: { pair: ReadyPair; 
         observer.observe(host);
       }
       stopSync = synchronizeComparisonMaps(maps.current);
-    }).catch(() => { if (!disposed) { report(0, "WebGL comparison unavailable."); onFallback(); } });
+    }).catch(() => { if (!disposed) { report(0, "The map comparison can’t open here."); onFallback(); } });
     return () => {
       disposed = true; controller.abort(); observer.disconnect(); stopSync?.();
       for (const map of maps.current) { try { map.remove(); } catch { /* Preserve teardown of the other map. */ } }
@@ -119,7 +119,7 @@ function ComparisonImages({ pair, mode, divider }: { pair: ReadyPair; mode: Mode
     for (let i = 0; i < 4; i++) void load();
     return () => { controller.abort(); for (const url of objectUrls) URL.revokeObjectURL(url); };
   }, [tiles]);
-  if (z === null || !tiles.length) return <p role="status">No bounded common overview is prepared for this pair. The dates and source details remain available.</p>;
+  if (z === null || !tiles.length) return <p role="status">These two have no shared picture. Their dates and sources are below.</p>;
   const minX = Math.min(...tiles.map(tile => tile.x)), maxX = Math.max(...tiles.map(tile => tile.x)), minY = Math.min(...tiles.map(tile => tile.y)), maxY = Math.max(...tiles.map(tile => tile.y));
   const width = maxX - minX + 1, height = maxY - minY + 1;
   const summary = (side: number) => {
@@ -145,7 +145,7 @@ function PairViewer({ pair, mode, divider }: { pair: ReadyPair; mode: Mode; divi
   // Stable callback prevents map recreation when the divider or layout changes.
   const fallback = useMemo(() => () => setImages(true), []);
   return <>
-    <div className={styles.navigation}><button type="button" onClick={() => setImages(value => !value)}>{images ? "Try WebGL maps" : "Use 2D images"}</button><button type="button" onClick={() => setAttempt(value => value + 1)}>Retry tiles</button></div>
+    <div className={styles.navigation}><button type="button" onClick={() => setImages(value => !value)}>{images ? "Try the maps" : "Use 2D images"}</button><button type="button" onClick={() => setAttempt(value => value + 1)}>Retry tiles</button></div>
     {images ? <ComparisonImages key={`images-${attempt}`} pair={pair} mode={mode} divider={divider} /> : <ComparisonMaps key={`maps-${attempt}`} pair={pair} mode={mode} divider={divider} onFallback={fallback} />}
   </>;
 }
@@ -163,7 +163,7 @@ export function EarthEngineComparisonDialog({ manifests, loading, error, onClose
   }, [manifests, id, selected]);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={onClose} onClose={onClose}>
-    <header className={styles.header}><div><h2 id={titleId}>Compare imagery years</h2><p>Two approved snapshots of one product · flat Kansas map</p></div><button type="button" onClick={onClose} autoFocus>Close</button></header>
+    <header className={styles.header}><div><h2 id={titleId}>Compare imagery years</h2><p>The same measurement on two dates · flat map of Kansas</p></div><button type="button" onClick={onClose} autoFocus>Close</button></header>
     <div className={styles.selectors}>
       <label>Product<select value={id} onChange={event => { setId(event.target.value as EarthEngineContextLayerId); setSelected(null); }}>{products.map(product => <option key={product.id} value={product.id}>{product.title} · {comparisonYears(manifests, product.id).length} installed years</option>)}</select></label>
       <label>Year A<select disabled={!years.length} value={yearA ?? ""} onChange={event => setSelected({ a: Number(event.target.value), b: yearB ?? Number(event.target.value) })}>{!years.length && <option value="">No installed year</option>}{years.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
@@ -171,8 +171,8 @@ export function EarthEngineComparisonDialog({ manifests, loading, error, onClose
       <label>Layout<select value={mode} onChange={event => setMode(event.target.value as Mode)}><option value="swipe">Swipe</option><option value="side-by-side">Side by side</option></select></label>
     </div>
     <p className={styles.boundary}>Visual comparison only. Color differences do not establish measured change, cause, or KFM evidence. Transparent and missing areas remain gaps; acquisition and processing can differ between years.</p>
-    {loading || error ? <p role="status">{loading ? "Checking installed snapshots…" : `Snapshot catalog unavailable: ${error}`}</p> : pair.kind === "unavailable" ? <p role="status">{pair.reason} <a href="/earth-engine">Prepare another year</a></p> : <>
-      <div className={styles.captions}>{[pair.a, pair.b].map((snapshot, i) => <section key={snapshot.setId} aria-label={`Year ${i === 0 ? "A" : "B"} source details`}><strong>{i === 0 ? "A" : "B"} · {snapshot.layer.period}</strong><span>{snapshot.layer.resolutionMeters.toLocaleString()} m grid · {snapshot.layer.attribution}</span><span className={styles.legend}>{EARTH_ENGINE_DISPLAY_RAMPS[id] && <i aria-hidden="true" style={{ background: earthEngineLegendGradient(EARTH_ENGINE_DISPLAY_RAMPS[id]) }} />}{snapshot.layer.legend}</span><details><summary>Limits and snapshot identity</summary><p>{snapshot.layer.limits}</p><p>{snapshot.setId}</p>{id === "ee-cdl" && <p>Use each year’s reviewed class key; do not infer crop transitions from colors alone.</p>}</details></section>)}</div>
+    {loading || error ? <p role="status">{loading ? "Loading the pictures…" : `The list of pictures did not load: ${error}`}</p> : pair.kind === "unavailable" ? <p role="status">{pair.reason} <a href="/earth-engine">Prepare another year</a></p> : <>
+      <div className={styles.captions}>{[pair.a, pair.b].map((snapshot, i) => <section key={snapshot.setId} aria-label={`Year ${i === 0 ? "A" : "B"} source details`}><strong>{i === 0 ? "A" : "B"} · {snapshot.layer.period}</strong><span>{snapshot.layer.resolutionMeters.toLocaleString()} m grid · {snapshot.layer.attribution}</span><span className={styles.legend}>{EARTH_ENGINE_DISPLAY_RAMPS[id] && <i aria-hidden="true" style={{ background: earthEngineLegendGradient(EARTH_ENGINE_DISPLAY_RAMPS[id]) }} />}{snapshot.layer.legend}</span><details><summary>Sources and limits</summary><p>{snapshot.layer.limits}</p><p>{snapshot.setId}</p>{id === "ee-cdl" && <p>Use each year’s reviewed class key; do not infer crop transitions from colors alone.</p>}</details></section>)}</div>
       <PairViewer key={pair.key} pair={pair} mode={mode} divider={divider} />
       {mode === "swipe" && <label className={styles.slider}>Comparison divider · A {divider}% / B {100 - divider}%<input type="range" min="0" max="100" step="1" value={divider} aria-label="Comparison divider" aria-valuetext={`Year A covers ${divider} percent; year B covers ${100 - divider} percent`} onChange={event => setDivider(Number(event.target.value))} /><small>Arrow keys adjust the divider. Home and End show one complete year.</small></label>}
     </>}

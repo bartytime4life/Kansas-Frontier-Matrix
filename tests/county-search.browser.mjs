@@ -427,7 +427,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
         const original = URL.createObjectURL.bind(URL);
         URL.createObjectURL = blob => { void blob.text().then(text => window.__providerReportDownloads.push({type:blob.type,text})); return original(blob); };
       })()`);
-      await p.clickButton('.report-preview', 'Report data .json');
+      await p.clickButton('.report-preview', 'Report data (JSON)');
       await p.wait(`window.__providerReportDownloads.some(item => item.type === 'application/json')`, 'JSON report generated');
       await p.clickButton('.report-preview', 'Download report .html');
       await p.wait(`window.__providerReportDownloads.some(item => item.type === 'text/html')`, 'HTML report generated');

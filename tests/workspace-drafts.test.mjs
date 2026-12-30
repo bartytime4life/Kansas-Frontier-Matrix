@@ -81,7 +81,7 @@ test('Reports and Stories each restore their own saved snapshot; fresh compositi
  for(const key of ['setFireReportContext','setResearchReportContext','setSubsurfaceReportContext','setPrimaryWorkspace','setMapContextOpen','setHelpOpen','setQwenOpen','setChatLayoutSuspended'])scope[key]=()=>{};
  for(const key of ['setPlaying','setStreamflowPlaying','setNoaaRadarPlaying','setLightningPlaying','setDaylightPlayback'])scope[key]=value=>paused.push(value);
  const open=new Function(...Object.keys(scope),handlerJs)(...Object.values(scope));open('reports');open('stories');open('reports',true);
- assert.deepEqual(restored,[report,story,fresh]);assert.ok(announcements[0].includes('resumed'));assert.ok(announcements[1].includes('saved map snapshot'));assert.ok(announcements[2].includes('current governed map'));
+ assert.deepEqual(restored,[report,story,fresh]);assert.ok(announcements[0].includes('opened again as you left it'));assert.ok(announcements[1].includes('opened again as you left it'));assert.ok(announcements[2].includes('with this map view'));
  assert.equal(paused.length,15);assert.ok(paused.every(value=>value===false));
 });
 

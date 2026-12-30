@@ -30,7 +30,7 @@ export function CompactTimeSweep({ value, year, years, today, reducedMotion, ope
   const emblemRef = useRef<HTMLButtonElement>(null);
   const [speed, setSpeed] = useState(1), [skipGaps, setSkipGaps] = useState(false);
   const [scrubDay, setScrubDay] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<CalendarFrameOutcome>({ state: "reference", message: "Choose a date to follow selected dated layers. Years and months are dated snapshots, not averages." });
+  const [outcome, setOutcome] = useState<CalendarFrameOutcome>({ state: "reference", message: "Choose a date. A year or a month shows one day in it, not an average." });
   const [tab, setTab] = useState<"settings" | "compare">("settings");
   const [rangeError, setRangeError] = useState("");
   const requestId = useRef(0), mounted = useRef(true), scrubRef = useRef<string | null>(null);
@@ -154,7 +154,7 @@ export function CompactTimeSweep({ value, year, years, today, reducedMotion, ope
   return <div className="compact-time" data-expanded={shown} ref={rootRef} onKeyDown={event => { if (event.key === "Escape" && shown) { event.preventDefault(); event.stopPropagation(); close(); } }}>
     <button className="compact-time-emblem compact-time-clock-toggle" ref={emblemRef} type="button" aria-label={(shown ? "Close" : "Open") + " time sweep"} aria-expanded={shown} aria-controls="compact-time-transport" onClick={() => shown ? close() : reveal()} onKeyDown={event => { if (event.key === "ArrowUp") { event.preventDefault(); reveal(); } }} title={(shown ? "Close" : "Open") + " time sweep"}>
       {icon("clock")}
-      {value && <progress aria-label="Requested position in configured time range" value={index + 1} max={Math.max(1, frames.length)} />}
+      {value && <progress aria-label="Date" value={index + 1} max={Math.max(1, frames.length)} />}
       {busy && <span className="compact-time-emblem-status">Loading</span>}
     </button>
     <div id="compact-time-transport" className="compact-time-row" role="group" aria-label="Time sweep" inert={!shown}>
@@ -166,7 +166,7 @@ export function CompactTimeSweep({ value, year, years, today, reducedMotion, ope
       <button className="compact-time-date-mobile" type="button" aria-label="Choose map date" onClick={() => { setTab("settings"); onOpenChange(true); }}>{era ? String(year) : shortDate(shownDay)}</button>
       <div className="compact-time-transport">
         <button className="compact-time-step" type="button" onClick={() => step(-1)} disabled={era ? years.indexOf(year) <= 0 : date <= state.start} aria-label="Previous sweep frame">{icon("caret-left")}</button>
-        <button className="compact-time-play" type="button" aria-label={playing ? "Pause time sweep" : "Play time sweep"} aria-pressed={playing} disabled={era || reducedMotion || frames.length < 2 || busy && !playing} onClick={togglePlay} title={reducedMotion ? "Reduced motion: use frame steps" : busy ? "Waiting for selected sources" : "Play dated snapshots"}>{icon(playing ? "pause" : "play")}</button>
+        <button className="compact-time-play" type="button" aria-label={playing ? "Pause time sweep" : "Play time sweep"} aria-pressed={playing} disabled={era || reducedMotion || frames.length < 2 || busy && !playing} onClick={togglePlay} title={reducedMotion ? "Reduced motion: use frame steps" : busy ? "Waiting for selected sources" : "Play the dates"}>{icon(playing ? "pause" : "play")}</button>
         <button className="compact-time-step" type="button" onClick={() => step(1)} disabled={era ? years.indexOf(year) >= years.length - 1 : date >= state.end} aria-label="Next sweep frame">{icon("caret-right")}</button>
       </div>
       <label className="compact-time-step-size"><span className="sr-only">Playback step</span><select aria-label="Playback step" value={state.step} disabled={era} onChange={event => { setPlaying(false); void seek({ ...state, step: event.target.value as CalendarStep, showing: "B" }); }}><option value="years">By year</option><option value="months">By month</option><option value="days">By day</option></select></label>
@@ -190,7 +190,7 @@ export function CompactTimeSweep({ value, year, years, today, reducedMotion, ope
         <div className="compact-time-options"><label>Speed<select aria-label="Sweep speed" value={speed} onChange={event => setSpeed(Number(event.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option></select></label><label><input type="checkbox" checked={skipGaps} onChange={event => setSkipGaps(event.target.checked)} /> Skip checked empty dates</label></div>
         <p>{reducedMotion ? "Reduced motion is active. Step between dates manually." : "Playback waits for sources, stops at the range boundary, and pauses when this tab is hidden."}</p>
         <button type="button" className="compact-time-present" onClick={() => { setPlaying(false); requestId.current++; visited.current.clear(); onPresent(); }}>{icon("arrow-counter-clockwise")} Return to present sources</button>
-        <details className="compact-time-source-details"><summary>Layer coverage & source clocks</summary><p>{value ? "Selected date: " + shortDate(date) + " UTC." : "The annual atlas is active. Select a date to check supported daily sources."} Years and months select dated snapshots, not averages. Unmarked dates are unchecked; empty responses do not prove absence. The era animation is decorative; the flying car is an imagined future, not a data period.</p><ul>{sources.map(source => <li key={source.id}><strong>{source.title}<em data-state={source.state}>{source.state}</em></strong><small>{source.detail}</small></li>)}</ul><p>Basemap and terrain are orientation context. Source, retrieval, release, and review clocks remain separate.</p></details>
+        <details className="compact-time-source-details"><summary>Layer coverage & source clocks</summary><p>{value ? "Selected date: " + shortDate(date) + " UTC." : "The annual atlas is active. Select a date to check supported daily sources."} A year or a month shows one day in it, not an average. A date with nothing on it may only mean that nothing was recorded. The moving picture is decoration; the flying car is imagined.</p><ul>{sources.map(source => <li key={source.id}><strong>{source.title}<em data-state={source.state}>{source.state}</em></strong><small>{source.detail}</small></li>)}</ul><p>Basemap and terrain are orientation context. Source, retrieval, release, and review clocks remain separate.</p></details>
       </> : <>
         <p>Pin A, choose another date for B, then switch the same map between them. Each date checks the selected sources again.</p>
         <div className="compact-time-comparison"><button type="button" disabled={!state.before || busy} aria-pressed={state.showing === "A"} onClick={() => void seek({ ...state, showing: "A" })}><span>A · Before</span><strong>{state.before ? shortDate(state.before) : "Not pinned"}</strong></button><button type="button" disabled={busy} aria-pressed={state.showing === "B"} onClick={() => void seek({ ...state, showing: "B" })}><span>B · After</span><strong>{shortDate(state.day)}</strong></button></div>

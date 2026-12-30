@@ -213,7 +213,7 @@ test("production Node handler serves the event mixer and navigable cited researc
   for(const label of ["Event Observatory","Layer an event","Show Radar reflectivity","Show Smoke footprint","Show Fauna occurrences","Resource-map symbols","Shared event clock"]) assert.match(html,new RegExp(label,"i"));
   assert.ok(!/checked=""[^>]*aria-label="Loop"/.test(html));
   const sources=await handler(new Request("http://localhost/observatory/sources"));assert.equal(sources.status,200);const report=await sources.text();
-  assert.match(report,/Sources and references/);assert.match(report,/b44494c1cf0807ed28b606e8a41b255bebdf4ad7/);assert.match(report,/HRRR flow is therefore researched but not activated/);
+  assert.match(report,/Sources and references/);assert.match(report,/Sources and method/);assert.doesNotMatch(report,/github\.com|drive\.google|notion\./);
 });
 
 

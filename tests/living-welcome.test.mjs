@@ -1213,11 +1213,11 @@ test('one Research workspace opens existing work directly on phone, tablet and d
    const card=cards[0],primary=findNode(card,node=>node.type==='a'&&hasClass(node,'topic-workspace'));
    assert.equal(card.props['data-carousel-topic'],'workspace','the workspace participates in the same touch deck');
    assert.equal(primary.props.href,'/compare?what=places');assert.match(visibleCopy(primary),/Compare counties/);
-   for(const [href,label]of [['/compare?what=years','Compare years'],['/data-library','Source data'],['/labs/notebook#saved-title','Saved investigations']]){
+   for(const [href,label]of [['/compare?what=years','Compare years'],['/data-library','Source data'],['/labs/notebook#saved-title','Saved work']]){
     const link=findNode(card,node=>node.type==='a'&&node.props.href===href);
     assert.ok(link,`${width}px exposes ${label} directly`);assert.match(visibleCopy(link),new RegExp(label));
    }
-   assert.match(visibleCopy(card),/Saved investigations stay in this browser\./);
+   assert.match(visibleCopy(card),/Saved work stays in this browser\./);
    assert.equal(findNode(card,node=>node.type==='a'&&['/science','/labs','/research'].includes(node.props.href)),undefined,'primary choices lead to work, not another directory');
    assert.equal(findNode(tree,node=>hasClass(node,'topic-evidence')),undefined,'source inspection has no duplicate primary card');
    assert.ok(gridCard(tree,'science'),'the unique satellite map remains available');

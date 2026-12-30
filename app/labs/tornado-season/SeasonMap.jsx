@@ -41,6 +41,6 @@ export default function SeasonMap({ coverage, layer }) {
     deps: [coverage, layer],
   });
   return <canvas ref={map} className={styles.canvas} role="img" aria-label={layer === 'lines'
-    ? 'Straight segments between reported tornado endpoints. The selected source rows are listed below.'
+    ? 'Straight lines from where each tornado was first reported to where it ended.'
     : 'Reported tornado start points in the Kansas map frame. The selected source rows are listed below.'}/>;
 }

@@ -7,7 +7,7 @@ import { readBoundedJson } from '../bounded-json';
 import './workspace.css';
 
 type Product = { state: string; reason?: string; releaseId?: string; sourceId?: string; retrievedAt?: string; freshness?: string; measurementFreshness?: string; limitation?: string; sourceUrl?: string; rightsUrl?: string; evidenceRole?: string; approvalExpiresAt?: string; payloadSha256?: string; data?: FeatureCollection };
-const reasons: Record<string, string> = { PIPELINE_NOT_CONFIGURED: 'Published snapshots are not configured yet.', NO_APPROVED_RELEASE: 'No approved snapshot is available.', RELEASE_STORE_UNAVAILABLE: 'Published data is temporarily unavailable.', APPROVAL_INVALID: 'This snapshot is awaiting a current approval.', APPROVAL_REVOKED: 'This snapshot has been withheld following review.' };
+const reasons: Record<string, string> = { PIPELINE_NOT_CONFIGURED: 'Nothing has been prepared yet.', NO_APPROVED_RELEASE: 'Nothing has been prepared yet.', RELEASE_STORE_UNAVAILABLE: 'Published data is temporarily unavailable.', APPROVAL_INVALID: 'This copy is still being checked.', APPROVAL_REVOKED: 'This copy was checked and taken down.' };
 const RECORD_PAGE_SIZE = 25;
 const searchText = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 export default function CuratedWorkspace() {
@@ -107,33 +107,33 @@ export default function CuratedWorkspace() {
     && product.data?.type === 'FeatureCollection' && Array.isArray(product.data.features)
     && ['available', 'empty', 'partial'].includes(product.state);
   const emptyRecords = loading || !product ? 'Checking for source records…'
-    : product.reason === 'NO_APPROVED_RELEASE' ? 'No approved snapshot is available to list records.'
-    : product.state === 'withheld' ? 'Source records are withheld. See the publication reason above.'
+    : product.reason === 'NO_APPROVED_RELEASE' ? 'No saved copy is ready to show.'
+    : product.state === 'withheld' ? 'There are no records to show yet. The reason is above.'
     : !publishedCollection ? 'Source records are unavailable. Refresh to check again.'
-    : product.state === 'partial' ? 'This partial snapshot supplies no records; coverage may be incomplete.'
-    : 'No records in this snapshot.';
+    : product.state === 'partial' ? 'This copy is incomplete and has no records to show.'
+    : 'No records in this set.';
   return <main className="kfm-look curated-workspace">
-    <h1>Curated snapshots</h1>
-    <p>Dated provider context prepared by KFM. These snapshots are not admitted evidence or an emergency notification service.</p>
+    <h1>Prepared records</h1>
+    <p>River readings and weather alerts saved at one moment. For live warnings, go to weather.gov.</p>
     <div className="curated-toolbar"><label>Source <select value={source} onChange={e => { setSource(e.target.value); setRelease(''); setHistory([]); setRecordQuery(''); setRecordPage(0); }}><option value="usgs-streamflow">USGS streamflow</option><option value="nws-alerts">NWS Kansas alerts</option></select></label>
-      <label>Snapshot <select value={release} onChange={e => { setRelease(e.target.value); setRecordPage(0); }}><option value="">Latest approved</option>{history.map(h => <option key={h.releaseId} value={h.releaseId}>{h.publishedAt}</option>)}</select></label>
+      <label>Saved <select value={release} onChange={e => { setRelease(e.target.value); setRecordPage(0); }}><option value="">Latest</option>{history.map(h => <option key={h.releaseId} value={h.releaseId}>{h.publishedAt}</option>)}</select></label>
       <button type="button" disabled={loading} onClick={() => setAttempt(v => v + 1)}>{loading ? 'Checking…' : 'Refresh'}</button></div>
-    <p role="status">{loading ? 'Checking published data…' : product?.data ? `${product.state}${product.freshness ? ' · snapshot retrieval: ' + product.freshness : ''}` : product ? 'No snapshot to show.' : 'Not checked'}</p>
+    <p role="status">{loading ? 'Loading…' : product?.data ? `${product.state}${product.freshness ? ' · saved: ' + product.freshness : ''}` : product ? 'Nothing to show yet.' : 'Not checked'}</p>
     {product?.data && source === 'usgs-streamflow' && <p>Measurement freshness: {product.measurementFreshness ?? 'unknown'}. Retrieval time does not change observation dates.</p>}
     {product?.reason && <p>{reasons[product.reason] ?? (product.reason.includes(' ') ? product.reason : 'Published data is unavailable. Refresh to check again.')}</p>}
     {!loading && !product?.data && <p><a className="curated-next" href={source === 'nws-alerts' ? '/?topic=weather' : '/?topic=water'}>{source === 'nws-alerts' ? 'See current weather alerts on the map →' : 'See current river gauges on the map →'}</a></p>}
     {product?.retrievedAt && <p>Retrieved <time dateTime={product.retrievedAt}>{product.retrievedAt}</time> · {features.length} records</p>}
-    <div ref={container} className="curated-map" role="region" aria-label="Dated Kansas provider context map" />
-    <p>{mapState} · The Census Kansas boundary is display context only. Records without provider geometry are listed below.</p>
-    {product?.releaseId && <p><a href={'/api/curated/' + source + '?release=' + product.releaseId + '&download=1'} download={source + '-' + product.releaseId + '.json'}>Download this snapshot with provenance</a><br /><small>SHA-256: {product.payloadSha256}</small></p>}
+    <div ref={container} className="curated-map" hidden={!loading && !product?.data} role="region" aria-label="Map of the saved Kansas records" />
+    {product?.data && <p>{mapState} · Records without a location are only in the list below.</p>}
+    {product?.releaseId && <p><a href={'/api/curated/' + source + '?release=' + product.releaseId + '&download=1'} download={source + '-' + product.releaseId + '.json'}>Download these records</a><br /><small>File check: {product.payloadSha256}</small></p>}
     {product?.sourceUrl && <p><a href={product.sourceUrl}>Provider query</a>{' · '}<a href={product.rightsUrl}>Provider terms</a></p>}
     {product?.limitation && <p>{product.limitation}</p>}
     {feature && <section aria-label="Selected source record"><h2>Selected record</h2><dl>{Object.entries(feature.properties ?? {}).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value === null ? 'Missing' : typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>)}</dl></section>}
     <section className="curated-record-browser" aria-labelledby="curated-records-heading">
       <h2 id="curated-records-heading" ref={recordsHeading} tabIndex={-1}>Source records</h2>
       <div className="curated-record-search"><label>Search source records<input ref={recordSearch} type="search" value={recordQuery} placeholder="Station, alert or record ID" onChange={event => { setRecordQuery(event.target.value); setRecordPage(0); }} /></label>{recordQuery && <button type="button" onClick={clearRecordSearch}>Clear search</button>}</div>
-      <p className="curated-record-help">Find a station, alert title or record ID. Downloads include the full snapshot.</p>
-      {features.length > 0 && <p role="status" aria-live="polite" aria-atomic="true">{matchingRecords.length ? `Showing ${firstRecord + 1}–${firstRecord + pageRecords.length} of ${matchingRecords.length} ${recordQuery.trim() ? 'matching ' : ''}records${recordQuery.trim() ? ` · ${features.length} in this snapshot` : ''}.` : `No records match “${recordQuery}” in this snapshot.`}</p>}
+      <p className="curated-record-help">Find a river gauge or an alert by name.</p>
+      {features.length > 0 && <p role="status" aria-live="polite" aria-atomic="true">{matchingRecords.length ? `Showing ${firstRecord + 1}–${firstRecord + pageRecords.length} of ${matchingRecords.length} ${recordQuery.trim() ? 'matching ' : ''}records${recordQuery.trim() ? ` · ${features.length} in this set` : ''}.` : `No records match “${recordQuery}” in this set.`}</p>}
       {features.length ? <ul className="curated-records">{pageRecords.map(f => <li key={String(f.id)}><button type="button" aria-pressed={selected === String(f.id)} onClick={() => setSelected(String(f.id))}>{String(f.properties?.headline ?? f.properties?.stationId ?? f.id)}{f.properties?.expired ? ' · expired' : ''}</button><small>{String(f.properties?.observedAt ?? '')}{' '}{f.properties?.value === null ? 'Missing value' : f.properties?.value !== undefined ? String(f.properties.value) + ' ' + String(f.properties.unit ?? 'unit unavailable') : ''}</small></li>)}</ul> : <p role="status">{emptyRecords}</p>}
       {recordPages > 1 && <nav className="curated-record-pagination" aria-label="Source record pages"><button type="button" disabled={page === 0} onClick={() => changeRecordPage(page - 1)}>Previous records</button><span>Page {page + 1} of {recordPages}</span><button type="button" disabled={page === recordPages - 1} onClick={() => changeRecordPage(page + 1)}>Next records</button></nav>}
     </section>
