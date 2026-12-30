@@ -444,7 +444,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       assert.ok(json.findings.some(finding => finding.startsWith('One selected provider record is included as external source context')));
       assert.equal(json.activeTime.value, Number(beforeTime.year), 'report preserves the observed map frame separately from the provider 2020 baseline');
       const html = downloads.find(item => item.type === 'text/html').text;
-      for (const value of [drawerTitle, '2020 Census', '20053', '6,376', 'EXTERNAL_CONTEXT_ONLY', 'No KFM EvidenceBundle']) assert.ok(html.includes(value), `HTML keeps ${value}`);
+      for (const value of [drawerTitle, '2020 Census', '20053', '6,376', 'From an outside source', 'not reviewed by KFM']) assert.ok(html.includes(value), `HTML keeps ${value}`);
       assert.ok(html.includes(json.selection.context.sourceUrl.replaceAll('&', '&amp;')), 'HTML keeps the escaped source URL');
       assert.ok(html.includes('MATCHED KFM RECORDS'));
       assert.ok(html.includes('One selected provider record is included as external source context'));
