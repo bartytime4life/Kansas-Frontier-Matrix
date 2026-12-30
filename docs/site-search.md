@@ -1,0 +1,36 @@
+# Search
+
+`/knowledge` is the one search. The search button on every page, the box in the Menu, `/search` and the "not found" page all open it.
+It replaced a list of dataset rows on December 29, 2026. The address did not change.
+
+## What comes back
+
+1. **The best match**: one card with the answer or the page, its source, and at most three ways on.
+2. Places, pages, records and data to download. Each shows at most four, and none is drawn when it has nothing.
+3. "See all matching records" lists every one, 40 to a page (`&records=2`).
+
+The page is drawn on the server, so it works without scripts, and Back, Reload and a sent link show the same thing.
+
+## How words are read
+
+`app/site-search.ts` takes them apart in this order:
+
+- **Places**: the 105 counties and every place the census counted. A shared name means the one with the most people, unless "county" follows it.
+- **A year**, from 1850 on.
+- **A subject**, from the `SUBJECTS` list: the words people use, the section of the county page, and the topic on the map.
+- Words that only ask ("how many", "which county") are left out.
+
+A place and a subject give that county's figure; a subject alone gives Kansas and the county at the top; two places give Compare.
+Anything else goes to a page of that name, then to a record of that name, then to a dataset. When nothing matches, the nearest
+place name is tried and the page says so.
+
+Every figure comes from the tables the map uses (`app/arrive/figures.ts`). A missing one reads "No figure", never zero.
+No model writes any of it.
+
+## Adding to it
+
+- A page is found by its title and description in `app/site-pages.ts`.
+- A dataset is found once it is in `APPROVED_DATASETS` (`app/dataset-search.ts`, see `docs/knowledge-search-20261222.md`).
+- A subject on the map needs one line in `SUBJECTS`.
+
+The Data library keeps its own filter for its records.

@@ -107,9 +107,9 @@ export const APPROVED_DATASETS: Dataset[] = [
 
 const IGNORED = new Set(["a", "an", "and", "at", "county", "counties", "for", "from", "in", "kansas", "ks", "near", "of", "on", "the", "to"]);
 const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();
-const words = (text: string) => fold(text).split(/[^a-z0-9]+/).filter(Boolean);
+export const words = (text: string) => fold(text).split(/[^a-z0-9]+/).filter(Boolean);
 /** "tornadoes" and "tornado", "cities" and "city", "wells" and "well" meet in the middle. */
-const stem = (word: string) => word.length < 4 || /^\d/.test(word) || word.endsWith("ss") ? word
+export const stem = (word: string) => word.length < 4 || /^\d/.test(word) || word.endsWith("ss") ? word
   : word.endsWith("ies") ? `${word.slice(0, -3)}y` : /(?:o|s|x|ch|sh)es$/.test(word) ? word.slice(0, -2) : word.endsWith("s") ? word.slice(0, -1) : word;
 
 type Indexed = { entry: DatasetSearchEntry; order: number; heading: string; title: string[]; other: string[]; text: string[] };
@@ -172,12 +172,12 @@ export function datasetSearchQuery(url: string): DatasetSearchQuery {
   return { term, offset: Number(offset) };
 }
 
-/** Every word must match the start of a word in the entry. A match in the title counts most. */
-export function searchDatasets({ term, offset }: DatasetSearchQuery) {
+/** Every match, best first. Every word must match the start of a word in the entry. A match in the title counts most. */
+export function matchDatasets(term: string): DatasetSearchEntry[] {
   index ??= build();
   const typed = words(term), useful = typed.filter(word => !IGNORED.has(word)), wanted = useful.length ? useful : typed;
   const heading = wanted.join(" "), stems = wanted.map(stem);
-  if (term && !stems.length) return { total: 0, results: [] as DatasetSearchEntry[] };
+  if (term && !stems.length) return [];
   const hit = (list: string[], word: string) => list.includes(word) ? 2 : word.length > 2 && list.some(value => value.startsWith(word)) ? 1 : 0;
   const found = !term ? index.filter(row => row.entry.kind === "dataset").map(row => ({ row, score: 0 })) : index.flatMap(row => {
     let score = row.heading === heading ? 100 : 0;
@@ -188,6 +188,9 @@ export function searchDatasets({ term, offset }: DatasetSearchQuery) {
     }
     return [{ row, score }];
   });
-  found.sort((a, b) => b.score - a.score || a.row.order - b.row.order);
-  return { total: found.length, results: found.slice(offset, offset + DATASET_SEARCH_PAGE).map(({ row }) => row.entry) };
+  return found.sort((a, b) => b.score - a.score || a.row.order - b.row.order).map(({ row }) => row.entry);
+}
+export function searchDatasets({ term, offset }: DatasetSearchQuery) {
+  const found = matchDatasets(term);
+  return { total: found.length, results: found.slice(offset, offset + DATASET_SEARCH_PAGE) };
 }

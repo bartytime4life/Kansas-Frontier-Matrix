@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
 import ts from 'typescript';
-import { componentHarness, findNode, settle } from './component-harness.mjs';
 
 const cache = new Map();
 /** Compiles an app module with its real imports, including the generated tables. */
@@ -81,24 +80,6 @@ test('the endpoint answers, abstains and refuses with matching codes', async () 
   for (const bad of [`?term=${'a'.repeat(81)}`, '?offset=-1', '?offset=1.5', '?term=a&term=b', '?id=x', '?term=%00']) assert.equal((await read(bad))[0], 400, bad);
 });
 
-test('the page keeps results while more load, and recovers from a failed read', async () => {
-  const requests = [];
-  const h = await componentHarness('app/knowledge/knowledge-search.tsx', { '../site-pages': { pagesFor: () => [] }, 'next/link': { default: 'a' }, './knowledge.module.css': { default: {} },
-    '../dataset-search-read': { readDatasetSearch: (term, offset) => new Promise((resolve, reject) => requests.push({ term, offset, resolve, reject })) } }, {}, '\nexport { KnowledgeSearch as TestSearch };\n');
-  const render = () => { const tree = h.render(h.exports.TestSearch, { initialTerm: 'sedgwick' }); h.commit(); return tree; };
-  const count = tree => { let n = 0; const walk = node => { if (Array.isArray(node)) node.forEach(walk); else if (node?.props) { if (node.type === 'article') n++; walk(node.props.children); } }; walk(tree); return n; };
-  const button = (tree, label) => findNode(tree, node => node.type === 'button' && node.props.children === label);
-  render(); requests[0].reject(new Error('down')); await settle();
-  button(render(), 'Retry search').props.onClick(); render();
-  requests[1].resolve({ total: 45, results: find('sedgwick').results }); await settle();
-  const first = render(); assert.equal(count(first), 20);
-  button(first, 'Show more results').props.onClick();
-  assert.equal(count(render()), 20, 'the first page stays while the next loads'); assert.equal(requests[2].offset, 20);
-  requests[2].resolve({ total: 45, results: find('sedgwick', 20).results }); await settle();
-  assert.equal(count(render()), 40);
-  h.dispose();
-});
-
 test('a storm entry says "no damage listed" only when the record lists none', async () => {
   const { countyStorms } = await load('app/kansas-county-storms');
   const byId = new Map(everything.map(row => [row.id, row]));
@@ -110,20 +91,4 @@ test('a storm entry says "no damage listed" only when the record lists none', as
     if (event.damageCrops && !event.deaths && !event.injuries && !event.damageProperty) cropOnly++;
   }
   assert.ok(cropOnly > 0);
-});
-
-test('the browser reader accepts real results and refuses altered ones', async () => {
-  let reply;
-  cache.set('app/browser-json-request', { browserJsonRequest: async () => reply });
-  const { readDatasetSearch } = await load('app/dataset-search-read');
-  const body = await GET(new Request('https://example.test/api/knowledge-search?term=sedgwick')).json(), signal = new AbortController().signal;
-  reply = { response: { ok: true, status: 200 }, body };
-  assert.equal((await readDatasetSearch('sedgwick', 0, signal)).results.length, 20);
-  for (let offset = 0; offset < everything.length; offset += 20) { reply = { response: { ok: true, status: 200 }, body: { code: 'APPROVED_DATASETS', total: everything.length, offset, results: everything.slice(offset, offset + 20) } }; await readDatasetSearch('kansas', offset, signal); }
-  for (const change of [{ href: 'https://elsewhere.example' }, { files: [] }, { sources: [{ title: 'x', publisher: 'y', url: 'javascript:alert(1)' }] }]) {
-    reply = { response: { ok: true, status: 200 }, body: { ...body, results: [{ ...body.results[0], ...change }] } };
-    await assert.rejects(readDatasetSearch('sedgwick', 0, signal));
-  }
-  reply = { response: { ok: false, status: 400 }, body: { code: 'INPUT_INVALID' } };
-  assert.deepEqual(await readDatasetSearch('x', 0, signal), { invalid: true });
 });

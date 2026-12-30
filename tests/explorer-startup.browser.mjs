@@ -3798,25 +3798,17 @@ for (const outcome of ['slow', 'failed']) {
 
 test('knowledge recovery distinguishes real HTTP failures and preserves a report draft', { timeout: 90000 }, async t => {
   const b = await browser(t);
-  const route = '/api/governed/v1/knowledge', datasets = '/api/knowledge-search';
-  const search = '?term=Sedgwick&offset=0', more = '?term=Sedgwick&offset=20', record = '?id=qa-record';
+  const route = '/api/governed/v1/knowledge', record = '?id=qa-record';
   const emptyRelease = new Map([[record, 'RECORD_NOT_FOUND']]);
-  let datasetReads = 0;
   const requests = new Map(), responses = [];
   b.listeners.add(message => {
     if (message.method !== 'Network.responseReceived') return;
     const { requestId, response } = message.params, url = new URL(response.url);
-    if (url.origin === origin.origin && (url.pathname === route || url.pathname === datasets)) responses.push({ requestId, query: url.search, response });
+    if (url.origin === origin.origin && url.pathname === route) responses.push({ requestId, query: url.search, response });
   });
   const p = await pageSession(b, 1280, 800, {
     async intercept({ requestId, request }, call) {
       const url = new URL(request.url);
-      if (url.origin === origin.origin && url.pathname === datasets) {
-        // Only the first search for this term fails; every later one is the production build's real answer.
-        if (url.search === search && ++datasetReads === 1) await call('Fetch.fulfillRequest', { requestId, responseCode: 503, body: '' });
-        else await call('Fetch.continueRequest', { requestId });
-        return true;
-      }
       if (url.origin !== origin.origin || url.pathname !== route) return false;
       const attempt = (requests.get(url.search) ?? 0) + 1;
       requests.set(url.search, attempt);
@@ -3867,18 +3859,9 @@ test('knowledge recovery distinguishes real HTTP failures and preserves a report
   await p.wait(`JSON.parse(${savedReport})?.title === 'QA draft carried through recovery'`, 'edited report saved');
   const draft = await p.evaluate(savedReport);
 
+  // The search is drawn on the server, so it works while the reviewed records do not.
   await navigate('/knowledge?term=Sedgwick');
-  await p.wait(`document.querySelector('#knowledge-term')?.value === 'Sedgwick' && !!(${button('Retry search')})`, 'search outage is visible');
-  await press(button('Retry search'));
-  const cards = `document.querySelectorAll('main article').length`;
-  await p.wait(`${cards} === 20 && document.querySelector('main [role=status]').textContent.includes('showing the first 20')`, 'real dataset results replace the outage');
-  assert.equal(await p.evaluate(`document.querySelector('main article h2 a').getAttribute('href')`), '/counties/sedgwick', 'the county itself comes first');
-  assert.equal(await p.evaluate(`document.activeElement === document.querySelector('#knowledge-term')`), true, 'search retry returns focus to the retained search field');
-  assert.equal(await p.evaluate(`document.querySelector('#knowledge-term').value`), 'Sedgwick');
-  await press(button('Show more results'));
-  await p.wait(`${cards} === 40`, 'the next page is added below the first');
-  assert.deepEqual(responses.filter(row => row.query === search).map(row => row.response.status), [503, 200]);
-  assert.deepEqual(responses.filter(row => row.query === more).map(row => row.response.status), [200]);
+  await p.wait(`document.querySelector('#knowledge-term')?.value === 'Sedgwick' && document.querySelector('main section[aria-label="Best match"] h2')?.textContent === 'Sedgwick County'`, 'the county itself comes first');
 
   await navigate('/knowledge/record' + record);
   await p.wait(`!!(${button('Retry record')})`, 'real record outage is visible');
