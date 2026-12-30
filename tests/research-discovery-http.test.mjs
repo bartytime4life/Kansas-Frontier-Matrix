@@ -15,11 +15,10 @@ test('Research Discovery serves through production delivery with working assets,
   const response = await fetch(origin + '/research');
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /Research discovery · Kansas Frontier Matrix/);
-  assert.match(html, /rel="canonical" href="https:\/\/kansasfrontiermatrix.com\/research"/);
-  for (const text of ['registered map sources', 'Compare before you combine.', 'Explore Kansas, across disciplines.', 'EXTERNAL_CONTEXT_ONLY']) assert.ok(html.includes(text), text);
-  for (const href of ['/labs', '/data-library', '/observatory', '/observatory/sources', '/science', '/labs/heat-and-rain', '/labs/county-drought', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky']) assert.ok(html.includes(`href="${href}"`), href);
-  assert.ok(html.includes('id="observation-tools"'), 'science entry remains in the body at phone widths');
+  assert.match(html, /Subjects and map sources · Labs · Kansas Frontier Matrix/);
+  assert.match(html, /rel="canonical" href="https:\/\/kansasfrontiermatrix.com\/science"/);
+  for (const text of ['Map sources', 'Sources side by side', 'Start from a subject', 'EXTERNAL_CONTEXT_ONLY']) assert.ok(html.includes(text), text);
+  for (const href of ['/observatory', '/science', '/labs/heat-and-rain', '/labs/county-drought', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky']) assert.ok(html.includes(`href="${href}"`), href);
   assert.ok(!html.includes('href="/data"'), 'retired public contribution UI is not reintroduced');
   const pilotHref = '/acquisition#neon-lidar-lab';
   assert.ok(html.includes(`href="${pilotHref}"`), 'research readers can reach the working terrain lab');
@@ -32,13 +31,12 @@ test('Research Discovery serves through production delivery with working assets,
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
   assert.ok(assets.length > 0);
   for (const path of assets) assert.equal((await fetch(origin + path)).status, 200, path);
-  for (const path of ['/all-pages', '/observatory/sources', '/labs']) {
-    const reply = await fetch(origin + path);
-    assert.equal(reply.status, 200, path);
-    assert.ok((await reply.text()).includes('href="/research"'), `${path} links to the new route`);
-  }
+  const reply = await fetch(origin + '/observatory/sources');
+  assert.equal(reply.status, 200);
+  assert.ok((await reply.text()).includes('href="/science?show=sources"'), 'the source list links to the new address');
   const sitemap = await (await fetch(origin + '/sitemap.xml')).text();
-  assert.ok(sitemap.includes('<loc>https://kansasfrontiermatrix.com/research</loc>'));
+  assert.ok(sitemap.includes('<loc>https://kansasfrontiermatrix.com/science</loc>'));
+  assert.ok(!sitemap.includes('.com/research</loc>') && !sitemap.includes('.com/labs</loc>'), 'addresses that only redirect stay out of the sitemap');
 });
 
 test('production research deep links retain only known comparison IDs and keep searches inert', async t => {
@@ -96,8 +94,8 @@ test('statewide pathways expose real tool routes and fragments with equal subjec
   const html = await (await fetch(origin + '/research')).text();
   const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
   assert.deepEqual([...html.matchAll(/data-research-pathway="([^"]+)"/g)].map(match => match[1]), RESEARCH_PATHWAYS.map(pathway => pathway.id));
-  assert.ok(html.indexOf('id="research-pathways"') < html.indexOf('id="terrain-pilot-title"'), 'all subjects lead the optional Konza example');
-  assert.match(html, /<details[^>]*><summary id="terrain-pilot-title">Konza Prairie/);
+  assert.ok(html.indexOf('id="research-pathways"') < html.indexOf('id="frontier"'), 'all subjects lead the optional Konza example');
+  assert.match(html, /<details[^>]*id="frontier"[^>]*><summary><b>An example: Konza Prairie/);
   assert.ok(html.includes('One 1 km KONZ tile'));
   assert.ok(html.includes('Provider canopy is distinct from surface minus ground'));
   const responses = new Map();

@@ -30,7 +30,7 @@ export const metadata = { alternates: { canonical: "https://kansasfrontiermatrix
 export default function SourcesPage() {
   return <main className="kfm-look event-research">
     <h1>Sources and coverage</h1>
-    <p>See where each layer on the Event Observatory map comes from, which dates it covers and what it cannot show. To search every source, open <Link href="/research">Research discovery</Link>.</p>
+    <p>See where each layer on the Event Observatory map comes from, which dates it covers and what it cannot show. To search every source, open <Link href="/science?show=sources">Subjects and map sources</Link>.</p>
     <nav aria-label="Research sections"><a href="#coverage">Coverage</a> · <a href="#grammar">Science grammar</a> · <a href="#time">Time model</a> · <a href="#atmosphere">Radar & smoke</a> · <a href="#earth">Earth & water</a> · <a href="#ecology">Flora & fauna</a> · <a href="#delivery">Delivery boundaries</a> · <a href="#references">References</a></nav>
 
     <h2 id="coverage">What each layer covers</h2>

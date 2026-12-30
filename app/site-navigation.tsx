@@ -13,7 +13,7 @@ export function FooterSlot({ children }: { children: ReactNode }) {
 }
 
 // The map, About and Research Discovery already have their own skip link or starting point.
-const OWN_SKIP = ["/about", "/research", ...FULL_SCREEN_PAGES];
+const OWN_SKIP = ["/about", ...FULL_SCREEN_PAGES];
 
 /** First Tab stop: jumps past the page's header links to its main content. */
 export function SkipLink() {

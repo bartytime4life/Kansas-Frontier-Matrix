@@ -216,7 +216,7 @@ export default function RiverFlow({ initial }) {
             <p>A flow-duration curve sorts daily means from highest to lowest. At 10%, for example, the lab finds the first rank that covers at least one tenth of the matched dates. Ties include every day with the same flow, so the reported share can be higher than the selected share. At 50%, this method uses an observed middle value.</p>
             <p>The default chart scale uses log(1 + flow) to show differences among low readings and keep zero on the axis. The linear scale gives equal space to equal changes in ft³/s. Both use the same readings.</p>
             <p>The gauges drain different areas. Flow alone does not indicate which site had more runoff per square mile. Daily means smooth short peaks and cannot be used as flood stages or forecasts. USGS provisional and estimated values are retained with their qualifiers. Missing values are excluded from calculations and left blank in the CSV.</p>
-            <p><a href="https://www.usgs.gov/publications/flow-duration-curves">USGS flow-duration method ↗</a> · <Link href="/labs?story=river-memory">View the daily timeline in River Memory ↗</Link></p>
+            <p><a href="https://www.usgs.gov/publications/flow-duration-curves">USGS flow-duration method ↗</a> · <Link href="/science?show=charts&story=river-memory">View the daily timeline in River Memory ↗</Link></p>
             {source && <p><a href={source.url}>USGS source query ↗</a> · Snapshot fetched {displayDate(source.retrievedAt)}. Explorer layers have separate source dates. The watershed layer uses the published USGS boundary archive.</p>}
           </div>
         </details>

@@ -1,0 +1,59 @@
+/* The Labs page: the Field Lab, eight questions, then the way to all labs. Colors come from app/look.css. */
+:global(body):has(.page) { min-width: 0; overflow: auto; }
+.page { box-sizing: border-box; min-height: 100vh; padding: 0 max(var(--kfm-side), calc((100% - 1256px) / 2)) 56px; }
+.page * { box-sizing: border-box; }
+.page > h2 { margin: 36px 0 14px; }
+
+.field { display: grid; grid-template-columns: minmax(220px, 420px) minmax(0, 1fr); align-items: center; overflow: hidden; margin-top: 20px; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-card); background: var(--kfm-panel); color: var(--kfm-ink); text-decoration: none; }
+.field img { display: block; width: 100%; height: 250px; object-fit: cover; object-position: 50% 45%; background: #0b0f14; }
+.field > span { display: grid; justify-items: start; gap: 10px; padding: 20px clamp(18px, 3vw, 36px); }
+.field strong { color: var(--kfm-ink); font-size: clamp(22px, 2.6vw, 30px); font-weight: 650; line-height: 1.2; text-wrap: balance; }
+.field span span { max-width: 46ch; color: var(--kfm-soft); font-size: 17px; line-height: 1.5; }
+.field b { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 8px 18px; border-radius: var(--kfm-field); background: var(--kfm-gold); color: var(--kfm-bg); font-size: 16px; font-weight: 650; }
+.field:hover { border-color: var(--kfm-gold); }
+
+.best { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; }
+.best li { min-width: 0; }
+.best a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-card); background: var(--kfm-panel); color: var(--kfm-ink); text-decoration: none; }
+.best a:hover { border-color: var(--kfm-gold); }
+.best a > :not(.mark) { padding-inline: 16px; }
+.best strong { margin-top: 12px; font-size: 19px; font-weight: 650; line-height: 1.28; text-wrap: balance; }
+.best a:hover strong { color: var(--kfm-gold); }
+.best b { margin-top: 6px; color: var(--kfm-link); font-size: 16px; font-weight: 600; }
+.best small { margin-top: auto; padding-block: 10px 14px; color: var(--kfm-quiet); font-size: 14px; line-height: 1.4; }
+.mark { display: block; padding: 14px 16px 0; background: #111d28; border-bottom: 1px solid var(--kfm-line); }
+.mark svg { display: block; width: 100%; height: 88px; }
+.mark > span { display: flex; justify-content: space-between; padding: 5px 0 7px; }
+.mark i { color: var(--kfm-quiet); font-size: 13px; font-style: normal; font-variant-numeric: tabular-nums; }
+.fill { fill: var(--kfm-gold); }
+.wash { fill: #7dd5d5; opacity: .22; }
+.line, .other { fill: none; stroke: var(--kfm-gold); stroke-width: 2.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.other, .wash + .line { stroke: #7dd5d5; }
+
+.parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.parts a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 16px; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-card); background: var(--kfm-panel); color: var(--kfm-ink); text-decoration: none; }
+.parts b { font-size: 17px; font-weight: 650; }
+.parts span { color: var(--kfm-quiet); font-size: 14px; line-height: 1.35; }
+.parts a:hover { border-color: var(--kfm-gold); }
+.parts a[aria-current] { border-color: var(--kfm-gold); background: var(--kfm-raised); box-shadow: inset 0 -3px var(--kfm-gold); }
+.start { padding-bottom: 0; }
+.start + .parts { margin-top: 20px; }
+.part { margin-top: 24px; }
+.page .back { display: inline-flex; align-items: center; min-height: 44px; }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin: 28px 0 0; color: var(--kfm-quiet); }
+.next a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.coverage { margin-top: 28px; border-block: 1px solid var(--kfm-line); }
+.coverage > summary { min-height: 56px; display: flex; align-items: center; font-size: 17px; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 1080px) { .best { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .field { grid-template-columns: minmax(0, 1fr); }
+  .field img { height: 150px; }
+  .parts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .best { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mark svg { height: 64px; }
+}
+@media (forced-colors: active) { .fill { fill: CanvasText; } .line, .other { stroke: CanvasText; } }

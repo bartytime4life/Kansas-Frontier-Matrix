@@ -53,7 +53,8 @@ test('the bridge link selects exactly one record and is held when the snapshot c
   const story = 'built-kansas';
   const snapshot = BRIDGE_LAB_SNAPSHOTS[story];
   const url = new URL(bridgeInventoryHref(crossing), 'http://localhost');
-  assert.equal(url.pathname, '/labs');
+  assert.equal(url.pathname, '/science');
+  assert.equal(url.searchParams.get('show'), 'charts');
   assert.equal(url.searchParams.get('story'), story);
   const options = decodeLabView(url.searchParams.get('view'), { story, snapshotSha256: snapshot.sha256 });
   assert.ok(options);

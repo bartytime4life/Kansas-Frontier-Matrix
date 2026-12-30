@@ -21,9 +21,7 @@ depend on missing from most of them.
 
 ## Left alone, on purpose
 
-- **`/labs`.** It is a client page, and a layout there would also wrap every lab. A canonical
-  address declared in it would be inherited by any lab that does not declare its own, pointing
-  those labs at the index. A test holds this.
+- **`/labs`.** Since December 29, 2026 it is no longer a page: it leads to `/science`. See `docs/labs-page.md`.
 - **`/assistant`, `/downloads` and `/earth-engine-downloads/setup`** showed the site-wide title
   in the sweep because they are redirects, not pages.
 

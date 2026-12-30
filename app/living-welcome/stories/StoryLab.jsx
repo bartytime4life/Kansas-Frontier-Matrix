@@ -11,6 +11,7 @@ import { PUBLIC_LAB_SNAPSHOTS } from '../../labs/public-snapshots.mjs';
 import { previewAttachment, snapshotViewAttachment, queueReportAttachment, startResearchReport } from '../../labs/research-reports.mjs';
 import { getRecordPreview, ReportFigure } from '../../labs/record-figures.jsx';
 import { familyForStory, recordMode, recordRoute, recordLensLabel } from '../../labs/record-catalog.mjs';
+import { labsAddress } from '../../science/labs-address.mjs';
 import '../../labs/record-research.css';
 import { decodeLabView, encodeLabView } from '../../labs/view-state.mjs';
 import './record-lab.css';
@@ -27,10 +28,10 @@ function WaitingPanel({ story, state, retry }) {
     <div className="story-panel"><p className="story-kicker">{story.kicker}</p><p role="status"><strong>{text}</strong></p><p>{story.summary}</p><p><strong>In the lab:</strong> {story.try}</p>
       <p>{preview?'The retained figure has its own source, date and scope; it is not an unverified replacement for the current data.':'Try another research lens or check the provider.'}</p>
       {retry&&mode==='snapshot'&&story.status==='ready'&&['offline','waiting','loading'].includes(state)&&<button type="button" className="story-tool" disabled={state==='loading'} onClick={retry}>Retry snapshot</button>}
-      {mode!=='snapshot'&&<p><a href={recordRoute(story)}>Open the connected research study ↗</a></p>}
+      {mode!=='snapshot'&&<p><a href={labsAddress(recordRoute(story))}>Open the connected research study ↗</a></p>}
       {preview&&<button type="button" className="story-tool" onClick={makeReport}>Create overview report</button>}{feedback&&<p role="status">{feedback}</p>}
-      {family?.members.filter(entry=>entry.id!==story.id).map(entry=><p key={entry.id}><a href={recordRoute(entry)}>{recordLensLabel(entry)} ↗</a></p>)}
-      <p><a href="/labs#research-labs">All research collections</a></p></div>
+      {family?.members.filter(entry=>entry.id!==story.id).map(entry=><p key={entry.id}><a href={labsAddress(recordRoute(entry))}>{recordLensLabel(entry)} ↗</a></p>)}
+      <p><a href="/science?show=charts">All research collections</a></p></div>
   </div>;
 }
 
@@ -114,7 +115,7 @@ function LabContent({ story, paused, reduced }) {
     try {
       const token = encodeLabView({ story: story.id, controls, time: shownTime, snapshotSha256 });
       const url = new URL(window.location.href);
-      url.pathname = '/labs'; url.searchParams.set('story', story.id); url.searchParams.set('view', token); url.hash = '';
+      url.pathname = '/science'; url.searchParams.set('show', 'charts'); url.searchParams.set('story', story.id); url.searchParams.set('view', token); url.hash = '';
       const href = url.href;
       setShareURL(href); setShareStatus('Preparing a link to this source snapshot and view…');
       try {
@@ -178,7 +179,7 @@ function LabContent({ story, paused, reduced }) {
           : <WaitingPanel story={story} state={story.status === 'planned' ? 'planned' : state} retry={retry}/>}
       </StoryBoundary>
       {Visual && snapshotSha256 && <div className="story-panel"><h3>Create a source-linked research report</h3><p>Capture the view settings and a scoped figure calculated from the verified snapshot. Your report stays local and editable; download the CSV for the exact record export.</p><div className="story-export-actions"><button type="button" className="story-tool" onClick={()=>makeReport()}>Create report</button><button type="button" className="story-tool" onClick={()=>makeReport(true)}>Add to a report</button><Link href="/labs/reports" prefetch={false}>Report Studio</Link></div>{reportFeedback&&<p role="status">{reportFeedback}</p>}</div>}
-      {familyForStory(story.id)?.members.length>1&&<div className="story-panel story-related-lenses"><h3>Other perspectives in this collection</h3><div className="story-export-actions">{familyForStory(story.id).members.filter(s=>s.id!==story.id).map(s=><a key={s.id} href={recordRoute(s)}>{recordLensLabel(s)} ↗</a>)}</div></div>}
+      {familyForStory(story.id)?.members.length>1&&<div className="story-panel story-related-lenses"><h3>Other perspectives in this collection</h3><div className="story-export-actions">{familyForStory(story.id).members.filter(s=>s.id!==story.id).map(s=><a key={s.id} href={labsAddress(recordRoute(s))}>{recordLensLabel(s)} ↗</a>)}</div></div>}
       {story.relatedLab && <p className="story-lab-related"><Link href={story.relatedLab.href} prefetch={false}>{story.relatedLab.label}</Link></p>}
       <Sources story={story} bundle={state === 'ready' ? bundle : null} controls={controls} time={shownTime} snapshotSha256={snapshotSha256}/>
     </div>

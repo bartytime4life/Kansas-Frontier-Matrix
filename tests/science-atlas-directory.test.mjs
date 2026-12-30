@@ -2,6 +2,7 @@ import { compareAddress } from '../app/compare/compare-address.mjs';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
+import { labsAddress } from '../app/science/labs-address.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { TOPIC_COMPARISONS } from '../app/labs/newspaper-pulse/cohort.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
@@ -29,7 +30,7 @@ const tools=Object.values(RECORD_SUPPORTING_TOOLS).flat();
 test('hosted science directory opens real lab pages, tools and bundled Atlas stories', async () => {
   for (const entry of entries) {
     const { href }=entry;
-    const url = new URL(compareAddress(href), origin);
+    const url = new URL(labsAddress(compareAddress(href)), origin);
     assert.equal(url.origin, origin);
     const files = await readdir(new URL(`../app${url.pathname}/`, import.meta.url));
     assert.ok(files.some(file => /^page\.[jt]sx?$/.test(file)), `${href} has an application route`);
@@ -46,8 +47,8 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
     } else if (url.pathname === '/compare') {
       assert.ok(['places', 'years', 'records'].includes(url.searchParams.get('what')), href);
     } else if (url.search) {
-      assert.equal(url.pathname, '/labs');
-      assert.deepEqual([...url.searchParams.keys()], ['story']);
+      assert.equal(url.pathname, '/science');
+      assert.deepEqual([...url.searchParams.keys()], ['show', 'story']);
       const id = url.searchParams.get('story');
       assert.ok(STORIES.some(story => story.id === id && story.status === 'ready'), `${href} has a ready story`);
       const snapshot = PUBLIC_LAB_SNAPSHOTS[id];

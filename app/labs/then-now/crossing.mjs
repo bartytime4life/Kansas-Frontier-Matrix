@@ -22,5 +22,5 @@ export function bridgeInventoryHref(crossing, snapshot = BRIDGE_LAB_SNAPSHOTS[BU
     snapshotSha256: snapshot.sha256,
     controls: { query: crossing.structure, selectedId: crossing.snapshot.recordId },
   });
-  return `/labs?${new URLSearchParams({ story: BUILT_KANSAS, view })}`;
+  return `/science?${new URLSearchParams({ show: "charts", story: BUILT_KANSAS, view })}`;
 }

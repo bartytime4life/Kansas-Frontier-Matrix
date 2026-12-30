@@ -66,17 +66,17 @@ for (const screen of Object.keys(SCREENS)) {
 
   test(`${screen}: Back and Reload return to the same spot in a list`, { timeout: 120000 }, async t => {
     const { page, go, at } = await visit(t, screen);
-    for (const [list, item] of [['/counties', '/counties/wichita'], ['/labs', '/labs/drought-replay'], ['/all-pages', '/about']]) {
+    for (const [list, item] of [['/counties', '/counties/wichita'], ['/science?show=charts', '/labs/drought-replay'], ['/all-pages', '/about']]) {
       await go(list);
       const link = page.locator(`main a[href="${item}"]`).first();
       await link.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
       const spot = await scrolled(page);
       await link.click(); await page.waitForURL(url => url.pathname === item);
       await page.waitForFunction(() => document.scrollingElement.scrollTop < 5);
-      await page.goBack(); await page.waitForURL(url => url.pathname === list);
+      await page.goBack(); await page.waitForURL(url => url.pathname + url.search === list);
       await near(page, spot, `${list}, Back`);
       await page.reload(); await near(page, spot, `${list}, Reload`);
-      assert.equal(at(), list);
+      assert.equal(at() + new URL(page.url()).search, list);
     }
   });
 

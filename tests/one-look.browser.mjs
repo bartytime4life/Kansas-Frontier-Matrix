@@ -14,11 +14,11 @@ const PAGES = [
   '/explore/hunting-and-wildlife-areas', '/explore/kansas-bridges', '/satellites', '/terrain', '/counties', '/today', '/my-places', '/records',
   '/county-family-tree', '/compare', '/labs/county-coverage', '/labs/treaty-lands', '/labs/kansas-in-congress', '/field-notes',
   '/labs/black-gold', '/labs/ghost-towns', '/labs/paper-towns', '/labs/where-from-1875', '/labs/newspaper-pulse', '/labs/fort-larned',
-  '/labs/then-now', '/history/people-events', '/history/prentis-1909', '/civic', '/kansas-guess', '/older-map', '/sanborn', '/science',
+  '/labs/then-now', '/history/people-events', '/history/prentis-1909', '/civic', '/kansas-guess', '/older-map', '/sanborn', '/science', '/science?show=all',
   '/labs/heat-and-rain', '/labs/weather-twin', '/labs/tornado-season', '/labs/county-drought', '/labs/drought-replay', '/labs/river-flow',
   '/labs/water-chemistry', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky', '/labs/earthquakes', '/labs/terrain',
   '/labs/pollen-core', '/labs/flint-hills-fires', '/labs/harvest-since-1866', '/labs/harvest-history', '/farm-season', '/science/wheat-trade',
-  '/labs', '/research', '/compare?what=years', '/compare?what=records', '/labs/reports', '/labs/notebook', '/datasets', '/knowledge', '/latest',
+  '/science?show=charts', '/science?show=sources', '/compare?what=years', '/compare?what=records', '/labs/reports', '/labs/notebook', '/datasets', '/knowledge', '/latest',
   '/data-library', '/data-lab', '/labs/source-records', '/labs/source-records?study=shifting-lines', '/earth-engine', '/about', '/observatory/sources', '/acquisition', '/science/services',
   '/privacy', '/curated', '/all-pages', '/nope'
 ];

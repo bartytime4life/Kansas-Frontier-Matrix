@@ -187,6 +187,6 @@ export default function NotebookHub() {
       </section>
       <aside className={styles.note}><strong>Keep a copy you can carry.</strong><p>This notebook is local browser storage. Clearing site data removes saved entries. Download the JSON to back up saved notes and investigations or move them to another browser, then use Import to add them there. Unsaved note drafts are excluded from the full notebook download. Public view links carry supported analysis controls, not personal notes, this notebook or private uploads. A local reopen link needs the saved entry in this browser. Search and filter choices can be retained in this browser’s navigation history; they are never added to these links.</p></aside>
     </main>
-    <footer className={styles.footer}><span>KANSAS FRONTIER MATRIX / RESEARCH NOTEBOOK</span><Link prefetch={false} href="/labs">Return to the labs ↑</Link></footer>
+    <footer className={styles.footer}><span>KANSAS FRONTIER MATRIX / RESEARCH NOTEBOOK</span><Link prefetch={false} href="/science">Return to the labs ↑</Link></footer>
   </div>;
 }

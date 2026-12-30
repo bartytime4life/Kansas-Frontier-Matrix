@@ -43,10 +43,9 @@ test('science tools are direct guided routes and preserve the independent public
 
 test('the hosted atlas routes each science question directly through its linked collection', async () => {
   const catalog=await import('../app/labs/record-catalog.mjs');const card={RecordCard:function RecordCard(){}};
-  const harness=await componentHarness('app/labs/page.jsx',{
-    'next/link':{default:'a'},'../living-welcome/stories/registry.mjs':{STORIES,STORY_GROUPS,storyById},
-    '../living-welcome/stories/useStoryBundle.js':{},'./atlas-model.mjs':atlas,'./record-catalog.mjs':catalog,'./record-cards.jsx':card,'./record-figures.jsx':{FigureMarks:'svg',getRecordPreview:()=>({values:[{label:'2004'},{label:'2025'}],unit:'°F'})},
-    '../living-welcome/stories/story-kit.mjs':{},'../living-welcome/stories/science-model.mjs':{},'../living-welcome/stories/stories.css':{},'./record-research.css':{},'./page.module.css':{default:styles}
+  const harness=await componentHarness('app/science/charts.jsx',{
+    '../living-welcome/stories/registry.mjs':{STORIES,STORY_GROUPS,storyById},'../labs/atlas-model.mjs':atlas,'../labs/record-catalog.mjs':catalog,'../labs/record-cards.jsx':card,
+    '../living-welcome/stories/stories.css':{},'../labs/record-research.css':{}
   });
   const tree=harness.render(harness.exports.default,{}),families=nodes(tree,n=>n.type===card.RecordCard).map(n=>n.props.family);
   for(const id of ids){const family=families.find(f=>f.members.some(s=>s.id===id));assert.ok(family,id);assert.equal(catalog.recordRoute(id),`/labs/${id}`);}
@@ -76,11 +75,11 @@ test('Research Discovery composes statewide pathways with direct science links a
   const pathwaySection = pathways.render(pathwayEntry.type, pathwayEntry.props);
   assert.equal(pathwaySection.type, 'section');
   assert.equal(pathwaySection.props.id, 'research-pathways');
-  const cards = nodes(pathwaySection, node => node.type === 'article' && node.props['data-research-pathway']);
+  const cards = nodes(pathwaySection, node => node.type === 'details' && node.props['data-research-pathway']);
   assert.deepEqual(cards.map(node => node.props['data-research-pathway']), Array.from(model.exports.RESEARCH_PATHWAYS, pathway => pathway.id));
   assert.equal(cards.length, 8, 'science links belong to the complete statewide set of subjects');
   const links = nodes(pathwaySection, (node) => node.type === 'a').map((node) => node.props.href);
-  for (const href of ['/science', ...ids.map((id) => `/labs/${id}`)]) assert.ok(links.includes(href), href);
+  for (const href of ids.map((id) => `/labs/${id}`)) assert.ok(links.includes(href), href);
   const text = node => typeof node === 'string' || typeof node === 'number' ? String(node)
     : node && typeof node === 'object' ? [node.props?.children].flat(Infinity).map(text).join('') : '';
   for (const card of cards) {
@@ -88,7 +87,8 @@ test('Research Discovery composes statewide pathways with direct science links a
     const tools = findNode(card, node => node.type === 'ul' && node.props['aria-label'] === `${pathway.title} tools`);
     assert.deepEqual(nodes(tools, node => node.type === 'a').map(node => node.props.href), Array.from(pathway.tools, tool => tool.href));
     assert.ok(findNode(card, node => node.type === 'a' && node.props.href === model.exports.pathwayComparisonHref(pathway)), pathway.id);
-    const context = findNode(card, node => node.type === 'details');
+    assert.ok(!card.props.open, 'a subject opens only when the reader chooses it');
+    const context = findNode({ props: { children: card.props.children } }, node => node.type === 'details');
     const paragraphs = [card.props.children].flat(Infinity).filter(node => node?.type === 'p');
     for (const value of [pathway.scope, pathway.boundary]) {
       const paragraph = paragraphs.find(node => text(node).includes(value));
@@ -96,20 +96,15 @@ test('Research Discovery composes statewide pathways with direct science links a
       assert.ok(!findNode(context, node => node === paragraph), `${pathway.id} qualifications remain outside the source disclosure`);
     }
   }
-  const directories = findNode(tree, (node) => node.type === 'nav' && node.props.id === 'observation-tools');
-  assert.ok(directories, 'the body retains a direct research directory entry');
-  for (const href of ['/science', '/topics', '/data-library', '/observatory/sources']) assert.ok(findNode(directories, node => node.type === 'a' && node.props.href === href), href);
-  const terrainCase = findNode(tree, node => node.type === 'details' && findNode(node, child => child.props?.id === 'terrain-pilot-title'));
-  assert.ok(terrainCase, 'the Konza pilot remains a disclosure within the broader research page');
-  assert.ok(!terrainCase.props.open, 'the local Konza case opens only when the reader chooses it');
+  const terrainCase = findNode(tree, node => node.type === 'compare-fold' && node.props.id === 'frontier');
+  assert.ok(terrainCase, 'the Konza pilot remains a closed part within the broader list');
+  assert.ok(!terrainCase.props.ask, 'the local Konza case opens only when the reader chooses it');
   assert.ok(findNode(terrainCase, node => node.props?.href === '/labs/terrain'));
   assert.ok(findNode(tree, (node) => node.props?.href === '/acquisition#neon-lidar-lab'));
-  const scope = findNode(tree, (node) => node.props?.['aria-label'] === 'Catalogue scope');
-  assert.ok(scope, 'source-directory metrics remain separate from the working research tools');
 });
 
 test('only the new science pages opt into document scrolling and fluid narrow sizing', async () => {
-  for (const file of ['app/science/science.module.css', 'app/labs/earthquakes/earthquake.module.css', ...ids.map((id) => `app/labs/${id}/${id}.module.css`)]) {
+  for (const file of ['app/science/labs.module.css', 'app/labs/earthquakes/earthquake.module.css', ...ids.map((id) => `app/labs/${id}/${id}.module.css`)]) {
     const source = await readFile(file, 'utf8');
     assert.match(source, /:global\(body\):has\(\.page\)\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*auto;/, file);
     assert.doesNotMatch(source, /:global\(body\)\s*\{/, 'body scroll behavior remains conditional on this page');

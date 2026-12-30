@@ -102,7 +102,7 @@ export function discoveryParams(state: DiscoveryState, existing = ""): URLSearch
 }
 
 export function investigationHref(ids: readonly string[]): string {
-  return `/research?${new URLSearchParams({ compare: ids.join(",") })}#comparison`;
+  return `/science?show=sources&${new URLSearchParams({ compare: ids.join(",") })}#comparison`;
 }
 
 export const INVESTIGATIONS = [

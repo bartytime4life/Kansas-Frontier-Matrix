@@ -27,6 +27,7 @@ the map, and pages added in December could be reached from only one or two place
 
 - **Name, one sentence, tools, result.** A page opens with its name, one plain sentence saying what it is for, its tools in one row, and
   then the first real result. Notes about sources and method come after the results. They are moved, not removed.
+- **One page lists the labs**: `/science`. What goes on its front, and where the two older lists went, is in `docs/labs-page.md`.
 - **The guided labs share one opening** (`app/labs/lab-start.module.css`). The switch to another lab, saving and sources sit in
   "Other tools, saving and sources".
 - **County pages show five or six facts, then the six topics of the map, closed until tapped** (`app/counties/county-fold.tsx`,
