@@ -24,7 +24,7 @@ async function view(t, file, resource, extra = '') {
   const h = await componentHarness(file, imports, { URLSearchParams, window: { location: new URL('https://example.org/labs') } }, extra);
   t.after(() => h.dispose()); return h;
 }
-const retryButton = tree => findNode(tree, node => node.type === 'button' && node.props.children === 'Retry snapshot');
+const retryButton = tree => findNode(tree, node => node.type === 'button' && node.props.children === 'Try again');
 
 for (const [file, initial] of [
   ['app/labs/river-flow/RiverFlow.jsx', flowSettings({})],

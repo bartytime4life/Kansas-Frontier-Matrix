@@ -34,3 +34,9 @@ No model writes any of it.
 - A subject on the map needs one line in `SUBJECTS`.
 
 The Data library keeps its own filter for its records.
+
+## A misspelled place
+
+Only when the words typed find nothing does the page show the results for the nearest place name, and it says so. When something was found,
+a place one letter off is offered as "Did you mean …?" and the results stay. Ordinary words such as "production" are in `FILLER`, so
+"wheat production" is wheat, not the town of Protection.

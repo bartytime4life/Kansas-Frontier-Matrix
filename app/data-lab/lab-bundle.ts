@@ -133,7 +133,7 @@ function previousQualityContext(collection:Collection,view:Record<string,unknown
 }
 
 export function openLabBundle(contents: string) {
-  if (contents.length > MAX_LAB_BUNDLE_BYTES || new TextEncoder().encode(contents).length > MAX_LAB_BUNDLE_BYTES) throw new Error('Choose a Record Lab JSON file under 8 MB.');
+  if (contents.length > MAX_LAB_BUNDLE_BYTES || new TextEncoder().encode(contents).length > MAX_LAB_BUNDLE_BYTES) throw new Error('Choose a file you downloaded here, under 8 MB.');
   let value: unknown;
   try { value = JSON.parse(contents); } catch { throw new Error('This file is not valid JSON.'); }
   const saved=readLabBundle(value);

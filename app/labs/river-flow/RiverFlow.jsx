@@ -134,8 +134,8 @@ export default function RiverFlow({ initial }) {
           <span>{displayDate(period.from)} – {displayDate(period.to)} · Both gauges must report flow for a day to count.</span>
           {comparison.missing.some(Boolean) && <span>{sites.map((site, index) => `${site.short}: ${comparison.missing[index]} missing`).join(' · ')}</span>}
         </div> : <p className={styles.load} data-loading={state === 'loading' || undefined} role="status">{state === 'offline' || state === 'waiting'
-          ? 'The USGS snapshot could not be loaded. Retry here or open the gauge links below.'
-          : 'Loading daily USGS records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button></p>}
+          ? 'The river records could not be loaded. Try again, or open the gauge pages below.'
+          : 'Loading daily USGS records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Try again</button></p>}
       </section>
 
       {ready && <section className={styles.analysis} aria-labelledby="frequency-title">
@@ -198,11 +198,11 @@ export default function RiverFlow({ initial }) {
           </div>
           <div className={styles.exports}>
             <button type="button" disabled={!canExport} onClick={() => exportAnalysis('csv')}>Download daily CSV</button>
-            <button type="button" disabled={!canExport} onClick={() => exportAnalysis('receipt')}>Download analysis receipt</button>
+            <button type="button" disabled={!canExport} onClick={() => exportAnalysis('receipt')}>Download the details (JSON)</button>
           </div>
         </div>
         <GuidedReportActions ready={canExport&&Boolean(snapshotSha256)} capture={()=>riverGuideReport(bundle,{...settings,period:period.id},snapshotSha256)}/>
-        <p className={styles.exportNote}>The CSV keeps every calendar date, original qualifiers and the applied settings. The receipt records the results, matched-day denominator, method and source file identities. The threshold is the last value applied with Count days.</p>
+        <p className={styles.exportNote}>The table has every date with the source’s own marks. The details file lists the results and how they were worked out.</p>
         {exportError && <p role="alert">{exportError}</p>}
         <ul className={styles.siteLinks}>{sites.map(site => <li key={site.id}>
           <strong>{site.name}</strong>
@@ -215,9 +215,9 @@ export default function RiverFlow({ initial }) {
           <div className={styles.detailsBody}>
             <p>A flow-duration curve sorts daily means from highest to lowest. At 10%, for example, the lab finds the first rank that covers at least one tenth of the matched dates. Ties include every day with the same flow, so the reported share can be higher than the selected share. At 50%, this method uses an observed middle value.</p>
             <p>The default chart scale uses log(1 + flow) to show differences among low readings and keep zero on the axis. The linear scale gives equal space to equal changes in ft³/s. Both use the same readings.</p>
-            <p>The gauges drain different areas. Flow alone does not indicate which site had more runoff per square mile. Daily means smooth short peaks and cannot be used as flood stages or forecasts. USGS provisional and estimated values are retained with their qualifiers. Missing values are excluded from calculations and left blank in the CSV.</p>
+            <p>Each gauge drains a different area, so a bigger flow does not mean more rain fell there. These are daily averages, so they hide short peaks. Don’t use them for flood levels or forecasts. Missing days are left out of the sums and blank in the file.</p>
             <p><a href="https://www.usgs.gov/publications/flow-duration-curves">USGS flow-duration method ↗</a> · <Link href="/science?show=charts&story=river-memory">View the daily timeline in River Memory ↗</Link></p>
-            {source && <p><a href={source.url}>USGS source query ↗</a> · Snapshot fetched {displayDate(source.retrievedAt)}. Explorer layers have separate source dates. The watershed layer uses the published USGS boundary archive.</p>}
+            {source && <p><a href={source.url}>USGS source query ↗</a> · Copied from the source {displayDate(source.retrievedAt)}. Explorer layers have separate source dates. The watershed layer uses the published USGS boundary archive.</p>}
           </div>
         </details>
       </section>

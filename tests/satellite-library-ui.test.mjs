@@ -379,7 +379,7 @@ test("finite playback waits for real tile loading, preserves unequal advertised 
   ui.clock.advance(60000); tree = await ui.flush();
   assert.equal(selectNode(tree, "satellite-date").props.value, gaps.at(-1)); assert.equal(map.addedSources.length, finishedAdds); assert.notEqual(map.raster(), firstSource);
   assert.equal(ui.requests.length, 1, "frames reuse the verified provider catalog"); assert.equal(ui.maps.length, 1);
-  assert.match(text(tree), /Dates can have unequal gaps; playback timing is not observation cadence/);
+  assert.match(text(tree), /The days between pictures can differ/);
 });
 
 test("recent-period count makes a bounded plan and unavailable map/date states keep Play disabled", async t => {

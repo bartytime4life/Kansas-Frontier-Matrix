@@ -26,12 +26,12 @@ test("capture holds explain review, eligible retries and exhausted attempts with
   await f.reply(f.requests[0], status({ sources }));
   const output = text(f.render());
   assert.match(output, /approved release are still required/);
-  assert.match(output, /validation issue before review/);
+  assert.match(output, /problem must be fixed before it is shown/);
   assert.match(output, /source response timed out/);
   assert.match(output, /Retry eligible after 2027-01-15T08:00:00.000Z/);
   assert.match(output, /only when scheduling and storage permit/);
-  assert.match(output, /exhausted its three attempts/);
-  assert.match(output, /no specific reason was verified/);
+  assert.match(output, /failed three times/);
+  assert.match(output, /The reason is not known/);
   assert.match(output, /retry time has not been verified/);
   assert.doesNotMatch(output, /private-provider-text|2030-03/);
 });
@@ -55,13 +55,13 @@ test("unknown archive totals stay unknown and capture does not imply a public re
   assert.equal(f.requests[0].init.cache, "no-store");
   await f.reply(f.requests[0], status());
   const tree = f.render(), output = text(tree);
-  assert.match(output, /Archive setup pending/);
+  assert.match(output, /Not switched on yet/);
   assert.match(output, /Archive limit 80 GB/);
   assert.match(output, /Stored Not verified/);
   assert.match(output, /Captures Not verified/);
-  assert.match(output, /Last capture check Not yet recorded/);
-  assert.match(output, /Archived captures remain private/);
-  assert.match(output, /No verified capture/);
+  assert.match(output, /Last checked Not yet recorded/);
+  assert.match(output, /not shown until it is checked/);
+  assert.match(output, /Nothing saved yet/);
 });
 
 test("malformed HTTP-200 status cannot crash the source panel or claim archive totals", async t => {

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { oneOf, useKept } from "../../kept-in-address";
 import { hoverAt, type Hover } from "../history-timelines/pointer";
 import { StepPlayer } from "../history-timelines/player";
+import { useNarrow } from "../history-timelines/narrow";
 import styles from "../history-timelines/timelines.module.css";
 import { areaState, longDate, treatyDates, type AreaState, type TreatyArea, type TreatyLands } from "./treaty-model";
 
@@ -33,7 +34,7 @@ export function TreatyMap({ data, counties }: { data: TreatyLands; counties: str
   const date = dates[step], named = data.areas.filter(area => areaState(area, date) === "now");
   const chosen = data.areas.find(area => area.number === picked), hovered = data.areas.find(area => area.number === hover?.id);
 
-  const width = 1000, height = 120, first = Date.UTC(1825, 0), last = Date.UTC(1882, 0);
+  const narrow = useNarrow(), width = narrow ? 400 : 1000, height = 120, first = Date.UTC(1825, 0), last = Date.UTC(1882, 0);
   const x = (value: string | number) => 12 + ((typeof value === "number" ? value : Date.parse(value)) - first) / (last - first) * (width - 24);
   const counts = dates.map(day => data.areas.filter(area => area.dates.some(item => item.date === day)).length), most = Math.max(...counts);
   const nearest = (clientX: number, box: DOMRect) => {
@@ -68,7 +69,7 @@ export function TreatyMap({ data, counties }: { data: TreatyLands; counties: str
     {chosen && <ul className={styles.cards}><AreaCard area={chosen} current={date} /></ul>}
     <figure style={{ margin: 0 }}>
       <figcaption className={styles.note}>All {dates.length} dates. A taller line means more areas share that date. Click the timeline to jump.</figcaption>
-      <svg className={styles.chart} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Timeline of ${dates.length} dates from ${longDate(dates[0])} to ${longDate(dates.at(-1)!)}`}>
+      <svg className={`${styles.chart} ${narrow ? styles.narrow : ""}`} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Timeline of ${dates.length} dates from ${longDate(dates[0])} to ${longDate(dates.at(-1)!)}`}>
         {[1830, 1840, 1850, 1860, 1870, 1880].map(year => <g key={year}><line x1={x(Date.UTC(year, 0))} x2={x(Date.UTC(year, 0))} y1={6} y2={96} className={styles.grid} /><text x={x(Date.UTC(year, 0))} y={114} textAnchor="middle" className={styles.axis}>{year}</text></g>)}
         {dates.map((day, i) => <line key={day} x1={x(day)} x2={x(day)} y1={94} y2={88 - counts[i] / most * 74} className={`${styles.stem} ${i === step ? styles.stemOn : ""}`} />)}
         <rect x={0} y={0} width={width} height={height} className={styles.hit} onClick={event => setStep(nearest(event.clientX, event.currentTarget.getBoundingClientRect()))} />

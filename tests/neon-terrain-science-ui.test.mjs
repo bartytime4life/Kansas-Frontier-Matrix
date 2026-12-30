@@ -58,7 +58,7 @@ test('analysis selection links actual rows and native samples to the raster, and
   assert.deepEqual({ ...controller.coordinateDraft }, { row: '1', column: '2' });
   tree = render(); instrument = findNode(tree, node => node.type === 'record-lab'); assert.equal(instrument.props.controls.selectedId, selected.id);
   controller.coordinateDraft = { row: '3', column: '4' }; tree = render(); instrument = findNode(tree, node => node.type === 'record-lab'); assert.equal(instrument.props.controls.selectedId, dataset.bundle.data.records[19].id);
-  findNode(tree, node => node.type === 'button' && node.props.children === 'Download selection CSV ↓').props.onClick();
+  findNode(tree, node => node.type === 'button' && node.props.children === 'Download this selection (CSV)').props.onClick();
   const csv = downloads[0].rows, header = csv[0]; assert.equal(csv.length, 63); assert.ok(header.includes('analysis_context'));
   const context = JSON.parse(csv[1][header.indexOf('analysis_context')]); assert.equal(context.review.scientific_accuracy_verified, false);
   assert.ok(csv[1][header.indexOf('snapshot_sha256')].includes('1'.repeat(64))); assert.ok(csv[1][header.indexOf('snapshot_sha256')].includes('3'.repeat(64)));
@@ -89,7 +89,7 @@ test('RecordLab preview presentation omits time claims, retains precision and ex
   const dataset = adapter.createNeonScienceDataset(receiptFixture()), bundle = dataset.bundle, model = recordModel.recordModel(bundle), harness = await recordHarness();
   const tree = harness.render(harness.exports.RecordInstrument, { bundle, time: null, controls: { view: 'chart' } });
   const text = JSON.stringify(tree, (_key, value) => typeof value === 'function' ? value.name : value);
-  assert.ok(text.includes('PROVIDER PREVIEW · REVIEW PENDING')); assert.ok(!text.includes('REAL SOURCE SNAPSHOT')); assert.ok(!text.includes('Playback adds'));
+  assert.ok(text.includes('PROVIDER PREVIEW · REVIEW PENDING')); assert.ok(!text.includes('Real records')); assert.ok(!text.includes('Playback adds'));
   assert.equal(findNode(tree, node => node.type === 'button' && node.props.children === 'Trend'), undefined);
   const tableHarness = await recordHarness();
   const table = tableHarness.render(tableHarness.exports.RecordTable, { model, records: model.records, controls: {}, change() {}, onSelect() {} });
@@ -119,13 +119,13 @@ test('RecordLab renders actual spatial preview through React with readable defau
   for (const [from,to] of [['react',import.meta.resolve('react')],['react/jsx-runtime',import.meta.resolve('react/jsx-runtime')],['next/link',url('export default "a"')],['../../labs/then-now/crossing.json',crossing],['./story-kit.mjs',new URL('../app/living-welcome/stories/story-kit.mjs',import.meta.url).href],['./record-model.mjs',new URL('../app/living-welcome/stories/record-model.mjs',import.meta.url).href],['./science-model.mjs',new URL('../app/living-welcome/stories/science-model.mjs',import.meta.url).href]]) source=source.replaceAll(`from '${from}'`,`from '${to}'`).replaceAll(`from "${from}"`,`from "${to}"`);
   source=source.replace(/import ['"]\.\/record-lab\.css['"];?/,`import '${empty}';`);
   const { default: RecordLab } = await import(url(source)), bundle = adapter.createNeonScienceDataset(receiptFixture()).bundle;
-  const html = renderToStaticMarkup(createElement(RecordLab,{bundle,time:null,controls:{view:'chart'},onControls(){}})); assert.match(html,/309\.65/); assert.doesNotMatch(html,/Date not recorded|Playback adds an upper-year boundary|REAL SOURCE SNAPSHOT/);
-  const legacy=structuredClone(bundle);delete legacy.data.sourceLabel;delete legacy.data.recordKind; assert.match(renderToStaticMarkup(createElement(RecordLab,{bundle:legacy})),/REAL SOURCE SNAPSHOT/);
+  const html = renderToStaticMarkup(createElement(RecordLab,{bundle,time:null,controls:{view:'chart'},onControls(){}})); assert.match(html,/309\.65/); assert.doesNotMatch(html,/Date not recorded|Playback adds an upper-year boundary|Real records/);
+  const legacy=structuredClone(bundle);delete legacy.data.sourceLabel;delete legacy.data.recordKind; assert.match(renderToStaticMarkup(createElement(RecordLab,{bundle:legacy})),/Real records/);
 });
 
 test('terrain is discoverable as a guided lab without entering static snapshot manifests', async () => {
   assert.equal(STORIES.find(story => story.id === 'neon-terrain')?.href, '/labs/terrain'); assert.equal(STORIES.find(story => story.id === 'neon-terrain')?.status, 'guided'); assert.ok(!Object.hasOwn(PUBLIC_LAB_SNAPSHOTS,'neon-terrain'));
-  const acquisition = await readFile('app/acquisition/workspace.tsx','utf8'); assert.ok(acquisition.indexOf('<NeonLidarPanel') < acquisition.indexOf('<StoragePanel'));
+  const acquisition = await readFile('app/acquisition/workspace.tsx','utf8'); assert.ok(acquisition.indexOf('<NeonLidarPanel') < acquisition.indexOf('Open a collection file of your own'));
   assert.ok(!acquisition.includes('This page does not connect to your computer'));
 });
 

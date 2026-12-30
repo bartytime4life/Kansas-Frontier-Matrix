@@ -46,7 +46,7 @@ function validateEntry(input) {
   const notes = input.notes === undefined ? '' : validateInvestigationNotes(input.notes);
   return { id: input.id, workspace: input.workspace, title: input.title.trim(), createdAt: input.createdAt, state: validateWorkbenchState(input.state), sourceBindings: validateSourceBindings(input.sourceBindings), ...(input.privateData ? { privateData: validatePrivate(input.privateData) } : {}), ...(notes ? { notes } : {}) };
 }
-const getStorage = storage => { const target = storage ?? globalThis.localStorage; if (!target) throw new Error('Browser storage is unavailable. Download an analysis receipt instead.'); return target; };
+const getStorage = storage => { const target = storage ?? globalThis.localStorage; if (!target) throw new Error('This browser won’t let the site save. Download the results instead.'); return target; };
 export function listLocalInvestigations(storage) {
   return readStrict(storage);
 }

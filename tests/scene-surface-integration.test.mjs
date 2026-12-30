@@ -443,7 +443,7 @@ test('context loss suspends real overlay effects until the replacement style is 
     evaluate(overlay,scope)();
     assert.equal(calls,0,'a queued payload/terrain render cannot mutate the discarded style');assert.equal(prevented,1);assert.equal(ready,false);assert.equal(retiredStyles,1,'lost style retires its basemap failure scope');
     assert.equal(scope.styleDocumentLoadedRef.current,false);assert.equal(scope.styleGenerationReadyRef.current,false);
-    assert.deepEqual({...probe},{canvasReady:false,styleLoaded:false,idle:false,tilesLoaded:false,sourcesReady:0,error:'WebGL context lost'});
+    assert.deepEqual({...probe},{canvasReady:false,styleLoaded:false,idle:false,tilesLoaded:false,sourcesReady:0,error:'The map stopped'});
     assert.equal(runtime.kind,'degraded');
     evaluate(handler('webglcontextrestored'),scope)();
     assert.equal(resizes,1);assert.equal(runtime.kind,'loading');

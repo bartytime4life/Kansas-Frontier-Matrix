@@ -202,9 +202,9 @@ export default function EarthquakeLab({ initial }) {
         </div>
         {ready ? <div className={styles.summaries} aria-live="polite" aria-atomic="true">
           {comparison.map((result, index) => <PeriodSummary key={result.period.id} result={result} index={index}/>)}
-        </div> : <p className={styles.notice} data-loading={(!bundle && state === 'loading') || undefined} role="status">{bundle ? 'The snapshot does not cover both complete comparison periods.' :
-          state === 'waiting' || state === 'offline' ? 'The USGS snapshot could not be loaded. Retry here or open the USGS catalog below.' : 'Loading the USGS catalog snapshot…'}
-          {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button>}</p>}
+        </div> : <p className={styles.notice} data-loading={(!bundle && state === 'loading') || undefined} role="status">{bundle ? 'The records do not cover both periods in full.' :
+          state === 'waiting' || state === 'offline' ? 'The earthquake records could not be loaded. Try again, or open the USGS catalog below.' : 'Loading the earthquake records…'}
+          {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Try again</button>}</p>}
       </section>
       {ready && <>
         <ThresholdChart comparison={comparison} threshold={threshold} onSelect={value => update({ mag: value })}/>
@@ -228,7 +228,7 @@ export default function EarthquakeLab({ initial }) {
             <EpicenterMap comparison={comparison} layer={layer} selected={selected}/>
             {selected && <div className={styles.located}><p role="status">Highlighted <a href={selected.url}>{selected.name} ↗</a> · {selected.date.slice(0, 10)} UTC · M {amount.format(selected.magnitude)}</p>
               <button type="button" onClick={() => update({ event: '' })}>Clear highlighted event</button></div>}
-            {settings.event && !selected && <div className={styles.located}><p role="status">The linked event is outside this view or absent from the source snapshot. Check the periods, minimum magnitude and map layer.</p>
+            {settings.event && !selected && <div className={styles.located}><p role="status">The linked event is outside this view or not in these records. Check the periods, minimum magnitude and map layer.</p>
               <button type="button" onClick={() => update({ event: '' })}>Clear highlighted event</button></div>}
           </div>
           <p className={styles.caption}>{KANSAS_OUTLINE_CREDIT} The search box extends into neighboring states. <Link href={explorer} prefetch={false}>Open recent USGS earthquakes and shaded relief in Explorer ↗</Link></p>
@@ -245,7 +245,7 @@ export default function EarthquakeLab({ initial }) {
       <GuidedReportActions ready={Boolean(ready&&snapshotSha256)} capture={()=>earthquakeGuideReport(bundle,settings,snapshotSha256)}/>
         <section className={styles.card} aria-labelledby="catalog-method">
         <h2 id="catalog-method">What the catalog can tell us</h2>
-        <p>The comparison divides qualifying records by four calendar years. A zero means the snapshot returned no records at that threshold. Detection varies by place and year, especially for small earthquakes. Magnitude types are kept as USGS reported them.</p>
+        <p>The comparison divides qualifying records by four calendar years. A zero means there are no records at that size. Detection varies by place and year, especially for small earthquakes. Magnitude types are kept as USGS reported them.</p>
         <p>Depths are source estimates. The chart and map describe catalog records and cannot establish what caused an earthquake or predict future shaking.</p>
         <p>{coverage && <>The query covers {coverage.start} through midnight UTC at the start of {coverage.end}. The comparison uses complete years through 2025. </>}
           <a href={usgsDocs}>USGS catalog documentation ↗</a>{source && <> · <a href={source.url}>Source query ↗</a></>}</p>

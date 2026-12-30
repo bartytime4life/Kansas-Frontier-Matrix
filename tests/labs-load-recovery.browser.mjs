@@ -30,7 +30,7 @@ export async function labsSnapshotRecovery(t, { browser, pageSession, origin, wi
     })();` });
   } });
   const report = { boundary: 'Built standalone Lab, isolated loopback responses and native Chrome keyboard; no provider, data admission or deployment acceptance.', width, height, phases: [] };
-  const retry = `[...document.querySelectorAll('main button')].find(button => button.textContent==='Retry snapshot')`;
+  const retry = `[...document.querySelectorAll('main button')].find(button => button.textContent==='Try again')`;
   const failed = `${retry} && !(${retry}).disabled && document.querySelector('main [role="status"]')?.textContent.includes('could not be loaded')`;
   const phase = async label => { report.phases.push(await p.evaluate(`({label:${JSON.stringify(label)},reads:window.__labRecovery.reads,aborted:window.__labRecovery.aborted,threshold:document.querySelector('#quake-threshold')?.value,timeOrigin:performance.timeOrigin,elapsed:performance.now()-window.__labRecovery.started,errors:window.__labRecovery.errors})`)); };
   try {

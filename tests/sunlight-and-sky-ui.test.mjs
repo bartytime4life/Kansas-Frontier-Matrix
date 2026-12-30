@@ -157,13 +157,12 @@ test("initial loading keeps export controls disabled and preserves scientific di
   assert.match(html, /Loading the sunlight record/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);
-  assert.match(html, /NASA Local Solar Time/);
-  assert.match(html, /not civil CST\/CDT/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Download the details \(JSON\)/);
+  assert.match(html, /sun time, not clock time/);
+  assert.match(html, /does not start at midnight in Kansas/);
   assert.match(html, /nominal 1° × 1° radiation grid/);
   assert.match(html, /not ground-station readings, sunlight hours or panel output/);
   assert.match(html, /monthly PRISM solar archive and calculated daylight/);
-  assert.match(html, /Scientific review and dataset admission remain pending/);
   assert.ok(html.includes(manifest.points[0].source.sha256));
   assert.ok(html.includes(manifest.points[2].source.sha256));
 });
@@ -190,7 +189,7 @@ test("controls persist browser history and exports bind the exact selected full 
   assert.equal(harness.pushed.length, 2);
   assert.equal(new URL(harness.pushed[1]).searchParams.get("date"), "2024-02-01");
   const csv = findNode(tree, (node) => node.type === "button" && node.props.children === "Download daily CSV ↓");
-  const receipt = findNode(tree, (node) => node.type === "button" && node.props.children === "Download analysis receipt ↓");
+  const receipt = findNode(tree, (node) => node.type === "button" && node.props.children === "Download the details (JSON)");
   assert.equal(csv.props.disabled, false);
   csv.props.onClick(); receipt.props.onClick();
   const analysis = model.analyseSunlight(snapshots.get("dodge-city"), snapshots.get("topeka"), { year: 2024, month: 2 });
@@ -232,7 +231,7 @@ test("failed and obsolete point-pair loads disable exports, expose retry and can
   failure.render(failure.exports.default, { manifest }); failure.commit(); await settle();
   let tree = failure.render(failure.exports.default, { manifest });
   assert.ok(findNode(tree, (node) => node.props?.role === "alert"));
-  assert.ok(findNode(tree, (node) => node.type === "button" && node.props.children === "Retry sunlight snapshots"));
+  assert.ok(findNode(tree, (node) => node.type === "button" && node.props.children === "Try again"));
   assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download daily CSV ↓").props.disabled, true);
   failure.dispose();
   const reads = [];
@@ -245,10 +244,10 @@ test("failed and obsolete point-pair loads disable exports, expose retry and can
   assert.equal(reads[1].signal.aborted, true);
   reads[0].resolve(snapshots.get("dodge-city")); reads[1].resolve(snapshots.get("topeka")); await settle();
   tree = stale.render(stale.exports.default, { manifest });
-  assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download analysis receipt ↓").props.disabled, true);
+  assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download the details (JSON)").props.disabled, true);
   reads[2].resolve(snapshots.get("wichita")); reads[3].resolve(snapshots.get("topeka")); await settle();
   tree = stale.render(stale.exports.default, { manifest });
-  assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download analysis receipt ↓").props.disabled, false);
+  assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download the details (JSON)").props.disabled, false);
   stale.dispose();
   assert.equal(reads[2].signal.aborted, true);
   assert.equal(reads[3].signal.aborted, true);

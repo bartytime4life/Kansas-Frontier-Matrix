@@ -188,14 +188,14 @@ export default function NewspaperPulse() {
         </ul>
         {visiblePages.length === 0 && <p>Neither word appeared in the OCR for this issue. Show all pages to inspect the scans.</p>}
         <div className={styles.actions}>
-          <button type="button" onClick={download}>Download comparison and sources · JSON</button>
+          <button type="button" onClick={download}>Download the comparison (JSON)</button>
           {archiveTerms.map(term => <Link key={term} href={`/data-library?${new URLSearchParams({
             q: term, source: 'newspapers', title: cohort.lccn, from: searchYear, to: searchYear,
           })}#archive-text-search`}>Search the {searchYear} archive for “{term}”</Link>)}
         </div>
       </section>
 
-      <GuidedReportActions ready={true} capture={()=>newspaperGuideReport(cohort,result,issueDate,matchesOnly)} description="Capture the applied OCR words, page-count comparison and inspected edition. The report retains the two fixed edition denominators."/>
+      <GuidedReportActions ready={true} capture={()=>newspaperGuideReport(cohort,result,issueDate,matchesOnly)} description="Adds your words, the page counts and the newspaper you opened."/>
         <footer className={styles.sources}>
         <p><a href={cohort.source.url}>{cohort.source.provider}</a> · Digitized by {cohort.source.digitizedBy} · Retrieved {dateLabel(cohort.retrievedAt.slice(0, 10))}</p>
         <a href={cohort.source.rightsUrl}>Rights and access</a>

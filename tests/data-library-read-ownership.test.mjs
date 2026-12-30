@@ -30,7 +30,7 @@ async function fixture(t) {
   const button = label => findNode(render(), n => n.type === 'button' && text(n).trim() === label);
   const choose = collection => findNode(render(), n => n.type === 'button' &&
     findNode(n, child => child.type === 'strong' && child.props.children === collection.title)).props.onClick();
-  render(); await settle(); choose(collections.RECOVERED_COLLECTIONS[0]); button('Read first page').props.onClick(); render();
+  render(); await settle(); choose(collections.RECOVERED_COLLECTIONS[0]); button('Read the records').props.onClick(); render();
   return { h, calls, render, button, choose, timers };
 }
 

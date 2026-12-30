@@ -89,7 +89,7 @@ export function waterBrief(snapshot) {
     '', '## Source records', '',
     `- [Provider station](${snapshot.station.url})`,
     `- [Water Quality Portal result query](${snapshot.sources.results.url})`,
-    `- Snapshot retrieved ${snapshot.sources.results.retrievedAt} UTC, SHA-256 \`${snapshot.sources.results.sha256}\`.`,
+    `- Fetched ${snapshot.sources.results.retrievedAt} UTC, SHA-256 \`${snapshot.sources.results.sha256}\`.`,
     ...summaries.map(period => `- ${period.label} activity identifiers: ${snapshot.records.filter(record => record.period === period.id).map(record => record.activityId).join(', ')}.`),
     '', '## Interpretation limits', '', ...waterLimits.map(limit => `- ${limit}`),
     '', `Source credit: ${snapshot.credit.name}.`, '',

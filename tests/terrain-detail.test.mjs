@@ -26,7 +26,7 @@ test('failed automatic 3DEP recovers through Mapzen sourcedata and final idle', 
   h.fail(old3dep); // Still attached while the React provider update is pending.
   h.attach(); h.complete();
   assert.equal(h.terrain, 'READY'); assert.equal(h.runtime.kind, 'ready');
-  assert.match(h.runtime.message, /interactions proven/);
+  assert.match(h.runtime.message, /The map is ready/);
   assert.equal(h.scope.terrainDetailRef.current.failed, true);
   h.settle(); h.flushSwitch(); assert.equal(h.provider, 'mapzen', 'one fallback per session');
   assert.equal(h.announcements.filter(text => text.includes('did not load')).length, 1);

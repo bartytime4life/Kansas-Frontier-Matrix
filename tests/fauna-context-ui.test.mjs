@@ -96,7 +96,7 @@ test("Fauna dock controls animal year/opacity/retry and discoverable KDWP state 
   findNode(tree, node => node.type === "input" && node.props.type === "range" && node.props.value === 0.75).props.onChange({ target: { value: "0.4" } }); button("Retry animal records").props.onClick();
   button("Hide KDWP wildlife areas").props.onClick(); button("Retry KDWP areas").props.onClick(); button("Add vegetation context (NLCD 2021)").props.onClick();
   assert.deepEqual(calls, [["animals", false], ["year", 2020], ["opacity", 0.4], ["retry"], ["areas", false], ["areas-retry"], ["cover", true]]);
-  assert.match(text(tree), /Uneven collecting effort/); assert.match(text(tree), /independent of the map calendar/); assert.match(text(tree), /not actual animal habitat or presence/); assert.match(text(tree), /neighboring US states/);
+  assert.match(text(tree), /Uneven collecting effort/); assert.match(text(tree), /year of the reports is not the year of the areas/); assert.match(text(tree), /not actual animal habitat or presence/); assert.match(text(tree), /neighboring US states/);
   assert.ok(findNode(tree, node => node.type === "a" && node.props.href.includes("taxon_key=1&year=2025&country=US")));
   assert.match(text(tree), /Provider legend: green management-area fill/); assert.match(text(tree), /Provider boundary limitation retained/); assert.match(text(tree), /KDWP response retrieved 2026-12-07T18:00:00.000Z/);
   assert.match(text(tree), /1 feature withheld for invalid geometry, identifier or Kansas scope/);

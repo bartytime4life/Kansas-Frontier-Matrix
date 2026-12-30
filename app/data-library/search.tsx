@@ -107,10 +107,10 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   const attempt={...search,query:asked};
   const focusRevision=draftRevision.current,focusEpoch=locationEpoch.current;activeQuery.current=queryKey(asked);
   request.current?.abort();const controller=new AbortController();request.current=controller;const version=++generation.current;
-  setBusy(true);setRetry(null);setFormError('');setStatus('Searching the archive on the pipeline PC…');
+  setBusy(true);setRetry(null);setFormError('');setStatus('Searching the archive…');
   const timer=setTimeout(()=>{
    if(version!==generation.current||request.current!==controller)return;
-   generation.current++;request.current=null;controller.abort();setBusy(false);setRetry(attempt);setStatus('The archive did not respond in time. Retry when the PC is available.');
+   generation.current++;request.current=null;controller.abort();setBusy(false);setRetry(attempt);setStatus('The archive did not answer. Please try again later.');
   },25000);
   try{
    const result=await fetchArchive('archive-search',{q:asked.q,source:asked.source,facets:'1',limit:String(Math.min(PAGE,MAX_OFFSET-search.offset)),offset:String(search.offset),...(asked.from?{from:asked.from}:{}),...(asked.to?{to:asked.to}:{}),...(asked.title?{title:asked.title}:{})},controller.signal) as unknown as SearchAnswer;
@@ -130,7 +130,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
     if(writeLocation&&!readingElsewhere&&focusEpoch===locationEpoch.current&&(focusResults||!new URLSearchParams(location.search).has('collection')&&(!location.hash||location.hash==='#archive-text-search'))){history.replaceState(history.state,'',archiveSearchLocation(location.search,asked));observedURL.current=queryKey(asked);}
    }catch{/* Reading remains available when history writes are blocked. */}
    setStatus(resultSummary({...attempt,answer:result}));
-  }catch(error){if(version===generation.current){setRetry(attempt);setStatus(controller.signal.aborted?'The archive did not respond in time. Retry when the PC is available.':error instanceof Error?error.message:'Archive unavailable.');}}
+  }catch(error){if(version===generation.current){setRetry(attempt);setStatus(controller.signal.aborted?'The archive did not answer. Please try again later.':error instanceof Error?error.message:'Archive unavailable.');}}
   finally{clearTimeout(timer);if(version===generation.current){setBusy(false);request.current=null;}}
  },[]);
  const readEarlyDraft=useCallback(()=>{
@@ -222,7 +222,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   :`How should I turn a topic, place, or event into useful search terms for ${collectionName}?`;
  return <section ref={section} className={styles.search} aria-labelledby="archive-search-title">
   <h2 ref={searchHeading} tabIndex={-1} id="archive-search-title">Search the texts</h2>
-  <p>Search digitized Kansas newspapers and public-domain texts. For a name or place, use a quoted phrase so the words match together.</p>
+  <p>Search old Kansas newspapers and books. Put a name or place in quotation marks to keep its words together.</p>
   <form id="archive-search-form" className={styles.searchForm} onSubmit={submit} aria-describedby={formError?"archive-search-error":undefined}>
    <label className={styles.grow}>Words or phrase<input ref={queryInput} type="search" value={q} onChange={e=>editDraft({q:e.target.value.slice(0,200)})} placeholder='tornado · "dust storm" · grasshopper*' maxLength={200} required/></label>
    <label>Collection<select ref={sourceInput} value={source} onChange={e=>editDraft({source:e.target.value as Source})}><option value="newspapers">Newspaper pages</option><option value="texts">Archive texts</option></select></label>
@@ -247,7 +247,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   </>}
   {page&&(busy||retry||draftChanged)&&<p className={styles.note}>{busy?'Searching. Previous results remain below until the new search finishes.':retry?'The last search failed. Previous results remain below.':"Form changes have not been applied. Search to update the results below."}</p>}
   <details className={styles.searchHelp}>
-   <summary>Search tips and archive coverage</summary>
+   <summary>Search tips, and what is included</summary>
    <ul>
     <li><code>barton county</code> finds both words anywhere on the same page. <code>&quot;barton county&quot;</code> finds them together in that order.</li>
     <li><code>&quot;barton county&quot; OR &quot;great bend&quot;</code> includes either phrase. Add <code>AND flood</code> to a phrase to require a topic on the same page.</li>
@@ -259,7 +259,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   {answer&&page&&<section className={styles.searchLayout} data-facets={hasFacets} aria-labelledby="archive-results-title" aria-describedby={answer.cache?.state==='stale'?'archive-results-cached':undefined} aria-busy={busy}>
    <div className={styles.hits}>
     <h3 ref={resultsHeading} tabIndex={-1} id="archive-results-title" aria-describedby="archive-result-count archive-result-scope">Results for {/^"[^"]+"$/.test(page.query.q)?page.query.q:`“${page.query.q}”`}</h3>
-    {answer.cache?.state==='stale'&&<p id="archive-results-cached" className={styles.note}>Showing cached results. The archive could not refresh this page.</p>}
+    {answer.cache?.state==='stale'&&<p id="archive-results-cached" className={styles.note}>These are saved results. The archive could not be reached for newer ones.</p>}
     <p id="archive-result-count" className={styles.resultCount}>{resultCount}</p>
     <p id="archive-result-scope" className={styles.resultScope}>{page.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {period}{matchMode&&` · ${matchMode}`}{title?` · Title: ${titleLabel}`:''}</p>
     <div className={styles.resultActions}>

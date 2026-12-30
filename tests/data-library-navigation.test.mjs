@@ -37,18 +37,18 @@ test('Back and Forward restore collection and filters without writing history, r
 });
 
 test('restoring a different or absent collection retires a read and held old callbacks cannot start it again',async t=>{
- const f=await fixture(t,{search:`?collection=${first.id}`}),held=button(f.render(),'Read first page');held.props.onClick();assert.equal(f.calls.length,1);
+ const f=await fixture(t,{search:`?collection=${first.id}`}),held=button(f.render(),'Read the records');held.props.onClick();assert.equal(f.calls.length,1);
  f.back(`?collection=${second.id}`);assert.equal(f.calls[0].signal.aborted,true);held.props.onClick();assert.equal(f.calls.length,1,'the old rendered action has lost ownership');
- f.calls[0].resolve(answer(first));await settle();assert.equal(collectionTitle(f.render()),second.title);assert.equal(button(f.render(),'Download this page · JSON'),undefined);
- button(f.render(),'Read first page').props.onClick();assert.equal(f.calls.length,2);f.back('?find=no-selection');assert.equal(f.calls[1].signal.aborted,true);f.calls[1].reject(Error('Late old failure'));await settle();
- assert.equal(collectionTitle(f.render()),'Every collection has a place here');assert.doesNotMatch(text(f.render()),/Late old failure/);assert.equal(f.calls.length,2);
+ f.calls[0].resolve(answer(first));await settle();assert.equal(collectionTitle(f.render()),second.title);assert.equal(button(f.render(),'Download this page (JSON)'),undefined);
+ button(f.render(),'Read the records').props.onClick();assert.equal(f.calls.length,2);f.back('?find=no-selection');assert.equal(f.calls[1].signal.aborted,true);f.calls[1].reject(Error('Late old failure'));await settle();
+ assert.equal(collectionTitle(f.render()),'Choose a collection');assert.doesNotMatch(text(f.render()),/Late old failure/);assert.equal(f.calls.length,2);
 });
 
 test('filter-only history retains a valid loaded page, map selection and source-bound pinned records',async t=>{
- const f=await fixture(t,{search:`?collection=${first.id}`});button(f.render(),'Read first page').props.onClick();f.calls[0].resolve(answer(first));await settle();
+ const f=await fixture(t,{search:`?collection=${first.id}`});button(f.render(),'Read the records').props.onClick();f.calls[0].resolve(answer(first));await settle();
  button(f.render(),'Add to map selection').props.onClick();button(f.render(),'Pin for comparison').props.onClick();
- const tree=f.back(`?collection=${first.id}&find=no-catalog-match&mapped=1`);assert.equal(input(tree).props.value,'no-catalog-match');assert.ok(button(tree,'Download this page · JSON'));assert.match(text(tree),/1 record pinned|1 of 4 records|1 records pinned/);assert.match(text(tree),/collection selected/);assert.equal(f.calls.length,1);
- f.back(`?collection=${second.id}`);assert.equal(button(f.render(),'Download this page · JSON'),undefined);assert.match(text(f.render()),/Synthetic retained record/,'pinned record snapshot remains separate from the newly selected collection');
+ const tree=f.back(`?collection=${first.id}&find=no-catalog-match&mapped=1`);assert.equal(input(tree).props.value,'no-catalog-match');assert.ok(button(tree,'Download this page (JSON)'));assert.match(text(tree),/1 record pinned|1 of 4 records|1 records pinned/);assert.match(text(tree),/collection selected/);assert.equal(f.calls.length,1);
+ f.back(`?collection=${second.id}`);assert.equal(button(f.render(),'Download this page (JSON)'),undefined);assert.match(text(f.render()),/Synthetic retained record/,'pinned record snapshot remains separate from the newly selected collection');
 });
 
 test('early filter edits preserve the incoming collection and other filter before startup restoration settles',async t=>{
@@ -72,16 +72,16 @@ test('a queued startup restore cannot mutate a disposed collection browser',asyn
 });
 
 test('returning to the same collection cannot revive an old retry cursor or a retired request',async t=>{
- const f=await fixture(t,{search:`?collection=${first.id}`});button(f.render(),'Read first page').props.onClick();f.calls[0].resolve({...answer(first),hasMore:true,nextCursor:'old-page-cursor'});await settle();
+ const f=await fixture(t,{search:`?collection=${first.id}`});button(f.render(),'Read the records').props.onClick();f.calls[0].resolve({...answer(first),hasMore:true,nextCursor:'old-page-cursor'});await settle();
  button(f.render(),'Next records').props.onClick();button(f.render(),'Cancel read').props.onClick();const heldRetry=button(f.render(),'Retry page');assert.ok(heldRetry);
  f.back(`?collection=${second.id}`);f.back(`?collection=${first.id}`);heldRetry.props.onClick();assert.equal(f.calls.length,2,'an earlier visit cannot start a cursor read in a later visit to the same ID');
- f.calls[1].resolve(answer(first));await settle();assert.equal(button(f.render(),'Download this page · JSON'),undefined);
- button(f.render(),'Read first page').props.onClick();assert.equal(f.calls.length,3);assert.equal(f.calls[2].query.after,undefined);f.calls[2].resolve(answer(first));await settle();assert.ok(button(f.render(),'Download this page · JSON'));
+ f.calls[1].resolve(answer(first));await settle();assert.equal(button(f.render(),'Download this page (JSON)'),undefined);
+ button(f.render(),'Read the records').props.onClick();assert.equal(f.calls.length,3);assert.equal(f.calls[2].query.after,undefined);f.calls[2].resolve(answer(first));await settle();assert.ok(button(f.render(),'Download this page (JSON)'));
 });
 
 test('a filter-only restoration keeps a still-owned pending read for the same collection',async t=>{
- const f=await fixture(t,{search:`?collection=${first.id}`});button(f.render(),'Read first page').props.onClick();f.back(`?collection=${first.id}&find=changed`);
- assert.equal(f.calls[0].signal.aborted,false);assert.equal(f.calls.length,1);f.calls[0].resolve(answer(first));await settle();assert.equal(input(f.render()).props.value,'changed');assert.ok(button(f.render(),'Download this page · JSON'));
+ const f=await fixture(t,{search:`?collection=${first.id}`});button(f.render(),'Read the records').props.onClick();f.back(`?collection=${first.id}&find=changed`);
+ assert.equal(f.calls[0].signal.aborted,false);assert.equal(f.calls.length,1);f.calls[0].resolve(answer(first));await settle();assert.equal(input(f.render()).props.value,'changed');assert.ok(button(f.render(),'Download this page (JSON)'));
 });
 
 test('a newer passive restoration cancels a not-yet-committed deliberate focus move',async t=>{

@@ -22,6 +22,8 @@
 .about-workflow-grid article > span, .about-implementation-grid article > span { color: var(--kfm-gold); font-size: 18px; font-weight: 650; line-height: 1.3; }
 .about-workflow-grid article > p { grid-column: 2; }
 .about-state-table strong { display: block; margin: 0 0 6px; font-size: 15px; overflow-wrap: anywhere; }
+.about-list { max-width: 46rem; margin: 0; padding-left: 20px; }
+.about-list li { margin: 8px 0; }
 .about-boundary ul { margin: 0; padding-left: 20px; }
 .about-boundary li { margin: 6px 0; }
 .about-content li > a { display: inline-flex; align-items: center; min-height: 44px; }

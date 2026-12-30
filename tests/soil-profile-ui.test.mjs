@@ -155,7 +155,7 @@ test("initial page shows the selected station loading and keeps analytical expor
   assert.match(html, /Loading Oakley 19 SSW/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Download the details \(JSON\)/);
   assert.doesNotMatch(html, /class="metrics"/);
   assert.match(html, /href="\/science"/);
 });

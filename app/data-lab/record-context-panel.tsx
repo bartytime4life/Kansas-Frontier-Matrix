@@ -33,7 +33,7 @@ export default function RecordContextPanel({collection,snapshot,contexts,onChang
  async function attach(file:File,target:string){
   const attempt=begin(target);
   try{
-   if(file.size>MAX_LAB_BUNDLE_BYTES)throw new Error('Choose a Record Lab JSON file under 8 MB.');
+   if(file.size>MAX_LAB_BUNDLE_BYTES)throw new Error('Choose a file you downloaded here, under 8 MB.');
    const saved=openLabBundle(await file.text());
    if(saved.collection.id!==target)throw new Error('Choose a saved bundle for '+recoveredCollection(target)!.title+'.');
    apply({collectionId:target,snapshot:saved.snapshot},attempt);
@@ -44,16 +44,16 @@ export default function RecordContextPanel({collection,snapshot,contexts,onChang
   const attempt=begin(target),controller=new AbortController();request.current=controller;
   const timer=setTimeout(()=>controller.abort(),120000);
   try{apply({collectionId:target,snapshot:await loadLabSample(recoveredCollection(target)!,controller.signal)},attempt);}
-  catch{if(attempt===generation.current)setStatus(controller.signal.aborted?'Metadata read cancelled or timed out. Existing context was retained.':'Metadata could not be loaded. Existing context was retained.');}
+  catch{if(attempt===generation.current)setStatus(controller.signal.aborted?'The details did not load in time. What you had is still here.':'The details could not be loaded. What you had is still here.');}
   finally{clearTimeout(timer);if(attempt===generation.current)setPending('');}
  }
  function remove(target:string){
   generation.current++;request.current?.abort();setPending('');
-  onChange(previous=>previous.filter(c=>c.collectionId!==target));setStatus('Metadata sample removed. Original records were retained.');
+  onChange(previous=>previous.filter(c=>c.collectionId!==target));setStatus('Details removed. The records are still here.');
  }
  return <section className={styles.recordContext} aria-labelledby="record-context-title">
   <h3 id="record-context-title">Connect station and series records</h3>
-  <p>Match provider keys against a bounded metadata sample. Load a sample or attach a saved Record Lab bundle. Original observations stay intact.</p>
+  <p>Look up what the codes in these records mean. The records themselves don’t change.</p>
   <div className={styles.contextChoices}>{plans.map(plan=>{
    const target=recoveredCollection(plan.targetCollection)!,attached=contexts.some(c=>c.collectionId===target.id);
    const label=target.id.endsWith('-sites')?'station':'series';
@@ -69,10 +69,10 @@ export default function RecordContextPanel({collection,snapshot,contexts,onChang
     }}/></label>
    </div>;
   })}</div>
-  {pending&&<button type="button" onClick={()=>{generation.current++;request.current?.abort();setPending('');setStatus('Metadata read cancelled. Existing context was retained.');}}>Cancel metadata read</button>}
+  {pending&&<button type="button" onClick={()=>{generation.current++;request.current?.abort();setPending('');setStatus('Stopped. What you had is still here.');}}>Cancel metadata read</button>}
   <p role="status" aria-live="polite">{status}</p>
   {report.relations.length>0&&<>
-   <p className={styles.note}>{report.scope} Capture versions, periods, datums and methods still need review. Matches do not replace observation units or establish AI review.</p>
+   <p className={styles.note}>{report.scope} Check dates, units and methods yourself before you rely on a match.</p>
    <label>Show context links<select value={filter} onChange={e=>setFilter(e.target.value)}>
     <option value="all">All loaded observations</option><option value="one_match">One match in sample</option>
     <option value="multiple_matches">Multiple metadata records</option><option value="no_match">No match in sample</option>
@@ -85,7 +85,7 @@ export default function RecordContextPanel({collection,snapshot,contexts,onChang
     return <article key={relation.targetCollection}>
      <h4>{relation.title}</h4>
      <p>{relation.counts.oneMatch} with one match · {relation.counts.multipleMatches} with multiple matches · {relation.counts.noMatch} unmatched · {relation.counts.missingKey} missing keys.</p>
-     <p>{relation.targetSample.rows} metadata records loaded{relation.targetSample.hasMore?'; more records remain':''}. {relation.targetSample.stale&&'Metadata includes stale cached records. '}{relation.targetSample.origin==='saved-bundle'&&'Metadata came from a user-supplied file; its references have not been independently verified.'}</p>
+     <p>{relation.targetSample.rows} metadata records loaded{relation.targetSample.hasMore?'; more records remain':''}. {relation.targetSample.stale&&'Some of these details are saved ones and may not be the newest. '}{relation.targetSample.origin==='saved-bundle'&&'Metadata came from a user-supplied file; its references have not been independently verified.'}</p>
      {relation.expectedDataType&&<p>Series namespace: <code>{relation.expectedDataType}</code>. {relation.targetSample.namespaceExcluded} metadata records have another or unknown series type. {relation.counts.conflictingRows} observation rows have conflicting shared fields; {relation.counts.unverifiedRows} lack comparison fields.</p>}
      {relation.targetSample.missingKeys>0&&<p>{relation.targetSample.missingKeys} metadata records lack a provider key.</p>}
      <details><summary>Inspect matches and source records</summary>

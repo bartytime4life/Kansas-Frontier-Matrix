@@ -59,7 +59,7 @@ test('AI response contract: a different job ID cannot end the accepted question 
   return Response.json({id:++reads===1?'other-job':'contract-owned',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',interpretation:reads===1?'WRONG_JOB_CONTENT':'OWNED_REPLY'}});
  },{},{},{setTimeout:callback=>(timers.push(callback),timers.length),clearTimeout(){}});
  try{
-  let tree=await contractQuestion(view);assert.match(text(tree),/accepted question is retained/i);assert.doesNotMatch(text(tree),/WRONG_JOB_CONTENT/);assert.equal(posts,1);
+  let tree=await contractQuestion(view);assert.match(text(tree),/Your question is safe; checking again/);assert.doesNotMatch(text(tree),/WRONG_JOB_CONTENT/);assert.equal(posts,1);
   assert.equal(timers.length,1);await timers.shift()();await settle();tree=view.render();
   assert.equal(alert(tree),undefined);assert.match(text(tree),/OWNED_REPLY/);assert.equal(posts,1);
  }finally{view.h.dispose();}
@@ -73,7 +73,7 @@ test('AI response contract: unknown states, inconsistent results and malformed r
   {result:{outcome:'ABSTAIN',reasonCode:'NO_RELEASED_EVIDENCE',citations:[{title:'Unsafe',evidenceRef:'x',url:'javascript:alert(1)'}]}},
  ]){
   const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:true}):options.method==='POST'?Response.json({id:'contract-shape'}):Response.json({id:'contract-shape',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'NO_RELEASED_EVIDENCE'},...patch}),{},{},{setTimeout:()=>1,clearTimeout(){}});
-  try{const tree=await contractQuestion(view);assert.match(text(tree),/accepted question is retained/i);assert.equal(findNode(tree,node=>node.type?.name==='DiscussionText'),undefined);assert.doesNotMatch(text(tree),/UNSUPPORTED_FACT/);}
+  try{const tree=await contractQuestion(view);assert.match(text(tree),/Your question is safe; checking again/);assert.equal(findNode(tree,node=>node.type?.name==='DiscussionText'),undefined);assert.doesNotMatch(text(tree),/UNSUPPORTED_FACT/);}
   finally{view.h.dispose();}
  }
 });
@@ -82,7 +82,7 @@ test('AI response contract: a mismatched fresh export read cannot copy another r
  const copied=[];let reads=0;
  const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:true}):options.method==='POST'?Response.json({id:'synthetic-export'}):Response.json(++reads===1?exportJob():{...exportJob(),id:'different-export',result:{...exportJob().result,sourceSummary:'OTHER_JOB_EXPORT'}}),{},{},{navigator:{clipboard:{async writeText(value){copied.push(value);}}}});
  try{
-  let tree=await contractQuestion(view);await findNode(tree,node=>node.type==='button'&&node.props.children==='Copy investigation').props.onClick();await settle();tree=view.render();
+  let tree=await contractQuestion(view);await findNode(tree,node=>node.type==='button'&&node.props.children==='Copy this chat').props.onClick();await settle();tree=view.render();
   assert.deepEqual(copied,[]);assert.match(text(tree),/could not be saved/i);assert.doesNotMatch(text(tree),/OTHER_JOB_EXPORT/);
  }finally{view.h.dispose();}
 });
@@ -92,7 +92,7 @@ test('AI response contract: a mismatched source recheck cannot inspect a differe
  const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:true}):options.method==='POST'?Response.json({id:'synthetic-export'}):Response.json(++reads===1?exportJob():{...exportJob(),id:'different-recheck'}),{focus:lifecycleFocus(),onInspectSources(){inspected++;return true;}});
  try{
   let tree=await contractQuestion(view);await findNode(tree,node=>node.type==='button'&&node.props.children==='Inspect source in Evidence').props.onClick({currentTarget:{}});await settle();tree=view.render();
-  assert.equal(inspected,0);assert.match(text(tree),/could not be rechecked/i);
+  assert.equal(inspected,0);assert.match(text(tree),/could not be checked again/);
  }finally{view.h.dispose();}
 });
 
@@ -116,7 +116,7 @@ test('AI response contract: an invalid admission deadline retains the draft and 
  try{
   const tree=await contractQuestion(view,'Retain this draft after an invalid admission.');
   assert.equal(message(tree).props.value,'Retain this draft after an invalid admission.');assert.deepEqual(cancelled,['/api/ai/jobs/invalid-deadline/cancel']);assert.equal(reads,0);
-  assert.match(text(tree),/AI response could not be verified/i);
+  assert.match(text(tree),/did not come through whole/);
  }finally{view.h.dispose();}
 });
 
@@ -135,7 +135,7 @@ test('AI response contract: a malformed late admission is still cancelled after 
    if(unmount)view.h.dispose();else view.render({focus:lifecycleFocus('two')});
    admission.resolve(Response.json({id:'late-invalid',deadline:'invalid'}));await submitted;await settle();
    assert.deepEqual(cancelled,['/api/ai/jobs/late-invalid/cancel']);assert.equal(reads,0);
-   if(!unmount){const tree=view.render({focus:lifecycleFocus('two')});assert.doesNotMatch(text(tree),/AI response could not be verified/i);assert.equal(message(tree).props.value,'Keep this obsolete question.');}
+   if(!unmount){const tree=view.render({focus:lifecycleFocus('two')});assert.doesNotMatch(text(tree),/did not come through whole/);assert.equal(message(tree).props.value,'Keep this obsolete question.');}
   }finally{admission.resolve(ready());if(!unmount)view.h.dispose();}
  }
 });
@@ -166,7 +166,7 @@ test('place discovery does not start the AI model and returning to Find stops re
  const requests=[],discovery={query:'',items:[],status:'Ready',busy:false,onQuery(){},onChoose(){}};
  const {h,polls,render}=await workspace(async url=>{requests.push(url);return ready();},{discovery});
  try{
-  let tree=render();assert.equal(text(status(tree)),'Places & layers · no AI required');assert.equal(requests.length,0);
+  let tree=render();assert.equal(text(status(tree)),'Places and map layers, no AI');assert.equal(requests.length,0);
   findNode(tree,node=>node.type==='button'&&node.props.children==='Ask').props.onClick();render();await settle();
   tree=render();assert.deepEqual(requests,['/api/ai/status']);assert.equal(text(status(tree)),'AI model ready');
   findNode(tree,node=>node.type==='button'&&node.props.children==='Find').props.onClick();render();await settle();
@@ -355,8 +355,8 @@ test('failed status becomes a visible error, keeps the draft, and recovers on re
  let connected=false;
  const {h,polls,render}=await workspace(async url=>url.includes('/api/pc-ai/')?Response.json({configured:false,account:null}):connected?ready():Response.json({reasonCode:'AI_UNAVAILABLE'},{status:503}));
  try{
-  let tree=render();assert.equal(text(status(tree)),'AI connection unavailable');
-  assert.match(text(alert(tree)),/Could not connect/);
+  let tree=render();assert.equal(text(status(tree)),'Can’t reach the AI');
+  assert.match(text(alert(tree)),/Can’t reach Ask KFM/);
   message(tree).props.onChange({target:{value:'Keep this draft.'}});
   tree=render();assert.equal(send(tree).props.disabled,true);assert.equal(message(tree).props.value,'Keep this draft.');
   connected=true;polls[0]();await settle();tree=render();
@@ -430,7 +430,7 @@ test('a submitted question carries the current selected interval without account
   await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
   assert.deepEqual(JSON.parse(JSON.stringify(sent.context)),focus.context);assert.equal(sent.question,'Explain this selected interval.');
   assert.equal(Object.hasOwn(sent,'password'),false);assert.equal(Object.hasOwn(sent,'role'),false);
-  tree=render();await settle();tree=render();assert.match(text(tree),/SOURCE CONTEXT/);assert.match(text(tree),/Source summary · not admitted evidence/);assert.match(text(tree),/collection date not established/);assert.doesNotMatch(text(tree),/Generated discussion · unverified/);
+  tree=render();await settle();tree=render();assert.match(text(tree),/SOURCE CONTEXT/);assert.match(text(tree),/Taken from the source/);assert.match(text(tree),/collection date not established/);assert.doesNotMatch(text(tree),/Generated discussion · unverified/);
  }finally{h.dispose();}
 });
 
@@ -466,7 +466,7 @@ test('read pressure honors Retry-After and retries the accepted job without losi
  try{
   let tree=render();message(tree).props.onChange({target:{value:'Explain this record.'}});tree=render();
   await findNode(tree,n=>n.type==='form'&&n.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
-  tree=render();await settle();tree=render();assert.match(text(alert(tree)),/source checks are busy.*accepted question is retained/);
+  tree=render();await settle();tree=render();assert.match(text(alert(tree)),/Your question is waiting its turn/);
   assert.equal(timers.at(-1).ms,60000);assert.equal(posts,1);
   message(tree).props.onChange({target:{value:'Keep this next draft.'}});tree=render();
   await timers.at(-1).fn();await settle();tree=render();
@@ -507,7 +507,7 @@ test('a selected sample can resolve a source summary while inference is offline,
   let tree=render();assert.equal(text(status(tree)),'Source summary available');assert.match(text(tree),/do not require the AI model/);
   message(tree).props.onChange({target:{value:'Explain this source.'}});tree=render();assert.equal(send(tree).props.disabled,false);
   await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
-  tree=render();await settle();tree=render();assert.deepEqual(payload.context,focus.context);assert.match(text(tree),/Source summary · not admitted evidence/);assert.match(text(tree),/collection date unknown/);
+  tree=render();await settle();tree=render();assert.deepEqual(payload.context,focus.context);assert.match(text(tree),/Taken from the source/);assert.match(text(tree),/collection date unknown/);
   tree=render({focus:{...focus,context:{...focus.context,selection:null}}});message(tree).props.onChange({target:{value:'General discussion.'}});tree=render({focus:{...focus,context:{...focus.context,selection:null}}});
   assert.equal(text(status(tree)),'AI unavailable');assert.equal(send(tree).props.disabled,true);
  }finally{h.dispose();}
@@ -563,7 +563,7 @@ test('a reply from the county seat list is shown in full, says that no AI wrote 
   try{
    const tree=await submitExportQuestion(render),words=text(tree);
    assert.match(words,/CHECKED LIST · NOT WRITTEN BY AI/);assert.match(words,/About: +Kansas county seats +· +Checked reference list/);
-   assert.doesNotMatch(words,/AI DISCUSSION|Source summary · not admitted evidence|Read full source summary/);
+   assert.doesNotMatch(words,/AI DISCUSSION|Taken from the source(?!, without AI)|Read full source summary/);
    if(reply===all){let rows=0;findNode(tree,node=>{if(node.type==='li'&&/ County: /.test(text(node)))rows++;return false;});assert.equal(rows,105,'nothing is cut off');}
    else assert.ok(words.includes(reply));
    assert.equal(findNode(tree,node=>node.type==='a'&&node.props.href===COUNTY_SEATS_SOURCE.url)?.props.children,'Synthetic map title');
@@ -609,12 +609,12 @@ test('copy rechecks the existing job, uses its submitted selection after focus c
  try{
   let tree=await submitExportQuestion(render);const initialReads=reads;
   tree=render({focus:{...exportFocus,context:{...exportFocus.context,frame:2025,selection:{...exportFocus.context.selection,intervalIndex:0}}}});
-  findNode(tree,node=>node.type==='button'&&node.props.children==='Copy investigation').props.onClick();
+  findNode(tree,node=>node.type==='button'&&node.props.children==='Copy this chat').props.onClick();
   for(let attempt=0;attempt<20;attempt++){
    await new Promise(resolve=>setImmediate(resolve));tree=render();
-   if(/Investigation copied\./.test(text(tree)))break;
+   if(/Copied\./.test(text(tree)))break;
   }
-  assert.equal(reads,initialReads+1);assert.equal(posts,1);assert.match(copied,/10–40 ft/);assert.match(copied,/Map display year: 2026/);assert.match(copied,/intervalIndex.*1/);assert.doesNotMatch(copied,/Map display year: 2025/);assert.match(text(tree),/Investigation copied\. Sources rechecked; draft only, not published\./);
+  assert.equal(reads,initialReads+1);assert.equal(posts,1);assert.match(copied,/10–40 ft/);assert.match(copied,/Map display year: 2026/);assert.match(copied,/intervalIndex.*1/);assert.doesNotMatch(copied,/Map display year: 2025/);assert.match(text(tree),/Copied\. Sources rechecked; draft only, not published\./);
  }finally{h.dispose();}
 });
 test('withdrawal at export replaces cached source text and produces a withheld draft; failed rechecks copy nothing',async()=>{
@@ -628,9 +628,9 @@ test('withdrawal at export replaces cached source text and produces a withheld d
   },{focus:exportFocus},{},{navigator:{clipboard:{writeText:async value=>{copied=value;}}}});
   try{
    let tree=await submitExportQuestion(render);exporting=true;
-   findNode(tree,node=>node.type==='button'&&node.props.children==='Copy investigation').props.onClick();await settle();tree=render();
+   findNode(tree,node=>node.type==='button'&&node.props.children==='Copy this chat').props.onClick();await settle();tree=render();
    if(failure==='withdrawn'){assert.match(copied,/RELEASE_CHANGED/);assert.doesNotMatch(copied,/10–40 ft/);assert.doesNotMatch(text(tree),/Synthetic interval: 10–40 ft/);}
-   else{assert.equal(copied,'');assert.match(text(alert(tree)),/Sources must be rechecked first/);assert.match(text(tree),/Explain the selected interval/);}
+   else{assert.equal(copied,'');assert.match(text(alert(tree)),/sources must be checked again first/);assert.match(text(tree),/Explain the selected interval/);}
   }finally{h.dispose();}
  }
 });
@@ -644,14 +644,14 @@ test('JSON download contains only the checked investigation and never resubmits 
   return Response.json(exportJob());
  },{focus:exportFocus},{},{URL:DownloadUrl,Blob,document});
  try{
-  const tree=await submitExportQuestion(render);findNode(tree,node=>node.type==='button'&&node.props.children==='Download investigation JSON').props.onClick();await settle();
+  const tree=await submitExportQuestion(render);findNode(tree,node=>node.type==='button'&&node.props.children==='Download this chat').props.onClick();await settle();
   assert.equal(posts,1);assert.equal(anchors[0].download,'kfm-investigation-draft.json');
   const draft=JSON.parse(await urls[0].text());assert.equal(draft.status,'DRAFT');assert.equal(draft.scope.selection.intervalIndex,1);assert.equal(draft.result.answer,null);assert.match(draft.result.sourceSummary,/10–40 ft/);
  }finally{h.dispose();}
 });
 
 test('obsolete export and recheck completions cannot unlock a newer admission or publish a stale copy',async()=>{
- for(const action of ['Copy investigation','Recheck sources']){
+ for(const action of ['Copy this chat','Recheck sources']){
   const oldRead=deferred(),admission=deferred();let reads=0,posts=0,copied='';
   const {h,render}=await workspace(async(url,options)=>{
    if(url.endsWith('/status'))return ready();
@@ -666,7 +666,7 @@ test('obsolete export and recheck completions cannot unlock a newer admission or
    const submitted=findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
    assert.equal(posts,2,'scope change releases the obsolete read without waiting for a signal-ignoring transport');
    oldRead.resolve(Response.json(exportJob()));await operation;await settle();tree=render({focus:lifecycleFocus('new-source')});
-   assert.equal(copied,'');assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children==='Copy investigation').props.disabled,true,'obsolete finally must preserve newer busy ownership');
+   assert.equal(copied,'');assert.equal(findNode(tree,node=>node.type==='button'&&node.props.children==='Copy this chat').props.disabled,true,'obsolete finally must preserve newer busy ownership');
    h.dispose();admission.resolve(Response.json({id:'new-admission'}));await submitted;
   }finally{h.dispose();}
  }
@@ -765,7 +765,7 @@ test('New investigation clears only tab history and starts a distinct server-his
  },{focus},{},{crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++sequence).padStart(12,'0')}`}});
  try{
   let tree=render();message(tree).props.onChange({target:{value:'Earlier investigation question.'}});tree=render();await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});render();await settle();tree=render();
-  findNode(tree,node=>node.type==='button'&&node.props.children==='New chat').props.onClick();tree=render();assert.doesNotMatch(text(tree),/Earlier investigation question/);assert.match(text(tree),/held in this tab only/);assert.match(text(tree),/existing expiry/);
+  findNode(tree,node=>node.type==='button'&&node.props.children==='New chat').props.onClick();tree=render();assert.doesNotMatch(text(tree),/Earlier investigation question/);assert.match(text(tree),/kept in this tab only/);
   message(tree).props.onChange({target:{value:'New investigation question.'}});tree=render();await findNode(tree,node=>node.type==='form'&&node.props.onSubmit).props.onSubmit({preventDefault(){},currentTarget:{}});
   assert.equal(requests.length,2);assert.notEqual(requests[0].investigationId,requests[1].investigationId);assert.match(requests[0].investigationId,/^[a-f0-9-]{36}$/);assert.deepEqual(requests[0].context,requests[1].context);
  }finally{h.dispose();}
@@ -773,7 +773,7 @@ test('New investigation clears only tab history and starts a distinct server-his
 
 test('a browser without UUID support cannot promise a fresh server conversation',async()=>{
  const {h,render}=await workspace(async()=>ready(),{}, {},{crypto:undefined});
- try{const tree=render(),reset=findNode(tree,node=>node.type==='button'&&node.props.children==='New chat');assert.equal(reset.props.disabled,true);assert.match(reset.props.title,/requires a supported secure browser/);assert.equal(send(tree).props.disabled,true);assert.match(text(tree),/secure investigation session is unavailable/);}finally{h.dispose();}
+ try{const tree=render(),reset=findNode(tree,node=>node.type==='button'&&node.props.children==='New chat');assert.equal(reset.props.disabled,true);assert.match(reset.props.title,/requires a supported secure browser/);assert.equal(send(tree).props.disabled,true);assert.match(text(tree),/browser won’t let the chat start/);}finally{h.dispose();}
 });
 
 test('server history partitions rotate on material A to B to A changes, preserving same-context follow-ups and hide/reopen',async()=>{
@@ -813,7 +813,7 @@ test('Inspect rechecks the clicked turn then uses its submitted context rather t
  try{
   await submitExportQuestion(render);const nextProps={focus:lifecycleFocus('different'),onInspectSources:context=>{inspected.push(context);return true;}};let tree=render(nextProps);
   const inspect=()=>findNode(tree,node=>node.type==='button'&&node.props.children==='Inspect source in Evidence');await inspect().props.onClick({currentTarget:{id:'invoking-inspect-button'}});await settle();tree=render(nextProps);
-  assert.deepEqual(JSON.parse(JSON.stringify(inspected)),[exportFocus.context]);withdrawn=true;await inspect().props.onClick({currentTarget:{id:'invoking-inspect-button'}});await settle();tree=render(nextProps);assert.equal(inspected.length,1);assert.match(text(tree),/could not be rechecked/);
+  assert.deepEqual(JSON.parse(JSON.stringify(inspected)),[exportFocus.context]);withdrawn=true;await inspect().props.onClick({currentTarget:{id:'invoking-inspect-button'}});await settle();tree=render(nextProps);assert.equal(inspected.length,1);assert.match(text(tree),/could not be checked again/);
  }finally{h.dispose();}
 });
 

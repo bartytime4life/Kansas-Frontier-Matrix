@@ -40,8 +40,8 @@ export function TerrainProvenancePanel({ discovery }: { discovery?: unknown }) {
   const filtered = useMemo(() => filterTerrainWorkUnits(parsed?.projects ?? [], query), [parsed, query]);
   const selected = filtered.find(item => item.id === selectedId) ?? filtered[0];
   return <section className={styles.panel} aria-labelledby={`${id}-heading`}>
-    <header className={styles.heading}><div><span className={styles.eyebrow}>Terrain provenance</span><h2 id={`${id}-heading`}>Inspect the LiDAR work units</h2></div><span className={styles.badge}>Candidate metadata · not admitted</span></header>
-    <p>Inspect public USGS work-unit records before choosing terrain data. This viewer does not fetch point clouds or establish which work unit supplied the current terrain mosaic.</p>
+    <header className={styles.heading}><div><span className={styles.eyebrow}>Laser height surveys</span><h2 id={`${id}-heading`}>Look at one survey</h2></div><span className={styles.badge}>From the U.S. Geological Survey</span></header>
+    <p>See where and when each survey was flown. The measurements themselves are not loaded here.</p>
     <div className={styles.sourceLinks}><a href={TERRAIN_PROVENANCE_LINKS.catalog} target="_blank" rel="noreferrer">Public LiDAR catalog</a><a href={TERRAIN_PROVENANCE_LINKS.program} target="_blank" rel="noreferrer">USGS 3DEP program</a></div>
     {!parsed ? <p className={styles.notice} role="status">{discovery === undefined ? "Load a 3DEP discovery.json to inspect its work units and source-coordinate extents." : "This file is not a supported 3DEP discovery snapshot. No work units or extents are displayed."}</p> : <>
       <div className={styles.summary}><strong>{parsed.projects.length} work units</strong><span>Captured {new Date(parsed.capturedAt).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC")}</span><span>{parsed.completeForPrefix ? "KS_ prefix listing captured" : "Partial or incomplete KS_ prefix listing"}</span></div>

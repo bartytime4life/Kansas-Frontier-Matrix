@@ -197,7 +197,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     // Native query geometry has passed through GeoJSON tile quantization. The
     // Drawer captures that geometry, not the original unquantized source point.
     assert.deepEqual(initial.halo, [initialHit.geometry], 'halo exactly matches the feature returned by the native click query');
-    assert.match(initial.boundary, /No KFM EvidenceBundle attached/);
+    assert.match(initial.boundary, /Not reviewed by KFM/);
     await screenshot('selected-record');
 
     // Actual tab keyboard handling and actual renderer camera/tile changes.
@@ -271,7 +271,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     const reselected = await snapshot('native-reselection');
     assert.equal(reselected.selected, initial.selected);
     assert.deepEqual(reselected.halo, initial.halo);
-    assert.match(reselected.boundary, /admission, review, and release have not occurred/);
+    assert.match(reselected.boundary, /This comes straight from the source\. We have not checked it\./);
     await screenshot('recovered-record');
     await p.key('Escape', 'Escape', 27);
     await p.wait(`document.querySelector('.evidence-drawer')?.getAttribute('aria-hidden')==='true' && !!document.activeElement?.closest('#map-canvas')`, 'Escape closes the Drawer and restores map focus');

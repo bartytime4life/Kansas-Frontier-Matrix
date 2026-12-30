@@ -42,15 +42,15 @@ export function TerrainAnalysis({ dataset, controller }) {
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return <section className={styles.analysis} aria-labelledby="terrain-analysis-title">
-    <div className={styles.sectionTitle}><div><p>02 / DESCRIBE THE SAMPLES</p><h2 id="terrain-analysis-title">From a place to a pattern.</h2></div><div className={styles.exports}>
-      <button type="button" onClick={() => { const csv = toCSV(bundle, { controls: linkedControls, time: null }); downloadCSV(csv.filename, csv.rows); }}>Download selection CSV ↓</button>
-      <button type="button" onClick={saveReceipt}>Download science JSON ↓</button>
+    <div className={styles.sectionTitle}><div><p>Charts</p><h2 id="terrain-analysis-title">How the heights are spread</h2></div><div className={styles.exports}>
+      <button type="button" onClick={() => { const csv = toCSV(bundle, { controls: linkedControls, time: null }); downloadCSV(csv.filename, csv.rows); }}>Download this selection (CSV)</button>
+      <button type="button" onClick={saveReceipt}>Download the figures (JSON)</button>
     </div></div>
-    <p className={styles.scope}>These statistics describe regularly spaced nearest 1 m samples. They do not represent every native pixel or measured vegetation area. Raster inspection keeps the whole tile visible; analysis filters apply to the charts, table and CSV.</p>
+    <p className={styles.scope}>These figures come from evenly spaced points, not from every measurement. Your filters change the charts, the table and the download.</p>
     <p className={styles.caution}>Spatial neighbors are dependent. Relationships are descriptive; DSM − DTM is arithmetically coupled to ground and surface elevation. Provider CHM is a separate product. No significance, field accuracy, species, biomass, carbon or change is inferred.</p>
     <RecordLab bundle={bundle} time={null} controls={linkedControls} onControls={change}/>
-    <GuidedReportActions ready={true} capture={()=>terrainGuideReport(dataset,linkedControls)} description="Capture only the validated NEON sample selection and metric summaries. Regional USGS context stays separate."/>
-        <details className={styles.limits}><summary>Methods and interpretation limits</summary><ul>{bundle.data.limits.map(limit => <li key={limit}>{limit}</li>)}</ul></details>
+    <GuidedReportActions ready={true} capture={()=>terrainGuideReport(dataset,linkedControls)} description="Adds the samples you selected and their figures."/>
+        <details className={styles.limits}><summary>Sources and method</summary><ul>{bundle.data.limits.map(limit => <li key={limit}>{limit}</li>)}</ul></details>
   </section>;
 }
 
@@ -61,9 +61,9 @@ export default function TerrainScience() {
     <main className={styles.main}>
       <section className={styles.intro}><h1>Terrain and vegetation</h1><p>See the ground and the plants above it on one square kilometer of the Konza Prairie.</p><LabTools/></section>
       <NeonLidarWorkspace controller={controller} embedded/>
-      <div className={styles.datasetStrip} aria-label="Available provider pilot"><span><b>Configured pilot · Konza Prairie</b> Kansas · 1 km tile</span><span><b>Historical acquisition</b> Catalog September 2024</span><span><b>Scientific review pending</b> Preview only · not admitted</span></div>
+      <div className={styles.datasetStrip} aria-label="Available provider pilot"><span><b>Konza Prairie</b> Kansas · 1 km tile</span><span><b>Historical acquisition</b> Catalog September 2024</span><span><b>Measured in 2024</b> A sample, not every point</span></div>
       <LidarSourcePanel/>
-      {dataset ? <TerrainAnalysis key={dataset.id} dataset={dataset} controller={controller}/> : <section className={styles.analysisEmpty} aria-labelledby="terrain-analysis-empty"><p className={styles.eyebrow}>02 / SCIENCE WORKSPACE</p><h2 id="terrain-analysis-empty">Regional terrain context while the Konza pilot loads.</h2><p>{controller.preview ? 'Your imported grid remains available in the raster inspector. Scientific analysis here requires the validated Konza Prairie provider receipt; a local or synthetic file is not treated as that pilot.' : 'Load the Konza Prairie pilot above to compare distributions, inspect quartiles and missingness, choose relationship axes, and download the selected source samples.'}</p><p>The independent regional ground profile below is from a verified retained USGS 3DEP overview; it is not a NEON sample or an estimate of canopy height.</p><GuidedReportActions ready={false} capture={()=>null} label="Capture verified Konza samples"/><ReportFigure chart={regionalGround}/><p>{regionalGround.scope}</p><p>{regionalGround.note}</p><p><a href={regionalGround.sourceUrl} target="_blank" rel="noreferrer">USGS 3DEP source</a> · <Link href="/terrain">Open regional 3D terrain ↗</Link></p><p>Free tools. No subscription. The separately validated NEON provider receipt retains its source files, sampling method and pending review.</p></section>}
-    </main><footer className={styles.footer}><span>KANSAS FRONTIER MATRIX / TERRAIN SCIENCE</span><Link href="/science">Return to the labs ↑</Link></footer>
+      {dataset ? <TerrainAnalysis key={dataset.id} dataset={dataset} controller={controller}/> : <section className={styles.analysisEmpty} aria-labelledby="terrain-analysis-empty"><p className={styles.eyebrow}>Charts</p><h2 id="terrain-analysis-empty">The wider region, while the Konza measurements load</h2><p>{controller.preview ? 'Your own file stays in the viewer above. The charts here work only with the Konza Prairie measurements.' : 'Load the Konza Prairie pilot above to compare distributions, inspect quartiles and missingness, choose relationship axes, and download the selected source samples.'}</p><p>The line below is the ground across the whole region, from the U.S. Geological Survey. It says nothing about plants.</p><GuidedReportActions ready={false} capture={()=>null} label="Put the Konza samples in a report"/><ReportFigure chart={regionalGround}/><p>{regionalGround.scope}</p><p>{regionalGround.note}</p><p><a href={regionalGround.sourceUrl} target="_blank" rel="noreferrer">USGS 3DEP source</a> · <Link href="/terrain">Open regional 3D terrain ↗</Link></p><p>Measured by the National Ecological Observatory Network. Free to use.</p></section>}
+    </main><footer className={styles.footer}><span>Terrain and vegetation</span><Link href="/science">Return to the labs ↑</Link></footer>
   </div>;
 }

@@ -69,9 +69,9 @@ async function readyWelcome(p) {
   assert.ok(actual.every(card=>card.summary&&card.data&&card.sourceLabel==='Sources for '+card.title),'each map explains its use and source context, with a direct Sources action');
   assert.equal(actual.find(card=>card.id==='science').data,'NOAA · four imagery products','the satellite map does not claim broad science collection coverage');
   assert.equal(await p.evaluate(`document.querySelectorAll('.welcome-research-card').length`),1,'one Research workspace replaces overlapping hub cards');
-  assert.equal(await p.evaluate(`document.querySelector('.welcome-research-card')?.textContent.includes('Saved investigations stay in this browser.')`),true,'saved notebook scope is explicit');
+  assert.equal(await p.evaluate(`document.querySelector('.welcome-research-card')?.textContent.includes('Saved work stays in this browser.')`),true,'saved notebook scope is explicit');
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.workspace-actions a')].map(link=>({href:link.getAttribute('href'),label:link.textContent.trim()}))`),[
-    {href:'/compare?what=years',label:'Compare years'},{href:'/data-library',label:'Source data'},{href:'/labs/notebook#saved-title',label:'Saved investigations'},
+    {href:'/compare?what=years',label:'Compare years'},{href:'/data-library',label:'Source data'},{href:'/labs/notebook#saved-title',label:'Saved work'},
   ],'research actions lead directly to existing work');
   assert.equal(await p.evaluate(`document.querySelectorAll('.living-welcome video,.living-welcome .motion-portal').length`), 0, 'the welcome does not mount retired footage players');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-preview-brief')`), null, 'category browsing has no floating glimpse card');
@@ -323,7 +323,7 @@ test('category evidence summary keeps source qualifications readable on its pape
   const globals = await readFile('app/globals.css', 'utf8'), paper = await readFile('app/research.module.css', 'utf8'), facts = await readFile('app/evidence-summary.css', 'utf8');
   const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
   for (const css of [globals + paper + facts, globals + facts + paper]) {
-    await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><style>${css}</style></head><body><section class="summary"><h3>Selected record</h3><dl class="drawer-facts"><div><dt>Source &amp; limits</dt><dd><strong>U.S. Census Bureau</strong> · External context only · no KFM EvidenceBundle<p>Dated source context. Missing coverage does not establish clearance.</p></dd></div></dl></section></body></html>` });
+    await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><style>${css}</style></head><body><section class="summary"><h3>Selected record</h3><dl class="drawer-facts"><div><dt>Source &amp; limits</dt><dd><strong>U.S. Census Bureau</strong> · From the source · no KFM EvidenceBundle<p>Dated source context. Missing coverage does not establish clearance.</p></dd></div></dl></section></body></html>` });
     const result = await call('Runtime.evaluate', { expression: `({background:getComputedStyle(document.querySelector('.summary')).backgroundColor,colors:[...document.querySelectorAll('.drawer-facts dt,.drawer-facts dd,.drawer-facts dd strong,.drawer-facts dd p')].map(e=>getComputedStyle(e).color)})`, returnByValue: true });
     assert.equal(result.exceptionDetails, undefined);
     const { background, colors } = result.result.value;
@@ -817,7 +817,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       }
       active = 'return-to-kansas';
       await catalog();
-      await labsCardClick(p, `document.querySelector('nav[aria-label="Site"] a[href="/kansas"]')`);
+      await labsCardClick(p, `document.querySelector('header[data-site-header] a[href="/kansas"]')`);
       await p.wait(`location.pathname==='/kansas'&&document.querySelector('main h1')&&!document.querySelector('#research-labs')&&!document.querySelector('[data-labs-layout]')`, 'the actual catalog return link opens Kansas and releases the Labs layout');
       await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width / 2, y: height / 2, deltaX: 0, deltaY: 320 });
       await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
@@ -825,7 +825,9 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       results.push({ id: active });
       active = 'return-to-explorer';
       await catalog();
-      await labsCardClick(p, `document.querySelector('nav[aria-label="Site"] a[href="/?map=expert"]')`);
+      await labsCardClick(p, `document.querySelector('[data-site-menu]')`);
+      await p.wait(`document.querySelector('[data-site-panel] a[href="/?map=expert"]')?.checkVisibility()`, 'the menu shows the Expert map');
+      await labsCardClick(p, `document.querySelector('[data-site-panel] a[href="/?map=expert"]')`);
       await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the Expert map link releases the Labs layout');
       const mapState = `({top:document.scrollingElement.scrollTop,max:document.scrollingElement.scrollHeight-innerHeight,bodyOverflow:getComputedStyle(document.body).overflowY,width:document.documentElement.scrollWidth,height:innerHeight,map:document.querySelector('.map-stage')?.getBoundingClientRect().toJSON()})`;
       const mapBefore = await p.evaluate(mapState);
@@ -916,7 +918,7 @@ for (const entry of ['collection finder', 'archive search']) {
     await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', {requestId})));
     if (isCatalog) {
       await p.wait(`new URLSearchParams(location.search).get('find')==='Railroads' &&
-        [...document.querySelectorAll('[aria-label="Find a collection"] button[aria-pressed]')].some(node=>node.textContent.includes('Railroads'))`,
+        [...document.querySelectorAll('[aria-label="Find a collection"] button[aria-pressed]')].some(node=>node.textContent.includes('railroads'))`,
         'the early finder input filters the real catalog after hydration');
       assert.deepEqual(await p.evaluate(`Object.fromEntries(new URLSearchParams(location.search))`),
         {find: 'Railroads', mapped: '1', collection: 'observations-ahcb-county-versions', retained: '1'});
@@ -969,7 +971,7 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     await p.wait(`document.querySelector('#archive-results-title') && ${words}.value==='barton county'`, 'linked query hydrates');
     assert.equal(await p.evaluate(`document.querySelector("#archive-results-cached")?.textContent`),
-      'Showing cached results. The archive could not refresh this page.');
+      'These are saved results. The archive could not be reached for newer ones.');
     const rect = await p.evaluate(`${words}.getBoundingClientRect().toJSON()`);
     assert.ok(rect.top >= 0 && rect.bottom <= height, 'the shared link exposes the search field');
     assert.equal(await p.evaluate(`${library}.scrollWidth > ${library}.clientWidth+1`), false);
@@ -1059,13 +1061,13 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     const mapped=`document.querySelector('[aria-label="Find a collection"] input[type=checkbox]')`;
     const collectionTitle=`document.querySelector('[aria-label="Collection records"] h2')?.textContent`;
     await p.call('Page.navigate',{url:new URL(firstCollection,origin).href});
-    await p.wait(`${collectionTitle}==='Ahcb County Versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'a collection deep link restores its complete finder controls');
+    await p.wait(`${collectionTitle}==='Old county lines: county versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'a collection deep link restores its complete finder controls');
     await p.evaluate(`history.pushState(history.state,'',${JSON.stringify(secondCollection)});history.pushState(history.state,'',${JSON.stringify(firstCollection)});history.back()`);
-    await p.wait(`${collectionTitle}==='Ahcb Changes'&&(${collectionSearch})?.value==='AHCB'&&!(${mapped})?.checked`,'native Back restores the earlier collection and filters');
+    await p.wait(`${collectionTitle}==='Old county lines: changes'&&(${collectionSearch})?.value==='AHCB'&&!(${mapped})?.checked`,'native Back restores the earlier collection and filters');
     await p.evaluate('history.forward()');
-    await p.wait(`${collectionTitle}==='Ahcb County Versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'native Forward restores the other collection and map filter');
-    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Read first page'&&!e.disabled)`),true,'history leaves record acquisition explicit');
-    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Download this page · JSON')`),false,'metadata navigation does not invent a loaded record page');
+    await p.wait(`${collectionTitle}==='Old county lines: county versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'native Forward restores the other collection and map filter');
+    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Read the records'&&!e.disabled)`),true,'history leaves record acquisition explicit');
+    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Download this page (JSON)')`),false,'metadata navigation does not invent a loaded record page');
   });
 }
 
@@ -1084,7 +1086,7 @@ for (const [width,height] of [[1280,720],[390,844]]) {
   await p.call('Page.navigate',{url:new URL('/data-library?collection=bulk-newspaper-pages#collections',origin).href});
   const region=`document.querySelector('[aria-label="Collection records"]')`,reader=`${region}?.querySelector('[aria-label^="Long field"]')`,pre=`${reader}?.querySelector('pre')`;
   const activate=async label=>{await p.wait(`${region}&&[...${region}.querySelectorAll('button')].some(e=>e.textContent===${JSON.stringify(label)}&&!e.disabled)`,label+' is ready');assert.equal(await p.evaluate(`(()=>{const e=[...${region}.querySelectorAll('button')].find(e=>e.textContent===${JSON.stringify(label)});e.focus();return document.activeElement===e;})()`),true);await p.key('Enter','Enter',13);};
-  await activate('Read first page');await p.wait(`${region}?.querySelector('details>summary')?.textContent.includes('SN12345678')`,'synthetic source record appears');
+  await activate('Read the records');await p.wait(`${region}?.querySelector('details>summary')?.textContent.includes('SN12345678')`,'synthetic source record appears');
   await p.evaluate(`${region}.querySelector('details>summary').focus()`);await p.key('Enter','Enter',13);
   await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`,'first source-bound part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),32768);
   assert.equal(await p.evaluate(`getComputedStyle(${reader}.closest('dd')).maxHeight`),'none','field controls and source context stay outside the text scroller');
@@ -1093,7 +1095,7 @@ for (const [width,height] of [[1280,720],[390,844]]) {
   await activate('Next part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 65536 EDITION 1')`,'last bounded part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),4464);await p.wait(`document.activeElement===${pre}`,'lost paging focus returns to the text region');
   await activate('Previous part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'previous source part is readable');assert.deepEqual(requests.filter(q=>q.field).map(q=>q.start),['0','32768','32768','65536','32768']);
   assert.equal(await p.evaluate(`${reader}.textContent.includes('not observation time')&&${reader}.textContent.includes('Cache: stale')`),true);
-  await activate('Read first page');await p.wait(`${region}?.querySelector('[aria-label^="Long field"]')&&!${pre}`,'same-ID same-preview record refresh retires its separate part');
+  await activate('Read the records');await p.wait(`${region}?.querySelector('[aria-label^="Long field"]')&&!${pre}`,'same-ID same-preview record refresh retires its separate part');
   await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 2')`,'new record visit starts at its own first part');
   await activate('Pin for comparison');await p.wait(`document.querySelector('table')?.textContent.includes('Preview only: SYNTHETIC SOURCE PREVIEW')`,'comparison retains original source preview');assert.equal(await p.evaluate(`document.querySelector('table').textContent.includes('SYNTHETIC PART')`),false);
   assert.equal(await p.evaluate(`document.querySelector('main[aria-labelledby="data-library-heading"]').scrollWidth>document.querySelector('main[aria-labelledby="data-library-heading"]').clientWidth+1`),false);
@@ -2267,7 +2269,7 @@ for (const width of [1280, 390]) {
     const fixtures = await terrainBrowserFixtures(origin);
     const b = await browser(t), p = await pageSession(b, width, 844, fixtures);
     await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=10.5&p=58&motion=off&panel=scene');
-    const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`;
+    const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('The map is ready') && !document.querySelector('.runtime-degraded-banner')`;
     await p.wait(ready('Mapzen'), 'initial Mapzen surface and runtime are ready');
     assert.equal(fixtures.hits.usgs, 0, 'regional view retains Mapzen');
     await p.evaluate(`void window.__terrainAcceptanceMap.jumpTo({zoom:12})`);
@@ -2301,7 +2303,7 @@ test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM
   const fixtures = await terrainBrowserFixtures(origin, { fail3dep: false, traceReadiness: true });
   const b = await browser(t), p = await pageSession(b, 1280, 844, fixtures);
   await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
-  const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`;
+  const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('The map is ready') && !document.querySelector('.runtime-degraded-banner')`;
   const captureReadiness = async result => {
     const observed = await p.evaluate(`(()=>{
       const m=window.__terrainAcceptanceMap, source=m?.getSource('kfm-terrain-dem');
@@ -2374,7 +2376,7 @@ for (const width of [1280, 390]) {
     });
     const b = await browser(t), p = await pageSession(b, width, 844, fixtures);
     await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
-    await p.wait(`document.querySelector('.terrain-mode-source')?.textContent.includes('USGS 3DEP · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`, 'delayed but progressing 3DEP remains the active ready terrain');
+    await p.wait(`document.querySelector('.terrain-mode-source')?.textContent.includes('USGS 3DEP · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('The map is ready') && !document.querySelector('.runtime-degraded-banner')`, 'delayed but progressing 3DEP remains the active ready terrain');
     const observed = await p.evaluate(`(()=>{const m=window.__terrainAcceptanceMap;return {trace:window.__terrainAcceptanceTrace,announcements:window.__terrainAcceptanceAnnouncements,template:m.getSource('kfm-terrain-dem').serialize().tiles[0],elevation:m.queryTerrainElevation(m.getCenter()),attribution:document.querySelector('.maplibregl-ctrl-attrib').textContent};})()`);
     // Emit the trace before asserting so a fixture timing failure is diagnosable.
     t.diagnostic(JSON.stringify({ phase: 'delayed-3dep-readiness', width, responses: fixtures.transport, observed }));
@@ -4632,7 +4634,7 @@ test('trail site markers open complete histories and validated record links in t
     })()`);
     assert.equal(drawer.history, history, 'all 900 allowed history characters survive selection and rendering');
     assert.match(drawer.source, /National Park Service/);
-    assert.match(drawer.boundary, /No KFM EvidenceBundle attached/);
+    assert.match(drawer.boundary, /Not reviewed by KFM/);
     assert.equal(drawer.unsafeVisible, false, 'rejected URLs are omitted from the drawer');
     assert.equal(drawer.unsafeExecuted, false, 'provider text cannot execute navigation code');
     if (site.recordUrl === recordUrl) {
@@ -5836,7 +5838,7 @@ test('science follow-up: Heat & Rain reopens the inspected day, chart and corn w
     const shared = await p.evaluate('location.href');
     const fallback = await p.evaluate(`document.querySelector('input[readonly]')?.value??null`);
     if (fallback !== null) assert.equal(fallback, shared);
-    await enter(button('Download analysis receipt ↓'));
+    await enter(button('Download the details (JSON)'));
     const receipt = JSON.parse(await downloaded(`kfm-${descriptor.id}-2024-02-receipt.json`));
     assert.deepEqual(receipt.uiContext, { inspectedDate: '2024-02-29', view: 'rain', cornWindow: { from, to } });
     assert.equal(receipt.snapshot.sha256, descriptor.sha256); assert.equal(receipt.source.sha256, descriptor.source.sha256);
@@ -6173,14 +6175,14 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     const button = label => `[...document.querySelectorAll('main button')].find(node=>node.textContent.trim()===${JSON.stringify(label)})`;
     try {
       await p.call('Page.navigate', { url: new URL('/labs/river-flow?period=2025&frequency=10', origin).href });
-      await p.wait(`!!document.querySelector('#frequency')&&!(${button('Download analysis receipt')}).disabled`, 'the real USGS snapshot is ready before exporting');
+      await p.wait(`!!document.querySelector('#frequency')&&!(${button('Download the details (JSON)')}).disabled`, 'the real USGS snapshot is ready before exporting');
       await select(field('First gauge'), '06887000'); await select(field('Second gauge'), '06892350');
       await select(field('Period'), '2026'); await select(field('Chart scale'), 'linear');
       await enter(`[...document.querySelectorAll('[aria-label="Common frequencies"] button')].find(node=>node.textContent.startsWith('90%'))`);
       await fill(`document.querySelector('input[name="threshold"]')`, '37.5'); await enter(button('Count days'));
       await p.wait(`new URLSearchParams(location.search).get('threshold')==='37.5'&&document.querySelector('#frequency').value==='90'`, 'native controls commit the selected frequency and threshold');
       await fill(`document.querySelector('input[name="threshold"]')`, '999999');
-      await enter(button('Download analysis receipt'));
+      await enter(button('Download the details (JSON)'));
       const stem = 'kansas-river-flow-2026-06887000-06892350';
       const receipt = JSON.parse(await downloaded(stem + '-receipt.json'));
       assert.deepEqual(receipt.selection, { first: '06887000', second: '06892350', period: '2026', frequency: 90, threshold: 37.5, scale: 'linear', from: '2026-01-01', to: '2026-12-20', unit: 'ft3/s' });

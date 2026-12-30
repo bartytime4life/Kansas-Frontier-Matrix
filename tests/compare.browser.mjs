@@ -83,7 +83,7 @@ test('a saved comparison survives Reload whole, and a new pick starts a new one'
   await page.locator('summary', { hasText: 'Change the years' }).click();
   await page.getByLabel('People counted in').selectOption('2021');
   await page.locator('summary', { hasText: 'Save this on your device' }).click();
-  await page.getByRole('button', { name: 'Save investigation +' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   const id = await page.evaluate(() => JSON.parse(localStorage.getItem('kfm-science-notebook-v1')).entries[0].id);
   await go(`/labs/observatory?investigation=${id}`);
   const people = page.locator('[data-measure=population]');

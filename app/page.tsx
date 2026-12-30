@@ -785,9 +785,9 @@ const emptyReportFindings = (status: ProviderReportSelection["status"] | null, c
   status === "AVAILABLE"
     ? "One selected provider record is included as external source context, with its own source time, attribution, and use limits. It is not a released KFM record."
     : status === "WITHHELD"
-      ? "Selected provider context is withheld; no source details are included."
+      ? "This selection is private, so its details are left out."
       : status === "INCOMPATIBLE"
-        ? "Selected provider context is excluded because it is incompatible with the active map time."
+        ? "The selection is left out because it belongs to another date than the map."
         : "Select a provider-backed map feature and choose Create report to preserve its source context.",
 ];
 const buildProviderReportSelection = (input: {
@@ -799,7 +799,7 @@ const buildProviderReportSelection = (input: {
 }): ProviderReportSelection | null => {
   const { selected } = input;
   if (!selected || selected.kind !== "basemap") return null;
-  const boundary = "External source context only. No KFM EvidenceBundle attached; this report does not admit, review, release, or publish provider data.";
+  const boundary = "These details come straight from the source. We have not checked them.";
   const withheld = { kind: "basemap", role: "EXTERNAL_CONTEXT_ONLY", evidenceBundle: null, status: "WITHHELD", boundary, context: null } as const;
   // Check privacy before copying identifiers, labels, source URLs or attributes:
   // each can reconstruct a private/local selection even without its geometry.
@@ -824,7 +824,7 @@ const buildProviderReportSelection = (input: {
       sourceTime: text(selected.properties.temporalScope, 500),
       observedAt: timestamp(input.observedAt), providerUpdatedAt: timestamp(input.providerUpdatedAt), retrievedAt: timestamp(input.retrievedAt),
       sourceState: text(input.sourceState, 80) || "Not available",
-      fieldBasis: input.attributesCurrent ? "Latest loaded matching provider fields; summary and source time retain the selected map snapshot." : "Selected map snapshot; reselect after a feed update to refresh its fields.",
+      fieldBasis: input.attributesCurrent ? "The newest details we have for this. The time shown is the one on the map." : "As it was when you chose it. Choose it again to refresh.",
       attributes: input.attributes.slice(0, 32).map((attribute) => ({ label: text(attribute.label, 100), value: text(attribute.value, 240) })).filter((attribute) => attribute.label && attribute.value),
       attribution: text(source.attribution, 1000), sourceBoundary, limitation: text(input.limitation ?? selected.properties.uncertainty, 4000),
     },
@@ -833,8 +833,8 @@ const buildProviderReportSelection = (input: {
 const providerReportHtml = (selection: ProviderReportSelection | { kind: "registry" } | null) => {
   if (!selection || selection.kind !== "basemap") return "";
   const context = selection.context;
-  const heading = `<section aria-label="Selected provider source context"><h2>Selected provider source context</h2><p class="boundary"><strong>EXTERNAL_CONTEXT_ONLY · No KFM EvidenceBundle attached</strong><br>${escapeReportHtml(selection.boundary)}</p>`;
-  if (!context) return `${heading}<p>${selection.status === "INCOMPATIBLE" ? "Selection is incompatible with the active map time; source details are omitted." : "Selection details are withheld for privacy or unavailable public provenance."}</p></section>`;
+  const heading = `<section aria-label="Selected provider source context"><h2>Selected provider source context</h2><p class="boundary"><strong>From an outside source · not reviewed by KFM</strong><br>${escapeReportHtml(selection.boundary)}</p>`;
+  if (!context) return `${heading}<p>${selection.status === "INCOMPATIBLE" ? "Selection is incompatible with the active map time; source details are omitted." : "These details are private, or their public source is not known."}</p></section>`;
   const facts = [
     ["Provider", context.sourceOrganization], ["Source time / edition", context.sourceTime],
     ["Observation time", context.observedAt ?? "Not available"], ["Provider update time", context.providerUpdatedAt ?? "Not available"],
@@ -1044,7 +1044,7 @@ const officialContextSummary = (source: OfficialContextId, title: string, proper
     const place = [stringContextProperty(properties, "city"), stringContextProperty(properties, "county") ? `${stringContextProperty(properties, "county")} County` : null].filter(Boolean).join(", ");
     const certified = stringContextProperty(properties, "certified");
     const landmark = properties.landmark === true;
-    return `${title}${kind ? ` · ${kind}` : ""}${place ? ` · ${place}` : ""}${certified ? ` · listed ${certified}` : ""}${landmark ? " · National Historic Landmark" : ""}. A public National Register point from the National Park Service. It is a representative location, not a property boundary or permission to visit; listing does not confirm the property still stands. External context only.`;
+    return `${title}${kind ? ` · ${kind}` : ""}${place ? ` · ${place}` : ""}${certified ? ` · listed ${certified}` : ""}${landmark ? " · National Historic Landmark" : ""}. A public National Register point from the National Park Service. It is a representative location, not a property boundary or permission to visit; listing does not confirm the property still stands. From the source.`;
   }
   if (source === "nws-alerts") {
     const severity = stringContextProperty(properties, "severity") ?? "severity not supplied";
@@ -1153,7 +1153,7 @@ const buildBasemapContext = (candidate: BasemapFeatureCandidate, longitude: numb
       reviewState: "NOT_KFM_REVIEWED",
       releaseState: "GENERALIZED",
       rights: `Use remains subject to ${officialSource?.organization ?? "the external provider"}'s attribution and terms.`,
-      generalizationNote: officialSource?.boundary ?? "Geometry is rendered by an external basemap and is not a KFM released artifact.",
+      generalizationNote: officialSource?.boundary ?? "This shape comes from the background map.",
       uncertainty: officialSource?.fallback ?? "The Site does not resolve provider lineage, update time, completeness, or claim support for this feature.",
       correctionState: "EXTERNAL_PROVIDER_STATE_UNKNOWN",
       relatedLayers: "",
@@ -1634,7 +1634,7 @@ export default function Home() {
   const [roadStudyBusy, setRoadStudyBusy] = useState(false);
   const [cameraHistoryIndex, setCameraHistoryIndex] = useState(0);
   const [cameraHistoryLength, setCameraHistoryLength] = useState(1);
-  const [runtime, setRuntime] = useState<RuntimeState>({ kind: "loading", message: "Starting the MapLibre renderer…" });
+  const [runtime, setRuntime] = useState<RuntimeState>({ kind: "loading", message: "Starting the map…" });
   const [maplibreProbe, setMaplibreProbe] = useState<MapLibreRuntimeProbe>({
     version: null,
     workerConfigured: false,
@@ -1680,7 +1680,7 @@ export default function Home() {
       if (map.getPixelRatio() !== pixelRatio)
         runMapMutation("Rendering-quality update", () => map.setPixelRatio(pixelRatio));
       void loadMapLibre().then(gl => { if (!disposed) runMapMutation("Image-request budget update", () => gl.setMaxParallelImageRequests(budget.imageRequests)); }).catch((error: unknown) => {
-        if (!disposed) runMapMutation("MapLibre runtime update", () => { throw error; });
+        if (!disposed) runMapMutation("The map changed", () => { throw error; });
       });
     };
     apply(); window.addEventListener("resize", apply);
@@ -2304,8 +2304,8 @@ export default function Home() {
     { id: "daylight", title: "Daylight & twilight", keywords: "sun solar geometry calculated light", topics: specialtyLayerTopics("daylight"), selected: daylightEnabled },
     { id: "soil", title: "Soil moisture", keywords: "NASA SMAP modeled surface root water", topics: specialtyLayerTopics("soil"), selected: soilMapState.visible },
     { id: "crop", title: "Soil moisture 1 km hybrid", keywords: "USDA NASS Crop-CASMA direct provider preview reviewed numeric cells", topics: specialtyLayerTopics("crop"), selected: cropSelected },
-    { id: "reviewed-water", title: "Reviewed water stations", keywords: "USGS governed snapshot evidence", topics: specialtyLayerTopics("reviewed-water"), selected: reviewedWaterSelected },
-    { id: "reviewed-weather", title: "Reviewed daily weather", keywords: "NOAA GHCN-Daily precipitation temperature governed snapshot evidence", topics: specialtyLayerTopics("reviewed-weather"), selected: reviewedWeatherSelected },
+    { id: "reviewed-water", title: "Reviewed water stations", keywords: "USGS saved records", topics: specialtyLayerTopics("reviewed-water"), selected: reviewedWaterSelected },
+    { id: "reviewed-weather", title: "Reviewed daily weather", keywords: "NOAA GHCN-Daily precipitation rain temperature saved records", topics: specialtyLayerTopics("reviewed-weather"), selected: reviewedWeatherSelected },
     { id: "aviation", title: "Airspace, airports & aviation weather", keywords: "FAA NASR airspace class B C D E airports runways airways 3D drone UAS LAANC TFR METAR PIREP ADS-B traffic", topics: specialtyLayerTopics("aviation"), selected: aviationSelected },
     ...EARTH_ENGINE_CONTEXT_LAYERS.map(layer => ({ id: layer.id, title: layer.title, keywords: `${layer.source} ${layer.attribution}`, topics: imageryTopics(layer.id), selected: Boolean(earthEngineDisplay.visible[layer.id]), imagery: true })),
     ...LAYER_REGISTRY.map(layer => ({ id: layer.id, title: layer.title, keywords: `${layer.domain} ${layer.description}`, topics: registryLayerTopics(layer.domain), selected: Boolean(visibility[layer.id]) })),
@@ -2531,14 +2531,14 @@ export default function Home() {
     if (subsurfaceInspection) {
       const {record, interval} = subsurfaceInspection;
       const selection = sampleAssistantSelection(subsurfaceInspection);
-      return {context: {...base, selection}, title: selection ? record.name : "Sample context unavailable", detail: selection ? `${interval ? `${interval.top}–${interval.bottom} ${record.depthUnit} · ${interval.description.slice(0,160)}` : `${record.id} · ${record.intervals.length} source intervals`} · source context, not admitted evidence` : "Select this sample again in Underground to bind its source tile."};
+      return {context: {...base, selection}, title: selection ? record.name : "Sample context unavailable", detail: selection ? `${interval ? `${interval.top}–${interval.bottom} ${record.depthUnit} · ${interval.description.slice(0,160)}` : `${record.id} · ${record.intervals.length} source intervals`} · from the source, not checked by us` : "Select this sample again in Underground to bind its source tile."};
     }
     if (selected && !selectedTimeMismatch) {
       const p=selected.properties;
       if (["RESTRICTED_ACCESS","DENIED_BY_POLICY","GENERALIZED_GEOMETRY"].includes(p.evidenceState)) return {context: {...base, layers: [], selection: null}, title: "Protected context withheld", detail: "This selection is not sent to AI."};
       const clean=(value: string, limit: number)=>String(value || "Not supplied").replace(/[\x00-\x1f\x7f]/g," ").slice(0,limit);
       const selection=selected.kind === "registry" ? {kind: "registry" as const, layerId: selected.layerId, featureId: selected.featureId} : {kind: "display" as const, title: clean(p.title,160), source: clean(p.sourceOrganization,100), description: clean(p.summary,300), time: clean(p.temporalScope,100)};
-      return {context: {...base, selection}, title: p.title, detail: `${p.sourceOrganization} · ${p.temporalScope} · display context; evidence remains separately governed`};
+      return {context: {...base, selection}, title: p.title, detail: `${p.sourceOrganization} · ${p.temporalScope} · background map`};
     }
     return {context: {...base, selection: null}, title: selectedTimeMismatch ? "Selection outside active time" : "Current map view", detail: selectedTimeMismatch ? "The incompatible selection is withheld. Choose its supported time to ask about it." : "Select a feature or Underground sample to ask about its details."};
   }, [activeLayers, visibleOfficialSources, mapEvidenceFilter, temporalMode, compareTimeA, compareTimeB, locationCameraRedacted, primaryRepresentationLabel, selected, selectedTimeMismatch, subsurfaceInspection, subsurfacePrivate, temporalQuery.frame]);
@@ -2774,7 +2774,7 @@ export default function Home() {
       {
         id: "projection",
         label: "Projection + fallback",
-        detail: maplibreProbe.mapConstructed ? `${maplibreProbe.projection} active · Mercator remains the explicit 2D fallback` : "Renderer unavailable · catalog and evidence interfaces remain active",
+        detail: maplibreProbe.mapConstructed ? `${maplibreProbe.projection} active · Mercator remains the explicit 2D fallback` : "The map can’t open here. The lists still work.",
         state: state(maplibreProbe.mapConstructed, checkFailed("PROJECTION_CHECK_FAILED") || startupFailed),
       },
     ] as const;
@@ -2979,7 +2979,7 @@ export default function Home() {
       try {
         const path = `/api/hydrology/streamflow?mode=station&range=7d&station=${encodeURIComponent(stationId)}&parameter=00065&resolution=continuous`;
         const response = await fetch(path, { cache: "no-store", headers: { Accept: "application/json" }, signal: controller.signal });
-        if (!response.ok) throw new Error(`USGS gauge-height request returned HTTP ${response.status}.`);
+        if (!response.ok) throw new Error(`USGS did not send the river heights. Code ${response.status}.`);
         const detail = parseUsgsStageDetail(await readBoundedJson(response, 8 * 1024 * 1024), stationId);
         if (!controller.signal.aborted) setStageDrawerLoad({ stationId, status: "ready", detail });
       } catch {
@@ -3212,7 +3212,7 @@ export default function Home() {
       setMeasureMode(null);
       map.doubleClickZoom.enable();
       setMeasurement(`Complete · ${measurementLabelFor("point", coordinates, measureUnitRef.current)}`);
-      announce("Placed a browser-local point; it is not admitted evidence");
+      announce("Point added. It stays in this browser.");
     }
     return true;
   }, [announce]);
@@ -3363,7 +3363,7 @@ export default function Home() {
       setNoaaRadarPlaying(false);
       setNoaaRadarFrameLoadState("error");
       setOfficialStates((current) => ({ ...current, "nws-radar": "error" }));
-      setOfficialErrors((current) => ({ ...current, "nws-radar": "The requested observation is not in a fresh NOAA frame manifest; radar remains withheld." }));
+      setOfficialErrors((current) => ({ ...current, "nws-radar": "NOAA no longer has that radar picture, so none is shown." }));
       const map = mapRef.current;
       if (map && styleGenerationReadyRef.current) applyOfficialContextState(
         map,
@@ -3405,7 +3405,7 @@ export default function Home() {
         if (event.sourceId !== stagedSourceId || !event.isSourceLoaded || !map.isSourceLoaded(stagedSourceId)) return;
         if (!noaaRadarObservationTimeIsApplied(map, observedAt)) return;
         if (!noaaRadarManifestRef.current?.frames.includes(observedAt) || !noaaRadarManifestIsFresh(noaaRadarManifestRef.current, Date.now())) {
-          finish("error", "The NOAA frame manifest became stale before the requested image settled.");
+          finish("error", "NOAA’s list of radar pictures changed while this one was loading.");
           return;
         }
         finish("ready");
@@ -3496,7 +3496,7 @@ export default function Home() {
     if (noaaRadarRequestRef.current) return;
     const requestStartedAt = Date.now();
     if (requestStartedAt - noaaRadarLastRequestAtRef.current < 60_000) {
-      if (!quiet) announce("NOAA radar frames were checked less than a minute ago; the bounded retry window is still active");
+      if (!quiet) announce("The radar was checked less than a minute ago. Try again shortly.");
       return;
     }
     noaaRadarLastRequestAtRef.current = requestStartedAt;
@@ -3513,7 +3513,7 @@ export default function Home() {
       const response = await fetch(NOAA_RADAR_FRAME_API_PATH, { cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" } });
       const candidate = await readBoundedJson(response, 512 * 1024) as unknown;
       if (controller.signal.aborted) return;
-      if (!response.ok || !isNoaaRadarManifest(candidate)) throw new Error("The fixed NOAA frame adapter returned an invalid or unavailable manifest.");
+      if (!response.ok || !isNoaaRadarManifest(candidate)) throw new Error("NOAA’s list of radar pictures did not load.");
       const manifestCheckedAt = Date.now();
       if (candidate.freshness !== "current" || !noaaRadarManifestIsFresh(candidate, manifestCheckedAt)) throw new Error("The newest NOAA radar observation is more than 15 minutes old.");
       const latest = candidate.frames.at(-1)!;
@@ -3529,7 +3529,7 @@ export default function Home() {
       setNoaaRadarManifestState("ready");
       setNoaaRadarClock(manifestCheckedAt);
       if (requested && !candidate.frames.includes(requested) && !noaaRadarFollowLatestRef.current) {
-        const message = "The exact NOAA observation requested by this shared view is no longer available in the rolling manifest.";
+        const message = "The radar picture in this link is no longer kept by NOAA.";
         noaaRadarRequestedTimeRef.current = null;
         noaaRadarReadyRef.current = false;
         noaaRadarFrameTimeRef.current = null;
@@ -3829,7 +3829,7 @@ export default function Home() {
       const { response, body: candidate } = await browserJsonRequest(NOAA_HYDROLOGY_NETWORK_API_PATH, {
         signal: controller.signal, maxBytes: 8 * 1024 * 1024, timeoutMs: 30_000, headers: { Accept: "application/json" },
       });
-      if (!response.ok) throw new Error(`NOAA hydrology adapter returned HTTP ${response.status}.`);
+      if (!response.ok) throw new Error(`NOAA’s river data did not load. Code ${response.status}.`);
       if (controller.signal.aborted || noaaHydrologyRequestRef.current !== controller) return;
       const network = parseNoaaGaugeNetwork(candidate);
       const data = noaaGaugeNetworkGeoJson(network);
@@ -3996,7 +3996,7 @@ export default function Home() {
       const candidate = body as Partial<OfficialContextPayload> & { error?: string };
       const validState = candidate.state === "ready" || candidate.state === "empty" || candidate.state === "partial";
       if (!response.ok || candidate.feed !== feed || !validState || typeof candidate.featureCount !== "number" || !candidate.data || candidate.data.type !== "FeatureCollection" || !Array.isArray(candidate.data.features)) {
-        throw new Error(candidate.error ?? `Fixed source adapter returned HTTP ${response.status}.`);
+        throw new Error(candidate.error ?? `The source did not answer. Code ${response.status}.`);
       }
       if (controller.signal.aborted || officialRequestsRef.current.get(feed) !== controller) return;
       const payload = candidate as OfficialContextPayload;
@@ -4141,7 +4141,7 @@ export default function Home() {
       const validState = candidate.state === "ready" || candidate.state === "empty" || candidate.state === "partial";
       if ((response && !response.ok) || candidate.feed !== feed || !validState || typeof candidate.featureCount !== "number"
         || !candidate.data || candidate.data.type !== "FeatureCollection" || !Array.isArray(candidate.data.features)) {
-        throw new Error(candidate.error ?? `Dated source adapter returned HTTP ${response?.status ?? "invalid cached response"}.`);
+        throw new Error(candidate.error ?? `The source did not answer for that date. Code ${response?.status ?? "the saved copy could not be read"}.`);
       }
       if (controller.signal.aborted || officialRequestsRef.current.get(feed) !== controller) return;
       const payload = candidate as OfficialContextPayload;
@@ -4158,7 +4158,7 @@ export default function Home() {
         setEarthquakeArchiveFrameIndex(times.length - 1);
       }
       announce(payload.featureCount
-        ? `${source.shortTitle}: ${payload.featureCount} dated source records loaded for ${day} UTC${cached ? " from this browser's map directory" : read?.cache === "memory" ? " from the dated snapshot kept on this page; original retrieval time retained" : ""}`
+        ? `${source.shortTitle}: ${payload.featureCount} dated source records loaded for ${day} UTC${cached ? " from this browser's map directory" : read?.cache === "memory" ? " from the copy already on this page, with its own time" : ""}`
         : `${source.shortTitle}: no mapped records returned for ${day} UTC; no earlier day was carried forward`);
     } catch (error) {
       if (controller.signal.aborted || officialRequestsRef.current.get(feed) !== controller) return;
@@ -4223,7 +4223,7 @@ export default function Home() {
           if (source?.type === "geojson") await waitForGeoJSON(source as GeoJSONSource, AbortSignal.timeout(15_000));
         }));
       } catch { return { state: "error", message: "The selected date did not finish rendering. Playback paused; retry this date." }; }
-    } else if (feeds.length) return { state: "error", message: "Observations were checked; the map renderer is not ready. Playback paused." };
+    } else if (feeds.length) return { state: "error", message: "The map is not ready yet, so playback is paused." };
     if (generation !== calendarSeekGeneration.current) return { state: "reference", message: "A newer date replaced this request." };
     if (!feeds.length) {
       const annual = next.step === "years" && activeLayers.some(layer => Boolean(layer.temporal));
@@ -4352,7 +4352,7 @@ export default function Home() {
     setOfficialWorkspace("all");
     setOfficialCatalogFilter("all");
     setLayerCatalogView("selected");
-    announce(`${title}; ${plan.selected.length} public context layers selected. Camera and source dates retained.`);
+    announce(`${title}; ${plan.selected.length} layers chosen. The view and dates are unchanged.`);
   };
 
   const retryOfficialLayer = (id: OfficialContextId) => {
@@ -5517,7 +5517,7 @@ export default function Home() {
     setStreamflowPlaying(false);
     const map = mapRef.current;
     if (map && styleGenerationReadyRef.current) applyOfficialContextState(map, runtimeOfficialVisibility(next, temporalQueryRef.current.frame, noaaRadarReadyRef.current, noaaRadarFrameTimeRef.current), officialOpacityRef.current, officialPayloadsRef.current);
-    announce("Official context hidden; loaded snapshots remain available on this page");
+    announce("These layers are hidden. You can show them again.");
   }, [announce, runtimeOfficialVisibility]);
 
   useEffect(() => {
@@ -5824,16 +5824,16 @@ export default function Home() {
       },
       effects: { policy: "NONE", review: "NONE", release: "NONE", publication: "NONE" },
       limitations: [
-        "Context is not proof or authority.",
+        "This is what the source says; we have not checked it.",
         "This receipt describes a deterministic site-local fixture response, not an authenticated KFM runtime.",
         "No protected geometry, raw source record, credential, consent grant, or model output is included.",
       ],
     };
     try {
       await navigator.clipboard.writeText(JSON.stringify(receipt, null, 2));
-      announce("Focus context receipt copied · expires in 15 minutes");
+      announce("Copied. It works for 15 minutes.");
     } catch {
-      announce("Clipboard access was blocked; no receipt left the browser");
+      announce("Your browser did not allow copying.");
     }
   };
 
@@ -5863,7 +5863,7 @@ export default function Home() {
       setSourceObservatoryView("gaps");
       setRepositoryView("sources");
       setRepositoryOpen(true);
-      announce("Opened discovery gaps; no source was admitted");
+      announce("Opened the list of sources still to find");
       return;
     }
     const targetView: DrawerView = proposal.kind === "OPEN_METADATA" ? "metadata" : proposal.kind === "OPEN_LINEAGE" ? "lineage" : "evidence";
@@ -6151,7 +6151,7 @@ export default function Home() {
     setOfficialWorkspace("all");setOfficialSourceQuery("");setOfficialCatalogFilter("all");setSourceStatusOpen(false);setStarterPanelOpen(false);setLayerCatalogView("selected");
     setAviationShowRequest(request=>request+1);setAircraftShowRequest(request=>request+1);
     openAtlasPanel("layers",null,'[aria-label="Kansas Sky aircraft"]');
-    announce("Kansas Sky opened. Choose an observed aircraft or a retained recording.");
+    announce("Kansas Sky opened. Choose a plane or a saved flight.");
   },[announce,openAtlasPanel]);
 
   const openEarthEngineLayers = useCallback(() => {
@@ -6333,7 +6333,7 @@ export default function Home() {
             end: temporalQuery.frame,
             label: `${formatTimelineStep(temporalMode === "moving-window" ? temporalQuery.windowStart : temporalQuery.rangeStart)} ↔ ${formatTimelineStep(temporalQuery.frame)} · ${temporalMode.replace("-", " ")}`,
             mode: temporalMode === "accumulation" ? "cumulative" : "interval",
-            uncertainty: "Feature-filtered site context only; no interpolation, resampling, causal inference, or source admission.",
+            uncertainty: "Only what the sources recorded; nothing is filled in between.",
           }
           : { start: temporalQuery.frame, end: temporalQuery.frame, label: `${formatTimelineStep(temporalQuery.frame)} · ${timelineEraLabel(temporalQuery.frame, buildYearCurrent)}`, mode: "instant" },
       visibleLayers: layerOrder
@@ -6381,8 +6381,8 @@ export default function Home() {
     setLightningPlaying(false);
     setDaylightPlayback(false);
     announce(savedSnapshot
-      ? `${mode === "reports" ? "Report" : "Story"} draft resumed with its saved map snapshot`
-      : `${mode === "reports" ? "Report" : "Story"} workspace opened from the current governed map state`);
+      ? `${mode === "reports" ? "Report" : "Story"} opened again as you left it`
+      : `${mode === "reports" ? "Report" : "Story"} opened with this map view`);
   }, [announce, captureMapSnapshot, locationCameraRedacted, primaryWorkspace, researchLocationRedacted, setDaylightPlayback, setQwenOpen, subsurfacePrivate, workspaceSnapshot]);
 
   const returnToPrimaryMap = useCallback(() => {
@@ -6978,7 +6978,7 @@ export default function Home() {
     function showUnsupportedMap() {
       setSourceStates(Object.fromEntries(LAYER_REGISTRY.map((layer) => [layer.id, "error"])));
       setMaplibreProbe((current) => ({ ...current, webgl2: false, error: "WebGL2 is unavailable" }));
-      setRuntime({ kind: "unsupported", message: "WebGL2 is unavailable in this browser. A 2D view and the Layer Catalog are available." });
+      setRuntime({ kind: "unsupported", message: "This browser can’t draw the 3D map. The flat view and the list of layers still work." });
     }
 
     if (!webgl2Available()) {
@@ -7051,7 +7051,7 @@ export default function Home() {
                 setReportScope("ANALYSIS_AREA");
                 setReportGeneratedAt(new Date().toISOString());
                 updateAnalysisAreaSource(mapInstance, bounds);
-                announce("Shift-drag locked a browser-local MapLibre report area");
+                announce("Report area set");
                 return;
               }
               mapInstance.fitBounds([[bounds.west, bounds.south], [bounds.east, bounds.north]], { padding: 34, duration: motionDuration(450) });
@@ -7078,8 +7078,8 @@ export default function Home() {
           styleGenerationReadyRef.current = false;
           basemapHealth.beginStyle();
           setStyleReady(false);
-          setMaplibreProbe((current) => ({ ...current, canvasReady: false, styleLoaded: false, idle: false, tilesLoaded: false, sourcesReady: 0, error: "WebGL context lost" }));
-          setRuntime({ kind: "degraded", message: "The browser paused the map renderer. Data controls remain available while MapLibre restores the canvas." });
+          setMaplibreProbe((current) => ({ ...current, canvasReady: false, styleLoaded: false, idle: false, tilesLoaded: false, sourcesReady: 0, error: "The map stopped" }));
+          setRuntime({ kind: "degraded", message: "The browser paused the map. It will come back in a moment." });
         });
         mapCanvas.addEventListener("webglcontextrestored", () => {
           if (disposed) return;
@@ -7253,7 +7253,7 @@ export default function Home() {
           })) return;
           // MapLibre can fire load after errored tiles have settled. Do not
           // replace an already observed failure with a blocking loading state.
-          const existingFailure = degradedReason ?? (runtimeError ? `MapLibre runtime proof is incomplete: ${runtimeError}`
+          const existingFailure = degradedReason ?? (runtimeError ? `Part of the map did not load (${runtimeError})`
             : basemapHealth.warning() ?? mapMutationErrorRef.current);
           setRuntime(existingFailure ? { kind: "degraded", message: existingFailure }
             : { kind: "loading", message: `MapLibre ${version} loaded · verifying catalog layers and interactions…` });
@@ -7750,7 +7750,7 @@ export default function Home() {
           if (VECTOR_BASEMAPS.has(basemapRef.current) && !styleFallbackAttempted && shouldFallbackStandardBasemap(sourceId, Boolean(affectedLayer), Boolean(affectedOfficialContext), styleDocumentLoadedRef.current)) {
             styleFallbackAttempted = true;
             runtimeError = null;
-            const fallbackMessage = `${BASEMAPS[basemapRef.current].title} basemap unavailable; switched to the local MapLibre style. ${message}`;
+            const fallbackMessage = `${BASEMAPS[basemapRef.current].title} background did not load, so a plain one is shown. ${message}`;
             basemapRef.current = "midnight";
             setBasemap("midnight");
             setRuntime({ kind: "degraded", message: fallbackMessage });
@@ -7892,7 +7892,7 @@ export default function Home() {
           } else if (sourceId === "osm-context") {
             setRuntime({ kind: "degraded", message: `OpenStreetMap context is unavailable; provider-backed source layers remain available. ${message}` });
           } else {
-            setRuntime({ kind: "error", message: `Map runtime error: ${message}` });
+            setRuntime({ kind: "error", message: `Something went wrong on the map: ${message}` });
           }
         });
         map.on("sourcedata", (event) => {
@@ -7967,12 +7967,12 @@ export default function Home() {
               && !basemapWarning
               && !mutationError;
             if (!ready) {
-              const failedCheckMessage = probe.failedChecks.length ? `Map health checks need attention: ${probe.failedChecks.join(", ")}.` : null;
-              const next: RuntimeState = { kind: runtimeError || degradedReason || basemapWarning || mutationError || failedCheckMessage ? "degraded" : "loading", message: degradedReason ?? failedCheckMessage ?? (runtimeError ? `MapLibre runtime proof is incomplete: ${runtimeError}` : basemapWarning ?? mutationError ?? "MapLibre is waiting for all admitted local capabilities to settle…") };
+              const failedCheckMessage = probe.failedChecks.length ? `Part of the map did not load (${probe.failedChecks.join(", ")}).` : null;
+              const next: RuntimeState = { kind: runtimeError || degradedReason || basemapWarning || mutationError || failedCheckMessage ? "degraded" : "loading", message: degradedReason ?? failedCheckMessage ?? (runtimeError ? `Part of the map did not load (${runtimeError})` : basemapWarning ?? mutationError ?? "The map is loading…") };
               setRuntime((current) => sameValues(current, next) ? current : next);
               return;
             }
-            const next: RuntimeState = { kind: "ready", message: `MapLibre ${version} ready · ${LAYER_REGISTRY.length} catalog layers · interactions proven` };
+            const next: RuntimeState = { kind: "ready", message: "The map is ready" };
             setRuntime((current) => sameValues(current, next) ? current : next);
           });
         });
@@ -7983,12 +7983,12 @@ export default function Home() {
         }
         const message = mapRuntimeErrorCode("start");
         setMaplibreProbe((current) => ({ ...current, error: message }));
-        setRuntime({ kind: "error", message: `MapLibre could not start: ${message}` });
+        setRuntime({ kind: "error", message: `The map could not start: ${message}` });
       }
     }).catch(() => {
       const message = mapRuntimeErrorCode("load");
       setMaplibreProbe((current) => ({ ...current, error: message }));
-      setRuntime({ kind: "error", message: `MapLibre could not load: ${message}` });
+      setRuntime({ kind: "error", message: `The map could not load: ${message}` });
     });
 
     return () => {
@@ -8434,7 +8434,7 @@ export default function Home() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleGenerationReadyRef.current) return;
-    runMapMutation("Projection update", () => {
+    runMapMutation("The map changed shape", () => {
       applyProjectionNavigationLimits(map, projection);
       map.setProjection({ type: projection });
       // Current WMS overlays are regional Mercator tile carriers. Re-apply their
@@ -9344,7 +9344,7 @@ export default function Home() {
     if (workspaceId === "trust" && !selected) {
       setRepositoryView("transitions");
       setRepositoryOpen(true);
-      announce("Opened the trust workspace; select a map feature for its evidence record");
+      announce("Choose something on the map to see its record");
       return;
     }
 
@@ -9356,7 +9356,7 @@ export default function Home() {
       setLeftPanelMode("layers");
       setLeftOpen(true);
       window.setTimeout(() => leftPanelRef.current?.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), button:not([disabled])")?.focus(), 0);
-      announce("Opened the public-safe knowledge and layer workspace");
+      announce("Opened the list of layers");
       return;
     }
 
@@ -9366,7 +9366,7 @@ export default function Home() {
       setTimelineOpen(false);
       setRightOpen(true);
       activateDrawerView("evidence", true);
-      announce("Opened the selected feature's evidence workspace");
+      announce("Opened the record you chose");
       return;
     }
 
@@ -9377,7 +9377,7 @@ export default function Home() {
       setTimelineOpen(false);
     }
     window.setTimeout(() => mapContainerRef.current?.focus(), 0);
-    announce("Returned to the map workspace");
+    announce("Back to the map");
   };
 
   const zoomToLayer = (layer: LayerRecord) => {
@@ -9402,7 +9402,7 @@ export default function Home() {
   const captureAnalysisArea = () => {
     const map = mapRef.current;
     if (!map) {
-      announce("The map is not ready to capture an analysis area");
+      announce("The map is not ready yet");
       return;
     }
     if (locationDerivedViewRef.current) {
@@ -9421,7 +9421,7 @@ export default function Home() {
     if (map.isStyleLoaded()) updateAnalysisAreaSource(map, nextArea);
     setReportScope("ANALYSIS_AREA");
     setReportGeneratedAt(new Date().toISOString());
-    announce("Locked the current MapLibre viewport as the report area of interest");
+    announce("The report will cover what the map shows now");
   };
 
   const clearAnalysisArea = () => {
@@ -9489,7 +9489,7 @@ export default function Home() {
       if (mapRef.current?.isStyleLoaded()) updateImportPreviewSource(mapRef.current, nextVisible ? preview.featureCollection : null);
       if (nextVisible) fitImportPreview(preview);
       announce(nextVisible
-        ? `Previewing ${preview.featureCount} browser-local ${preview.sourceFormat} feature${preview.featureCount === 1 ? "" : "s"}; exact bounds remain redacted from outward artifacts`
+        ? `Previewing ${preview.featureCount} browser-local ${preview.sourceFormat} feature${preview.featureCount === 1 ? "" : "s"}; its exact edges are left out of anything you share`
         : "File inspected, but map preview is blocked outside the supported Kansas context");
     } catch (error) {
       if (inspectionGeneration !== importInspectionGenerationRef.current) return;
@@ -9848,7 +9848,7 @@ export default function Home() {
     activateMapRepresentation("terrain");
     openMapUtility("scene");
     toggleMeasure("distance");
-    announce(`Terrain investigation ready at ${verticalExaggerationRef.current.toFixed(1)}× display scale. Draw a line on the map, finish it, then preview unexaggerated DEM samples.`);
+    announce(`Ready to look at the ground at ${verticalExaggerationRef.current.toFixed(1)}× display scale. Draw a line on the map, finish it, then preview unexaggerated DEM samples.`);
   };
 
   // The dock shows the calculated day and night at the current time when the
@@ -10012,7 +10012,7 @@ export default function Home() {
       cumulativeMiles += segmentMiles;
     }
     setTerrainProfile(samples);
-    announce(samples.length ? "Display terrain profile previewed from unexaggerated renderer samples" : "No display elevation samples were available for this line");
+    announce(samples.length ? "Height profile drawn at true scale" : "No display elevation samples were available for this line");
   };
 
   const retryTerrain = () => {
@@ -10165,7 +10165,7 @@ export default function Home() {
 
   const startSceneOrbit = () => {
     const map = mapRef.current;
-    if (!map) { announce("The MapLibre camera is not ready yet"); return; }
+    if (!map) { announce("The map is still loading"); return; }
     if (projectionRef.current === "globe") { announce("Choose Tilted map or Terrain 3D before orbiting"); return; }
     if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       announce("Orbit is paused while hidden or reduced motion is enabled");
@@ -10204,7 +10204,7 @@ export default function Home() {
   const startFlyover = () => {
     const map = mapRef.current;
     if (!map) {
-      announce("The MapLibre camera is not ready yet");
+      announce("The map is still loading");
       return;
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -10263,7 +10263,7 @@ export default function Home() {
   const probeSourceConnection = (layer: LayerRecord) => {
     const map = mapRef.current;
     if (!map?.isStyleLoaded() || map.getSource(layer.sourceId)?.loaded() !== true) {
-      announce(`${layer.title} is not ready for a MapLibre source query`);
+      announce(`${layer.title} is not ready yet`);
       return;
     }
     const uniqueFeatures = new Set(map.querySourceFeatures(layer.sourceId).map((feature) => String(feature.properties?.fid ?? feature.id ?? "anonymous")));
@@ -10734,7 +10734,7 @@ export default function Home() {
 
   const inspectResearchRecord = (record: ResearchRecord) => {
     if (!researchData.records.some(item => researchIdentity(item) === researchIdentity(record))) {
-      announce("This record is no longer in the eligible loaded data. Its captured source details remain in the dossier."); return;
+      announce("This record is no longer on the map. Its details are kept below."); return;
     }
     researchResultFocusRef.current = researchIdentity(record);
     if (record.kind === "provider" && (Object.values(AVIATION_RESEARCH_SOURCE) as string[]).includes(record.sourceId)) {
@@ -10790,7 +10790,7 @@ export default function Home() {
   const reapplyRendererState = () => {
     const map = mapRef.current;
     if (!map || !styleGenerationReadyRef.current) {
-      announce("Style is not ready; renderer state was not changed");
+      announce("The map is not ready yet. Nothing was changed.");
       return;
     }
     try {
@@ -10824,12 +10824,12 @@ export default function Home() {
       ])));
       const hasKnownSourceError = Object.values(sourceStates).includes("error");
       setRuntime(hasKnownSourceError
-        ? { kind: "degraded", message: "Renderer state reapplied; known source errors remain visible for diagnosis" }
-        : { kind: "ready", message: "MapLibre renderer state reapplied from the site registry" });
-      announce(hasKnownSourceError ? "Reapplied renderer state without clearing known source errors" : "Reapplied local style, layers, time, selection, measurement, and analysis-area state");
+        ? { kind: "degraded", message: "The map was drawn again. Some layers still have a problem." }
+        : { kind: "ready", message: "The map was drawn again" });
+      announce(hasKnownSourceError ? "The map was drawn again. Some layers still have a problem." : "Reapplied local style, layers, time, selection, measurement, and analysis-area state");
     } catch {
       setRuntime({ kind: "degraded", message: `Registry reapply failed safely: ${mapRuntimeErrorCode("start")}` });
-      announce("Renderer state could not be fully reapplied; diagnostics remain available");
+      announce("Part of the map could not be drawn again");
     }
   };
 
@@ -10972,11 +10972,11 @@ export default function Home() {
         geometry: "OMITTED_FROM_RECEIPT",
       } : null,
       effects: { evidence: "NONE", policy: "NONE", release: "NONE", publication: "NONE" },
-      limitations: ["Hover previews are not claims.", "Attribution and basemap labels are context, not evidence.", "A browser-location-derived camera is redacted from URLs, receipts, shares, exports, and diagnostics."],
+      limitations: ["Hover previews are not claims.", "Attribution and basemap labels are context, not evidence.", "Your location is left out of anything you share or download."],
     };
     try {
       await navigator.clipboard.writeText(JSON.stringify(receipt, null, 2));
-      announce("Map context receipt copied · expires in 15 minutes");
+      announce("Copied. It works for 15 minutes.");
     } catch {
       announce("Clipboard access was blocked; map context stayed in the browser");
     }
@@ -11094,7 +11094,7 @@ export default function Home() {
     }
     if (record.action === "OPEN_SOURCES") {
       setRepositoryView("sources");
-      announce("Opened source discovery; no source was admitted");
+      announce("Opened the list of sources");
       return;
     }
     setRepositoryOpen(false);
@@ -11112,7 +11112,7 @@ export default function Home() {
       setLeftOpen(false);
       setRightOpen(false);
       setTimelineOpen(true);
-      announce("Opened the bounded demonstration timeline");
+      announce("Opened the timeline");
       return;
     }
     if (record.action === "OPEN_EXPORT") {
@@ -11201,7 +11201,7 @@ export default function Home() {
           sourceRole: "external DEM display context · not evidence",
           heightOverlay: {
             enabled: heightOverlayRendered,
-            method: "MapLibre color-relief from the active raster-dem; cursor and locked readings query unexaggerated terrain elevation.",
+            method: "Colors show height. The numbers are true heights, not stretched.",
             colorRampMeters: [200, 300, 400, 500, 650, 800, 1000, 1250],
             lockedReading: lockedTerrainElevation ? {
               elevationMeters: lockedTerrainElevation.meters,
@@ -11249,7 +11249,7 @@ export default function Home() {
         "No KFM domain records are released in this Site. Provider-backed map context retains its own source, time, and limitations.",
         "Map display, proximity, overlap, and screen measurement are not evidence or proof of a relationship.",
         "Any included measurement is a browser-local report input and remains approximate, not survey-grade.",
-        "Basemap and terrain services are display context; their geometry and elevation values are not KFM evidence or source admission.",
+        "The background map and the ground shape are for looking, not for measuring.",
         "Protected geometry is not reconstructed; location-derived camera coordinates remain withheld.",
         ...Array.from(new Set(records.map((record) => `${record.title}: ${record.generalization} ${record.uncertainty}`))),
       ] : null,
@@ -11291,7 +11291,7 @@ export default function Home() {
       const heightSection = heightOverlay.enabled
         ? `<section><h2>Terrain height overlay</h2><p><strong>Color relief:</strong> active, based on unexaggerated DEM elevation.</p>${lockedHeight ? `<p><strong>Locked reading:</strong> ${escapeReportHtml(lockedHeight.elevationFeet.toFixed(0))} ft / ${escapeReportHtml(lockedHeight.elevationMeters.toFixed(0))} m · ${lockedHeight.provider === "usgs-3dep" ? "USGS 3DEP" : "Mapzen"} display DEM</p>` : "<p>No cursor elevation was locked for this report.</p>"}<p class="boundary">External display DEM. Confirm vertical datum, product version, and survey requirements before using this value as authoritative evidence.</p></section>`
         : "";
-      content = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeReportHtml(report.title)}</title><style>body{font:15px/1.55 Inter,system-ui,sans-serif;color:#17201d;max-width:1100px;margin:0 auto;padding:48px}header{border-bottom:3px solid #b88b38;padding-bottom:22px;margin-bottom:28px}h1{font-size:36px;letter-spacing:-.04em;margin:0 0 8px}h2{margin-top:34px}small,.muted{color:#607069}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{border:1px solid #ccd6d1;padding:15px}.metric strong{display:block;font-size:24px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #dce3df;padding:10px;text-align:left;vertical-align:top}th{background:#f1f5f2}code{font-size:11px}li{margin:8px 0}.boundary{border-left:4px solid #b88b38;background:#f7f3ea;padding:14px 18px}@media print{body{padding:0}.boundary{break-inside:avoid}}@media(max-width:700px){body{padding:24px}.metrics{grid-template-columns:1fr 1fr}table{display:block;overflow:auto}}</style></head><body><header><small>KANSAS FRONTIER MATRIX · CUSTOM MAP REPORT</small><h1>${escapeReportHtml(report.title)}</h1><p>${escapeReportHtml(report.scope.replaceAll("_", " "))} · active time ${escapeReportHtml(report.activeTime.label)} · generated ${escapeReportHtml(generatedAt)}</p></header>${report.summary ? `<section><h2>Report summary</h2><div class="metrics"><div class="metric"><small>MATCHED KFM RECORDS</small><strong>${report.summary.matchedRecords}</strong></div><div class="metric"><small>INCLUDED KFM RECORDS</small><strong>${report.summary.includedRecords}</strong></div><div class="metric"><small>KFM LAYERS</small><strong>${report.summary.includedLayers}</strong></div><div class="metric"><small>EVIDENCE STATES</small><strong>${Object.keys(report.summary.evidenceStates).length}</strong></div></div></section>` : ""}${findings.length ? `<section><h2>Findings</h2><ol>${findings.map((finding) => `<li>${escapeReportHtml(finding)}</li>`).join("")}</ol></section>` : ""}<section><h2>Time A / Time B catalog availability</h2><div class="metrics"><div class="metric"><small>TIME A</small><strong>${escapeReportHtml(formatTimelineStep(report.temporalComparison.timeA))}</strong><span>${report.temporalComparison.timeARecordCount} records</span></div><div class="metric"><small>TIME B</small><strong>${escapeReportHtml(formatTimelineStep(report.temporalComparison.timeB))}</strong><span>${report.temporalComparison.timeBRecordCount} records</span></div><div class="metric"><small>DELTA</small><strong>${report.temporalComparison.recordDelta >= 0 ? "+" : ""}${report.temporalComparison.recordDelta}</strong><span>catalog records</span></div><div class="metric"><small>CHANGED LAYERS</small><strong>${report.temporalComparison.changedLayerCount}</strong><span>under temporal rules</span></div></div><p class="boundary">Catalog availability only—not observed change, imagery analysis, causation, or proof of an event.</p></section>${records.length ? `<section><h2>Included records</h2><table><thead><tr><th>Record</th><th>Layer / time</th><th>Evidence</th><th>Summary</th></tr></thead><tbody>${records.map((record) => `<tr><td><strong>${escapeReportHtml(record.title)}</strong><br><code>${escapeReportHtml(record.id)}</code></td><td>${escapeReportHtml(record.layer)}<br>${escapeReportHtml(record.year)}</td><td>${escapeReportHtml(record.evidenceState)}<br><code>${escapeReportHtml(record.evidenceReference)}</code></td><td>${escapeReportHtml(record.summary)}</td></tr>`).join("")}</tbody></table></section>` : ""}${limitations.length ? `<section><h2>Limitations</h2><ul>${limitations.map((limitation) => `<li>${escapeReportHtml(limitation)}</li>`).join("")}</ul></section>` : ""}<section><h2>Attribution</h2><ul>${report.attribution.map((item) => `<li><strong>${escapeReportHtml(item.layer)}:</strong> ${escapeReportHtml(item.source)}</li>`).join("")}</ul></section><p class="boundary">This report is a browser-generated public-safe demonstration artifact. It does not release, publish, admit, or authorize KFM data.</p></body></html>`;
+      content = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeReportHtml(report.title)}</title><style>body{font:15px/1.55 Inter,system-ui,sans-serif;color:#17201d;max-width:1100px;margin:0 auto;padding:48px}header{border-bottom:3px solid #b88b38;padding-bottom:22px;margin-bottom:28px}h1{font-size:36px;letter-spacing:-.04em;margin:0 0 8px}h2{margin-top:34px}small,.muted{color:#607069}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{border:1px solid #ccd6d1;padding:15px}.metric strong{display:block;font-size:24px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #dce3df;padding:10px;text-align:left;vertical-align:top}th{background:#f1f5f2}code{font-size:11px}li{margin:8px 0}.boundary{border-left:4px solid #b88b38;background:#f7f3ea;padding:14px 18px}@media print{body{padding:0}.boundary{break-inside:avoid}}@media(max-width:700px){body{padding:24px}.metrics{grid-template-columns:1fr 1fr}table{display:block;overflow:auto}}</style></head><body><header><small>KANSAS FRONTIER MATRIX · CUSTOM MAP REPORT</small><h1>${escapeReportHtml(report.title)}</h1><p>${escapeReportHtml(report.scope.replaceAll("_", " "))} · active time ${escapeReportHtml(report.activeTime.label)} · generated ${escapeReportHtml(generatedAt)}</p></header>${report.summary ? `<section><h2>Report summary</h2><div class="metrics"><div class="metric"><small>MATCHED KFM RECORDS</small><strong>${report.summary.matchedRecords}</strong></div><div class="metric"><small>INCLUDED KFM RECORDS</small><strong>${report.summary.includedRecords}</strong></div><div class="metric"><small>KFM LAYERS</small><strong>${report.summary.includedLayers}</strong></div><div class="metric"><small>EVIDENCE STATES</small><strong>${Object.keys(report.summary.evidenceStates).length}</strong></div></div></section>` : ""}${findings.length ? `<section><h2>Findings</h2><ol>${findings.map((finding) => `<li>${escapeReportHtml(finding)}</li>`).join("")}</ol></section>` : ""}<section><h2>Time A / Time B catalog availability</h2><div class="metrics"><div class="metric"><small>TIME A</small><strong>${escapeReportHtml(formatTimelineStep(report.temporalComparison.timeA))}</strong><span>${report.temporalComparison.timeARecordCount} records</span></div><div class="metric"><small>TIME B</small><strong>${escapeReportHtml(formatTimelineStep(report.temporalComparison.timeB))}</strong><span>${report.temporalComparison.timeBRecordCount} records</span></div><div class="metric"><small>DELTA</small><strong>${report.temporalComparison.recordDelta >= 0 ? "+" : ""}${report.temporalComparison.recordDelta}</strong><span>catalog records</span></div><div class="metric"><small>CHANGED LAYERS</small><strong>${report.temporalComparison.changedLayerCount}</strong><span>under temporal rules</span></div></div><p class="boundary">Catalog availability only—not observed change, imagery analysis, causation, or proof of an event.</p></section>${records.length ? `<section><h2>Included records</h2><table><thead><tr><th>Record</th><th>Layer / time</th><th>Evidence</th><th>Summary</th></tr></thead><tbody>${records.map((record) => `<tr><td><strong>${escapeReportHtml(record.title)}</strong><br><code>${escapeReportHtml(record.id)}</code></td><td>${escapeReportHtml(record.layer)}<br>${escapeReportHtml(record.year)}</td><td>${escapeReportHtml(record.evidenceState)}<br><code>${escapeReportHtml(record.evidenceReference)}</code></td><td>${escapeReportHtml(record.summary)}</td></tr>`).join("")}</tbody></table></section>` : ""}${limitations.length ? `<section><h2>Limitations</h2><ul>${limitations.map((limitation) => `<li>${escapeReportHtml(limitation)}</li>`).join("")}</ul></section>` : ""}<section><h2>Attribution</h2><ul>${report.attribution.map((item) => `<li><strong>${escapeReportHtml(item.layer)}:</strong> ${escapeReportHtml(item.source)}</li>`).join("")}</ul></section><p class="boundary">This report was made in your browser from the map you were looking at.</p></body></html>`;
       if (heightSection) content = content.replace("<section><h2>Time A / Time B", `${heightSection}<section><h2>Time A / Time B`);
       content = content.replace("</header>", () => `</header>${providerReportHtml(report.selection)}`);
       mime = "text/html";
@@ -11312,7 +11312,7 @@ export default function Home() {
     setExportGeneratedAt(review.payload.exportedAt);
     try {
       await navigator.clipboard.writeText(JSON.stringify(review.payload, null, 2));
-      announce("Public-safe export manifest copied after redaction review");
+      announce("Copied, with private details left out");
     } catch {
       announce("Clipboard access was blocked; export context stayed in the browser");
     }
@@ -11372,7 +11372,7 @@ export default function Home() {
         locationDerivedViewRef.current = true;
         setLocationCameraRedacted(true);
         mapRef.current?.easeTo({ center: [coords.longitude, coords.latitude], zoom: 10, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650 });
-        announce("Map centered locally; the location-derived camera is redacted from URLs, shares, receipts, exports, and diagnostics");
+        announce("The map is centered on you. Your location is left out of anything you share.");
       },
       () => announce("Location permission was unavailable or denied"),
       { enableHighAccuracy: false, timeout: 7000 },
@@ -11887,7 +11887,7 @@ export default function Home() {
           <span className="mark" aria-hidden="true">KFM</span>
           <span><strong className="atlas-title">Kansas Frontier Matrix</strong><small className="atlas-subtitle">Atlas Studio · Prairie Field Desk</small></span>
         </div>
-        <div className="atlas-scope-strip" aria-label="Current investigation">
+        <div className="atlas-scope-strip" aria-label="Your map">
           <SiteMenu small />
           <button type="button" className="atlas-scope-control welcome-header-find" onClick={() => openAtlasComposer("find")} aria-label="Find a county or place" aria-controls="qwen-map-panel" title="Find places, layers and sources · shortcut /"><span className="welcome-find-icon" aria-hidden="true">⌕</span><span className="welcome-find-label">Find a county or place</span></button>
           <button type="button" className="welcome-ai-entry qwen-header-entry" aria-label="Chat with KFM about this map view" title="Chat with KFM · AI assistant" onClick={(event) => qwenOpen ? closeQwenCompanion(event.currentTarget) : openAtlasComposer("explore", undefined, event.currentTarget)} aria-expanded={qwenOpen} aria-controls="qwen-map-panel"><span className="qwen-launch-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M20 11.5a8 8 0 0 1-8 8H5l-4 3 1.5-6A8 8 0 1 1 20 11.5Z"/><path d="M6.5 9h9M6.5 13h6"/></svg></span><span className="qwen-header-label">Chat<span className="qwen-header-name"> with KFM</span></span></button>
@@ -11939,7 +11939,7 @@ export default function Home() {
                 <div><span>CONTEXT COMPOSER</span><h2 id="map-context-title">Map context ready</h2></div>
                 <button type="button" onClick={() => setMapContextOpen(false)} aria-label="Close map context composer">×</button>
               </header>
-              <p>The current camera, visible layers, time, and evidence posture will carry into the next workspace.</p>
+              <p>The view, layers and date you see now go with you.</p>
               <dl>
                 <div><dt>Area</dt><dd>{selected ? selected.properties.spatialScope : analysisArea ? "Locked analysis area" : "Current viewport"}</dd></div>
                 <div><dt>Representation</dt><dd>{mapRepresentationLabel}</dd></div>
@@ -11954,11 +11954,11 @@ export default function Home() {
                   setReportLayerIds(activeLayers.map((layer) => layer.id));
                   event.currentTarget.blur();
                   openPrimaryWorkspace("reports", true);
-                }}><span aria-hidden="true">▤</span><strong>Create evidence report</strong><small>Editable findings, limits, attribution, Markdown + JSON</small></button>
+                }}><span aria-hidden="true">▤</span><strong>Create evidence report</strong><small>Write your findings and download them</small></button>
                 <button type="button" onClick={() => openPrimaryWorkspace("stories", true)}><span aria-hidden="true">◇</span><strong>Create guided story</strong><small>Build and preview ordered scenes from this exact map state</small></button>
                 <button type="button" onClick={() => { setMapContextOpen(false); setSourceObservatoryView("candidates"); setRepositoryView("sources"); setRepositoryOpen(true); announce("Opened verified candidate portals; discovery has no public effect"); }}><span aria-hidden="true">↗</span><strong>Inspect connected sources</strong><small>Official portals, intake gates, and known limits</small></button>
               </div>
-              <footer><span>DRAFT · NOT PUBLISHED</span><p>Provider-backed map context remains distinct from admitted KFM evidence.</p></footer>
+              <footer><span>DRAFT · NOT PUBLISHED</span><p>These map layers come straight from their sources and are not checked by us.</p></footer>
             </aside>}
           </div>
           <button ref={repositoryButtonRef} className="status-header-action" type="button" onClick={() => { setRepositoryView("updates"); setRepositoryOpen(true); }} aria-haspopup="dialog" aria-expanded={repositoryOpen} aria-controls={repositoryOpen ? "repository-briefing" : undefined} title="Check Site, data, and repository connections"><span aria-hidden="true">⌁</span><span>Status</span></button>
@@ -11972,9 +11972,9 @@ export default function Home() {
         {helpOpen && <aside ref={mapGuideRef} className="map-guide" role="dialog" aria-modal="false" aria-label="Map guide">
           <button className="icon-close" type="button" onClick={closeMapGuide} aria-label="Close map guide">×</button>
           <p className="panel-kicker">MAP GUIDE</p><h2>Explore a feature, then check what supports it.</h2>
-          <p>Choose a real source layer or select a mapped feature to inspect its provider, time, and limits. External context is not admitted KFM evidence.</p>
+          <p>Choose a real source layer or select a mapped feature to see its source, date and limits.</p>
           <ol><li>Search, choose an example, or enable a layer.</li><li>Select a feature.</li><li>Inspect what is supported, missing, corrected, or withheld.</li><li>Review time, lineage, and Focus Mode when you need more detail.</li></ol>
-          <p><strong>Shift + drag</strong> uses MapLibre box zoom. Map controls support coordinate navigation and camera orientation; Inspect has a keyboard-accessible feature list. Terrain uses an external display DEM when available. The comparison tool accepts browser-local road-year linework; display context is not an admitted KFM source.</p>
+          <p><strong>Shift + drag</strong> zooms to a box. The map controls can also go to a place or turn the view, and Inspect has a list you can use with a keyboard. Terrain uses an external display DEM when available. The comparison tool accepts browser-local road-year linework; display context is not an admitted KFM source.</p>
           <button className="map-guide-start" type="button" onClick={openMapGuideDiagnostics}>Map diagnostics</button>
         </aside>}
         {!welcomeShowing && primaryWorkspace === "map" && welcomeTopics.length > 0 ? <div className="map-topic-bar" data-fauna={welcomeTopics.includes("fauna")}>
@@ -12265,7 +12265,7 @@ export default function Home() {
                 <button type="button" role="tab" aria-selected={sourceObservatoryView === "gaps"} data-active={sourceObservatoryView === "gaps"} onClick={() => setSourceObservatoryView("gaps")}>Gap register <b>{SOURCE_GAPS.length}</b></button>
               </nav>
 
-              <div className="source-admission-legend" aria-label="Source admission states and record counts">
+              <div className="source-admission-legend" aria-label="Checked by us states and record counts">
                 {SOURCE_ADMISSION_STATES.filter((state): state is SourceAdmissionState => state !== "ALL").map((state) => <button key={state} type="button" data-active={sourceAdmissionState === state} onClick={() => setSourceAdmissionState((current) => current === state ? "ALL" : state)}><span>{state.replaceAll("-", " ")}</span><b>{sourceAdmissionCounts[state]}</b></button>)}
               </div>
 
@@ -12311,7 +12311,7 @@ export default function Home() {
             <div><p className="panel-kicker">{leftPanelMode === "views" ? "LIVING ATLAS" : leftPanelMode === "live" || leftPanelMode === "layers" ? "KANSAS FRONTIER MATRIX" : leftPanelMode === "places" ? "PLACES" : "STORY ATLAS"}</p><h1>{leftPanelMode === "views" ? "Investigate Kansas" : leftPanelMode === "live" || leftPanelMode === "layers" ? <>Map layers <span className="layer-panel-count">{selectedMapLayerCount} selected</span></> : leftPanelMode === "places" ? "Places + trails" : "Guided stories"}</h1></div>
             <button className="icon-close" type="button" onClick={closeLeftPanel} aria-label="Close Explorer navigation">×</button>
           </div>
-          {leftPanelMode !== "layers" && leftPanelMode !== "live" && <p className="panel-intro">{leftPanelMode === "views" ? "Start from a named question, then inspect the map, time, evidence, and report together." : leftPanelMode === "places" ? "Save complete, device-local investigations and revisit them as a trail." : "Pause on a site-local chapter, inspect its evidence state, and keep the boundary visible."}</p>}
+          {leftPanelMode !== "layers" && leftPanelMode !== "live" && <p className="panel-intro">{leftPanelMode === "views" ? "Start from a named question, then inspect the map, time, evidence, and report together." : leftPanelMode === "places" ? "Save map views on this device and go back to them." : "Pause on a site-local chapter, inspect its evidence state, and keep the boundary visible."}</p>}
           {leftPanelMode !== "layers" && leftPanelMode !== "live" && <nav className="left-panel-tabs" aria-label="Living Atlas sections">
             <button type="button" aria-current={leftPanelMode === "views" ? "page" : undefined} data-active={leftPanelMode === "views"} onClick={() => setLeftPanelMode("views")}>Views <b>{LIVING_ATLAS_VIEWS.length}</b></button>
             <button type="button" onClick={() => { setStarterPanelOpen(false); setLayerCatalogView("official"); setLeftPanelMode("layers"); }}>Map layers <b>{selectedMapLayerCount}</b></button>
@@ -12319,9 +12319,9 @@ export default function Home() {
           </nav>}
 
           <section className="atlas-view-library" hidden={leftPanelMode !== "views"} aria-labelledby="atlas-view-library-title">
-            <div className="atlas-library-heading"><div><span className="panel-kicker">DEFAULT INVESTIGATIONS</span><h2 id="atlas-view-library-title">Choose a starting question</h2></div><small>{filteredAtlasViews.length} of {LIVING_ATLAS_VIEWS.length}</small></div>
+            <div className="atlas-library-heading"><div><span className="panel-kicker">START WITH ONE OF THESE</span><h2 id="atlas-view-library-title">Choose a starting question</h2></div><small>{filteredAtlasViews.length} of {LIVING_ATLAS_VIEWS.length}</small></div>
             <label className="atlas-search-control"><span aria-hidden="true">⌕</span><span className="sr-only">Search Living Atlas views</span><input type="search" value={atlasViewQuery} onChange={(event) => setAtlasViewQuery(event.target.value)} placeholder="Search questions, domains, or time" /></label>
-            <TopicSelect label="Investigation topic" value={atlasTopic} onChange={setAtlasTopic} />
+            <TopicSelect label="Topic" value={atlasTopic} onChange={setAtlasTopic} />
             <TopicGuide value={atlasTopic} onTool={(view, element) => openMapUtility(view, element)} />
             <div className="atlas-view-list">
               {filteredAtlasViews.map((atlasView) => <article className="atlas-view-card" key={atlasView.id} data-status={atlasView.status} data-active={atlasView.profileId === activeViewProfileId}>
@@ -12334,13 +12334,13 @@ export default function Home() {
                 <footer><span>{atlasView.report}</span><button type="button" onClick={() => applyLivingAtlasView(atlasView)}>Open on map</button></footer>
                 {atlasView.syntheticProof && <LivingWatersControl mapRef={mapRef} styleReady={styleReady} flatMap={projection === "mercator" && scenePreset !== "elevation-3d"} onFlatMap={() => activateMapRepresentation("2d")} onInspect={() => { setLeftPanelMode("views"); setAtlasViewQuery(""); setLeftOpen(true); }} />}
               </article>)}
-              {filteredAtlasViews.length === 0 && <div className="catalog-empty"><strong>No matching investigations</strong><p>Try a place, domain, time, or question.</p></div>}
+              {filteredAtlasViews.length === 0 && <div className="catalog-empty"><strong>Nothing matches</strong><p>Try a place, domain, time, or question.</p></div>}
             </div>
-            <aside className="panel-boundary-note"><strong>Named view ≠ admitted data</strong><p>These views use provider-backed context. Open each source card to check its status, time, and limits.</p></aside>
+            <aside className="panel-boundary-note"><strong>Where the layers come from</strong><p>Each one comes straight from its source. Open a source to see its date and limits.</p></aside>
           </section>
 
           <section className="panel-mode-placeholder places-trail-section" hidden={leftPanelMode !== "places"} aria-labelledby="places-panel-title">
-            <div className="panel-mode-heading"><span className="panel-kicker">DEVICE-LOCAL WORKSPACES</span><h2 id="places-panel-title">Return to an investigation</h2></div>
+            <div className="panel-mode-heading"><span className="panel-kicker">SAVED ON THIS DEVICE</span><h2 id="places-panel-title">Go back to a saved view</h2></div>
             <p>Places stores camera, time, layers, comparison, report setup, and selected evidence on this device only. To keep counties and rivers with their latest readings, use <Link href="/my-places" style={{ textDecoration: "underline" }}>My places</Link>.</p>
             <div className="panel-stat-grid"><article><span>SAVED PLACES</span><strong>{savedWorkspaces.length}</strong></article><article><span>ACTIVE PLACE</span><strong>{activePlaceId ? "YES" : "NONE"}</strong></article></div>
             <article className="place-capture-card">
@@ -12352,7 +12352,7 @@ export default function Home() {
                   <button type="button" onClick={() => placeTourPlaying ? stopPlaceTour() : playPlaceTrail()} disabled={savedWorkspaces.length < 2}>{placeTourPlaying ? "Stop trail" : "▶ Play trail"}</button>
                   <button type="button" onClick={() => stepPlaceTrail(1)} disabled={savedWorkspaces.length === 0}>Next →</button>
                 </div>
-                <div className={`place-trail-list ${placesStyles.list}`} aria-label="Saved investigation places">
+                <div className={`place-trail-list ${placesStyles.list}`} aria-label="Saved places">
                   {savedWorkspaces.map((snapshot, index) => <article key={snapshot.id} data-active={activePlaceId === snapshot.id}>
                     <span className="place-stop-number">{String(index + 1).padStart(2, "0")}</span>
                     <button className="place-stop-main" type="button" onClick={() => { stopPlaceTour(false); loadSavedWorkspace(snapshot); }} aria-pressed={activePlaceId === snapshot.id}>
@@ -12360,9 +12360,9 @@ export default function Home() {
                     </button>
                     <div className="place-stop-actions"><button type="button" onClick={() => reorderSavedWorkspace(snapshot, -1)} disabled={index === 0} aria-label={`Move ${snapshot.name} earlier`}>↑</button><button type="button" onClick={() => reorderSavedWorkspace(snapshot, 1)} disabled={index === savedWorkspaces.length - 1} aria-label={`Move ${snapshot.name} later`}>↓</button><button type="button" onClick={() => deleteSavedWorkspace(snapshot, "places")} aria-label={`Delete ${snapshot.name}`}>×</button></div>
                   </article>)}
-                  {savedWorkspaces.length === 0 && <div className="map-utility-empty"><strong>No saved places yet</strong><p>Frame a useful map view, name it, and add it as the first investigation stop.</p></div>}
+                  {savedWorkspaces.length === 0 && <div className="map-utility-empty"><strong>No saved places yet</strong><p>Move the map where you want it, name it and save it as your first stop.</p></div>}
                 </div>
-                <aside className="map-utility-boundary" data-tone="privacy"><strong>Google Earth–inspired, KFM-governed.</strong><p>Places are stored only in this browser. A browser-location-derived camera is replaced with the generalized Kansas view. Stops do not upload geometry, admit sources, create EvidenceBundles, or authorize release or publication.</p></aside>
+                <aside className="map-utility-boundary" data-tone="privacy"><strong>Your own tour of the map.</strong><p>Places are kept only in this browser. Your own location is never saved in a stop.</p></aside>
 
           </section>
 
@@ -12378,7 +12378,7 @@ export default function Home() {
           {sourceStatusOpen && (leftPanelMode === "layers" || leftPanelMode === "live") && <aside ref={sourceStatusPanelRef} id="map-source-status" className="map-source-status layer-source-status" aria-label="Source status and data quality">
             <header><h2>Source status</h2><button type="button" onClick={() => closeSourceStatus()} aria-label="Back to layers">← Layers</button></header>
             <p>Today · {baselineDay} UTC. Live observations refresh as providers publish. County counts keep their Census edition, and historical gaps remain visible.</p>
-            <p>Retrieved by KFM is the response download time. Provider timestamps describe the source response; a recent download does not establish a new observation.</p>
+            <p>“Retrieved” is when we fetched it. A fresh download can still hold an old reading.</p>
             <nav className="source-status-scope" aria-label="Source status scope"><button type="button" aria-pressed={sourceStatusScope === "selected"} onClick={() => setSourceStatusScope("selected")}>On map · {visibleOfficialCount}</button><button type="button" aria-pressed={sourceStatusScope === "all"} onClick={() => setSourceStatusScope("all")}>All sources · {OFFICIAL_CONTEXT_SOURCES.length}</button></nav>
             <button type="button" onClick={(event) => openMapUtility("connections", event.currentTarget)}>Connection details</button>
             <div className="source-quality-actions"><Link href="/earth-engine">Earth Engine datasets & recipes</Link></div>
@@ -12396,9 +12396,9 @@ export default function Home() {
               <div><dt>Vertical scale</dt><dd>{verticalExaggeration.toFixed(1)}× {verticalExaggeration === 1 ? "physical" : "display"}</dd></div>
               <div><dt>Camera</dt><dd>{Math.round(view.pitch)}° pitch · {Math.round((view.bearing + 360) % 360)}° bearing</dd></div>
               <div><dt>Carrier</dt><dd>{terrainState === "READY" && attachedTerrainProviderRef.current === terrainProvider ? "Attached: " : "Selected: "}{terrainProvider === "usgs-3dep" ? "USGS 3DEP DEM" : "Mapzen Terrarium DEM"}{terrainProvider === "mapzen" && view.zoom > TERRARIUM_RENDER_MAX_ZOOM ? ` · overzoomed from z${TERRARIUM_RENDER_MAX_ZOOM}` : ""}</dd></div>
-              <div><dt>Evidence</dt><dd>Display context only</dd></div>
+              <div><dt>Use</dt><dd>Background only</dd></div>
             </dl>
-            <p>Relief is observed from the renderer. Vertical datum, analytical spacing, and KFM source admission are not asserted.</p>
+            <p>The heights are read from the picture on the screen. Don’t use them for a survey.</p>
             <div className="terrain-passport-actions">
               <button type="button" aria-pressed={topographicOverlay} onClick={toggleTopographicHeightOverlay}>{topographicOverlay ? "Hide height colors" : "Show height colors"}</button>
               <button type="button" onClick={startTerrainInvestigation}>Profile a transect</button>
@@ -12425,7 +12425,7 @@ export default function Home() {
               {activeLayers.length === 0 && <p>{visibleOfficialCount ? `${visibleOfficialCount} official context sources selected; connection states and record counts appear above.` : "No layers selected. Open Layer Catalog to choose a starting stack."}</p>}
             </div>
             {activeLayers.length > 5 && <footer>+{activeLayers.length - 5} more in Layer Catalog</footer>}
-            <p className="map-legend-note">{isCategoryBasemapKey(basemap) ? CATEGORY_BASEMAPS[basemap].legend : basemap === "standard" ? "OpenFreeMap vector context · counties, places, roads, rail, water, and labels are display context; KFM overlays remain explicit." : basemap === "kansas-aerial" ? "Kansas NG911 aerial imagery · February–April 2024 · approximately 1 foot · display context, not KFM evidence. Local flight date unresolved; independent of map time." : basemap === "imagery" ? "Satellite imagery and provider-backed overlays are display context only." : basemap === "streets" ? "OpenStreetMap reference and provider-backed overlays are display context only." : basemap === "topo" ? "USGS The National Map topographic tiles are display context only · KFM evidence remains separate." : "Site-local display style and provider-backed overlays are display context only."}</p>
+            <p className="map-legend-note">{isCategoryBasemapKey(basemap) ? CATEGORY_BASEMAPS[basemap].legend : basemap === "standard" ? "Counties, places, roads, railways and water, from OpenStreetMap by way of OpenFreeMap." : basemap === "kansas-aerial" ? "Aerial photos of Kansas from February to April 2024, about 1 foot sharp. The day differs from place to place." : basemap === "imagery" ? "Satellite pictures, for background." : basemap === "streets" ? "Streets from OpenStreetMap, for background." : basemap === "topo" ? "The U.S. Geological Survey’s topographic map, for background." : "A plain background map."}</p>
           </aside>
           </aside>}
 
@@ -12473,7 +12473,7 @@ export default function Home() {
                     <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" checked={officialVisibility[source.id]} aria-label={`${officialVisibility[source.id] ? "Hide" : "Show"} ${source.title}`} onChange={(event) => setOfficialContextVisible(source.id, event.target.checked)} /><span aria-hidden="true" /></label><i style={{ "--swatch": source.color } as React.CSSProperties} /><div><strong>{source.title}{NEW_LAYER_IDS.has(source.id) && <span className="new-layer-badge" title="Added in the November 2026 layer refresh">NEW</span>}</strong><small>{source.organization}{source.kind === "HISTORICAL_RASTER" ? " · historical composite" : ""}{source.id === "noaa-goes-geocolor" && noaaSatelliteManifest ? ` · ${noaaSatelliteProductLabel(noaaSatelliteManifest.product)}` : ""} · {catalogDisplayStatus(officialCatalogStatuses[source.id])}</small></div></div>
                 {officialVisibility[source.id] && state === "loading" && source.apiPath && <small role="status">{officialReadPhases[source.id] === "queued" ? "Waiting for a loading slot…" : "Receiving source data…"} You can hide this layer to cancel.</small>}
                 {officialVisibility[source.id] && state === "error" && <div className="layer-request-recovery">
-                  <p role="alert">{officialArchiveDays[source.id as OfficialContextFeedId] ? `Could not load ${officialArchiveDays[source.id as OfficialContextFeedId]} UTC.` : feedOutageExplanation(officialErrors[source.id]) ?? "Could not load source data."} {source.apiPath ? "This layer has no data on the map." : "Check Source quality for the failure and any retained observations."} Try again or hide it.</p>
+                  <p role="alert">{officialArchiveDays[source.id as OfficialContextFeedId] ? `Could not load ${officialArchiveDays[source.id as OfficialContextFeedId]} UTC.` : feedOutageExplanation(officialErrors[source.id]) ?? "Could not load source data."} {source.apiPath ? "This layer has no data on the map." : "Look under Source quality to see what went wrong."} Try again or hide it.</p>
                   <button type="button" disabled={heldAtFrame} onClick={(event) => {
                     // The recovery button disappears after retry; keep keyboard
                     // focus on this layer's stable control throughout acquisition.
@@ -12519,7 +12519,7 @@ export default function Home() {
                 <section className="source-time-control" aria-label={`${source.shortTitle} time controls`}>
                   <header><span>TIME · {source.id === "noaa-goes-geocolor" && noaaSatelliteProduct === "true-color" ? "IMAGE DATE UNAVAILABLE" : source.id === "nasa-lightning-climatology" ? "HISTORICAL COMPOSITE" : source.id === "usgs-streamflow" || source.id === "nws-radar" || source.id === "noaa-goes-geocolor" || source.id === "noaa-lightning-density" ? "EXACT SOURCE FRAMES" : source.id === "census-counties" ? "2020 EDITION" : "SOURCE CLOCK"}</span><strong>{source.id === "nasa-lightning-climatology" ? "1995–2014" : source.id === "noaa-lightning-density" ? "15-MIN DENSITY" : source.id === "usgs-streamflow" && streamflowArchiveDay ? `${streamflowArchiveDay} UTC` : officialArchiveDays[source.id as OfficialContextFeedId] ? `${officialArchiveDays[source.id as OfficialContextFeedId]} UTC` : source.id === "nws-radar" ? "RECENT LOOP" : source.id === "noaa-goes-geocolor" ? noaaSatelliteProduct === "true-color" ? "DAILY COMPOSITE" : "ROLLING 24 HOURS" : "CURRENT / PINNED"}</strong></header>
                   {source.id === "usgs-streamflow" ? <>
-                    <p>{streamflowArchiveDay ? "Selected UTC day · every returned observation time" : "Loaded River Pulse window · bounded sample of exact times. Station points may use a prior sample within the declared 30-minute tolerance."}{streamflowBundle ? ` · ${streamflowBundle.observations.length.toLocaleString("en-US")} observations${streamflowBundle.truncated ? " · PARTIAL / TRUNCATED" : ""}` : streamflowState === "loading" ? " · checking source" : " · no loaded frame"}</p>
+                    <p>{streamflowArchiveDay ? "Selected UTC day · every returned observation time" : "River readings at the times shown. A point may use a reading up to 30 minutes older."}{streamflowBundle ? ` · ${streamflowBundle.observations.length.toLocaleString("en-US")} observations${streamflowBundle.truncated ? " · PARTIAL / TRUNCATED" : ""}` : streamflowState === "loading" ? " · checking source" : " · no loaded frame"}</p>
                     <input type="range" min="0" max={Math.max(0, streamflowFrames.length - 1)} value={Math.max(0, safeStreamflowFrameIndex)} disabled={streamflowFrames.length < 2 || streamflowState === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => seekStreamflow(Number(event.target.value))} aria-label="River Pulse exact observation time" aria-valuetext={streamflowFrameTime ? `${streamflowFrameTime} UTC observation cursor` : "No confirmed observation"} />
                     <output>{streamflowFrames.length > 0 && streamflowFrameTime ? `${streamflowFrameTime.slice(0, 19).replace("T", " ")} UTC · frame ${safeStreamflowFrameIndex + 1}/${streamflowFrames.length}` : streamflowState === "error" ? "Source unavailable · no archive point displayed" : "No observed frame loaded"}</output>
                     <small>{streamflowBundle ? `Loaded ${streamflowBundle.query.start.slice(0, 10)} → ${streamflowBundle.query.end.slice(0, 10)} UTC; this is the checked request window, not the station’s full record.` : "Choose a station to check an older day. Provider coverage differs by station."}</small>
@@ -12528,17 +12528,17 @@ export default function Home() {
                     {streamflowArchiveDraftDay && !validStreamflowArchiveDay(streamflowArchiveDraftDay, riverArchiveMaxDay ?? currentUtcDay()) && <small id="river-archive-day-guidance" role="status">Choose a valid UTC day from 1800 through {riverArchiveMaxDay ?? currentUtcDay()}; station coverage may be shorter.</small>}
                     {riverArchiveMinDay && riverArchiveMaxDay && <ArchiveDaySlider sourceLabel="River Pulse" minDay={riverArchiveMinDay} maxDay={riverArchiveMaxDay} day={streamflowArchiveDraftDay} onSelect={setStreamflowArchiveDraftDay} nextAction="Check day on map" />}
                   </> : source.id === "noaa-goes-geocolor" ? <>
-                    <p>{noaaSatelliteManifest ? `${noaaSatelliteManifest.frameCount} ${noaaSatelliteProductLabel(noaaSatelliteManifest.product)} images · latest ${noaaSatelliteObservationLabel(noaaSatelliteManifest.frames.at(-1)!)}${noaaSatelliteManifest.freshness === "delayed" ? " · DELAYED" : ""}${noaaSatelliteManifest.partial ? " · PARTIAL CATALOG" : ""}` : state === "loading" ? noaaSatelliteProduct === "true-color" ? "Checking NOAA true-color tile service…" : "Checking NOAA image times…" : noaaSatelliteProduct === "true-color" ? "True-color cache unavailable." : "No dated NOAA image catalog loaded."}</p>
+                    <p>{noaaSatelliteManifest ? `${noaaSatelliteManifest.frameCount} ${noaaSatelliteProductLabel(noaaSatelliteManifest.product)} images · latest ${noaaSatelliteObservationLabel(noaaSatelliteManifest.frames.at(-1)!)}${noaaSatelliteManifest.freshness === "delayed" ? " · DELAYED" : ""}${noaaSatelliteManifest.partial ? " · PARTIAL CATALOG" : ""}` : state === "loading" ? noaaSatelliteProduct === "true-color" ? "Checking NOAA true-color tile service…" : "Checking NOAA image times…" : noaaSatelliteProduct === "true-color" ? "The satellite picture did not load." : "No dated NOAA image catalog loaded."}</p>
                     <input type="range" min="0" max={Math.max(0, (noaaSatelliteManifest?.frameCount ?? 0) - 1)} value={Math.max(0, noaaSatelliteManifest?.frames.findIndex((frame) => frame.kind === noaaSatelliteFrame?.kind && frame.observedAt === noaaSatelliteFrame.observedAt) ?? 0)} disabled={!noaaSatelliteManifest || noaaSatelliteManifest.frameCount < 2 || state === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => { const frame = noaaSatelliteManifest?.frames[Number(event.target.value)]; if (frame) selectNoaaSatelliteFrame(frame); }} aria-label="NOAA satellite exact image frame" aria-valuetext={noaaSatelliteFrame ? noaaSatelliteObservationLabel(noaaSatelliteFrame) : "No dated image selected"} />
                     <output>{noaaSatelliteFrame ? `Selected ${noaaSatelliteProductLabel(noaaSatelliteFrame.kind)}: ${noaaSatelliteObservationLabel(noaaSatelliteFrame)}${"objectId" in noaaSatelliteFrame ? ` · raster ${noaaSatelliteFrame.objectId}` : ""} · ${state.toUpperCase()}` : "No image selected"}</output>
-                    <small>{noaaSatelliteManifest ? `Catalog checked ${drawerTimestamp(noaaSatelliteManifest.retrievedAt)}. ${noaaSatelliteManifest.product === "visible" ? "GeoColor is unavailable; this is daylight-dependent GOES visible imagery from NOAA nowCOAST." : noaaSatelliteManifest.product === "true-color" ? "The official true-color tile cache supplies no image date or scan time. Checked time is retrieval only; this is not claimed live or dated." : "Imagery is locked to the selected NOAA raster ID."} Older selected frames are not live. This is visual cloud context, not a fire or smoke finding.` : noaaSatelliteProduct === "true-color" ? "The official composite cache must be checked before display. Its image date is unavailable; NOAA imagery is informational." : "A dated source image is required before any tile is shown. NOAA imagery is informational."}</small>
+                    <small>{noaaSatelliteManifest ? `Catalog checked ${drawerTimestamp(noaaSatelliteManifest.retrievedAt)}. ${noaaSatelliteManifest.product === "visible" ? "GeoColor is unavailable; this is daylight-dependent GOES visible imagery from NOAA nowCOAST." : noaaSatelliteManifest.product === "true-color" ? "NOAA gives no date for this satellite picture. The time shown is when we checked." : "Imagery is locked to the selected NOAA raster ID."} Older selected frames are not live. This is visual cloud context, not a fire or smoke finding.` : noaaSatelliteProduct === "true-color" ? "This satellite picture is still being checked. NOAA gives no date for it." : "A dated source image is required before any tile is shown. NOAA imagery is informational."}</small>
                     <div className="source-time-actions"><button type="button" disabled={!noaaSatelliteManifest || state === "loading"} onClick={() => { const latest = noaaSatelliteManifest?.frames.at(-1); if (latest) selectNoaaSatelliteFrame(latest); }}>Newest image</button><button type="button" disabled={state === "loading" || heldAtFrame} onClick={() => void refreshNoaaSatelliteFrames()}>Refresh frames</button><a href="https://www.nesdis.noaa.gov/imagery/satellite-maps/earth-real-time" target="_blank" rel="noreferrer">NOAA Earth in Real-Time ↗</a><a href={NOAA_SATELLITE_PRODUCTS[noaaSatelliteProduct].serviceUrl} target="_blank" rel="noreferrer">{noaaSatelliteProductLabel(noaaSatelliteProduct)} catalog</a>{noaaSatelliteManifest?.product === "visible" && <a href="https://nowcoast.noaa.gov/" target="_blank" rel="noreferrer">NOAA nowCOAST ↗</a>}</div>
                   </> : source.id === "nws-radar" ? <>
-                    <p>{noaaRadarManifest ? `${noaaRadarLoopFrames.length} exact scans in ${noaaRadarLoopSpan === "all" ? "the full NOAA live window" : `the selected ${noaaRadarLoopSpan}-minute loop`} · ${noaaRadarManifest.gapCount} detected gaps` : noaaRadarManifestState === "loading" ? "Checking NOAA frames" : "No verified radar manifest loaded"}</p>
+                    <p>{noaaRadarManifest ? `${noaaRadarLoopFrames.length} exact scans in ${noaaRadarLoopSpan === "all" ? "the full NOAA live window" : `the selected ${noaaRadarLoopSpan}-minute loop`} · ${noaaRadarManifest.gapCount} detected gaps` : noaaRadarManifestState === "loading" ? "Checking NOAA frames" : "No radar pictures loaded"}</p>
                     <input type="range" min="0" max={Math.max(0, noaaRadarLoopFrames.length - 1)} value={Math.max(0, noaaRadarFrameIndex)} disabled={!noaaRadarRenderable || noaaRadarLoopFrames.length < 2 || noaaRadarFrameLoadState === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => { const index = Number(event.target.value); const frame = noaaRadarLoopFrames[index]; if (!frame) return; setNoaaRadarPlaying(false); setNoaaRadarFollowLatest(index === noaaRadarLoopFrames.length - 1); applyNoaaRadarFrame(frame); }} aria-label="NOAA radar exact scan time" aria-valuetext={noaaRadarActiveFrame ?? "No confirmed radar scan"} />
                     <output>{noaaRadarFrameTime ? `${noaaRadarFrameTime.slice(0, 19).replace("T", " ")} UTC · ${noaaRadarFrameLoadState === "loading" ? "loading" : noaaRadarDisplayState.toLowerCase()}` : "No confirmed scan rendered"}</output>
                     <small>Rolling confirmed scans only. Older radar days open in the separate Event Observatory map; they are not replayed on this map.</small>
-                    <small>Choose an archive UTC day in the playback controls above. 1995 is the archive adapter’s earliest query bound, not proof that every day has radar imagery. Older days use a separate map and source.</small>
+                    <small>Choose a day in the playback controls above. The archive starts in 1995, and some days have no pictures. Older days use a separate map.</small>
                   </> : source.id === "noaa-lightning-density" ? <div className="lightning-source-control" data-signal={lightningPreview}>
                     <p>Ground-network strike density in 8 × 8 km cells for each advertised 15-minute interval.</p>
                     <output>{lightningFrame ? `Selected frame ${lightningFrame.slice(0, 16).replace("T", " ")} UTC` : "No NOAA frame loaded"}</output>
@@ -12568,7 +12568,7 @@ export default function Home() {
                 {source.id === "nws-forecast-wind" && <div className="wind-arrow-source-card" data-state={windArrowState}>
                   <strong>Wind direction &amp; speed</strong>
                   <p>Open-Meteo NCEP GFS supplies the 10 m forecast speed and direction. Streamlines move toward the forecast direction; with motion off, arrows mark the model points. Wind-from bearings describe where wind comes from. Spacing and motion are illustrative, not measured particle paths.</p>
-                  <output aria-live="polite">{!officialVisibility[source.id] ? "Turn on Wind direction & speed to show the forecast" : heldAtFrame ? "Held by atlas year" : windArrowState === "READY" && windArrowFrame ? `Valid ${windArrowFrame.validTimeUtc.replace("T", " ").slice(0, 16)} UTC · ${windArrowFrame.samples.length} model grid points · retrieved ${windArrowFrame.retrievedAtUtc.replace("T", " ").slice(0, 16)} UTC${windArrowDirect ? " · direct provider request" : " · Site adapter"} · ${reducedMotion ? "Direction arrows for reduced motion" : dynamicEffects ? "Streamlines moving with model direction" : "Direction arrows; ambient motion off"}` : windArrowState === "ERROR" ? "Model unavailable or outside Kansas · no wind flow drawn" : "Checking model direction and valid time…"}</output>
+                  <output aria-live="polite">{!officialVisibility[source.id] ? "Turn on Wind direction & speed to show the forecast" : heldAtFrame ? "Held by atlas year" : windArrowState === "READY" && windArrowFrame ? `Valid ${windArrowFrame.validTimeUtc.replace("T", " ").slice(0, 16)} UTC · ${windArrowFrame.samples.length} model grid points · retrieved ${windArrowFrame.retrievedAtUtc.replace("T", " ").slice(0, 16)} UTC${windArrowDirect ? " · direct provider request" : " "} · ${reducedMotion ? "Direction arrows for reduced motion" : dynamicEffects ? "Streamlines moving with model direction" : "Direction arrows; ambient motion off"}` : windArrowState === "ERROR" ? "Model unavailable or outside Kansas · no wind flow drawn" : "Checking model direction and valid time…"}</output>
                   {windArrowState === "READY" && windArrowFrame && <details className="wind-arrow-samples">
                     <summary>Inspect model grid points</summary>
                     <label>Grid point<select value={windArrowSampleIndex} onChange={(event) => setWindArrowSampleIndex(Number(event.target.value))}>{windArrowFrame.samples.map((sample, index) => <option key={`${sample.latitude},${sample.longitude}`} value={index}>Point {index + 1} · {sample.latitude.toFixed(3)}° N, {Math.abs(sample.longitude).toFixed(3)}° W</option>)}</select></label>
@@ -12612,13 +12612,13 @@ export default function Home() {
             {officialWorkspace === "transport" && <p className="official-workspace-land-note">Kansas roads and active or abandoned railroad references from KDOT, plus optional DeFlock community-reported ALPR areas. Each overlay has its own visibility and opacity, over your chosen basemap. Source designations are not live traffic, train movement, public access, or historical reconstruction.</p>}
             {officialWorkspace === "land" && <p className="official-workspace-land-note">BLM PLSS images are provider-current Kansas survey reference; inspect identifiers at the map center from a layer’s Options. The separate MLRS oil-and-gas lease overlays show only authorized or closed Kansas cases with direct PLSS match scores 0–3. They omit generalized and unmapped cases and are not exact lease boundaries, ownership, drilling, or production. <a href="https://glorecords.blm.gov/" target="_blank" rel="noreferrer">Search official GLO patents, plats, and field notes ↗</a> Reviewed GLO overlays and KFM land releases remain pending.</p>}
             {officialWorkspace === "transport" && <p className="layer-journey-intro">Bridge age, historic designation, and recorded closure are separate filters. Historical roads are KDOT’s 1918 map, not proof of present abandonment. A verified statewide closed-road history and demolished-bridge inventory are not connected yet; no missing route is inferred closed.</p>}
-            <p>{!buildYearCurrent ? `Current sources are held because this site was built for ${OFFICIAL_CONTEXT_PRESENT_FRAME}. NASA’s fixed lightning climatology remains available as historical context.` : year === OFFICIAL_CONTEXT_PRESENT_FRAME ? "Operational sources have their own observation clocks. NASA lightning climatology is a separate 1995–2014 historical composite. Both are map context only." : `Operational sources selected for the map are held at ${temporalScopeLabel}; choose Present to display them. NASA’s fixed climate field is independent of this atlas year.`}</p>
+            <p>{!buildYearCurrent ? `Current sources are held because this site was built for ${OFFICIAL_CONTEXT_PRESENT_FRAME}. NASA’s fixed lightning climatology remains available as historical context.` : year === OFFICIAL_CONTEXT_PRESENT_FRAME ? "Each live source has its own time. NASA’s lightning map is an average for 1995 to 2014." : `Operational sources selected for the map are held at ${temporalScopeLabel}; choose Present to display them. NASA’s fixed climate field is independent of this atlas year.`}</p>
             <div className="official-context-pulse" aria-label="Live source connection status">
               <div><span><small>RETURNED FEATURES</small><strong>{officialFeatureCount.toLocaleString("en-US")}</strong></span><span><small>SELECTED SOURCES</small><strong>{officialReadyCount}/{visibleOfficialCount} settled</strong></span><span><small>LATEST RETRIEVAL</small><strong>{officialLatestRetrievedAt ? `${new Date(officialLatestRetrievedAt).toLocaleString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false })} UTC` : "Not yet"}</strong></span></div>
               <nav aria-label="Official data actions"><button type="button" disabled={!buildYearCurrent || officialRefreshPlan.count === 0 || officialLoadingCount > 0} onClick={refreshVisibleOfficialContext}>{!buildYearCurrent ? "Rebuild required" : officialRefreshPlan.reason === "historical" ? `Held until ${formatTimelineStep(OFFICIAL_CONTEXT_PRESENT_FRAME)}` : officialLoadingCount > 0 ? "Refreshing…" : `Refresh ${officialRefreshPlan.count} selected`}</button><button type="button" disabled={visibleOfficialCount === 0} onClick={hideAllOfficialContext}>Hide all</button></nav>
             </div>
             </details>
-            <footer><code>EXTERNAL SOURCE → FIXED ADAPTER → MAP DISPLAY</code><span>Evidence held at admission, release, and EvidenceBundle gates · <a href="https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3393" target="_blank" rel="noreferrer">governance issue #3393 ↗</a></span></footer>
+            <footer><code>STRAIGHT FROM THE SOURCE</code><span>Not checked by us yet · <a href="https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3393" target="_blank" rel="noreferrer">governance issue #3393 ↗</a></span></footer>
           </section>
 
           <div className="local-layer-settings" hidden={!earthEngineContext.enabled || layerCatalogView === "official" || layerCatalogView === "selected" && !matchingCatalogEntries.some(entry => entry.imagery)}>
@@ -12660,7 +12660,7 @@ export default function Home() {
           </div>
         </aside>
 
-        <section className="map-stage" data-underground={undergroundOpen ? "true" : undefined} data-live-dock={liveDockVisible || glmFlashesEnabled} data-radar-loop={showRadarDock} data-raster-fallback={runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0} aria-label="Kansas MapLibre Explorer">
+        <section className="map-stage" data-underground={undergroundOpen ? "true" : undefined} data-live-dock={liveDockVisible || glmFlashesEnabled} data-radar-loop={showRadarDock} data-raster-fallback={runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0} aria-label="Kansas Explorer">
 
           <div ref={mapInformationHostRef} className="maplibregl-ctrl-top-right map-information-home" role="group" aria-label="Map information and source attribution" />
 
@@ -12892,7 +12892,7 @@ export default function Home() {
             photoreal={activeCategoryMap.tools?.includes("photoreal") ? { on: basemap === "photoreal", landscapes: PHOTOREAL_LANDSCAPES, place: photorealPlace, depth: verticalExaggeration } : undefined}
             onPhotoreal={showPhotoreal}
             reviewed={reviewedSource ? { source: REVIEWED_SOURCE_LABEL[reviewedSource], on: reviewed.on, loading: reviewed.status === "loading",
-              reason: reviewed.status === "withheld" && reviewed.reason ? REVIEWED_REASONS[reviewed.reason] ?? "No reviewed snapshot can be shown." : reviewedSource === "newberry-county-history" && reviewed.product && !reviewedData ? `This snapshot belongs to ${reviewed.product.effectiveDay}. Set the map to that boundary date to show it.` : null,
+              reason: reviewed.status === "withheld" && reviewed.reason ? REVIEWED_REASONS[reviewed.reason] ?? "There is no saved copy to show." : reviewedSource === "newberry-county-history" && reviewed.product && !reviewedData ? `This copy belongs to ${reviewed.product.effectiveDay}. Set the map to that boundary date to show it.` : null,
               effectiveDay: reviewed.product?.effectiveDay, historical: reviewedSource === "newberry-county-history",
               count: reviewed.history.length, index: reviewed.index, publishedAt: reviewedTime(reviewed.history[reviewed.index]?.publishedAt), capturedFor: reviewedTime(reviewed.product?.bucketAt),
               features: reviewed.product?.data.features.length ?? null, freshness: reviewed.product?.freshness ?? null, playing: reviewed.playing, motionAllowed: !reducedMotion && reviewedSource !== "newberry-county-history",
@@ -13015,7 +13015,7 @@ export default function Home() {
           {runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0 && <EarthEngineRasterFallback manifests={earthEngineContext.manifests} display={earthEngineDisplay} onOpenLayers={openEarthEngineLayers} />}
           {(runtime.kind === "loading" || runtime.kind === "error") && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
             <span className="runtime-spinner" aria-hidden="true" />
-            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : "Map runtime unavailable"}</strong>
+            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : "The map can’t open here"}</strong>
             <p>{terrainStartupLoading ? "Waiting for USGS 3DEP elevation tiles…" : runtime.message}</p>
             {terrainStartupLoading && <button type="button" onClick={() => {
               chooseTerrainProviderByHand("mapzen");
@@ -13023,7 +13023,7 @@ export default function Home() {
             }}>Use Mapzen display terrain</button>}
             {runtime.kind === "error" && <button type="button" onClick={() => window.location.reload()}>Reload map</button>}
           </div>}
-          {runtime.kind === "degraded" && <div className="runtime-degraded-banner" role="status" aria-live="polite"><strong>Partial map degradation</strong><span>{runtime.message}</span></div>}
+          {runtime.kind === "degraded" && <div className="runtime-degraded-banner" role="status" aria-live="polite"><strong>Part of the map is missing</strong><span>{runtime.message}</span></div>}
           {!buildYearCurrent && <div className="build-year-warning" role="status" aria-live="assertive"><strong>Current layers paused</strong><span>This site was built for {OFFICIAL_CONTEXT_PRESENT_FRAME}. Rebuild it for the current UTC year before displaying live sources.</span></div>}
           {temporalNoData.length > 0 && <div className="no-time-data" role="status"><strong>No compatible record for {temporalScopeLabel} in {temporalNoData.map((layer) => layer.title).join(", ")}</strong><span>Other active layers remain visible; choose an available frame or change the sweep semantics.</span></div>}
 
@@ -13067,7 +13067,7 @@ export default function Home() {
 
                     <fieldset className="report-control-group"><legend>Geographic scope</legend><div className="report-scope-grid">
                       <button type="button" aria-pressed={reportScope === "VIEWPORT"} onClick={() => setReportScope("VIEWPORT")}><strong>Map extent</strong><small>Records inside the current viewport</small></button>
-                      <button type="button" aria-pressed={reportScope === "ANALYSIS_AREA"} disabled={!analysisArea} onClick={() => setReportScope("ANALYSIS_AREA")}><strong>Locked area</strong><small>{analysisArea ? `${analysisAreaRecordCount} compatible records` : "Capture an area from Map controls"}</small></button>
+                      <button type="button" aria-pressed={reportScope === "ANALYSIS_AREA"} disabled={!analysisArea} onClick={() => setReportScope("ANALYSIS_AREA")}><strong>Locked area</strong><small>{analysisArea ? `${analysisAreaRecordCount} compatible records` : "Set an area from Map controls"}</small></button>
                       <button type="button" aria-pressed={reportScope === "VISIBLE_LAYERS"} onClick={() => setReportScope("VISIBLE_LAYERS")}><strong>Visible layers</strong><small>Statewide records in active layers</small></button>
                       <button type="button" aria-pressed={reportScope === "SELECTION"} disabled={!selected} onClick={() => setReportScope("SELECTION")}><strong>Selection</strong><small>{selectedProviderReport?.status === "WITHHELD" ? "Selection details withheld" : selected?.properties.title ?? "Select a map feature first"}</small></button>
                     </div></fieldset>
@@ -13088,10 +13088,10 @@ export default function Home() {
                       })}</div>
                     </fieldset>
 
-                    <fieldset className="report-control-group saved-workspace-control"><legend>Saved workspaces</legend>
+                    <fieldset className="report-control-group saved-workspace-control"><legend>Saved maps</legend>
                       <PlacesSaveControls context="workspace" count={savedWorkspaces.length} name={workspaceName} notice={placeNotice} removedName={removedPlace?.snapshot.name ?? null} focusRequest={placeFocus} onName={setWorkspaceName} onSave={saveCurrentWorkspace} onBackup={downloadPlacesBackup} onUndo={() => undoRemovedPlace("workspace")} />
                       <p>Stores camera, active time, Time A/B comparison, layers, opacity, selection, and report settings only on this device.</p>
-                      <div className={`saved-workspace-list ${placesStyles.legacyList}`}>{savedWorkspaces.map((snapshot) => <article key={snapshot.id}><button type="button" onClick={() => loadSavedWorkspace(snapshot)}><strong>{snapshot.name}</strong><small>{new Date(snapshot.savedAt).toLocaleString()} · {snapshot.report?.layerIds?.length ?? 0} report layers</small></button><button type="button" onClick={() => deleteSavedWorkspace(snapshot, "workspace")} aria-label={`Delete ${snapshot.name}`}>×</button></article>)}{savedWorkspaces.length === 0 && <div><strong>No saved workspaces</strong><small>Save the current analysis setup to return to it later on this device.</small></div>}</div>
+                      <div className={`saved-workspace-list ${placesStyles.legacyList}`}>{savedWorkspaces.map((snapshot) => <article key={snapshot.id}><button type="button" onClick={() => loadSavedWorkspace(snapshot)}><strong>{snapshot.name}</strong><small>{new Date(snapshot.savedAt).toLocaleString()} · {snapshot.report?.layerIds?.length ?? 0} report layers</small></button><button type="button" onClick={() => deleteSavedWorkspace(snapshot, "workspace")} aria-label={`Delete ${snapshot.name}`}>×</button></article>)}{savedWorkspaces.length === 0 && <div><strong>No saved maps</strong><small>Save the current analysis setup to return to it later on this device.</small></div>}</div>
                     </fieldset>
                   </div>
 
@@ -13099,7 +13099,7 @@ export default function Home() {
                     <header><div><span>LIVE REPORT PREVIEW</span><h4>{providerReportTitle.trim() || "Kansas map data report"}</h4><p>{reportScope.replaceAll("_", " ")} · active map time {temporalScopeLabel} · {reportDetail}</p></div><strong>{reportRecords.length} KFM RECORD{reportRecords.length === 1 ? "" : "S"}</strong></header>
                     {selectedProviderReport && <section className="report-preview-section" aria-label="Selected provider source context">
                       <span>SELECTED PROVIDER SOURCE CONTEXT</span>
-                      <aside className="report-boundary"><strong>EXTERNAL_CONTEXT_ONLY · No KFM EvidenceBundle attached</strong><p>{selectedProviderReport.boundary}</p></aside>
+                      <aside className="report-boundary"><strong>From an outside source · not reviewed by KFM</strong><p>{selectedProviderReport.boundary}</p></aside>
                       {selectedProviderReport.context ? <>
                         <h4>{selectedProviderReport.context.title}</h4><p>{selectedProviderReport.context.summary}</p>
                         <dl className="evidence-facts">
@@ -13114,11 +13114,11 @@ export default function Home() {
                         <p>{selectedProviderReport.context.fieldBasis}</p>
                         {selectedProviderReport.context.sourceUrl && <a href={selectedProviderReport.context.sourceUrl} target="_blank" rel="noreferrer">Open provider source ↗</a>}
                         <p><strong>Source use boundary:</strong> {selectedProviderReport.context.sourceBoundary}</p><p><strong>Response / availability limitation:</strong> {selectedProviderReport.context.limitation}</p><p><strong>Attribution:</strong> {selectedProviderReport.context.attribution}</p>
-                      </> : <p>{selectedProviderReport.status === "INCOMPATIBLE" ? "Selection is incompatible with the active map time; source details are omitted." : "Selection details are withheld for privacy or unavailable public provenance."}</p>}
+                      </> : <p>{selectedProviderReport.status === "INCOMPATIBLE" ? "Selection is incompatible with the active map time; source details are omitted." : "These details are private, or their public source is not known."}</p>}
                     </section>}
                     {(reportQuery || reportEvidenceFilter !== "ALL") && <div className="report-active-filters"><span>ACTIVE FILTERS</span>{reportQuery && <b>Search: {reportQuery}</b>}{reportEvidenceFilter !== "ALL" && <b>{reportEvidenceFilter.replaceAll("_", " ")}</b>}<button type="button" onClick={() => { setReportQuery(""); setReportEvidenceFilter("ALL"); }}>Clear</button></div>}
                     {reportSections.summary && <div className="report-metrics" aria-label="Report summary metrics"><article><span>KFM records</span><strong>{reportRecords.length}</strong></article><article><span>KFM layers</span><strong>{reportLayerSummary.length}</strong></article><article><span>Evidence states</span><strong>{Object.keys(reportEvidenceCounts).length}</strong></article><article><span>Selection</span><strong>{selected ? "1" : "0"}</strong></article></div>}
-                    {measurementGeometryMode && <section className="report-preview-section"><span>MEASUREMENT INPUT</span><p>{measurement} · {measureUnit === "imperial" ? "miles / square miles" : "kilometers / square kilometers"}. Browser-local approximation is carried into JSON as a report input, not as evidence.</p></section>}
+                    {measurementGeometryMode && <section className="report-preview-section"><span>MEASUREMENT INPUT</span><p>{measurement} · {measureUnit === "imperial" ? "miles / square miles" : "kilometers / square kilometers"}. Measured on your screen, so it is approximate.</p></section>}
                     {reportSections.findings && <section className="report-preview-section"><span>FINDINGS</span><ol>{reportFindings.map((finding) => <li key={finding}>{finding}</li>)}</ol></section>}
                     <section className="report-preview-section report-temporal-comparison"><span>TIME A / TIME B CATALOG AVAILABILITY</span><div className="report-metrics"><article><span>{formatTimelineStep(compareTimeA)}</span><strong>{reportTemporalComparison.timeARecordCount}</strong><small>scoped records</small></article><article><span>{formatTimelineStep(compareTimeB)}</span><strong>{reportTemporalComparison.timeBRecordCount}</strong><small>scoped records</small></article><article><span>DELTA</span><strong>{reportTemporalComparison.recordDelta >= 0 ? "+" : ""}{reportTemporalComparison.recordDelta}</strong><small>catalog records</small></article><article><span>CHANGED</span><strong>{reportTemporalComparison.changedLayerCount}</strong><small>included layers</small></article></div><p>Applies this report’s layer, evidence, query, selection, visibility, viewport, or analysis-area scope to both times. Catalog availability is not observed change or imagery analysis.</p></section>
                     {reportSections.records && <section className="report-preview-section"><span>RECORDS</span><div className="report-record-table" role="table" aria-label="Included report records">
@@ -13126,8 +13126,8 @@ export default function Home() {
                       {reportRecords.length === 0 && <div className="report-empty"><strong>{LAYER_REGISTRY.length === 0 ? "No released KFM records included" : "No KFM records included"}</strong><p>{emptyReportFindings(selectedProviderReport?.status ?? null, LAYER_REGISTRY.length === 0).slice(1).join(" ")}</p></div>}
                     </div></section>}
                     {reportSections.evidence && reportRecords.length > 0 && <section className="report-preview-section"><span>EVIDENCE DISTRIBUTION</span><div className="report-evidence-grid">{Object.entries(reportEvidenceCounts).sort((left, right) => right[1] - left[1]).map(([state, count]) => <article key={state}><strong>{count}</strong><span>{state}</span></article>)}</div></section>}
-                    {reportSections.limitations && <aside className="report-boundary"><strong>Use boundary</strong><p>No KFM domain records are released in this Site. A generated report preserves limitations and cannot admit or release data.</p></aside>}
-                    <footer><span role="status">Free report exports</span><div><button type="button" onClick={() => { void copyCustomReport(); }}>Copy report</button><button type="button" onClick={() => downloadCustomReport("json")}>Report data .json</button><button className="report-download-primary" type="button" onClick={() => downloadCustomReport("html")}>Download report .html</button></div></footer>
+                    {reportSections.limitations && <aside className="report-boundary"><strong>Use boundary</strong><p>The report keeps the source and limits of everything in it.</p></aside>}
+                    <footer><span role="status">Free report exports</span><div><button type="button" onClick={() => { void copyCustomReport(); }}>Copy report</button><button type="button" onClick={() => downloadCustomReport("json")}>Report data (JSON)</button><button className="report-download-primary" type="button" onClick={() => downloadCustomReport("html")}>Download report .html</button></div></footer>
                   </article>
                 </div>
               </section>}
@@ -13153,13 +13153,13 @@ export default function Home() {
                   <div><dt>Projection</dt><dd>{projection}</dd></div>
                 </dl>
                 <section className="analysis-area-card" data-active={Boolean(analysisArea)} aria-labelledby="analysis-area-title">
-                  <header><div><span>MAPLIBRE VIEWPORT ANALYSIS</span><h4 id="analysis-area-title">Area of interest</h4></div><strong>{analysisArea ? "LOCKED" : "NOT SET"}</strong></header>
+                  <header><div><span>THE AREA OF YOUR REPORT</span><h4 id="analysis-area-title">Area of interest</h4></div><strong>{analysisArea ? "LOCKED" : "NOT SET"}</strong></header>
                   {analysisArea
                     ? <><dl><div><dt>West / east</dt><dd>{analysisArea.west.toFixed(4)}° / {analysisArea.east.toFixed(4)}°</dd></div><div><dt>South / north</dt><dd>{analysisArea.south.toFixed(4)}° / {analysisArea.north.toFixed(4)}°</dd></div><div><dt>Compatible records</dt><dd>{analysisAreaRecordCount}</dd></div><div><dt>Report scope</dt><dd>{reportScope === "ANALYSIS_AREA" ? "ACTIVE" : "AVAILABLE"}</dd></div></dl><div><button type="button" onClick={captureAnalysisArea}>Update from viewport</button><button type="button" onClick={fitAnalysisArea}>Fit area</button><button type="button" onClick={() => { setReportScope("ANALYSIS_AREA"); setReportGeneratedAt(new Date().toISOString()); openMapUtility("report"); }}>Build area report</button><button type="button" onClick={clearAnalysisArea}>Clear</button></div></>
                     : <><p>Lock the current viewport as a stable rectangular analysis area. You can pan elsewhere while reports continue using the locked extent.</p><button type="button" onClick={captureAnalysisArea} disabled={locationCameraRedacted}>Lock current viewport</button></>}
                   <footer>Released KFM domain registry is empty · viewport geometry is context, not evidence</footer>
                 </section>
-                <div className="map-control-group box-drag-control"><header><strong>Shift-drag action</strong><span>MapLibre box selection</span></header><div className="map-segmented-control"><button type="button" aria-pressed={boxDragMode === "zoom"} onClick={() => { boxDragModeRef.current = "zoom"; setBoxDragMode("zoom"); announce("Shift-drag now zooms to the drawn box"); }}>Zoom to box</button><button type="button" aria-pressed={boxDragMode === "report-area"} onClick={() => { boxDragModeRef.current = "report-area"; setBoxDragMode("report-area"); announce("Shift-drag now locks a browser-local report area"); }}>Capture report area</button></div><p className="map-control-note">Hold Shift and drag on the map. Capture mode converts the box to the locked report scope; it does not select evidence or edit source data.</p></div>
+                <div className="map-control-group box-drag-control"><header><strong>Shift-drag action</strong><span>Choose a box on the map</span></header><div className="map-segmented-control"><button type="button" aria-pressed={boxDragMode === "zoom"} onClick={() => { boxDragModeRef.current = "zoom"; setBoxDragMode("zoom"); announce("Shift-drag now zooms to the drawn box"); }}>Zoom to box</button><button type="button" aria-pressed={boxDragMode === "report-area"} onClick={() => { boxDragModeRef.current = "report-area"; setBoxDragMode("report-area"); announce("Shift-drag now locks a browser-local report area"); }}>Set the report area</button></div><p className="map-control-note">Hold Shift and drag on the map. The report will cover that box.</p></div>
                 <form className="map-coordinate-form" onSubmit={goToCoordinates}>
                   <header><strong>Go to coordinates</strong><span>Supported Kansas context extent</span></header>
                   <div>
@@ -13174,20 +13174,20 @@ export default function Home() {
                   <label><span><strong>Pitch</strong><output>{Math.round(view.pitch)}°</output></span><input type="range" min="0" max="60" step="1" value={Math.round(view.pitch)} onChange={(event) => mapRef.current?.easeTo({ pitch: Number(event.target.value), duration: 0 })} /></label>
                 </div>
                 <div className="map-control-group"><header><strong>Gesture mode</strong><span>One unified map control system</span></header><div className="map-segmented-control"><button type="button" aria-pressed={gestureMode === "cooperative"} onClick={() => setMapGestureMode("cooperative")}>Cooperative</button><button type="button" aria-pressed={gestureMode === "direct"} onClick={() => setMapGestureMode("direct")}>Direct</button></div><p className="map-control-note">Cooperative mode requires a modifier key for wheel zoom and two fingers for touch pan, reducing accidental page trapping. Direct mode gives the map immediate gesture control.</p></div>
-                <aside className="map-utility-boundary" data-tone="privacy"><strong>Location privacy</strong><p>Browser location is used only to move the local camera. While that camera remains location-derived, shared URLs use generalized Kansas defaults plus a redaction marker, receipts and exports use withheld markers, and diagnostics omit coordinates. Fit Kansas clears the private camera.</p></aside>
-                <aside className="map-utility-boundary"><strong>Keyboard alternative</strong><p>Use Inspect for a searchable feature list, Layer Catalog for visibility and opacity, and these controls for camera actions without relying on pointer gestures.</p></aside>
+                <aside className="map-utility-boundary" data-tone="privacy"><strong>Location privacy</strong><p>Your location is only used to move the map. It is left out of links, reports and downloads. Fit Kansas clears the private camera.</p></aside>
+                <aside className="map-utility-boundary"><strong>Without a mouse</strong><p>Use Inspect for a searchable feature list, Layer Catalog for visibility and opacity, and these controls for camera actions without relying on pointer gestures.</p></aside>
                 </div></details>
               </section>}
 
               {mapUtilityView === "history" && <HistoricalTopoControl map={mapRef.current} styleReady={styleReady} locationPrivate={locationCameraRedacted} />}
 
               {mapUtilityView === "inspect" && <section id="map-utility-view-inspect" role="region" aria-labelledby="map-utility-title" className="map-utility-section">
-                <div className="map-utility-section-heading"><span>INSPECT</span><h3>Feature index + context receipt</h3><p>Map hover appears as a preview in the Evidence Drawer. A click or explicit Inspect action selects one feature for full details.</p></div>
+                <div className="map-utility-section-heading"><span>INSPECT</span><h3>List of what is on the map</h3><p>Map hover appears as a preview in the Evidence Drawer. A click or explicit Inspect action selects one feature for full details.</p></div>
                 <article className="map-utility-card map-context-card">
                   <header><span>MAP CONTEXT</span><strong>{selected?.properties.title ?? "No committed selection"}</strong></header>
                   <dl><div><dt>Active time</dt><dd>{temporalScopeLabel}</dd></div><div><dt>Visible layers</dt><dd>{visibleCount}</dd></div><div><dt>Selection</dt><dd>{selected ? selected.properties.evidenceState : "NONE"}</dd></div><div><dt>Halo</dt><dd>{selectedLayerHidden ? "HIDDEN LAYER" : selectedTimeMismatch ? "OUTSIDE TIME" : selectedEvidenceFiltered ? "FILTERED" : selected ? "VISIBLE" : "NONE"}</dd></div></dl>
                   <div className="map-utility-actions">
-                    <button type="button" onClick={() => void copyMapContextReceipt()}>Copy 15-minute map context receipt</button>
+                    <button type="button" onClick={() => void copyMapContextReceipt()}>Copy this map view</button>
                     <button type="button" onClick={clearSelection} disabled={!selected}>Clear selection</button>
                   </div>
                 </article>
@@ -13200,7 +13200,7 @@ export default function Home() {
                 </section>
 
                 {mapQueryCandidates.length > 1 && <section className="map-overlap-chooser" aria-labelledby="overlap-title">
-                  <div><span>OVERLAP CHOOSER</span><h4 id="overlap-title">{mapQueryCandidates.length} features share this map point</h4><p>Choose one explicitly; the renderer will not silently prefer draw order.</p></div>
+                  <div><span>OVERLAP CHOOSER</span><h4 id="overlap-title">{mapQueryCandidates.length} features share this map point</h4><p>Several things are here. Choose one.</p></div>
                   {mapQueryCandidates.map((candidate) => <button key={`${candidate.layerId}:${candidate.featureId}`} type="button" onClick={() => selectIndexedFeature(candidate.layerId, candidate.featureId)}><span>{candidate.layerTitle} · {candidate.sourceYear}</span><strong>{candidate.title}</strong><small>{candidate.evidenceState}</small></button>)}
                 </section>}
 
@@ -13241,7 +13241,7 @@ export default function Home() {
                   {([
                     ["2d", "2D map", "Mercator · terrain off"],
                     ["terrain", "Terrain 3D", terrainState === "READY" ? "DEM ready" : terrainState === "ERROR" ? "DEM unavailable" : "Loading DEM"],
-                    ["globe", "Globe", "Globe projection"],
+                    ["globe", "Globe", "Globe"],
                   ] as const).map(([id, title, detail]) => <button key={id} type="button" aria-pressed={!undergroundOpen && (id === "terrain" ? scenePreset === "elevation-3d" : id === "globe" ? projection === "globe" : projection === "mercator" && scenePreset !== "elevation-3d")} onClick={() => chooseMapMenuRepresentation(id)}><span>{id === "terrain" ? "3D" : id === "globe" ? "◎" : "2D"}</span><strong>{title}</strong><small>{detail}</small></button>)}
                   <button type="button" aria-label="Underground recorded layers" aria-pressed={undergroundOpen} onClick={() => { toggleUnderground(); setUndergroundFocusRequest((request) => request + 1); }}><span>↓</span><strong>Underground</strong><small>Recorded logs, cores &amp; aquifers</small></button>
                 </section>
@@ -13253,9 +13253,9 @@ export default function Home() {
                 <BasemapCacheControls />
                 <label className="appearance-basemap">Terrain elevation source<select aria-label="Terrain elevation source" disabled={scenePreset !== "elevation-3d"} value={terrainProvider} onChange={event => chooseTerrainProviderByHand(event.target.value as "mapzen" | "usgs-3dep")}><option value="mapzen">Mapzen · display DEM</option><option value="usgs-3dep">USGS 3DEP · Kansas detail</option></select></label>
                 <section className="renderer-capability-list" aria-label="Renderer capability status">
-                  <article data-state="ready"><span>WORKS NOW</span><strong>2D, globe, camera, measurement</strong><small>Direct MapLibre state changes</small></article>
+                  <article data-state="ready"><span>WORKS NOW</span><strong>2D, globe, camera, measurement</strong><small>Change the map</small></article>
                   <article data-state={terrainState === "ERROR" ? "held" : "context"}><span>{terrainState === "READY" ? "DISPLAY ONLY" : terrainState}</span><strong>Terrain relief + profile preview</strong><small>External DEM; not KFM evidence</small></article>
-                  <article data-state="context"><span>CONTEXT ONLY</span><strong>HMS smoke · Shake stations · hazard overlays</strong><small>Live-source controls stay in Layers; no model, alert, waveform, or evidence claim is implied</small></article>
+                  <article data-state="context"><span>FROM THE SOURCE</span><strong>HMS smoke · Shake stations · hazard overlays</strong><small>Live-source controls stay in Layers; no model, alert, waveform, or evidence claim is implied</small></article>
                 </section>
 
                 <section className="terrain-height-instrument" aria-labelledby="terrain-height-title">
@@ -13269,9 +13269,9 @@ export default function Home() {
                 </section>
 
                 <section className="terrain-investigation" aria-labelledby="terrain-investigation-title">
-                  <header><div><span>TERRAIN INVESTIGATION</span><h4 id="terrain-investigation-title">Relief → transect → profile → evidence</h4></div><strong>{verticalExaggeration.toFixed(1)}× DISPLAY</strong></header>
+                  <header><div><span>LOOK AT THE GROUND</span><h4 id="terrain-investigation-title">Relief → transect → profile → evidence</h4></div><strong>{verticalExaggeration.toFixed(1)}× DISPLAY</strong></header>
                   <ol><li data-complete={scenePreset === "elevation-3d"}>Enable real display relief</li><li data-complete={measurementGeometryMode === "distance" && measureCoordinateCount >= 2}>Draw and finish a transect</li><li data-complete={terrainProfile.length > 0}>Preview unexaggerated samples</li><li data-complete={Boolean(selected)}>Select a feature for evidence</li></ol>
-                  <div className="terrain-investigation-actions"><button type="button" onClick={startTerrainInvestigation}>Start terrain investigation</button><button type="button" onClick={previewTerrainProfile} disabled={terrainState !== "READY" || measurementGeometryMode !== "distance" || measureCoordinateCount < 2}>Preview display profile</button></div>
+                  <div className="terrain-investigation-actions"><button type="button" onClick={startTerrainInvestigation}>Look at the ground here</button><button type="button" onClick={previewTerrainProfile} disabled={terrainState !== "READY" || measurementGeometryMode !== "distance" || measureCoordinateCount < 2}>Preview display profile</button></div>
                   {terrainProfile.length > 0 ? <div className="terrain-profile-preview" aria-label="Display-only terrain profile">
                     <header><strong>{terrainProfile.length} samples</strong><span>{terrainProfile.at(-1)?.distanceMiles.toFixed(1)} mi transect · exaggeration ignored</span></header>
                     <div>{terrainProfile.map((sample, index) => {
@@ -13281,8 +13281,8 @@ export default function Home() {
                       const height = maximum === minimum ? 50 : 18 + ((sample.elevationMeters - minimum) / (maximum - minimum)) * 72;
                       return <i key={`${sample.distanceMiles}-${index}`} style={{ height: `${height}%` }} title={`${sample.distanceMiles.toFixed(1)} mi · ${sample.elevationMeters.toFixed(0)} m`} />;
                     })}</div>
-                    <footer><span>{Math.min(...terrainProfile.map((sample) => sample.elevationMeters)).toFixed(0)} m</span><span>Renderer preview only—not analytical elevation or report evidence</span><span>{Math.max(...terrainProfile.map((sample) => sample.elevationMeters)).toFixed(0)} m</span></footer>
-                  </div> : <p>Draw a line with two or more points and finish it. The preview samples the active display DEM at unexaggerated scale; the governed analytical 3DEP profile remains held.</p>}
+                    <footer><span>{Math.min(...terrainProfile.map((sample) => sample.elevationMeters)).toFixed(0)} m</span><span>Read from the picture; don’t use it for a survey</span><span>{Math.max(...terrainProfile.map((sample) => sample.elevationMeters)).toFixed(0)} m</span></footer>
+                  </div> : <p>Draw a line with two or more points to see the heights along it, at true scale.</p>}
                 </section>
 
                 <div className="scene-control-grid">
@@ -13309,7 +13309,7 @@ export default function Home() {
                 </div>
 
                 <section className="terrain-source-ledger" aria-labelledby="terrain-source-ledger-title">
-                  <header><div><span>3D SOURCE LEDGER</span><h4 id="terrain-source-ledger-title">Terrain, structures, authoritative candidate + renderer contract</h4></div><strong>{scenePreset === "elevation-3d" ? terrainState : "ROLE-SEPARATED"}</strong></header>
+                  <header><div><span>3D SOURCE LEDGER</span><h4 id="terrain-source-ledger-title">Ground, buildings and better sources</h4></div><strong>{scenePreset === "elevation-3d" ? terrainState : "ROLE-SEPARATED"}</strong></header>
                   {scenePreset === "elevation-3d" && <div className="terrain-runtime-actions" role="status" aria-live="polite">
                     <p><strong>Live terrain:</strong> {terrainState === "READY" ? `${terrainProvider === "usgs-3dep" ? "USGS 3DEP" : "Mapzen"} DEM ready at ${verticalExaggeration.toFixed(2)}×` : terrainState === "ERROR" ? "DEM request failed; the 2D evidence path remains usable." : `Requesting ${terrainProvider === "usgs-3dep" ? "USGS 3DEP" : "Mapzen"} elevation tiles…`}</p>
                     {terrainState === "ERROR" && <button type="button" onClick={retryTerrain}>Retry terrain source</button>}
@@ -13321,7 +13321,7 @@ export default function Home() {
                     <p>{source.boundary}</p>
                     <a href={source.sourceUrl} target="_blank" rel="noreferrer">Open primary source ↗</a>
                   </article>)}</div>
-                  <p className="terrain-source-law">Rendered relief is visual context. Only a pinned, lineage-preserving, reviewed and released KFM artifact may support an elevation claim.</p>
+                  <p className="terrain-source-law">The ground on this map is for looking. For exact heights, use the official survey.</p>
                 </section>
 
                 <aside className="map-utility-boundary" data-tone="warning"><strong>3D preserves the 2D evidence path.</strong><p>Terrain 3D samples an external raster DEM for display and may exaggerate it; Structures 3D extrudes only provider-supplied building heights. Neither changes evidence, fills missing heights, or asserts a KFM release. No synthetic elevation extrusion layer is offered. Select any visible feature to inspect the same Evidence Drawer used in 2D.</p></aside>
@@ -13329,9 +13329,9 @@ export default function Home() {
               </section>}
 
               {mapUtilityView === "connections" && <section id="map-utility-view-connections" role="region" aria-labelledby="map-utility-title" className="map-utility-section source-connections-section">
-                <div className="map-utility-section-heading"><span>SOURCE CONNECTIONS</span><h3>Official feeds + network context + local registry</h3><p>Inspect bounded official adapters and raster services, external display carriers, and every site-local registry connection. Operational context remains separate from KFM evidence.</p></div>
+                <div className="map-utility-section-heading"><span>SOURCE CONNECTIONS</span><h3>Official feeds + network context + local registry</h3><p>See every source this map uses and whether it is working.</p></div>
                 <div className="source-connection-summary" aria-label="Source connection summary">
-                  <article><span>READY</span><strong>{sourceStateCounts.ready}/{LAYER_REGISTRY.length}</strong><small>MapLibre sources loaded</small></article>
+                  <article><span>READY</span><strong>{sourceStateCounts.ready}/{LAYER_REGISTRY.length}</strong><small>Sources loaded</small></article>
                   <article><span>VISIBLE</span><strong>{visibleCount}</strong><small>Registry layers drawing now</small></article>
                   <article><span>RENDERERS</span><strong>{LAYER_REGISTRY.reduce((count, layer) => count + layer.renderers.length, 0)}</strong><small>Style layers connected</small></article>
                   <article><span>NETWORK</span><strong>{visibleOfficialCount + activeExternalContextCount}/{OFFICIAL_CONTEXT_SOURCES.length + EXTERNAL_CONTEXT_SOURCES.length}</strong><small>Official + external carriers selected</small></article>
@@ -13341,11 +13341,11 @@ export default function Home() {
                   <label><span className="sr-only">Filter source connections</span><select value={connectionFilter} onChange={(event) => setConnectionFilter(event.target.value as typeof connectionFilter)}><option value="ALL">All connections</option><option value="VISIBLE">Visible only</option><option value="READY">Ready only</option><option value="ERROR">Errors only</option></select></label>
                 </div>
                 <section className="official-connection-ledger" aria-labelledby="official-connection-ledger-title">
-                  <header><div><span>OFFICIAL SOURCE PIPELINES</span><h4 id="official-connection-ledger-title">Fixed Kansas adapters + disclosed raster services</h4></div><strong>{officialFeatureCount} SELECTED FEATURES</strong></header>
-                  <p>Only allowlisted endpoints are connected. Feed failures stay visible; zero features is time-stamped and never interpreted as statewide safety or completeness.</p>
+                  <header><div><span>OFFICIAL SOURCES</span><h4 id="official-connection-ledger-title">Where the map’s layers come from</h4></div><strong>{officialFeatureCount} SELECTED FEATURES</strong></header>
+                  <p>When a source fails, it says so here. No records does not mean nothing happened.</p>
                   <div className="official-connection-grid">{filteredOfficialContextConnections.map(({ source, visible, activeAtFrame, state, featureCount, retrievedAt, limitation, temporalSupport }) => <article className="official-connection-card" key={source.id} data-state={state} data-held={visible && !activeAtFrame}>
                     <header><div><span>{source.kind.replaceAll("_", " ")}</span><h5>{source.title}</h5><code>{source.endpointLabel}</code></div><strong>{visible && !activeAtFrame ? "HELD" : state.toUpperCase()}</strong></header>
-                    <div className="official-connection-path"><span>OFFICIAL</span><i>→</i><span>{source.kind === "SNAPSHOT_GEOJSON" ? "DATED SNAPSHOT" : source.apiPath || source.managedAdapterPath ? "FIXED ADAPTER" : "WMS / TILES"}</span><i>→</i><span>MAP CONTEXT</span><i>⊣</i><span>EVIDENCE HELD</span></div>
+                    <div className="official-connection-path"><span>OFFICIAL</span><i>→</i><span>{source.kind === "SNAPSHOT_GEOJSON" ? "SAVED COPY" : source.apiPath || source.managedAdapterPath ? "LIVE SOURCE" : "WMS / TILES"}</span><i>→</i><span>MAP CONTEXT</span><i>⊣</i><span>EVIDENCE HELD</span></div>
                     <dl><div><dt>Mapped</dt><dd>{featureCount ?? (source.apiPath || source.managedAdapterPath || source.kind === "SNAPSHOT_GEOJSON" ? "NOT LOADED" : "RASTER TILES · NO FEATURES")}</dd></div><div><dt>Retrieved</dt><dd>{retrievedAt ? new Date(retrievedAt).toLocaleString() : "No tile retrieval clock"}</dd></div><div><dt>Cadence</dt><dd>{source.cadence}</dd></div><div><dt>Temporal support</dt><dd>{temporalSupport.axis.replaceAll("-", " ")} · {temporalSupport.supportedFrames.map(formatTimelineStep).join(", ")}</dd></div><div><dt>Evidence role</dt><dd>{source.evidenceRole.replaceAll("_", " ")}</dd></div></dl>
                     <p>{limitation ?? source.boundary}</p><aside><strong>Failure boundary</strong><span>{source.fallback}</span></aside>
                     <footer><button type="button" onClick={() => setOfficialContextVisible(source.id, !visible)}>{visible ? "Hide" : "Show"}</button>{source.apiPath && <button type="button" disabled={state === "loading"} onClick={() => void refreshOfficialContext(source.id as OfficialContextFeedId)}>Refresh</button>}{source.id === "usgs-streamflow" && <button type="button" disabled={state === "loading" || !activeAtFrame} onClick={() => void refreshSelectedStreamflow()}>Refresh observations</button>}{source.id === "noaa-nwps-gauges" && <button type="button" disabled={state === "loading" || !activeAtFrame} onClick={() => void refreshNoaaHydrologyNetwork()}>Refresh status</button>}<a href={source.sourceUrl} target="_blank" rel="noreferrer">Source ↗</a><a href={source.serviceUrl} target="_blank" rel="noreferrer">{source.id === "raspberry-shake-stations" ? "StationView ↗" : "Service ↗"}</a></footer>
@@ -13354,7 +13354,7 @@ export default function Home() {
                 </section>
                 <section className="external-context-ledger" aria-labelledby="external-context-ledger-title">
                   <header><div><span>EXTERNAL NETWORK CONTEXT</span><h4 id="external-context-ledger-title">Browser-requested display carriers</h4></div><strong>{activeExternalContextCount} SELECTED</strong></header>
-                  <p>Only the selected carriers make map requests. The local Midnight and Prairie styles make no basemap request. Rendering success proves display availability only—not source admission, fitness, accuracy, freshness, or evidence support.</p>
+                  <p>Only the background you choose is loaded. Midnight and Prairie load nothing from outside.</p>
                   <div className="external-context-grid">
                     {filteredExternalContextConnections.map(({ source, active, state }) => <article className="external-context-card" key={source.id} data-state={state.toLowerCase()}>
                       <header><div><span>{source.kind.replaceAll("_", " ")} · {source.requestMode.replaceAll("_", " ")}</span><h5>{source.title}</h5><code>{source.endpointLabel}</code></div><strong>{state.replaceAll("_", " ")}</strong></header>
@@ -13368,20 +13368,20 @@ export default function Home() {
                 <div className="source-connection-list">
                   {filteredSourceConnections.map(({ layer, state, activity, visible, compatibleCount, viewportCount, probeCount }) => <article key={layer.id} className="source-connection-card" data-state={state} data-visible={visible}>
                     <header><div><span>{layer.domain} · {layer.sourceType}</span><h4>{layer.title}</h4><code>{layer.sourceId}</code></div><strong>{state.toUpperCase()}</strong></header>
-                    <div className="source-connection-path" aria-label={`${layer.title} renderer connection`}><span>REGISTRY</span><i>→</i><span>{activity}</span><i>→</i><span>{layer.renderers.length} RENDERER{layer.renderers.length === 1 ? "" : "S"}</span><i>→</i><span>{visible ? "DRAWING" : "HIDDEN"}</span></div>
+                    <div className="source-connection-path" aria-label={`${layer.title} connection`}><span>REGISTRY</span><i>→</i><span>{activity}</span><i>→</i><span>{layer.renderers.length} RENDERER{layer.renderers.length === 1 ? "" : "S"}</span><i>→</i><span>{visible ? "DRAWING" : "HIDDEN"}</span></div>
                     <dl><div><dt>Time-compatible</dt><dd>{compatibleCount}</dd></div><div><dt>In viewport</dt><dd>{viewportCount}</dd></div><div><dt>Source probe</dt><dd>{probeCount === undefined ? "NOT RUN" : `${probeCount} UNIQUE`}</dd></div><div><dt>Attribution</dt><dd>{layer.attribution}</dd></div></dl>
                     <footer><button type="button" onClick={() => setVisibility((current) => { const next = { ...current, [layer.id]: !current[layer.id] }; visibilityRef.current = next; return next; })}>{visible ? "Hide" : "Show"}</button><button type="button" onClick={() => zoomToLayer(layer)}>Fit</button><button type="button" onClick={() => probeSourceConnection(layer)} disabled={state !== "ready"}>Probe source</button><button type="button" onClick={() => inspectSourceConnection(layer)}>Records</button></footer>
                   </article>)}
                   {filteredSourceConnections.length === 0 && filteredExternalContextConnections.length === 0 && filteredOfficialContextConnections.length === 0 && <div className="map-utility-empty"><strong>No source connections match</strong><p>Clear the search or choose another connection state.</p></div>}
                 </div>
-                <aside className="map-utility-boundary" data-tone="warning"><strong>Connection status is renderer health, not source admission.</strong><p>The current view may contact the external carriers disclosed above; provider resources and availability remain external. A READY source or successful query does not prove rights, freshness, evidence, policy approval, release, or publication.</p></aside>
+                <aside className="map-utility-boundary" data-tone="warning"><strong>“Connected” means it loads, not that we have checked it.</strong><p>The current view may contact the external carriers disclosed above; provider resources and availability remain external. A READY source or successful query does not prove rights, freshness, evidence, policy approval, release, or publication.</p></aside>
               </section>}
 
               {mapUtilityView === "import" && <section id="map-utility-view-import" role="region" aria-labelledby="map-utility-title" className="map-utility-section import-preview-section">
-                <div className="map-utility-section-heading"><span>LOCAL IMPORT PREVIEW</span><h3>Inspect before any admission handoff</h3><p>Open a small KML or GeoJSON file in this browser. Supported points, lines, and polygons can appear as a temporary MapLibre overlay while structure, extent, temporal fields, attribution gaps, and sensitivity signals remain explicit.</p></div>
+                <div className="map-utility-section-heading"><span>YOUR OWN FILE</span><h3>See your own file on the map</h3><p>Open a small KML or GeoJSON file. Its points, lines and shapes appear on the map until you leave. Nothing is uploaded.</p></div>
                 <div className="import-path-grid" aria-label="Import preview boundary">
                   <article><span>01</span><strong>Parse locally</strong><small>No upload, network link, or external asset fetch.</small></article>
-                  <article><span>02</span><strong>Inspect + preview</strong><small>MapLibre draws only supported local geometry.</small></article>
+                  <article><span>02</span><strong>Inspect + preview</strong><small>Some shapes in a file may not be drawn.</small></article>
                   <article><span>03</span><strong>Stop at review</strong><small>No registry, report-data, evidence, or publication effect.</small></article>
                 </div>
                 <label className="import-dropzone" data-busy={importBusy} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }} onDrop={(event) => { event.preventDefault(); void inspectImportFile(event.dataTransfer.files[0]); }}>
@@ -13389,7 +13389,7 @@ export default function Home() {
                   <span aria-hidden="true">⇧</span><strong>{importBusy ? "Inspecting file…" : "Choose or drop KML / GeoJSON"}</strong><small>Maximum 2 MB · browser memory only · raw file is never stored</small>
                 </label>
                 {importError && <div className="import-error" role="alert"><strong>Preview blocked</strong><p>{importError}</p></div>}
-                {!importPreview && !importError && <div className="map-utility-empty import-empty"><strong>No local file inspected</strong><p>Use this surface for structure and map-fit review. It is intentionally not a source-ingestion or upload workflow.</p></div>}
+                {!importPreview && !importError && <div className="map-utility-empty import-empty"><strong>No local file inspected</strong><p>The file stays on your device.</p></div>}
                 {importPreview && <>
                   <div className="import-preview-summary" aria-label="Local import preview summary">
                     <article><span>FORMAT</span><strong>{importPreview.sourceFormat}</strong><small>{(importPreview.fileSizeBytes / 1024).toFixed(1)} KB</small></article>
@@ -13411,11 +13411,11 @@ export default function Home() {
                   <div className="import-check-list" aria-label="Import inspection checks">{importPreview.checks.map((check) => <article key={check.id} data-state={check.state}><span>{check.label}</span><p>{check.detail}</p><strong>{check.state}</strong></article>)}</div>
                   <div className="map-utility-actions import-preview-actions"><button type="button" disabled={!importPreview.renderAllowed} onClick={toggleImportPreview}>{importPreviewVisible ? "Hide preview" : "Show preview"}</button><button type="button" disabled={!importPreview.renderAllowed} onClick={() => fitImportPreview()}>Fit preview</button><button type="button" onClick={() => void copyImportPreviewAudit()}>Copy inspection</button><button type="button" onClick={clearImportPreview}>Clear</button></div>
                 </>}
-                <aside className="map-utility-boundary" data-tone="warning"><strong>Temporary Places, KFM-style: inspectable but unadmitted.</strong><p>The overlay never enters the Layer Catalog, Evidence Drawer, saved workspaces, reports, exports, registry, or repository. URL references, KML network links, overlays, models, tracks, and external resources are counted or warned about and are never fetched.</p></aside>
+                <aside className="map-utility-boundary" data-tone="warning"><strong>Your file stays on your device.</strong><p>It is shown on the map only. It is not saved, shared or put in a report. Links inside the file are never opened.</p></aside>
               </section>}
 
               {mapUtilityView === "compare" && <section id="map-utility-view-compare" role="region" aria-labelledby="map-utility-title" className="map-utility-section layer-compare-section">
-                <div className="map-utility-section-heading"><span>COMPARE</span><h3>Time + layer investigation</h3><p>Compare catalog availability across two times, then inspect two registry layers without flattening source role, release posture, or sensitivity into a single score.</p></div>
+                <div className="map-utility-section-heading"><span>COMPARE</span><h3>Compare two dates or layers</h3><p>Compare catalog availability across two times, then inspect two registry layers without flattening source role, release posture, or sensitivity into a single score.</p></div>
                 <section className="road-year-study" aria-labelledby="road-year-study-title">
                   <header><div><span>HISTORICAL ROAD STUDY · LOCAL PREVIEW</span><h4 id="road-year-study-title">Candidate road linework by map edition</h4></div><strong>{roadStudyLayers.length}/{ROAD_STUDY_MAX_LAYERS} loaded</strong></header>
                   <p>Choose local GeoJSON linework for each map edition, then compare up to four editions with separate colors and opacity. The available derived files trace colored marks printed on maps; they are incomplete and approximately positioned. This preview does not detect or verify road changes. Missing years remain unknown.</p>
@@ -13434,24 +13434,24 @@ export default function Home() {
                   </article>)}{roadStudyLayers.length === 0 && <div className="map-utility-empty"><strong>No road linework loaded</strong><p>Choose local candidate GeoJSON files to compare printed map editions. The Site does not bundle or publish the quarantined road traces.</p></div>}</div>
                   <footer>Source leads: <a href={KDOT_HISTORIC_STATE_MAPS_URL} target="_blank" rel="noreferrer">KDOT historic state maps ↗</a> · <a href={KDOT_PAST_COUNTY_MAPS_URL} target="_blank" rel="noreferrer">KDOT county map archive ↗</a>. Written permission was reported by the project owner; its exact terms and each map-to-line transform still need review before repository admission or publication.</footer>
                 </section>
-                <div className="map-utility-empty"><strong>No released domain-layer pair is available</strong><p>Use the source-backed map layers for observed or dated context. A/B domain comparison will return when two governed layers are available; this view does not invent records to fill the gap.</p></div>
+                <div className="map-utility-empty"><strong>No released domain-layer pair is available</strong><p>Choose layers with records first. There is nothing to compare yet.</p></div>
               </section>}
 
               {mapUtilityView === "measure" && <section id="map-utility-view-measure" role="region" aria-labelledby="map-utility-title" className="map-utility-section">
                 <div className="map-utility-section-heading"><span>MEASURE</span><h3>Browser-local screen measurement</h3><p>Choose a geometry, then click the map to add points. Undo resumes a completed measurement for explicit editing.</p></div>
-                <div className="map-control-group"><header><strong>Draw and measure</strong><span>{measureMode ? "ADDING POINTS" : measurementGeometryMode ? "COMPLETE / PAUSED" : analysisArea ? "RECTANGLE AOI SET" : "IDLE"}</span></header><div className="map-choice-grid map-draw-grid"><button type="button" aria-label="Point" aria-pressed={measurementGeometryMode === "point"} onClick={() => beginMapMeasurement("point")}><strong>Point</strong><small>One browser-local marker</small></button><button type="button" aria-label="Line" aria-pressed={measurementGeometryMode === "distance"} onClick={() => beginMapMeasurement("distance")}><strong>Line</strong><small>Distance approximation</small></button><button type="button" aria-label="Polygon" aria-pressed={measurementGeometryMode === "area"} onClick={() => beginMapMeasurement("area")}><strong>Polygon</strong><small>Area approximation</small></button><button type="button" aria-label="Rectangle" aria-pressed={Boolean(analysisArea)} onClick={captureAnalysisArea} disabled={locationCameraRedacted}><strong>Rectangle</strong><small>Capture current viewport AOI</small></button></div><p className="map-control-note">Point, line, and polygon geometry stays in this browser. Rectangle captures the current viewport or use Shift-drag in report-area mode for a custom box. None is admitted evidence.</p></div>
-                <div className="map-control-group"><header><strong>Units</strong><span>Also updates the MapLibre scale bar</span></header><div className="map-segmented-control"><button type="button" aria-pressed={measureUnit === "imperial"} onClick={() => changeMeasureUnit("imperial")}>Miles / sq mi</button><button type="button" aria-pressed={measureUnit === "metric"} onClick={() => changeMeasureUnit("metric")}>Kilometers / km²</button></div></div>
+                <div className="map-control-group"><header><strong>Draw and measure</strong><span>{measureMode ? "ADDING POINTS" : measurementGeometryMode ? "COMPLETE / PAUSED" : analysisArea ? "RECTANGLE AOI SET" : "IDLE"}</span></header><div className="map-choice-grid map-draw-grid"><button type="button" aria-label="Point" aria-pressed={measurementGeometryMode === "point"} onClick={() => beginMapMeasurement("point")}><strong>Point</strong><small>One browser-local marker</small></button><button type="button" aria-label="Line" aria-pressed={measurementGeometryMode === "distance"} onClick={() => beginMapMeasurement("distance")}><strong>Line</strong><small>Distance approximation</small></button><button type="button" aria-label="Polygon" aria-pressed={measurementGeometryMode === "area"} onClick={() => beginMapMeasurement("area")}><strong>Polygon</strong><small>Area approximation</small></button><button type="button" aria-label="Rectangle" aria-pressed={Boolean(analysisArea)} onClick={captureAnalysisArea} disabled={locationCameraRedacted}><strong>Rectangle</strong><small>Use what the map shows now</small></button></div><p className="map-control-note">What you draw stays in this browser. Rectangle takes what the map shows now; hold Shift and drag to draw your own box.</p></div>
+                <div className="map-control-group"><header><strong>Units</strong><span>Also changes the scale bar</span></header><div className="map-segmented-control"><button type="button" aria-pressed={measureUnit === "imperial"} onClick={() => changeMeasureUnit("imperial")}>Miles / sq mi</button><button type="button" aria-pressed={measureUnit === "metric"} onClick={() => changeMeasureUnit("metric")}>Kilometers / km²</button></div></div>
                 <article className="map-measure-status" aria-live="polite"><span>{measurementGeometryMode?.toUpperCase() ?? "NO MEASUREMENT"}</span><strong>{measurement}</strong><small>{measureMode ? "Click the map to add points." : measurementGeometryMode ? "Finished geometry remains on the map until cleared." : "Select distance or area to begin."}</small></article>
                 <div className="map-utility-actions"><button type="button" onClick={undoMeasurementPoint} disabled={!measurementGeometryMode}>Undo point</button><button type="button" onClick={finishMeasurement} disabled={!measureMode}>Finish</button><button type="button" onClick={clearMeasurement} disabled={!measurementGeometryMode}>Clear</button></div>
-                <aside className="map-utility-boundary" data-tone="warning"><strong>Screen measurement — not survey, cadastral, legal, or evidence.</strong><p>Results are approximate, browser-local, and excluded from context receipts and public-safe exports.</p></aside>
+                <aside className="map-utility-boundary" data-tone="warning"><strong>Screen measurement — not survey, cadastral, legal, or evidence.</strong><p>Results are approximate and stay in this browser.</p></aside>
               </section>}
 
               {mapUtilityView === "export" && <section id="map-utility-view-export" role="region" aria-labelledby="map-utility-title" className="map-utility-section export-review-section">
-                <div className="map-utility-section-heading"><span>EXPORT REVIEW</span><h3>Preview trust before download</h3><p>The outward artifact carries workspace, map context, separate temporal fields, exported catalog layers, selected-source attribution, evidence posture, release/correction state, and redaction results.</p></div>
+                <div className="map-utility-section-heading"><span>EXPORT REVIEW</span><h3>Preview trust before download</h3><p>The file has the map view, the dates, the layers and their sources.</p></div>
                 <div className="export-review-summary" aria-label="Export review summary">
                   <article><span>FORMAT</span><strong>PUBLIC SAFE V2</strong><small>External context</small></article>
                   <article><span>LAYERS</span><strong>{activeLayers.length}</strong><small>Each keeps attribution</small></article>
-                  <article><span>SELECTION</span><strong>{selected && !selectedTimeMismatch ? "1" : "0"}</strong><small>{selectedTimeMismatch ? "OUT-OF-TIME SELECTION HELD" : selected?.properties.evidenceState ?? "MAP CONTEXT ONLY"}</small></article>
+                  <article><span>SELECTION</span><strong>{selected && !selectedTimeMismatch ? "1" : "0"}</strong><small>{selectedTimeMismatch ? "OUT-OF-TIME SELECTION HELD" : selected?.properties.evidenceState ?? "MAP FROM THE SOURCE"}</small></article>
                   <article data-state={exportReview.withheldFeatureCount ? "REDACTED" : "PASS"}><span>WITHHELD</span><strong>{exportReview.withheldFeatureCount}</strong><small>Protected geometry count</small></article>
                 </div>
                 <div className="export-preflight" aria-label="Export preflight checks">
@@ -13468,9 +13468,9 @@ export default function Home() {
                   <div><dt>Review posture</dt><dd>{exportReview.payload.selection?.reviewState ?? "NO SELECTION"}</dd></div>
                   <div><dt>Correction time/state</dt><dd>{exportReview.payload.selection?.correctionState ?? "NO SELECTION"} · time not modeled</dd></div>
                 </dl><p>External sources have separate observation, publication, and retrieval times. Missing timestamps remain missing in exports.</p></div>
-                <article className="export-manifest-preview"><header><span>MANIFEST PREVIEW</span><strong>{exportReview.downloadAllowed ? "READY TO DOWNLOAD" : "BLOCKED"}</strong></header><pre>{JSON.stringify({ format: exportReview.payload.format, authority: exportReview.payload.authority, workspace: currentWorkspace, exportedAt: exportGeneratedAt, publicEffect: exportReview.payload.publicEffect, redaction: exportReview.payload.trust, effects: "NONE" }, null, 2)}</pre></article>
-                <div className="map-utility-actions export-actions"><button type="button" onClick={() => void copyExportManifest()}>Copy reviewed manifest</button><button type="button" disabled={!exportReview.downloadAllowed} onClick={downloadPublicSafeExport}>Download public-safe JSON</button></div>
-                <aside className="map-utility-boundary" data-tone="privacy"><strong>Evidence-preserving export boundary</strong><p>The download is a browser-local demonstration artifact. It cannot admit a source, prove an EvidenceBundle, change policy or review state, release, deploy, promote, or publish KFM data.</p></aside>
+                <article className="export-manifest-preview"><header><span>WHAT IS IN THE FILE</span><strong>{exportReview.downloadAllowed ? "READY TO DOWNLOAD" : "BLOCKED"}</strong></header><pre>{JSON.stringify({ format: exportReview.payload.format, authority: exportReview.payload.authority, workspace: currentWorkspace, exportedAt: exportGeneratedAt, publicEffect: exportReview.payload.publicEffect, redaction: exportReview.payload.trust, effects: "NONE" }, null, 2)}</pre></article>
+                <div className="map-utility-actions export-actions"><button type="button" onClick={() => void copyExportManifest()}>Copy it</button><button type="button" disabled={!exportReview.downloadAllowed} onClick={downloadPublicSafeExport}>Download (JSON)</button></div>
+                <aside className="map-utility-boundary" data-tone="privacy"><strong>Evidence-preserving export boundary</strong><p>The file is made in your browser. Private details are left out.</p></aside>
               </section>}
 
               {mapUtilityView === "diagnostics" && <section id="map-utility-view-diagnostics" role="region" aria-labelledby="map-utility-title" className="map-utility-section">
@@ -13526,7 +13526,7 @@ export default function Home() {
           <section hidden={!qwenOpen} inert={!qwenOpen} aria-hidden={!qwenOpen} ref={qwenPanelRef} id="qwen-map-panel" className="qwen-panel atlas-chat-dock" data-reading={chatReadingView} role="dialog" aria-modal={isCompact} aria-labelledby="qwen-panel-title">
             <InspectionPanelSwitch active="qwen" onEvidence={openEvidencePanel} onQwen={() => {}} onClose={() => closeQwenCompanion()} reading={chatReadingView} onReading={() => setChatReadingView(value => !value)} />
             <header className="qwen-panel-heading">
-              <div><span className="qwen-eyebrow">YOUR INVESTIGATION</span><h2 id="qwen-panel-title">Chat with KFM</h2></div>
+              <div><span className="qwen-eyebrow">WHAT YOU CHOSE</span><h2 id="qwen-panel-title">Chat with KFM</h2></div>
             </header>
             <AssistantWorkspace initialMode="explore" active={primaryWorkspace === "map" && (qwenOpen || chatLayoutSuspended)} focus={assistantFocus} place={selected ? String(selected.properties.title ?? "") : ""} inputRef={globalSearchInputRef} draftRequest={assistantDraftRequest}
               discovery={{query:globalQuery, items:searchResults, status:searchStatus.message, busy:searchStatus.busy, onQuery:setGlobalQuery, onChoose:id => { const item=searchResults.find(row => row.id===id); if (item) chooseSearchResult(item); }}}
@@ -13575,8 +13575,8 @@ export default function Home() {
                 {selectedResearchRecord && <button type="button" onClick={() => centerResearchRecord(selectedResearchRecord)}>Center</button>}
                 {researchSourceUrl(selectedOfficialConnection?.source.sourceUrl ?? selected.properties.citation) && <a href={researchSourceUrl(selectedOfficialConnection?.source.sourceUrl ?? selected.properties.citation)!} target="_blank" rel="noreferrer">Open source ↗</a>}
                 <button type="button" disabled={!selectedResearchRecord && !researchAnchor} onClick={event => openResearchDossier(false, event.currentTarget)}>Near here</button>
-                {researchAnchor && selectedResearchRecord && researchIdentity(researchAnchor) !== researchIdentity(selectedResearchRecord) && <button type="button" onClick={event => openResearchDossier(true, event.currentTarget)}>Start new dossier here</button>}
-                <button type="button" onClick={saveCurrentWorkspace}>Save investigation</button>
+                {researchAnchor && selectedResearchRecord && researchIdentity(researchAnchor) !== researchIdentity(selectedResearchRecord) && <button type="button" onClick={event => openResearchDossier(true, event.currentTarget)}>Start new notes here</button>}
+                <button type="button" onClick={saveCurrentWorkspace}>Save</button>
                 <button type="button" onClick={(event) => openSelectedReport(event.currentTarget)}>Create report</button>
               </div>
               {!selectedResearchRecord && !researchAnchor && <p>Near here requires an eligible registry record or loaded provider point. Raster pixels and polygon centroids are not used.</p>}
@@ -13594,9 +13594,9 @@ export default function Home() {
                 <a href={selectedOfficialConnection.source.sourceUrl} target="_blank" rel="noreferrer">Open source ↗</a>
               </>}
             </section>}
-            {selected.kind === "basemap" ? <div className="drawer-claim-boundary"><span>CLAIM EVIDENCE</span><strong>No KFM EvidenceBundle attached</strong><p>{selectedOfficialConnection ? "Provider data is source context. KFM admission, review, and release have not occurred." : "This basemap feature is orientation context from an external display provider, not KFM evidence."}</p></div> : <><div className="drawer-state"><span className="state-icon" aria-hidden="true">{["ANSWER", "CORRECTED"].includes(selected.properties.evidenceState) ? "✓" : ["DENIED_BY_POLICY", "RESTRICTED_ACCESS", "ERROR"].includes(selected.properties.evidenceState) ? "!" : "○"}</span><span><small>{selected.properties.evidenceState}</small><strong>{selectedEvidence?.label}</strong></span></div><p className="state-explanation">{selectedEvidence?.explanation}</p></>}
+            {selected.kind === "basemap" ? <div className="drawer-claim-boundary"><span>HAS IT BEEN CHECKED?</span><strong>Not reviewed by KFM</strong><p>{selectedOfficialConnection ? "This comes straight from the source. We have not checked it." : "This basemap feature is orientation context from an external display provider, not KFM evidence."}</p></div> : <><div className="drawer-state"><span className="state-icon" aria-hidden="true">{["ANSWER", "CORRECTED"].includes(selected.properties.evidenceState) ? "✓" : ["DENIED_BY_POLICY", "RESTRICTED_ACCESS", "ERROR"].includes(selected.properties.evidenceState) ? "!" : "○"}</span><span><small>{selected.properties.evidenceState}</small><strong>{selectedEvidence?.label}</strong></span></div><p className="state-explanation">{selectedEvidence?.explanation}</p></>}
             {selectedTimeMismatch && <div className="drawer-time-warning" role="status"><strong>Selection is outside active time</strong><span>{selectedOfficialContextId === CIVIC_ID ? `Selected congressional record: ${selected.civicRecord?.sourceDay ?? "date unknown"} · active day: ${civicFrameDay ?? "unsupported"}. Only records compatible with the active congressional view can be used` : selectedIsHeldOfficialContext ? `Current official context is held outside ${formatTimelineStep(OFFICIAL_CONTEXT_PRESENT_FRAME)}` : `Source ${formatTimelineStep(selected.properties.year)} · active ${temporalScopeLabel}`}. The normal map halo is hidden while the record stays available for inspection.</span></div>}
-            {selectedOfficialContextId === "nasa-gibs-fire-points" && !selectedAttributesCurrent && <div className="drawer-time-warning" role="status"><strong>Detection is not on the active map</strong><span>This captured NASA detection is from {selectedFireSourceDay ?? "an earlier source day"} UTC. The map is checking {officialArchiveDays["nasa-gibs-fire-points"] ?? currentUtcDay()} UTC; this record remains available only for review.</span></div>}
+            {selectedOfficialContextId === "nasa-gibs-fire-points" && !selectedAttributesCurrent && <div className="drawer-time-warning" role="status"><strong>Detection is not on the active map</strong><span>This NASA fire reading is from {selectedFireSourceDay ?? "an earlier source day"} UTC. The map is checking {officialArchiveDays["nasa-gibs-fire-points"] ?? currentUtcDay()} UTC; this record remains available only for review.</span></div>}
             {selectedLayerHidden && <div className="drawer-time-warning" role="status"><strong>Selected layer is hidden</strong><span>{selected.layer.title} remains available for inspection, but its normal map halo is hidden until the layer is visible again.</span></div>}
             {selectedEvidenceFiltered && <div className="drawer-time-warning" role="status"><strong>Selection is outside the map evidence filter</strong><span>The record remains available for inspection, but its map geometry and halo stay hidden until the {mapEvidenceFilter.replaceAll("_", " ")} filter is cleared or changed.</span></div>}
             <div className="drawer-tabs" role="tablist" aria-label="Evidence Drawer views">
@@ -13604,8 +13604,8 @@ export default function Home() {
             </div>
             <div>
               {drawerView === "evidence" && <section role="tabpanel" id="drawer-panel-evidence" aria-labelledby="drawer-tab-evidence" className="drawer-section">
-                <p className="summary">{selectedRiverObservation ? `${selectedRiverObservation.stationName ?? selected.properties.title} is a USGS monitoring location. The observation follows the selected map frame; a missing frame remains a gap.` : selectedOfficialConnection ? `Selected map snapshot: ${selected.properties.summary} Re-select this feature after a feed update to refresh its mapped properties.` : selected.properties.summary}</p>
-                {!selectedRiverObservation && <section className="drawer-data-block" aria-label="Selected artifact data"><header><h3>Selected artifact data</h3><small>{selected.kind === "registry" ? "Site-local record" : selectedAttributesCurrent ? "Current loaded provider response" : "Captured map properties"}</small></header>
+                <p className="summary">{selectedRiverObservation ? `${selectedRiverObservation.stationName ?? selected.properties.title} is a USGS monitoring location. The observation follows the selected map frame; a missing frame remains a gap.` : selectedOfficialConnection ? `As shown on the map: ${selected.properties.summary} Re-select this feature after a feed update to refresh its mapped properties.` : selected.properties.summary}</p>
+                {!selectedRiverObservation && <section className="drawer-data-block" aria-label="Details"><header><h3>Details</h3><small>{selected.kind === "registry" ? "Site-local record" : selectedAttributesCurrent ? "Current loaded provider response" : "Details from the map"}</small></header>
                   {selectedOfficialContextId === "kgs-monitoring-wells" && safeKgsWellUrl(selectedArtifactAttributes.find(item => item.label === "KGS well record")?.value) && <a href={safeKgsWellUrl(selectedArtifactAttributes.find(item => item.label === "KGS well record")?.value)!} target="_blank" rel="noreferrer">Open this well’s KGS observations ↗</a>}
                   {selectedArtifactAttributes.length > 0 ? <dl className="drawer-attribute-list">{selectedArtifactAttributes.map((attribute) => <div key={attribute.label}><dt>{attribute.label}</dt><dd>{attribute.href ? <a href={attribute.href} target="_blank" rel="noreferrer">{attribute.value}</a> : attribute.value}</dd></div>)}</dl> : <p>No measured feature attributes are available in this map carrier. Source and trust metadata are available below.</p>}
                 </section>}
@@ -13650,7 +13650,7 @@ export default function Home() {
                   {selectedDischargeHistory.length > 0 ? <ol className="drawer-sample-list">{selectedDischargeHistory.map((item) => <li key={item.observedAt}><time dateTime={item.observedAt}>{drawerTimestamp(item.observedAt)}</time><strong>{item.value === null ? "No value" : `${item.value.toLocaleString("en-US")} ${item.unit}`}</strong><small>{item.approvalStatus ?? "Status unavailable"}{item.qualifiers.length ? ` · ${item.qualifiers.join(", ")}` : ""}</small></li>)}</ol> : <p>No discharge samples were returned for this station in the loaded request.</p>}
                   <p>The selected frame above is independent of this recent-sample list. No value is carried into a missing frame.</p>
                 </section>}
-                <details className="drawer-context-details"><summary>Context, provenance and claim fields</summary>
+                <details className="drawer-context-details"><summary>More about this record</summary>
                 <dl className="evidence-facts">
                   <div><dt>Layer / domain</dt><dd>{selected.layer.title} · {selected.layer.domain}</dd></div>
                   <div><dt>Source role</dt><dd>{selected.properties.sourceRole}</dd></div>
@@ -13661,17 +13661,17 @@ export default function Home() {
                   <div><dt>Review / release</dt><dd>{selectedOfficialConnection ? "Not KFM reviewed · not KFM released" : `${selected.properties.reviewState} · ${selected.properties.releaseState}`}</dd></div>
                   <div><dt>Evidence reference</dt><dd><code>{selected.properties.citation}</code></dd></div>
                   <div><dt>Official source</dt><dd>{selectedOfficialConnection ? <a href={selectedRiverObservation?.sourceUrl ?? selectedOfficialConnection.source.sourceUrl} target="_blank" rel="noreferrer">{selectedOfficialConnection.source.organization} record ↗</a> : selectedSourceCandidate ? <a href={selectedSourceCandidate.sourceUrl} target="_blank" rel="noreferrer">{selectedSourceCandidate.organization} portal ↗</a> : "Not available for this site-local record"}</dd></div>
-                  <div><dt>Source admission</dt><dd>{selectedOfficialConnection ? "External context · not KFM admitted" : selectedSourceCandidate ? `${(SOURCE_ADMISSION_BY_ID[selectedSourceCandidate.id] ?? "candidate").replaceAll("-", " ")} · checked ${selectedSourceCandidate.checkedAt}` : selected.kind === "basemap" ? "External display context" : "External context fixture"}</dd></div>
+                  <div><dt>Checked by us</dt><dd>{selectedOfficialConnection ? "No, straight from the source" : selectedSourceCandidate ? `${(SOURCE_ADMISSION_BY_ID[selectedSourceCandidate.id] ?? "candidate").replaceAll("-", " ")} · checked ${selectedSourceCandidate.checkedAt}` : selected.kind === "basemap" ? "External display context" : "External context fixture"}</dd></div>
                 </dl>
                 </details>
-                <div className="notice"><strong>Limitations</strong><p>{selectedRiverObservation?.status === "stale" ? "The source is stale or unavailable. A prior sample is shown only with its original time; no new observation is inferred. " : ""}{selectedOfficialPayload?.limitation ?? selected.properties.uncertainty}</p></div>
+                <div className="notice"><strong>Limitations</strong><p>{selectedRiverObservation?.status === "stale" ? "The source is not answering. An earlier reading is shown with its own time. " : ""}{selectedOfficialPayload?.limitation ?? selected.properties.uncertainty}</p></div>
                 <div className="notice"><strong>Generalization / rights</strong><p>{selected.properties.generalizationNote} {selected.properties.rights}</p></div>
                 {selected.properties.correctionState !== "NONE" && <div className="notice correction"><strong>Correction state</strong><p>{selected.properties.correctionState}</p></div>}
                 <div className="drawer-actions"><button type="button" onClick={() => activateDrawerView("focus", true)}>Open Focus Mode</button><button type="button" onClick={(event) => openSelectedReport(event.currentTarget)}>Add to report</button><button type="button" onClick={() => openPrimaryWorkspace("stories", true)}>Add to story</button><button type="button" onClick={(event) => openMapUtility("export", event.currentTarget)}>Review public-safe export</button></div>
               </section>}
               {drawerView === "metadata" && <section role="tabpanel" id="drawer-panel-metadata" aria-labelledby="drawer-tab-metadata" className="drawer-section">
                 {selectedOfficialConnection ? <><h3>Official source details</h3><dl className="evidence-facts">
-                  <div><dt>Provider</dt><dd>{selectedOfficialConnection.source.organization}</dd></div><div><dt>Feed</dt><dd>{selectedOfficialConnection.source.endpointLabel}</dd></div><div><dt>Cadence</dt><dd>{selectedOfficialConnection.source.cadence}</dd></div><div><dt>Response state</dt><dd>{selectedOfficialConnection.state.toUpperCase()}{selectedOfficialPayload?.truncated ? " · truncated" : ""}</dd></div>{selectedOfficialPayload?.sourceDay && <div><dt>NASA image day</dt><dd>{selectedOfficialPayload.sourceDay} UTC</dd></div>}<div><dt>Retrieved by KFM</dt><dd>{drawerTimestamp(selectedOfficialConnection.retrievedAt)}</dd></div><div><dt>Provider timestamp</dt><dd>{selectedOfficialPayload?.upstreamUpdatedAt ? drawerTimestamp(selectedOfficialPayload.upstreamUpdatedAt) : "Not supplied by provider"}</dd></div><div><dt>Evidence role</dt><dd>External context only</dd></div><div><dt>Attribution</dt><dd>{selectedOfficialConnection.source.attribution}</dd></div>
+                  <div><dt>Provider</dt><dd>{selectedOfficialConnection.source.organization}</dd></div><div><dt>Feed</dt><dd>{selectedOfficialConnection.source.endpointLabel}</dd></div><div><dt>Cadence</dt><dd>{selectedOfficialConnection.source.cadence}</dd></div><div><dt>Response state</dt><dd>{selectedOfficialConnection.state.toUpperCase()}{selectedOfficialPayload?.truncated ? " · truncated" : ""}</dd></div>{selectedOfficialPayload?.sourceDay && <div><dt>NASA image day</dt><dd>{selectedOfficialPayload.sourceDay} UTC</dd></div>}<div><dt>Retrieved by KFM</dt><dd>{drawerTimestamp(selectedOfficialConnection.retrievedAt)}</dd></div><div><dt>Provider timestamp</dt><dd>{selectedOfficialPayload?.upstreamUpdatedAt ? drawerTimestamp(selectedOfficialPayload.upstreamUpdatedAt) : "Not supplied by provider"}</dd></div><div><dt>Evidence role</dt><dd>From the source</dd></div><div><dt>Attribution</dt><dd>{selectedOfficialConnection.source.attribution}</dd></div>
                 </dl>{selectedRiverObservation && streamflowCoverage?.station === selectedRiverObservation.stationId && <div className="notice"><strong>Provider-declared discharge record span</strong><p>{streamflowCoverage.continuous ? `${drawerTimestamp(streamflowCoverage.continuous.start)} to ${drawerTimestamp(streamflowCoverage.continuous.end)} continuous` : "No continuous span declared"}{streamflowCoverage.daily ? ` · daily ${drawerTimestamp(streamflowCoverage.daily.start)} to ${drawerTimestamp(streamflowCoverage.daily.end)}` : ""}{streamflowCoverage.partial ? " · partial metadata" : ""}. Gaps may occur within these dates.</p></div>}{selectedRiverObservation && selectedStageDetail?.status === "ready" && selectedStageDetail.detail && <><h3>USGS monitoring location</h3><dl className="evidence-facts">
                   <div><dt>Station</dt><dd>{selectedStageDetail.detail.name} · {selectedStageDetail.detail.stationId}</dd></div>
                   <div><dt>Site type</dt><dd>{selectedStageDetail.detail.siteTypeCode ?? "Not reported"}</dd></div>
@@ -13682,11 +13682,11 @@ export default function Home() {
                   <div><dt>WGS84 point</dt><dd>{selectedStageDetail.detail.latitude.toFixed(5)}, {selectedStageDetail.detail.longitude.toFixed(5)} · provider coordinates, not survey precision</dd></div>
                   <div><dt>Stage response</dt><dd>{selectedStageDetail.detail.partial ? "Partial" : "Complete within request"}{selectedStageDetail.detail.truncated ? " · truncated" : ""}</dd></div>
                 </dl></>}
-                <div className="notice"><strong>Source boundary</strong><p>{selectedOfficialConnection.source.boundary}</p></div></> : selected.kind === "basemap" ? <><h3>External display metadata</h3><dl className="evidence-facts"><div><dt>Provider</dt><dd>{selected.properties.sourceOrganization}</dd></div><div><dt>Rendered layer</dt><dd>{selected.layer.title}</dd></div><div><dt>Feature ID</dt><dd>{selected.featureId}</dd></div><div><dt>Role</dt><dd>Orientation context only · no KFM source admission</dd></div></dl></> : <><h3>Registry-driven layer metadata</h3><dl className="evidence-facts">
+                <div className="notice"><strong>Source boundary</strong><p>{selectedOfficialConnection.source.boundary}</p></div></> : selected.kind === "basemap" ? <><h3>External display metadata</h3><dl className="evidence-facts"><div><dt>Provider</dt><dd>{selected.properties.sourceOrganization}</dd></div><div><dt>Rendered layer</dt><dd>{selected.layer.title}</dd></div><div><dt>Feature ID</dt><dd>{selected.featureId}</dd></div><div><dt>Role</dt><dd>Background map only</dd></div></dl></> : <><h3>Registry-driven layer metadata</h3><dl className="evidence-facts">
                   <div><dt>Dataset</dt><dd>{selected.layer.datasetName}</dd></div><div><dt>Source / geometry</dt><dd>{selected.layer.sourceType} · {selected.layer.geometryType}</dd></div><div><dt>Zoom support</dt><dd>{selected.layer.minZoom}–{selected.layer.maxZoom}</dd></div><div><dt>Units</dt><dd>{selected.layer.units}</dd></div><div><dt>Valid time extent</dt><dd>{selected.layer.validTimeExtent}</dd></div><div><dt>Source time</dt><dd>{selected.layer.sourceTime}</dd></div><div><dt>Release time</dt><dd>{selected.layer.releaseTime}</dd></div><div><dt>Attribution</dt><dd>{selected.layer.attribution}</dd></div></dl><div className="legend-detail"><strong>Legend</strong>{selected.layer.legend.map((item) => <p key={item.label}><i className={`legend-swatch ${item.shape}`} style={{ "--swatch": item.color } as React.CSSProperties} />{item.label}</p>)}</div></>}
               </section>}
               {drawerView === "lineage" && <section role="tabpanel" id="drawer-panel-lineage" aria-labelledby="drawer-tab-lineage" className="drawer-section">
-                {selectedOfficialConnection ? <><h3>Source-to-drawer trace</h3><ol className="lineage-list"><li><span>01</span><div><strong>{selectedOfficialConnection.source.organization}</strong><small>{selectedOfficialConnection.source.endpointLabel}</small></div></li><li><span>02</span><div><strong>Bounded Site connection</strong><small>{selectedOfficialConnection.source.managedAdapterPath ?? selectedOfficialConnection.source.apiPath ?? "Provider display layer"} · {selectedOfficialConnection.state.toUpperCase()}</small></div></li><li><span>03</span><div><strong>Retrieved response</strong><small>{drawerTimestamp(selectedOfficialConnection.retrievedAt)} · {selectedOfficialConnection.featureCount ?? "unknown"} displayed features</small></div></li><li><span>04</span><div><strong>Map selection</strong><small>{selected.featureId}</small></div></li><li><span>05</span><div><strong>KFM claim boundary</strong><small>No EvidenceBundle, source admission, review, or release established by this selection.</small></div></li></ol></> : <><h3>Selection-to-evidence trace</h3><ol className="lineage-list"><li><span>01</span><div><strong>MapLibre candidate</strong><small>queryRenderedFeatures identified a candidate only</small></div></li><li><span>02</span><div><strong>{selected.kind === "basemap" ? "External display context" : "Stable registry context"}</strong><small>{selected.featureId}</small></div></li><li><span>03</span><div><strong>{selected.kind === "basemap" ? "No KFM evidence resolution" : "Evidence resolution"}</strong><small>{selected.properties.citation}</small></div></li><li><span>04</span><div><strong>Policy / rights</strong><small>{selected.properties.evidenceState}</small></div></li><li><span>05</span><div><strong>Public-safe view</strong><small>{selected.kind === "basemap" ? "Context only · no claim support" : "Drawer + bounded Focus Mode"}</small></div></li></ol></>}
+                {selectedOfficialConnection ? <><h3>Source-to-drawer trace</h3><ol className="lineage-list"><li><span>01</span><div><strong>{selectedOfficialConnection.source.organization}</strong><small>{selectedOfficialConnection.source.endpointLabel}</small></div></li><li><span>02</span><div><strong>Bounded Site connection</strong><small>{selectedOfficialConnection.source.managedAdapterPath ?? selectedOfficialConnection.source.apiPath ?? "Provider display layer"} · {selectedOfficialConnection.state.toUpperCase()}</small></div></li><li><span>03</span><div><strong>Retrieved response</strong><small>{drawerTimestamp(selectedOfficialConnection.retrievedAt)} · {selectedOfficialConnection.featureCount ?? "unknown"} displayed features</small></div></li><li><span>04</span><div><strong>Map selection</strong><small>{selected.featureId}</small></div></li><li><span>05</span><div><strong>KFM claim boundary</strong><small>We have not checked this record.</small></div></li></ol></> : <><h3>Selection-to-evidence trace</h3><ol className="lineage-list"><li><span>01</span><div><strong>MapLibre candidate</strong><small>queryRenderedFeatures identified a candidate only</small></div></li><li><span>02</span><div><strong>{selected.kind === "basemap" ? "External display context" : "Stable registry context"}</strong><small>{selected.featureId}</small></div></li><li><span>03</span><div><strong>{selected.kind === "basemap" ? "No KFM evidence resolution" : "Evidence resolution"}</strong><small>{selected.properties.citation}</small></div></li><li><span>04</span><div><strong>Policy / rights</strong><small>{selected.properties.evidenceState}</small></div></li><li><span>05</span><div><strong>Public-safe view</strong><small>{selected.kind === "basemap" ? "For looking, not for proof" : "Drawer + bounded Focus Mode"}</small></div></li></ol></>}
                 <div className="boundary-law"><span>Renderer</span><b>≠</b><span>truth store</span><b>·</b><span>pixel</span><b>≠</b><span>proof</span></div>
               </section>}
               {drawerView === "focus" && <section role="tabpanel" id="drawer-panel-focus" aria-labelledby="drawer-tab-focus" className="drawer-section focus-mode">
@@ -13708,11 +13708,11 @@ export default function Home() {
                     <span>Visible layers <code>{visibleCount} · bounded IDs</code></span>
                     <span>Release / review <code>{selected.properties.releaseState} · {selected.properties.reviewState}</code></span>
                   </div>
-                  <div className="focus-context-law"><strong>MapContextEnvelope preview</strong><span>Strict local request: profile · request ID · claim ID · question · allowed EvidenceRefs</span><span>Context is not evidence or authority · no protected geometry included</span></div>
+                  <div className="focus-context-law"><strong>MapContextEnvelope preview</strong><span>Strict local request: profile · request ID · claim ID · question · allowed EvidenceRefs</span><span>Private places are left out</span></div>
                   <div className="focus-resolution" aria-label={`Evidence state ${selected.properties.evidenceState} resolves to ${activeFocus.outcome}`}><span>Evidence state</span><strong>{selected.properties.evidenceState}</strong><b aria-hidden="true">→</b><span>Finite outcome</span><strong>{activeFocus.outcome}</strong></div>
                   <article className="focus-result" data-outcome={activeFocus.outcome} data-input-state={selected.properties.evidenceState} aria-live="polite"><div><span>{activeFocus.outcome}</span><code>{activeFocus.code}</code></div><h3>{activeFocus.title}</h3><p>{activeFocus.body}</p>{activeFocus.outcome === "ANSWER" && <small>Support: {selected.properties.citation}</small>}{activeFocus.outcome === "ABSTAIN" && <small>No unsupported answer generated.</small>}{activeFocus.outcome === "DENY" && <small>No protected attributes or exact geometry disclosed.</small>}{activeFocus.outcome === "ERROR" && <small>No fallback answer or provider output exposed.</small>}</article>
                   <div className="focus-intent-answer"><span>{FOCUS_INTENTS.find((intent) => intent.id === focusIntent)?.label}</span><p>{focusNarrative}</p></div>
-                  <div className="focus-primary-actions"><button type="button" onClick={() => void copyFocusReceipt()}>Copy context receipt</button><button type="button" onClick={() => setFocusStage("checks")}>View closure checks</button></div>
+                  <div className="focus-primary-actions"><button type="button" onClick={() => void copyFocusReceipt()}>Copy this view</button><button type="button" onClick={() => setFocusStage("checks")}>View closure checks</button></div>
                 </div>}
 
                 {focusStage === "checks" && <div className="focus-stage">
@@ -13779,7 +13779,7 @@ export default function Home() {
               <div className="timeline-semantic-controls">
                 <label>Mode<select value={temporalMode} onChange={(event) => { const nextMode = event.target.value as TemporalSweepMode; setPlaying(false); setTemporalMode(nextMode); if (nextMode === "comparison") { commitTemporalFrame(compareTimeB); setMapUtilityView("compare"); setMapUtilityOpen(true); setMapContextOpen(false); } }}><option value="snapshot">Snapshot</option><option value="moving-window">Moving window</option><option value="event-stepping">Event stepping</option><option value="accumulation">Accumulation</option><option value="comparison">A / B comparison</option></select></label>
               </div>
-              <p className="timeline-mode-hint">{temporalMode === "snapshot" ? "Snapshot shows one year. Choose a sweep mode to enable Play." : temporalMode === "comparison" ? "Comparison holds two frames. Open the comparison view to inspect them." : reducedMotion ? "Automatic playback is off for reduced motion. Use previous and next to step through frames." : "Play advances through declared frames; gaps and source dates remain visible."}</p>
+              <p className="timeline-mode-hint">{temporalMode === "snapshot" ? "This shows one year. Choose a sweep to press Play." : temporalMode === "comparison" ? "Comparison holds two frames. Open the comparison view to inspect them." : reducedMotion ? "Automatic playback is off for reduced motion. Use previous and next to step through frames." : "Play advances through declared frames; gaps and source dates remain visible."}</p>
               <details className="timeline-advanced"><summary>Playback, range & interpretation</summary>
                 <div className="timeline-semantic-controls">
                 <label>Step<select value={temporalStepRule} onChange={(event) => { setPlaying(false); setTemporalStepRule(event.target.value as TemporalStepRule); }}><option value="regular-calendar">Every year</option><option value="available-events">Event dates + bounds</option></select></label>
@@ -13803,7 +13803,7 @@ export default function Home() {
               </div>
               <div className="timeline-era-jumps" aria-label="Preview named time ranges">{TIMELINE_JUMPS.map((jump) => <button key={jump.label} type="button" data-active={jump.year === previewYear} onClick={() => { setPreviewYear(jump.year); setPlaying(false); }}>{jump.label}<small>{formatTimelineStep(jump.year)}</small></button>)}</div>
               </details>
-              <div className="timeline-primary-actions"><Link href="/observatory">Provider history ↗</Link><button type="button" onClick={() => openPrimaryWorkspace("stories", true)}>Capture frame for story</button></div>
+              <div className="timeline-primary-actions"><Link href="/observatory">Provider history ↗</Link><button type="button" onClick={() => openPrimaryWorkspace("stories", true)}>Save this moment for a story</button></div>
             </section>
 
             <section className="timeline-frame-readout" aria-labelledby="timeline-frame-title">
@@ -13832,10 +13832,10 @@ export default function Home() {
                 <div><dt>Phenomenon clock</dt><dd>{temporalScopeLabel}</dd></div>
                 <div><dt>Live-source clock</dt><dd>{year === OFFICIAL_CONTEXT_PRESENT_FRAME ? "Operational present only" : "WITHHELD FROM HISTORICAL FRAME"}</dd></div>
                 <div><dt>Interpolation</dt><dd>OFF</dd></div>
-                <div><dt>Authority effect</dt><dd>NONE · context only</dd></div>
+                <div><dt>Use</dt><dd>Background only</dd></div>
               </dl>
               <p className="timeline-reference-note">Untimed registry layers, the selected basemap, and interactive terrain remain present-day orientation context across frames; they are excluded from entered/exited metrics and cannot prove historical persistence. Choose Midnight or Prairie to avoid an external basemap request.</p>
-              <p className="timeline-trust-note">A time sweep changes renderer filters and captured context. It cannot admit, correct, approve, release, deploy, or publish data.</p>
+              <p className="timeline-trust-note">The sweep only changes what you see.</p>
               </details>
             </section>
             <button className="icon-close timeline-close" type="button" onClick={closeTimelinePanel} aria-label="Close timeline">×</button>
@@ -13850,7 +13850,7 @@ export default function Home() {
             <strong>{terrainState === "ERROR" ? "Unavailable" : terrainState !== "READY" ? "Loading elevation" : terrainElevationReading ? `${terrainElevationReading.feet.toFixed(0)} ft` : terrainElevationUnavailable ? "No sample here" : "Hover for height"}</strong>
             <small>{terrainElevationReading ? `${terrainElevationReading.meters.toFixed(0)} m source height · ${verticalExaggeration.toFixed(1)}× display` : terrainElevationUnavailable ? "No loaded DEM tile at pointer" : "Source DEM height below pointer"}</small>
           </output> : <span>{mapRepresentationLabel}</span>}
-          <span>{runtime.kind === "unsupported" ? "WebGL2 unavailable" : `MapLibre ${EXPECTED_MAPLIBRE_VERSION} · terrain context only`}</span>
+          <span>{runtime.kind === "unsupported" ? "This browser can’t draw the map" : "Map ready"}</span>
         </footer>
       </main>
 
@@ -13883,7 +13883,7 @@ export default function Home() {
           stopFlyover(false); stopSceneOrbit(false); setPlaying(false); setDaylightPlayback(false);
           setDaylightEnabled(false); hideAllOfficialContext(); chooseTerrainDrawingMode("off");
           setDynamicEffects(false);
-          commitTemporalFrame(OFFICIAL_CONTEXT_PRESENT_FRAME, "Local recorded demo · source clocks retained");
+          commitTemporalFrame(OFFICIAL_CONTEXT_PRESENT_FRAME, "A recorded example with its own times");
           basemapRef.current = scenario.basemap as BasemapKey; setBasemap(scenario.basemap as BasemapKey);
           activateMapRepresentation(scenario.representation as "2d" | "terrain");
           if (scenario.representation === "terrain") { chooseTerrainProvider("mapzen"); changeTerrainDepth(1); }

@@ -64,7 +64,7 @@ test('the page states what a record here is, links each group to its source and 
   assert.match(page, /alternates: \{ canonical: url \}/);
   assert.match(page, /It is a record of that dataset, for the years it covers, and nothing more/);
   assert.match(page, /Source: \{section\.source\}\. \{section\.caution\}/);
-  assert.match(page, /not Kansas Frontier Matrix evidence/);
+  assert.match(page, /straight from their sources, and we have not checked them/);
   assert.match(await readFile('app/crawler-discovery.ts', 'utf8'), /PUBLIC_PAGES = Object\.freeze\(\["\/records", /);
-  assert.match(await readFile('app/counties/page.tsx', 'utf8'), /<Link href="\/records">/);
+  assert.match(await readFile('app/site-pages.ts', 'utf8'), /page\("\/records"/);
 });

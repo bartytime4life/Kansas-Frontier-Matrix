@@ -79,5 +79,5 @@ test("every tree fits its frame without cards on top of each other", () => {
 test("every county page has a tree, and the page is linked and in the sitemap", async () => {
   for (const { slug, fips } of facts.counties) assert.equal(model.familyCounty(slug)?.fips, fips, slug);
   assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/county-family-tree"/);
-  for (const file of ["app/counties/page.tsx", "app/counties/county-page.tsx"]) assert.match(await readFile(file, "utf8"), /\/county-family-tree/);
+  for (const file of ["app/site-pages.ts", "app/counties/county-page.tsx"]) assert.match(await readFile(file, "utf8"), /\/county-family-tree/);
 });

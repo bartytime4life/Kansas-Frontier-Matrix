@@ -4,7 +4,7 @@ import { seasonSettings } from './season-model.mjs';
 
 export const metadata = {
   title: 'Tornado season · Kansas Frontier Matrix',
-  description: 'Compare Kansas-start tornado tracks and tornado days by month and year. Inspect NOAA records, mapped starts and reported endpoints.',
+  description: 'See when and where Kansas tornadoes started, by month and year, since 1950.',
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/tornado-season` },
 };
 

@@ -95,7 +95,7 @@ export const LIVING_ATLAS_VIEWS: readonly LivingAtlasView[] = Object.freeze([
   Object.freeze({
     id: "living-waters",
     syntheticProof: true,
-    title: "Living Waters",
+    title: "Rivers and water",
     question: "What connects this river, basin, and place?",
     scope: "Kansas river corridors",
     domains: ["hydrology", "habitat"],

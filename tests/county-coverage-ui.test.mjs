@@ -50,10 +50,10 @@ test('the actual board starts not checked, counts all105 and filters without cha
   assert.equal(findNode(tree, node => node.type === 'button' && text(node).startsWith('Download')).props.disabled, true);
   ui.harness.commit(); await settle(); tree = ui.render();
   assert.equal(ui.requests.length, 4);
-  assert.match(text(tree), /4 of 4 captured files checked/);
+  assert.match(text(tree), /4 of 4 files loaded/);
   assert.match(text(tree), /2020–2024/);
   assert.match(text(tree), /2026-11-17/);
-  assert.match(text(tree), /does not show current intake or the full catalog/);
+  assert.match(text(tree), /It is not everything on this site/);
   assert.match(text(tree), /Other collections are not assessed/);
   assert.doesNotMatch(text(tree), /Dev|scientific release|publication approval/);
   const search = findNode(tree, node => node.type === 'input' && node.props.type === 'search');
@@ -74,13 +74,13 @@ test('one unavailable file retains successful counts and its own Retry recovers 
     return { state: 'ready', value: realValues[id] };
   });
   ui.render(); ui.harness.commit(); await settle(); let tree = ui.render();
-  assert.match(text(tree), /3 of 4 captured files checked/);
+  assert.match(text(tree), /3 of 4 files loaded/);
   assert.equal(nodes(tree, node => node.type === 'td' && node.props['data-state'] === 'unavailable').length, 105);
   assert.equal(nodes(tree, node => node.type === 'td' && node.props['data-state'] === 'present').length, 315);
   failAir = false;
   findNode(tree, node => node.type === 'button' && text(node) === 'Retry monitored air').props.onClick();
   ui.render(); ui.harness.commit(); await settle(); tree = ui.render();
-  assert.match(text(tree), /4 of 4 captured files checked/);
+  assert.match(text(tree), /4 of 4 files loaded/);
   assert.deepEqual(ui.requests.map(request => request.id), ['census-mosaic', 'county-conditions', 'county-drought', 'air-and-health', 'air-and-health']);
   assert.equal(nodes(tree, node => node.type === 'td' && node.props['data-state'] === 'empty').length, 88);
   ui.harness.dispose();

@@ -42,7 +42,7 @@ test('category basemaps only request registered carriers: OpenFreeMap tiles and 
  for(const id of ['openfreemap-liberty','aws-mapzen-terrarium'])
   for(const key of keys.CATEGORY_BASEMAP_KEYS) assert.ok(sources.externalContextSource(id).activatesWhen.includes(key),`${id} discloses ${key}`);
  assert.deepEqual(Object.keys(basemaps.CATEGORY_BASEMAPS).sort(),[...keys.CATEGORY_BASEMAP_KEYS].sort(),'one registry entry per key');
- for(const [key,entry] of Object.entries(basemaps.CATEGORY_BASEMAPS))assert.ok(entry.title&&entry.note.includes('display context')&&/display (context|geography|DEM)/.test(entry.legend),`${key} discloses its role`);
+ for(const [key,entry] of Object.entries(basemaps.CATEGORY_BASEMAPS))assert.ok(entry.title&&entry.note.startsWith('Background map')&&/^Background map/.test(entry.legend),`${key} discloses its role`);
 });
 
 test('basemap layer ids stay below overlays and share the relief id the 2D relief effect defers to',async()=>{
@@ -110,7 +110,7 @@ test('the historic atlas makes railroads the subject on a parchment ground and l
  assert.ok(ids.indexOf('historic-rail-ties')>ids.indexOf('historic-rail')&&ids.indexOf('historic-rail')>ids.indexOf('historic-roads'),'ties cross the rail, both over the receding roads');
  assert.match(JSON.stringify(layer('historic-place-labels').layout['text-field']),/"upcase"/,'city names are capitals');
  assert.equal(layer('historic-roads').minzoom,6);
- assert.match(basemaps.CATEGORY_BASEMAPS.historic.legend,/present-day/,'the base is today\'s geography in an atlas style, not a historical map');
+ assert.match(basemaps.CATEGORY_BASEMAPS.historic.legend,/today’s railroads/,'the base is today\'s geography in an atlas style, not a historical map');
 });
 
 test('county lines and river lines appear only on the maps whose subject they are',()=>{

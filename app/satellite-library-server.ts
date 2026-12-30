@@ -180,5 +180,5 @@ export async function satelliteTile(request: ReturnType<typeof satelliteTileRequ
 
 export function satelliteError(error: unknown) {
   return { status: error instanceof SatelliteLibraryError ? error.status : 502,
-    message: error instanceof SatelliteLibraryError ? error.message : "Satellite source unavailable. Retry or select another advertised time; missing coverage is unknown." };
+    message: error instanceof SatelliteLibraryError ? error.message : "The satellite source is not answering. Try again or pick another date." };
 }

@@ -180,9 +180,9 @@ export default function GhostTowns({ initial }) {
       <h2>Sources &amp; interpretation</h2>
       <p>{source.authors}, <a href={source.doi}>{source.title} {source.edition}</a>, Harvard Dataverse. <a href={source.licenseUrl}>{source.license}</a>.</p>
       <p>Coverage includes every Kansas record with Douglas as a source county. County assignments reflect the compiler’s geography. These records describe postal events. Settlement dates, population and postal moves require other evidence.</p>
-      <p><a href={source.methodUrl}>Source methods and limitations</a> · <a href={source.dictionaryUrl}>Field definitions</a> · <a href={boundary.url}>Census TIGERweb outline</a></p>
+      <p><a href={source.methodUrl}>How the source was made</a> · <a href={source.dictionaryUrl}>Field definitions</a> · <a href={boundary.url}>Census TIGERweb outline</a></p>
       <details>
-        <summary>Snapshot provenance</summary>
+        <summary>Where the file comes from</summary>
         <p>Original file retrieved {source.retrievedAt} · {source.bytes.toLocaleString('en-US')} bytes</p>
         <code>SHA-256 {source.sha256}</code>
       </details>

@@ -179,7 +179,7 @@ test('a response arriving after the timeout stays unapplied and can be retried',
  const f=await fixture('',{setTimeout:callback=>{expire=callback;return 1;},clearTimeout(){}});
  try{
   f.change('Words or phrase','tornado');f.submit();expire();await f.answer();
-  assert.equal(resultTitle(f.tree),undefined);assert.match(status(f.tree),/did not respond in time/);
+  assert.equal(resultTitle(f.tree),undefined);assert.match(status(f.tree),/did not answer\. Please try again later/);
   f.click('Retry last search');await f.answer();assert.ok(resultTitle(f.tree));
  }finally{f.h.dispose();}
 });
@@ -247,7 +247,7 @@ test('a stale relay response stays visibly marked through a failed refresh',asyn
   f.change('Words or phrase','barton county');f.submit();
   const cached=()=>findNode(f.tree,n=>n.props?.id==='archive-results-cached');
   await f.answer({...response(),cache:{state:'stale',at:'2026-11-10T00:00:00Z'}});
-  assert.equal(cached()?.props.children,'Showing cached results. The archive could not refresh this page.');
+  assert.equal(cached()?.props.children,'These are saved results. The archive could not be reached for newer ones.');
   assert.equal(findNode(f.tree,n=>n.props?.['aria-labelledby']==='archive-results-title').props['aria-describedby'],'archive-results-cached');
   f.submit();await f.fail();
   assert.ok(cached(),'the retained result keeps its own cache status');

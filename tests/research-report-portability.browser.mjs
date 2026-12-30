@@ -40,7 +40,7 @@ const library=`JSON.parse(localStorage.getItem('kfm-research-reports-v1')||'{"re
 try{
  await call('Page.enable');await call('Runtime.enable');await call('DOM.enable');await size(1440,1000);await navigate('/labs/reports');await wait(editorReady,'report editor hydration');
  await setText(titleField,title);await setText('.kfm-report-fields label:nth-child(3) textarea',observation);
- await wait(`document.querySelector('.kfm-report-working-status')?.textContent.includes('retained in this tab')`,'tab-local working copy');
+ await wait(`document.querySelector('.kfm-report-working-status')?.textContent.includes('kept in this tab')`,'tab-local working copy');
  acceptDialog=false;await click('[data-site-header] nav a[href="/science"]');assert.equal(await evaluate('location.pathname'),'/labs/reports');assert.equal(await evaluate(`document.querySelector(${JSON.stringify(titleField)}).value`),title);assert.ok(dialogs.some(d=>d.type==='confirm'&&!d.accepted&&d.message.includes('unsaved edits')));
  acceptDialog=true;await click('[data-site-header] nav a[href="/science"]');await wait(`location.pathname==='/science'`,'accepted atlas navigation');await navigate('/labs/reports');await wait(`document.querySelector('#report-recovery-title')&&document.querySelector('.kfm-report-recovery').textContent.includes(${JSON.stringify(title)})`,'unsaved draft recovery offered after return');
  await screenshot('report-recovery-desktop');await button('Recover working draft');await wait(`document.querySelector(${JSON.stringify(titleField)}).value===${JSON.stringify(title)}`,'recovered title');
@@ -48,7 +48,7 @@ try{
  const originalSaved=await evaluate(`${library}[0].id`);
 
  // The real file input reads a downloaded-format backup without any upload.
- const {root}=await call('DOM.getDocument');const {nodeId}=await call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[type=file][aria-label="Import research report JSON"]'});assert.ok(nodeId);await call('DOM.setFileInputFiles',{nodeId,files:[backupPath]});
+ const {root}=await call('DOM.getDocument');const {nodeId}=await call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[type=file][aria-label="Open a saved report file"]'});assert.ok(nodeId);await call('DOM.setFileInputFiles',{nodeId,files:[backupPath]});
  await wait(`document.querySelector('#report-import-title')&&document.body.textContent.includes(${JSON.stringify(backupDraft.title)})`,'local backup inspection');await button('Open imported draft');await wait(`document.querySelector(${JSON.stringify(titleField)}).value===${JSON.stringify(backupDraft.title)}&&document.querySelector('#report-editor').textContent.includes('not independently reverified')`,'imported draft separated from saved original');
  assert.equal(await evaluate(`${library}.length`),1);await button('Save report');await wait(`${library}.length===2`,'separate local imported draft saved');
  let current=await evaluate(`${library}.find(r=>r.title===${JSON.stringify(backupDraft.title)})`);assert.notEqual(current.id,backupDraft.id);assert.notEqual(current.id,originalSaved);assert.deepEqual(current.attachments,backupDraft.attachments);
@@ -61,7 +61,7 @@ try{
  const beforeDialogs=dialogs.length;await button('Add to current draft');await wait(`${library}.find(r=>r.id===${JSON.stringify(current.id)}).attachments.length===4`,'current working draft attached and saved');assert.equal(dialogs.length,beforeDialogs);current=await evaluate(`${library}.find(r=>r.id===${JSON.stringify(current.id)})`);assert.equal(current.observations,changed);assert.equal(current.attachments[0].id,fossils.id);assert.equal(current.attachments.at(-1).id,extra.id);
  await size(390,844);await noOverflow();await click('.kfm-report-jump a[href="#report-sources"]');await screenshot('report-source-order-mobile');
 
- nativeDownloads=await createCompletedDownloadReader({call,listeners},downloads,{timeoutMs:20000});await button('JSON + source receipts');const json=JSON.parse(await nativeDownloads.read(reportFileName(current.title,'json')));assert.deepEqual(json.report.attachments,current.attachments);assert.deepEqual(json.report.importReceipt,current.importReceipt);assert.equal(json.report.observations,changed);
+ nativeDownloads=await createCompletedDownloadReader({call,listeners},downloads,{timeoutMs:20000});await button('Download a copy (JSON)');const json=JSON.parse(await nativeDownloads.read(reportFileName(current.title,'json')));assert.deepEqual(json.report.attachments,current.attachments);assert.deepEqual(json.report.importReceipt,current.importReceipt);assert.equal(json.report.observations,changed);
  await button('Download visual report · HTML');const htmlName=reportFileName(current.title,'html'),html=await nativeDownloads.read(htmlName);assert.match(html,/Imported local draft/);assert.match(html,/Report contents/);assert.ok(html.indexOf(fossils.title)<html.indexOf(climate.title));assert.match(html,/Exact plotted values/);assert.match(html,/Content-Security-Policy/);
  // Managed Chrome may prohibit file:// navigation. Serve only the exact
  // downloaded UTF-8 document in a disposable loopback preview, not a

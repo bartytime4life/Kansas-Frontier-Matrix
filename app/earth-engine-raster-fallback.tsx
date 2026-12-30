@@ -70,7 +70,7 @@ export function EarthEngineRasterFallback({ manifests, display, onOpenLayers }: 
 
   return <section className={styles.viewer} aria-label="Earth Engine raster viewer">
     <header className={styles.header}>
-      <div><strong>Earth Engine snapshots · 2D image viewer</strong><small>Installed Kansas tiles · WebGL2 is unavailable in this browser</small></div>
+      <div><strong>Pictures from space, shown flat</strong><small>This browser can’t draw the 3D map</small></div>
       <div className={styles.controls}>
         <button type="button" onClick={onOpenLayers}>Layers</button>
         <button type="button" aria-label="Zoom out raster viewer" disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, value / 2))}>−</button>
@@ -83,7 +83,7 @@ export function EarthEngineRasterFallback({ manifests, display, onOpenLayers }: 
       onPointerMove={(event) => { if (!dragRef.current) return; const dx = event.clientX - dragRef.current.x, dy = event.clientY - dragRef.current.y; dragRef.current = { x: event.clientX, y: event.clientY }; setOffset((current) => ({ x: current.x + dx, y: current.y + dy })); }}
       onPointerUp={() => { dragRef.current = null; }}
       onPointerCancel={() => { dragRef.current = null; }}>
-      {!bounds ? <div className={styles.empty}><strong>Select an Earth Engine layer</strong><p>The installed snapshots will display here without the WebGL map.</p><button type="button" onClick={onOpenLayers}>Open layers</button></div> :
+      {!bounds ? <div className={styles.empty}><strong>Select an Earth Engine layer</strong><p>The pictures will open here.</p><button type="button" onClick={onOpenLayers}>Open layers</button></div> :
         <div className={styles.mosaic} style={{ width, height, left: (size.width - width * scale) / 2 + offset.x, top: (size.height - height * scale) / 2 + offset.y, transform: `scale(${scale})` }}>
           {layers.map(({ layer, index, setId }) => <div key={layer.id} className={styles.layer} style={{ opacity: display.opacity[layer.id] ?? 0.72 }}>
             {Array.from({ length: index.maxY - index.minY + 1 }, (_, yi) => index.minY + yi).flatMap((y) =>
@@ -97,7 +97,7 @@ export function EarthEngineRasterFallback({ manifests, display, onOpenLayers }: 
         </div>}
     </div>
     <footer className={styles.footer}>
-      <span role="status">{!bounds ? "No snapshot selected" : loadedCount ? `${loadedCount}/${imageUrls.length} image tiles loaded${failedCount ? ` · ${failedCount} unavailable` : ""}` : failedCount === imageUrls.length ? "Image tiles unavailable" : "Loading image tiles…"}</span>
+      <span role="status">{!bounds ? "No picture chosen" : loadedCount ? `${loadedCount}/${imageUrls.length} image tiles loaded${failedCount ? ` · ${failedCount} unavailable` : ""}` : failedCount === imageUrls.length ? "Image tiles unavailable" : "Loading image tiles…"}</span>
       <span>{layers.map(({ layer }) => layer.attribution).join(" · ") || "Kansas display context"} · pixels are not KFM evidence</span>
     </footer>
   </section>;

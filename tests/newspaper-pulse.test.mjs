@@ -114,7 +114,7 @@ test('the topic picker, custom search, source pages, and export follow the appli
     node.type === 'label' && node.props.children[0] === name).props.children[1];
   const field = (tree, tag) => findNode(tree, node => node.type === tag);
   const downloadButton = tree => findNode(tree, node =>
-    node.type === 'button' && node.props.children === 'Download comparison and sources · JSON');
+    node.type === 'button' && node.props.children === 'Download the comparison (JSON)');
   const archiveLink = (tree, word) => findNode(tree, node =>
     node.type === Link && node.props.href.includes(`q=${word}&`));
   const chartWords = tree => Array.from(

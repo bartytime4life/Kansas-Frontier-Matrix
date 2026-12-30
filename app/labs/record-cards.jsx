@@ -12,14 +12,14 @@ export function BiodiversityLenses(){
  const [error,setError]=useState('');
  function start(){try{const href=startBiodiversityReport();window.location.assign(href);}catch(error){setError(error.message||'Could not save a local report. Open Report Studio to start an unsaved draft.');}}
  return <div className="kfm-biodiversity-lenses">
-  <nav aria-label="Biodiversity group investigations">{BIODIVERSITY_LENSES.map(selection=>{
+  <nav aria-label="Plants and animals by group">{BIODIVERSITY_LENSES.map(selection=>{
    const group=SPECIES_KINGDOMS[selection],overview=getStudyOverview('species',selection),chart=overviewChart(overview);
    return <a key={selection} data-biodiversity-lens={selection} href={sourceStudyHref('species',selection)}>
-    <span className="kfm-biodiversity-lens-copy"><strong>{group.label}</strong><span>{group.question||`How do indexed ${selection} records vary by year?`}</span><small>{chart?'2020–2025 occurrence-record counts · retained '+overview.capturedAt.slice(0,10):'Read the provider for source status'}</small></span>
+    <span className="kfm-biodiversity-lens-copy"><strong>{group.label}</strong><span>{group.question||`How do indexed ${selection} records vary by year?`}</span><small>{chart?'Reports from 2020 to 2025 '+overview.capturedAt.slice(0,10):'Read the provider for source status'}</small></span>
     {chart&&<span className="kfm-biodiversity-lens-figure"><FigureMarks chart={chart} compact/><span>{chart.values[0]?.label}–{chart.values.at(-1)?.label}</span></span>}
    </a>;
   })}</nav>
-  <div className="kfm-biodiversity-starter"><button type="button" onClick={start}>Birds, mammals &amp; insects report ↗</button><small>Three retained figures with separate scales and receipts.</small></div>
+  <div className="kfm-biodiversity-starter"><button type="button" onClick={start}>Birds, mammals &amp; insects report ↗</button><small>Three pictures, each with its own scale and source.</small></div>
   {error&&<p role="status" className="kfm-research-status">{error}</p>}
  </div>;
 }

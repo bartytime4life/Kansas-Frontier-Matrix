@@ -92,16 +92,16 @@ const button = (tree, label) => findNode(tree, node => node.type === 'button' &&
 test('real export actions use the applied threshold, preserve source identity and recover after download failure', async t => {
   const view = await ui(t); let tree = view.render();
   findNode(tree, node => node.props?.name === 'threshold').props.onChange({ target: { value: '999999' } });
-  tree = view.render(); button(tree, 'Download analysis receipt').props.onClick();
+  tree = view.render(); button(tree, 'Download the details (JSON)').props.onClick();
   const receipt = JSON.parse(await view.downloads[0].blob.text());
   assert.equal(receipt.selection.threshold, 37.5, 'an unapplied draft must not replace the result shown on screen');
   assert.equal(receipt.publicSnapshot.sha256, manifest.sha256); assert.equal(receipt.coverage.matchedDays, 351);
   assert.match(view.downloads[0].filename, /2026-06887000-06892350-receipt.json$/);
   button(tree, 'Download daily CSV').props.onClick();
   assert.equal(view.csv[0].rows.length, 355);
-  view.fail(true); button(tree, 'Download analysis receipt').props.onClick();
+  view.fail(true); button(tree, 'Download the details (JSON)').props.onClick();
   assert.match(findNode(view.render(), node => node.props?.role === 'alert').props.children, /Try again/);
-  view.fail(false); button(view.render(), 'Download analysis receipt').props.onClick();
+  view.fail(false); button(view.render(), 'Download the details (JSON)').props.onClick();
   assert.equal(findNode(view.render(), node => node.props?.role === 'alert'), undefined);
 });
 
@@ -109,7 +109,7 @@ for (const state of ['loading', 'offline', 'waiting']) {
   test(`${state} data cannot produce a receipt or CSV`, async t => {
     const view = await ui(t, { state, bundle: state === 'offline' ? bundle : null });
     const tree = view.render();
-    for (const label of ['Download analysis receipt', 'Download daily CSV']) {
+    for (const label of ['Download the details (JSON)', 'Download daily CSV']) {
       assert.equal(button(tree, label).props.disabled, true); button(tree, label).props.onClick();
     }
     assert.equal(view.downloads.length, 0); assert.equal(view.csv.length, 0);

@@ -146,7 +146,7 @@ test('entries expose source attribution and assertion context, safe external lin
   assert.equal(links.find(link => content(link).startsWith('Search KFM datasets')).props.href, `/knowledge?term=${encodeURIComponent(input.records[0].title)}`);
   for (const link of links.filter(link => link.props.href.startsWith('http'))) { assert.equal(link.props.target, '_blank'); assert.equal(link.props.rel, 'noopener noreferrer'); }
   assert.deepEqual(nodes(tree, node => node.type === 'a' && node.props.download).map(link => link.props.href), ['/history/people-events.json', '/history/people-events.csv']);
-  assert.match(content(tree), /source admission: not admitted.*review: pending.*map activation: none/); p.dispose();
+  assert.match(content(tree), /have not been checked by us\. A place named here may not be a birthplace/); p.dispose();
 });
 
 test('failed validation displays no partial entries and actual retry clears error while awaiting a new catalogue', async () => {

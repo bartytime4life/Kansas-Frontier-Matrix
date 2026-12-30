@@ -69,6 +69,6 @@ test('values and dates read as plain words',()=>{
 
 test('the Library of Congress collections are named and filed under history',()=>{
  const loc=RECOVERED_COLLECTIONS.filter(c=>c.id.startsWith('observations-loc-'));
- assert.deepEqual(loc.map(c=>recoveredTitle(c.title)),['LOC Items','LOC Newspaper Directory','LOC Newspaper Titles']);
+ assert.deepEqual(loc.map(c=>recoveredTitle(c.title)),['Library of Congress: items','Library of Congress: newspaper directory','Library of Congress: newspaper titles']);
  for(const c of loc)assert.deepEqual(recoveredTopics(c.id),['history','places','evidence']);
 });

@@ -27,7 +27,7 @@ function execute(name, scope = {}) {
   const js = ts.transpileModule(`return ${declaration(name)};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return new Function(...Object.keys(scope), js)(...Object.values(scope));
 }
-const provider = { id: 'census-counties', organization: 'U.S. Census Bureau', sourceUrl: 'https://www.census.gov/test', attribution: 'Census synthetic fixture', boundary: 'External context only; not KFM evidence.' };
+const provider = { id: 'census-counties', organization: 'U.S. Census Bureau', sourceUrl: 'https://www.census.gov/test', attribution: 'Census synthetic fixture', boundary: 'From the source; not KFM evidence.' };
 const selection = { kind: 'basemap', featureId: 'official-context:county:20053', layerId: 'official-context-census-counties',
   layer: { title: 'Census counties' }, properties: { title: 'Ellsworth County', summary: '2020 Census population 6,376.', temporalScope: '2020 Census geography, population and housing baseline', year: 2026, evidenceState: 'MISSING_EVIDENCE', releaseState: 'GENERALIZED', uncertainty: 'Selected map snapshot.' }, geometry: { privateSentinel: 'NEVER_COPY_GEOMETRY' } };
 const safeUrl = value => { try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; } };
@@ -70,8 +70,8 @@ const reportValues = () => ({
 test('empty KFM findings explain available, withheld, incompatible and absent provider context without filter-chasing advice', () => {
   const cases = [
     ['AVAILABLE', /One selected provider record is included as external source context/],
-    ['WITHHELD', /Selected provider context is withheld/],
-    ['INCOMPATIBLE', /Selected provider context is excluded.*active map time/],
+    ['WITHHELD', /This selection is private, so its details are left out/],
+    ['INCOMPATIBLE', /The selection is left out because it belongs to another date/],
     [null, /Select a provider-backed map feature/],
   ];
   for (const [status, expected] of cases) {
@@ -143,7 +143,7 @@ test('actual KGS polygon and well use boundaries survive preview, JSON and HTML 
     for (const output of [JSON.stringify(result), html(result), providerPreview(result)]) {
       assert.ok(output.includes(source.boundary), `${source.id} use boundary survives each report surface`);
       assert.ok(output.includes(source.fallback), 'availability caveat is retained too');
-      assert.ok(output.includes('No KFM EvidenceBundle'), 'generic claim boundary remains');
+      assert.ok(output.includes('We have not checked them'), 'generic claim boundary remains');
     }
     assert.match(source.boundary, source.id === 'kgs-monitoring-wells' ? /does not establish a current measurement/ : /polygon class codes are not measurements/);
   }
@@ -176,7 +176,7 @@ test('stale context preserves original clocks with an explicit stale response st
   const stale = build(input({ sourceState: 'error' }));
   assert.equal(stale.context.sourceState, 'error');
   assert.equal(stale.context.retrievedAt, '2026-10-28T12:00:00Z');
-  assert.match(stale.context.fieldBasis, /snapshot|loaded/i);
+  assert.match(stale.context.fieldBasis, /newest details we have/);
   const incompatible = build(input({ timeMismatch: true }));
   assert.equal(incompatible.status, 'INCOMPATIBLE');
   assert.equal(incompatible.context, null);
@@ -206,7 +206,7 @@ test('projection bounds text/rows, refuses unsafe source URLs, and HTML escapes 
   assert.equal(result.context.attributes.length, 32); assert.ok(result.context.attributes.every(row => row.value.length <= 240));
   const escapeReportHtml = execute('escapeReportHtml');
   const html = execute('providerReportHtml', { escapeReportHtml })(result);
-  assert.match(html, /EXTERNAL_CONTEXT_ONLY/); assert.match(html, /No KFM EvidenceBundle/);
+  assert.match(html, /From an outside source · not reviewed by KFM/);
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|javascript:|<script/);
   const ordinary = execute('providerReportHtml', { escapeReportHtml })(build(input()));
   assert.match(ordinary, /Ellsworth County/); assert.match(ordinary, /2020 Census/); assert.match(ordinary, /6,376/);
@@ -254,7 +254,7 @@ test('actual JSON builder recomputes immediate-ref privacy and carries the same 
     values.locationCameraRedacted = gate === 'state'; values.locationDerivedViewRef.current = gate === 'immediate-ref';
     values.researchLocationRedacted = gate === 'research-private'; values.subsurfacePrivate = gate === 'subsurface-private';
     const privateReport = build(); assert.equal(privateReport.selection.status, 'WITHHELD');
-    assert.match(privateReport.findings.join(' '), /Selected provider context is withheld/);
+    assert.match(privateReport.findings.join(' '), /This selection is private, so its details are left out/);
     assert.doesNotMatch(privateReport.findings.join(' '), /One selected provider record is included/);
     assert.doesNotMatch(JSON.stringify(privateReport), /Ellsworth|20053|6,376|census\.gov/);
   }
@@ -303,7 +303,7 @@ test('ordinary report download serializes the same context in JSON and escaped H
   download('json'); download('html');
   assert.deepEqual(JSON.parse(await blobs[0].text()).selection, selection);
   const html = await blobs[1].text();
-  for (const value of ['Ellsworth County', '2020 Census', '6,376', 'EXTERNAL_CONTEXT_ONLY', 'No KFM EvidenceBundle']) assert.ok(html.includes(value), `actual HTML download keeps ${value}`);
+  for (const value of ['Ellsworth County', '2020 Census', '6,376', 'From an outside source', 'not reviewed by KFM']) assert.ok(html.includes(value), `actual HTML download keeps ${value}`);
   assert.ok(html.includes('active time 2026')); assert.doesNotMatch(html, /<h2>Included records/);
   assert.equal(links[0].download, 'county-source-context.json'); assert.equal(links[1].download, 'county-source-context.html');
 });

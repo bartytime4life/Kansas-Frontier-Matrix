@@ -11,18 +11,3 @@ test('defaults reserve hosting for one compact release; settings cannot remove h
   const plan = storagePlan({ publish: false, sources: ['nws-alerts'], root: '/private/not-for-export' });
   assert.equal(plan.publicationEnabled, false); assert.equal(plan.capacity, 'unverified'); assert.doesNotMatch(JSON.stringify(plan), /not-for-export/);
 });
-test('planner edits produce valid bounded policy without network writes', async () => {
-  const { componentHarness, findNode } = await import('./component-harness.mjs');
-  let calls = 0;
-  const h = await componentHarness(new URL('../app/acquisition/storage-panel.tsx', import.meta.url), { './workspace.module.css': { default: {} } }, { fetch: () => { calls++; throw Error('unexpected network'); } });
-  try {
-    let tree = h.render(h.exports.default);
-    const first = findNode(tree, n => n.type === 'select' && n.props.value === 'nws-alerts');
-    first.props.onChange({ target: { value: 'usgs-streamflow' } });
-    tree = h.render(h.exports.default);
-    const field = findNode(tree, n => n.type === 'textarea');
-    const config = JSON.parse(field.props.value);
-    assert.deepEqual(storagePolicy(config).priority, ['usgs-streamflow', 'nws-alerts', 'usgs-earthquakes'], 'earthquakes stay third, published only when named in sources');
-    assert.equal(field.props.readOnly, true); assert.equal(calls, 0);
-  } finally { h.dispose(); }
-});

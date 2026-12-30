@@ -160,7 +160,7 @@ test("empty panel explains cost and local boundaries, includes useful import con
   for (const [from, to] of [["react", import.meta.resolve("react")], ["react/jsx-runtime", import.meta.resolve("react/jsx-runtime")], ["./acquisition-client", clientUrl], ["./neon-lidar-pilot-client", pilotUrl], ["./neon-lidar-preview", helpersUrl], ["./neon-lidar-panel.module.css", cssUrl]]) source = source.replaceAll(`from "${from}"`, `from "${to}"`);
   const { NeonLidarPanel } = await import(moduleUrl(source));
   const html = renderToStaticMarkup(createElement(NeonLidarPanel));
-  assert.match(html, /Free, no subscription/); assert.match(html, /not uploaded/); assert.match(html, /2 MiB maximum/); assert.match(html, /starts with no sample terrain/);
+  assert.match(html, /stays on your device/); assert.match(html, /2 MB at most/); assert.match(html, /open a file you prepared yourself/);
   assert.match(html, /type="file"/); assert.match(html, /Clear preview/); assert.doesNotMatch(html, /<canvas/);
 });
 
@@ -218,10 +218,10 @@ test("acquisition pilot action shows dev/cache/unknown QA and retires canceled o
   let finish, reads = 0;
   const harness = await componentHarness("app/neon-lidar-panel.tsx", { "./neon-lidar-preview": helpers, "./neon-lidar-pilot-client": { ...pilotClient, readNeonLidarPilot: () => { reads++; return new Promise(resolve => { finish = resolve; }); } }, "./acquisition-client": client, "./neon-lidar-panel.module.css": { default: new Proxy({}, { get: (_, key) => key }) } });
   const render = () => { const tree = harness.render(() => { const workspace = harness.exports.NeonLidarPanel(); return harness.exports.NeonLidarWorkspace(workspace.props); }); harness.commit(); return tree; };
-  const load = tree => findNode(tree, node => node.type === "button" && node.props.children === "Load Konza Prairie pilot").props.onClick();
+  const load = tree => findNode(tree, node => node.type === "button" && node.props.children === "Load the Konza Prairie measurements").props.onClick();
   let tree = render(); assert.equal(reads, 0); load(tree); tree = render(); finish(receipt); await settle(); tree = render();
   assert.ok(findNode(tree, node => node.type === "time" && node.props.dateTime === receipt.cache.at));
-  assert.ok(findNode(tree, node => node.type === "p" && Array.isArray(node.props.children) && node.props.children.some(text => typeof text === "string" && /independent accuracy and vertical reference are unverified/.test(text))));
+  assert.ok(findNode(tree, node => node.type === "p" && Array.isArray(node.props.children) && node.props.children.some(text => typeof text === "string" && /has not been checked independently/.test(text))));
   assert.ok(findNode(tree, node => node.type === "p" && Array.isArray(node.props.children) && node.props.children.some(text => typeof text === "string" && /cached preview is stale/.test(text))));
   load(tree); tree = render(); const priorFinish = finish;
   findNode(tree, node => node.type === "input" && node.props.type === "file").props.onChange({ target: { files: [{ size: 10000, text: async () => JSON.stringify(fixture()) }], value: "local.json" } });

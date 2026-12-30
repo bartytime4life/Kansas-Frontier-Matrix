@@ -406,7 +406,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       await p.clickButton('.evidence-drawer', 'Create report');
       await p.wait(`document.querySelector('.report-preview [aria-label="Selected provider source context"] h4')?.textContent === ${JSON.stringify(drawerTitle)}`, 'provider context report preview retains drawer title');
       const preview = await p.evaluate(`document.querySelector('.report-preview').innerText`);
-      assert.match(preview, /EXTERNAL_CONTEXT_ONLY/); assert.match(preview, /No KFM EvidenceBundle attached/);
+      assert.match(preview, /From an outside source · not reviewed by KFM/);
       assert.match(preview, /2020 Census/); assert.match(preview, /20053/); assert.match(preview, /6,376/);
       assert.match(preview, /No released KFM records included/);
       assert.match(preview, /0 KFM RECORDS/);
@@ -427,7 +427,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
         const original = URL.createObjectURL.bind(URL);
         URL.createObjectURL = blob => { void blob.text().then(text => window.__providerReportDownloads.push({type:blob.type,text})); return original(blob); };
       })()`);
-      await p.clickButton('.report-preview', 'Report data .json');
+      await p.clickButton('.report-preview', 'Report data (JSON)');
       await p.wait(`window.__providerReportDownloads.some(item => item.type === 'application/json')`, 'JSON report generated');
       await p.clickButton('.report-preview', 'Download report .html');
       await p.wait(`window.__providerReportDownloads.some(item => item.type === 'text/html')`, 'HTML report generated');
@@ -444,7 +444,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       assert.ok(json.findings.some(finding => finding.startsWith('One selected provider record is included as external source context')));
       assert.equal(json.activeTime.value, Number(beforeTime.year), 'report preserves the observed map frame separately from the provider 2020 baseline');
       const html = downloads.find(item => item.type === 'text/html').text;
-      for (const value of [drawerTitle, '2020 Census', '20053', '6,376', 'EXTERNAL_CONTEXT_ONLY', 'No KFM EvidenceBundle']) assert.ok(html.includes(value), `HTML keeps ${value}`);
+      for (const value of [drawerTitle, '2020 Census', '20053', '6,376', 'From an outside source', 'not reviewed by KFM']) assert.ok(html.includes(value), `HTML keeps ${value}`);
       assert.ok(html.includes(json.selection.context.sourceUrl.replaceAll('&', '&amp;')), 'HTML keeps the escaped source URL');
       assert.ok(html.includes('MATCHED KFM RECORDS'));
       assert.ok(html.includes('One selected provider record is included as external source context'));

@@ -401,9 +401,9 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
               <nav className="workspace-actions" aria-label="Research workspace actions">
                 <a href="/compare?what=years">Compare years</a>
                 <a href="/data-library">Source data</a>
-                <a href="/labs/notebook#saved-title">Saved investigations</a>
+                <a href="/labs/notebook#saved-title">Saved work</a>
               </nav>
-              <small>Saved investigations stay in this browser.</small>
+              <small>Saved work stays in this browser.</small>
             </article>
           </div>}
           {TOPIC_GROUPS.filter(group=>filteredTopics.some(t=>t.id!=='workspace'&&t.group===group)).map(group=><div className="discovery-group" role="group" aria-label={group} key={group}><h2 className="discovery-group-title">{group}</h2>{filteredTopics.filter(t=>t.id!=='workspace'&&t.group===group).map(t=><div className="topic-choice" data-carousel-topic={t.id} data-centered={carousel&&centered===t.id} data-selected={selectedTopics.includes(t.id)} data-shown={atlas&&previewTopic===t.id?true:undefined} key={t.id} style={swatch(t.look)}>

@@ -22,7 +22,7 @@ test('a downloaded KFM JSON report round-trips as a separate unsaved draft witho
 test('backup import rejects oversized, unsupported and invalid source structures before persistence',()=>{
  const original=sample(),wrap=report=>JSON.stringify({format:'kfm-research-reports-v1',status:'personal-draft-not-published',report});
  for(const bad of ['not JSON','{}',JSON.stringify({format:'kfm-research-reports-v1',status:'published',report:original}),wrap({...original,attachments:[{...original.attachments[0],labUrl:'/arbitrary-route'}]}),wrap({...original,attachments:[{...original.attachments[0],sourceUrl:'javascript:invalid'}]}),wrap({...original,importReceipt:{importedAt:'not a date'}})])assert.throws(()=>readResearchReportBackup(bad),/not a supported KFM research report backup/);
- assert.throws(()=>readResearchReportBackup(' '.repeat(REPORT_IMPORT_BYTES+1)),/no larger than 2 MB/);
+ assert.throws(()=>readResearchReportBackup(' '.repeat(REPORT_IMPORT_BYTES+1)),/up to 2 MB/);
 });
 
 test('tab-local working copies recover the exact unsaved narrative and preserve a matching saved baseline',()=>{

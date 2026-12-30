@@ -7,7 +7,7 @@ const pages = {};
 new Function('exports', ts.transpileModule(await readFile('app/site-pages.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText)(pages);
-const { SITE_PAGES, SITE_SECTIONS, FOOTER_GROUPS, FRAMED_PAGES, FULL_SCREEN_PAGES, QUIET_PAGES, SITE_CHOICES, sitePlace, hasOwnMenu } = pages;
+const { SITE_PAGES, SITE_SECTIONS, FOOTER_PAGES, FRAMED_PAGES, FULL_SCREEN_PAGES, QUIET_PAGES, SITE_CHOICES, sitePlace, hasOwnMenu } = pages;
 const hrefs = SITE_PAGES.map(page => page.href);
 
 async function routes(folder = 'app', path = '') {
@@ -40,7 +40,6 @@ test('every sitemap page is listed too', async () => {
 test('the footer is on every page: from the layout, or placed inside a page that scrolls in its own frame', async () => {
   const layout = await readFile('app/layout.tsx', 'utf8');
   assert.match(layout, /<SkipLink \/><SiteHeader \/>\{children\}<FooterSlot><SiteFooter \/><\/FooterSlot>/);
-  assert.equal(FOOTER_GROUPS.length, 5);
   for (const path of FRAMED_PAGES) {
     const files = (await readdir(`app${path}`)).filter(name => /\.(tsx|jsx)$/.test(name));
     const text = (await Promise.all(files.map(name => readFile(`app${path}/${name}`, 'utf8')))).join('\n');
@@ -48,6 +47,25 @@ test('the footer is on every page: from the layout, or placed inside a page that
     assert.equal(text.split(/<SiteFooter ?\/>/).length, path === '/data-library' ? 3 : 2, `${path} places the footer once in each frame`);
   }
   assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/kansas', '/field-lab', '/light-table', '/observatory']);
+});
+
+test('every page has an end: at most three next steps that fit it, then one short row', async () => {
+  const steps = {};
+  new Function('exports', 'require', ts.transpileModule(await readFile('app/next-steps.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText)(steps, () => pages);
+  for (const path of hrefs) {
+    const next = steps.nextSteps(path).map(page => page.href);
+    if (steps.ENDS_ITSELF.includes(path)) { assert.equal(next.length, 0, `${path} ends itself`); continue; }
+    assert.ok(next.length >= 1 && next.length <= 3, `${path} has one to three next steps`);
+    assert.equal(new Set(next).size, next.length, path);
+    assert.ok(!next.includes(path), `${path} does not send a visitor to itself`);
+  }
+  for (const path of steps.ENDS_ITSELF) assert.ok(hrefs.includes(path), path);
+  assert.deepEqual(steps.nextSteps('/nowhere'), []);
+  assert.deepEqual(steps.nextSteps(null), steps.nextSteps('/'));
+  assert.ok(FOOTER_PAGES.length <= 6, 'one short row');
+  for (const page of FOOTER_PAGES) assert.ok(hrefs.includes(page.href) || page.href === '/all-pages', page.href);
 });
 
 test('every page has the shared menu: the bar from the layout, or the small button where a picture fills the screen', async () => {

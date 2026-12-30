@@ -33,7 +33,7 @@ export default function PeopleEventsResearch() {
     void loadHistoryResearchCatalog(controller.signal).then(value => {
       if (!controller.signal.aborted) setCatalog(value);
     }).catch(() => {
-      if (!controller.signal.aborted) setError("The research catalogue could not be loaded or validated. Try again; no entries are shown until validation succeeds.");
+      if (!controller.signal.aborted) setError("The entries could not be loaded. Please try again.");
     });
     return () => controller.abort();
   }, [attempt]);
@@ -92,10 +92,10 @@ export default function PeopleEventsResearch() {
         <div className={h.reportActions}><button type="button" disabled={!records.length} onClick={() => setReport({ records: records.slice(first, first + HISTORY_RESEARCH_PAGE_SIZE), scope: reportScope })}>Build report for this page</button><p>Includes the {Math.min(HISTORY_RESEARCH_PAGE_SIZE, Math.max(0, records.length - first))} entries currently shown. Filter by a person, event, source or topic to choose the report scope.</p></div>
       </section>}
       <section aria-labelledby="about-entries"><h2 id="about-entries">About these entries</h2>
-    <p className={s.alert}>Research candidates · source admission: not admitted · review: pending · map activation: none. Dates and places retain their stated context; a place is not automatically a birthplace or an exact location. These entries are separate from reviewed KFM knowledge. Repeated names remain separate source assertions.</p>
+    <p className={s.alert}>These entries come from other websites and have not been checked by us. A place named here may not be a birthplace. The same person can appear more than once.</p>
       <div className={h.summary}><p><strong>{catalog.records.length.toLocaleString("en-US")}</strong> source entries</p><p><strong>{catalog.sources.length}</strong> supplied sources</p><p><strong>{catalog.sources.filter(source => source.access === "blocked").length}</strong> blocked sources</p></div>
       <p className={s.muted}>{catalog.scope}</p><p className={s.snapshot}>Catalogue checked {catalog.checkedAt} · entry counts are not counts of unique people or verified facts.</p>
-    <div className={h.downloads}><a href="/history/people-events.json" download>Download catalogue JSON</a><a href="/history/people-events.csv" download>Download entries CSV</a></div>
+    <div className={h.downloads}><a href="/history/people-events.json" download>Download the entries (JSON)</a><a href="/history/people-events.csv" download>Download entries CSV</a></div>
       </section>
       <section id="research-sources" className={h.sourceSection} aria-labelledby="research-sources-title"><h2 id="research-sources-title">Source catalogue</h2><p className={s.muted}>All supplied sources remain visible here. Access and completeness describe this curation check, not the entire publisher’s holdings.</p>
         <ul className={h.sources} aria-label="Supplied research sources">{orderedSources.map(source => <li key={source.id} id={`research-source-${source.id}`}><article>

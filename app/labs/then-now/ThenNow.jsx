@@ -89,7 +89,7 @@ export default function ThenNow({ pair, crossing, marker, inventoryHref }) {
         </aside>
       </div>
 
-      <GuidedReportActions ready={!unavailable} capture={()=>imageryGuideReport(pair,mode,split,showMarker)} label="Capture this imagery comparison" description="Record the two source editions and your comparison presentation without claiming a measurement of change."/>
+      <GuidedReportActions ready={!unavailable} capture={()=>imageryGuideReport(pair,mode,split,showMarker)} label="Put this comparison in a report" description="Record the two source editions and your comparison presentation without claiming a measurement of change."/>
         <section className={styles.sources} aria-labelledby="source-title">
         <h2 id="source-title">Imagery sources and dates</h2>
         <p>The date labels identify statewide editions. Exact flight dates at the crossing remain unconfirmed. Image color and shadows can vary with acquisition and processing.</p>

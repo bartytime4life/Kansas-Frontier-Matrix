@@ -315,7 +315,7 @@ export function attachKansasSky(map: MapLibreMap, select: (hex: string) => void,
     notifyProjection(phase);
     if(failed.has(key))return;
     let bundle=bundles.get(key);
-    try { if(!bundle) {bundle=build(input);bundles.set(key,bundle);} } catch {failed.add(key);report("Aircraft renderer unavailable; use the aircraft list.");return;}
+    try { if(!bundle) {bundle=build(input);bundles.set(key,bundle);} } catch {failed.add(key);report("The planes can’t be drawn here. Use the list.");return;}
     if(showGuides&&performance.now()-terrainRetry>5000){
       terrainRetry=performance.now();let retryMissing=false;
       for(const [key,value]of terrainCache)if(value===null){terrainCache.delete(key);retryMissing=true;}

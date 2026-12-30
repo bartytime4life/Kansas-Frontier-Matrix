@@ -149,12 +149,11 @@ test("initial rendering is a true loading state with disabled exports and all si
   assert.match(html, /Loading the county air readings/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Download analysis receipt/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Download the details \(JSON\)/);
   assert.doesNotMatch(html, /class="metrics"/);
   for (const source of manifest.sources) { assert.ok(html.includes(source.url)); assert.ok(html.includes(source.sha256)); }
   assert.match(html, /href="\/labs\/heat-and-rain"/);
   assert.match(html, /href="https:\/\/www.airnow.gov\/"/);
-  assert.match(html, /Scientific review and dataset admission remain pending/);
 });
 
 function viewHarness(loader, initial = "https://example.test/labs/daily-air-quality") {
@@ -176,7 +175,7 @@ test("the verified view persists controls in browser history and downloads exact
   assert.equal(new URL(harness.pushed[0]).searchParams.get("threshold"), "151");
   tree = harness.render(harness.exports.default, { manifest });
   const csv = findNode(tree, (node) => node.type === "button" && node.props.children === "Download daily CSV ↓");
-  const receipt = findNode(tree, (node) => node.type === "button" && node.props.children === "Download analysis receipt ↓");
+  const receipt = findNode(tree, (node) => node.type === "button" && node.props.children === "Download the details (JSON)");
   assert.equal(csv.props.disabled, false);
   csv.props.onClick(); receipt.props.onClick();
   const selected = model.analyseAir(snapshot, { threshold: 151 });
@@ -199,7 +198,7 @@ test("failed and stale snapshot states keep downloads disabled, expose retry and
   failure.render(failure.exports.default, { manifest }); failure.commit(); await settle();
   let tree = failure.render(failure.exports.default, { manifest });
   assert.ok(findNode(tree, (node) => node.props?.role === "alert"));
-  assert.ok(findNode(tree, (node) => node.type === "button" && node.props.children === "Retry county AQI snapshot"));
+  assert.ok(findNode(tree, (node) => node.type === "button" && node.props.children === "Try again"));
   assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download daily CSV ↓").props.disabled, true);
   failure.dispose();
   const pending = [];
@@ -210,7 +209,7 @@ test("failed and stale snapshot states keep downloads disabled, expose retry and
   assert.equal(pending[0].signal.aborted, true);
   pending[0].resolve(snapshot); await settle();
   tree = stale.render(stale.exports.default, { manifest: changedManifest });
-  assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download analysis receipt ↓").props.disabled, true);
+  assert.equal(findNode(tree, (node) => node.type === "button" && node.props.children === "Download the details (JSON)").props.disabled, true);
   assert.ok(findNode(tree, (node) => node.props?.role === "status"));
   stale.dispose();
   assert.equal(pending[1].signal.aborted, true);

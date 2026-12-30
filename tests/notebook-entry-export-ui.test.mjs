@@ -12,7 +12,7 @@ const county={workspace:'county',title:'Private selected question',state:{county
 const weatherState=native.nativeInvestigationState('weather',{station:'USW00003928',year:2024,month:2,units:'imperial',heat:35,wet:2,date:'2024-02-29',view:'rain',cornFrom:'2024-04-01',cornTo:'2024-10-31',event:'wet',eventDays:3});
 const weather={workspace:'weather',title:'Selected station',state:weatherState,sourceBindings:native.nativeSourceBindings('weather',weatherState),notes:'SAVED-WEATHER-NOTE'};
 const text=node=>[node?.props?.children].flat(Infinity).map(v=>typeof v==='string'?v:v&&typeof v==='object'?text(v):'').join(' ');
-const action=(tree,entry)=>findNode(tree,n=>n.type==='button'&&n.props['aria-label']===`Download saved investigation ${entry.title} as notebook JSON`);
+const action=(tree,entry)=>findNode(tree,n=>n.type==='button'&&n.props['aria-label']===`Download ${entry.title} as a notebook file`);
 const normalized=value=>JSON.parse(JSON.stringify(value));
 function storageModule(storage){return {...notebook,listLocalInvestigations:()=>notebook.listLocalInvestigations(storage),exportLocalInvestigations:()=>notebook.exportLocalInvestigations(storage),exportLocalInvestigation:(id,options)=>notebook.exportLocalInvestigation(id,{...options,expectedEntry:normalized(options.expectedEntry),storage})};}
 

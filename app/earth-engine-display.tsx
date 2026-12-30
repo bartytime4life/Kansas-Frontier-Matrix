@@ -116,11 +116,11 @@ export function EarthEngineDisplayControls({ map, mapYear, manifests, loading, e
   return <section id="earth-engine-context-controls" tabIndex={-1} className={styles.panel} aria-labelledby="ee-context-title">
     <header><div><span>INSTALLED MAP LAYERS</span><h2 id="ee-context-title">Earth Engine</h2></div><button type="button" onClick={() => { retryTiles(); onReload(); }}>Refresh</button></header>
     <p role="status">{loading ? "Checking reviewed display sets…" : manifests.length ? `${manifests.length} approved year set${manifests.length === 1 ? "" : "s"} installed. Choose a year within each layer.` : error ?? "No reviewed display set is activated yet."}</p>
-    <p className={styles.disclosure}>Installed Earth Engine snapshots are visual display context, not KFM evidence. Each layer keeps its own source year, independent of map time.</p>
+    <p className={styles.disclosure}>These pictures are for looking, not for measuring. Each keeps its own year, whatever date the map shows.</p>
     {!loading && !manifests.length && <p><Link href="/earth-engine">Prepare Kansas Earth Engine imagery ↗</Link> · </p>}
-    {rendererState === "unsupported" && <p role="status">WebGL2 is unavailable here. Selected snapshots open in the 2D image viewer.</p>}
-    <details className={styles.boundary}><summary>Display context only</summary><p>Pixel colors are map context, not a KFM evidence claim. A source year is not an installed map year. Each layer uses its own selected year, which may differ from map time {mapYear > 0 ? mapYear : "range"}.</p></details>
-    <details className="explorer-secondary"><summary>Compare imagery snapshots</summary><EarthEngineComparisonPanel manifests={manifests} loading={loading} error={error} /></details>
+    {rendererState === "unsupported" && <p role="status">This browser can’t draw the 3D map, so the pictures open flat.</p>}
+    <details className={styles.boundary}><summary>For looking, not measuring</summary><p>Pixel colors are map context, not a KFM evidence claim. A source year is not an installed map year. Each layer uses its own selected year, which may differ from map time {mapYear > 0 ? mapYear : "range"}.</p></details>
+    <details className="explorer-secondary"><summary>Compare two pictures</summary><EarthEngineComparisonPanel manifests={manifests} loading={loading} error={error} /></details>
     <div className={styles.rows}>{EARTH_ENGINE_CONTEXT_LAYERS.map((descriptor) => {
       const bounds = EARTH_ENGINE_SOURCE_YEARS[descriptor.id];
       const selectedYear = descriptor.id === "ee-3dep" ? 2024 : selectedYears[descriptor.id] ?? 2024;
@@ -142,7 +142,7 @@ export function EarthEngineDisplayControls({ map, mapYear, manifests, loading, e
           const year = Number(event.target.value);
           if (isSourceYear(descriptor.id, year)) setYearChoice((current) => ({ ...current, [descriptor.id]: year }));
         }}>{years.map((year) => <option key={year} value={year}>{year}{installedYears.includes(year) ? " · installed" : " · prepare"}</option>)}</select></label> : <small>Mixed acquisition dates · no annual year selection</small>}
-        <small>{layer?.period ?? (bounds ? `${selectedYear} source year · imagery not prepared` : descriptor.period)} · {layer ? `${layer.resolutionMeters.toLocaleString()} m ${descriptor.id === "ee-chirps" || descriptor.id === "ee-terraclimate" ? "native source grid" : "display grid"}` : "no reviewed pixels for this choice"}</small>
+        <small>{layer?.period ?? (bounds ? `${selectedYear} source year · imagery not prepared` : descriptor.period)} · {layer ? `${layer.resolutionMeters.toLocaleString()} m ${descriptor.id === "ee-chirps" || descriptor.id === "ee-terraclimate" ? "original grid" : "display grid"}` : "no reviewed pixels for this choice"}</small>
         {!installed && bounds && <small><Link href={`/earth-engine?dataset=${descriptor.id}&year=${selectedYear}`}>Prepare {selectedYear} {descriptor.title} ↗</Link> · Source coverage does not confirm usable Kansas pixels.</small>}
         {selected && layer && <><small>{layer.attribution}</small><div className={styles.legend}><i aria-hidden="true" data-layer={descriptor.id} style={EARTH_ENGINE_DISPLAY_RAMPS[descriptor.id] ? { background: earthEngineLegendGradient(EARTH_ENGINE_DISPLAY_RAMPS[descriptor.id]) } : undefined} /><span>{layer.legend}</span></div>
           <label className={styles.opacity}>Opacity <input aria-label={`${descriptor.title} opacity`} type="range" min="0" max="100" value={Math.round((opacity[descriptor.id] ?? 0.72) * 100)} onChange={(event) => setOpacity((current) => ({ ...current, [descriptor.id]: Number(event.target.value) / 100 }))} /><output>{Math.round((opacity[descriptor.id] ?? 0.72) * 100)}%</output></label>
@@ -153,6 +153,6 @@ export function EarthEngineDisplayControls({ map, mapYear, manifests, loading, e
         {layer?.limits && <details><summary>Source details & limits</summary><p>{layer.attribution}</p><p>{layer.legend}</p><p>{layer.limits}</p><a href={earthEngineUrl(EARTH_ENGINE_DATASETS.find((item) => item.id === descriptor.id)!)} target="_blank" rel="noreferrer">Official catalog and attribution ↗</a></details>}
       </article>;
     })}</div>
-    <footer>Only activated snapshots render. Live Earth Engine browsing is not connected.</footer>
+    <footer>Only the pictures listed here can be shown.</footer>
   </section>;
 }

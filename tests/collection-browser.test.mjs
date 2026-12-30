@@ -76,23 +76,23 @@ async function fixture({search='',hash='#collections',historyFails=false,scrollE
 
 test('collection timeout releases controls before transport settles and retry owns the result',async()=>{
  const f=await fixture();try{
-  f.choose(firstReference.id);f.click('Read first page');f.expireRecord();
-  assert.equal(button(f.tree,'Read first page').props.disabled,false,'timeout cannot wait for an uncooperative transport');
+  f.choose(firstReference.id);f.click('Read the records');f.expireRecord();
+  assert.equal(button(f.tree,'Read the records').props.disabled,false,'timeout cannot wait for an uncooperative transport');
   assert.ok(button(f.tree,'Retry page'));
   const old=f.pending.shift();f.click('Retry page');await f.answer();
   old({...answer,rows:[{id:'late',values:{name:'Expired result'}}]});await settle();f.refresh();
   assert.equal(findNode(f.tree,n=>n.type==='summary'&&n.props.children==='Expired result'),undefined);
-  assert.ok(button(f.tree,'Download this page · JSON'));
+  assert.ok(button(f.tree,'Download this page (JSON)'));
  }finally{f.h.dispose();}
 });
 
 test('cancel and failed next-page retry retain the visible page and exact cursor',async()=>{
  const f=await fixture();try{
-  f.choose(firstReference.id);f.click('Read first page');await f.answer({...answer,nextCursor:'cursor-2',hasMore:true});
+  f.choose(firstReference.id);f.click('Read the records');await f.answer({...answer,nextCursor:'cursor-2',hasMore:true});
   f.click('Next records');f.click('Cancel read');
   assert.equal(f.calls[1].signal.aborted,true);
   assert.ok(findNode(f.tree,n=>n.type==='strong'&&n.props.children?.[0]==='Page '));
-  assert.ok(button(f.tree,'Download this page · JSON'));
+  assert.ok(button(f.tree,'Download this page (JSON)'));
   f.click('Retry page');assert.equal(f.calls[2].query.after,'cursor-2');
   await f.fail(2);assert.ok(button(f.tree,'Retry page'));
   f.click('Retry page');assert.equal(f.calls[3].query.after,'cursor-2');
@@ -107,7 +107,7 @@ test('cancel and failed next-page retry retain the visible page and exact cursor
 test('collection metadata is prepared once per mount rather than on request and selection updates',async()=>{
  const f=await fixture();try{
   const initial=f.topicReads;assert.equal(initial,collections.length);
-  f.choose(firstReference.id);f.change('');f.click('Read first page');await f.answer();
+  f.choose(firstReference.id);f.change('');f.click('Read the records');await f.answer();
   assert.equal(f.topicReads,initial);
  }finally{f.h.dispose();}
 });
@@ -123,12 +123,12 @@ test('collection boundary handling attaches to the actual list and page refs and
 test('choosing a collection focuses its committed heading and preserves history state and search context',async()=>{
  const f=await fixture({search:'?q=tornado&source=texts&from=1890&to=1900'});try{
   f.change('KGS API number');f.choose('observations-kgs-wells');
-  assert.equal(heading(f.tree).props.children,'KGS Wells');assert.equal(f.focus.at(-1),'KGS Wells');
+  assert.equal(heading(f.tree).props.children,'Oil and gas wells');assert.equal(f.focus.at(-1),'Oil and gas wells');
   assert.equal(f.updates.at(-1).state,f.history.state);const params=new URLSearchParams(f.location.search);
   assert.equal(params.get('q'),'tornado');assert.equal(params.get('source'),'texts');assert.equal(params.get('from'),'1890');assert.equal(params.get('to'),'1900');assert.equal(params.get('find'),'KGS API number');assert.equal(f.location.hash,'#collections');
   assert.equal(f.calls.length,0,'choosing metadata does not read source records');
   f.click('Back to collection finder');assert.equal(f.focus.at(-1),'finder');
-  f.choose('observations-kgs-wells');assert.equal(f.focus.at(-1),'KGS Wells','choosing the same collection again still owns focus');
+  f.choose('observations-kgs-wells');assert.equal(f.focus.at(-1),'Oil and gas wells','choosing the same collection again still owns focus');
  }finally{f.h.dispose();}
 });
 
@@ -169,35 +169,35 @@ test('history failures cannot block a deliberate collection choice',async()=>{
 
 test('filtering and record completion do not steal focus, and changing collections rejects late rows',async()=>{
  const f=await fixture();try{
-  f.choose(firstReference.id);f.click('Read first page');
+  f.choose(firstReference.id);f.click('Read the records');
   f.choose(firstMapped.id);assert.equal(f.calls[0].signal.aborted,true);const focused=f.focus.length;
-  await f.answer();assert.equal(findNode(f.tree,n=>n.type==='button'&&n.props.children==='Download this page · JSON'),undefined);
+  await f.answer();assert.equal(findNode(f.tree,n=>n.type==='button'&&n.props.children==='Download this page (JSON)'),undefined);
   f.change('');assert.equal(f.focus.length,focused);
-  f.click('Read first page');await f.answer();assert.equal(f.focus.length,focused);assert.ok(button(f.tree,'Download this page · JSON'));
+  f.click('Read the records');await f.answer();assert.equal(f.focus.length,focused);assert.ok(button(f.tree,'Download this page (JSON)'));
  }finally{f.h.dispose();}
 });
 
 
 test('unmount invalidates a late collection response even when transport ignores abort',async()=>{
  const f=await fixture();try{
-  f.choose(firstReference.id);f.click('Read first page');
+  f.choose(firstReference.id);f.click('Read the records');
   const finish=f.pending.shift();f.h.dispose();
   assert.equal(f.calls[0].signal.aborted,true);
   finish(answer);await settle();f.refresh();
-  assert.equal(button(f.tree,'Download this page · JSON'),undefined,'a disposed reader cannot retain a late downloadable page');
+  assert.equal(button(f.tree,'Download this page (JSON)'),undefined,'a disposed reader cannot retain a late downloadable page');
  }finally{f.h.dispose();}
 });
 
 test('a timed-out collection response cannot become a page and an explicit retry still works',async()=>{
  const f=await fixture();try{
-  f.choose(firstReference.id);f.click('Read first page');
+  f.choose(firstReference.id);f.click('Read the records');
   f.expireRecord();assert.equal(f.calls[0].signal.aborted,true);
   await f.answer();
-  assert.equal(button(f.tree,'Download this page · JSON'),undefined,'abort is a refusal boundary even if transport resolves');
-  assert.ok(findNode(f.tree,n=>n.props?.role==='status'&&n.props.children==='The archive did not respond in time. Retry when the PC is available.'));
-  assert.equal(button(f.tree,'Read first page').props.disabled,false);
-  f.click('Read first page');assert.equal(f.calls[1].signal.aborted,false);
-  await f.answer();assert.ok(button(f.tree,'Download this page · JSON'),'a new explicit request can still succeed');
+  assert.equal(button(f.tree,'Download this page (JSON)'),undefined,'abort is a refusal boundary even if transport resolves');
+  assert.ok(findNode(f.tree,n=>n.props?.role==='status'&&n.props.children==='The archive did not answer. Please try again later.'));
+  assert.equal(button(f.tree,'Read the records').props.disabled,false);
+  f.click('Read the records');assert.equal(f.calls[1].signal.aborted,false);
+  await f.answer();assert.ok(button(f.tree,'Download this page (JSON)'),'a new explicit request can still succeed');
  }finally{f.h.dispose();}
 });
 
@@ -300,23 +300,23 @@ test('comparison distinguishes missing, null, zero, false, blank and preview val
 });
 test('comparison stays across collection changes, requires explicit pinning, preserves map choices and restores focus on removal',async()=>{
  const f=await fixture();try{
-  f.choose(comparisonCollection.id);f.click('Read first page');await f.answer(comparisonAnswer());
+  f.choose(comparisonCollection.id);f.click('Read the records');await f.answer(comparisonAnswer());
   assert.equal(findNode(f.tree,n=>n.type==='table'),undefined);
   f.click('Pin for comparison');assert.ok(findNode(f.tree,n=>n.type==='table'));
   assert.ok(button(f.tree,'Unpin from comparison'));assert.equal(f.calls.length,1,'pinning does not fetch');
   f.choose(firstMapped.id);f.click('Add to map selection');
   assert.ok(findNode(f.tree,n=>n.type==='table'));assert.ok(button(f.tree,'Remove from map selection'));
-  const remove=findNode(f.tree,n=>n.type==='button'&&n.props['aria-label']?.startsWith('Remove KGS Wells record'));
+  const remove=findNode(f.tree,n=>n.type==='button'&&n.props['aria-label']?.startsWith('Remove Oil and gas wells record'));
   remove.props.onClick();f.refresh();assert.equal(f.focus.at(-1),'comparison');
   assert.equal(findNode(f.tree,n=>n.type==='table'),undefined);assert.ok(button(f.tree,'Remove from map selection'));assert.equal(f.calls.length,1);
  }finally{f.h.dispose();}
 });
 test('unpinning and clearing affect only comparison memory, not the current response or original data',async()=>{
  const f=await fixture();try{
-  const a=comparisonAnswer(),before=structuredClone(a);f.choose(comparisonCollection.id);f.click('Read first page');await f.answer(a);
+  const a=comparisonAnswer(),before=structuredClone(a);f.choose(comparisonCollection.id);f.click('Read the records');await f.answer(a);
   f.click('Pin for comparison');f.click('Unpin from comparison');assert.equal(findNode(f.tree,n=>n.type==='table'),undefined);
   f.click('Pin for comparison');f.click('Clear comparison');assert.equal(f.focus.at(-1),'comparison');
-  assert.ok(button(f.tree,'Download this page · JSON'));assert.ok(button(f.tree,'Pin for comparison'));assert.deepEqual(a,before);
+  assert.ok(button(f.tree,'Download this page (JSON)'));assert.ok(button(f.tree,'Pin for comparison'));assert.deepEqual(a,before);
  }finally{f.h.dispose();}
 });
 
@@ -333,7 +333,7 @@ test('comparison distinguishes literal labels, numbers and flags without rewriti
 
 test('comparison labels the original types even for identical displayed digits',async()=>{
  const f=await fixture();try{
-  f.choose(comparisonCollection.id);f.click('Read first page');
+  f.choose(comparisonCollection.id);f.click('Read the records');
   await f.answer(comparisonAnswer({id:'zero',values:{depth:0,code:'0'}}));
   f.click('Pin for comparison');
   for(const kind of ['Number','Text']){
@@ -349,7 +349,7 @@ test('long comparison identities stay in scrollable rows and each column has a s
  const f=await fixture();try{
   const name='Fictional station '.repeat(40),id='A'.repeat(150);
   const rows=[{id,values:{name}},{id:'second',values:{name}}];
-  f.choose(comparisonCollection.id);f.click('Read first page');
+  f.choose(comparisonCollection.id);f.click('Read the records');
   await f.answer({...comparisonAnswer(rows[0]),rows,count:2});
   f.click('Pin for comparison');f.click('Pin for comparison');
   const table=findNode(f.tree,n=>n.type==='table');
@@ -369,7 +369,7 @@ test('review keeps hidden map choices removable without changing collection, fil
   const [one,two]=collections.filter(c=>c.geometry);
   for(const c of [one,two]){f.choose(c.id);f.click('Add to map selection');}
   assert.ok(findNode(card(f.tree,one.id),n=>n.type==='span'&&n.props.children==='Selected for map'));
-  f.choose(comparisonCollection.id);f.click('Read first page');await f.answer(comparisonAnswer());f.click('Pin for comparison');
+  f.choose(comparisonCollection.id);f.click('Read the records');await f.answer(comparisonAnswer());f.click('Pin for comparison');
   f.change('no_such_layer_zzz');
   const tray=()=>findNode(f.tree,n=>n.props?.['aria-label']==='Selected archive map collections');
   const remove=c=>findNode(tray(),n=>n.props?.['aria-label']==='Remove '+c.title+' from map selection');
@@ -385,7 +385,7 @@ test('review keeps hidden map choices removable without changing collection, fil
   assert.ok(button(f.tree,'Unpin from comparison'));
   remove(two).props.onClick();f.refresh();
   assert.equal(tray(),undefined);assert.equal(f.focus.at(-1),'finder');
-  assert.ok(button(f.tree,'Download this page · JSON'));assert.equal(f.calls.length,1);
+  assert.ok(button(f.tree,'Download this page (JSON)'));assert.equal(f.calls.length,1);
  }finally{f.h.dispose();}
 });
 
@@ -394,7 +394,7 @@ test('map guidance describes the Explorer window and clearing layers leaves the 
   f.choose(firstMapped.id);f.click('Add to map selection');f.change('river');
   const tray=findNode(f.tree,n=>n.props?.['aria-label']==='Selected archive map collections');
   const note=findNode(tray,n=>n.type==='small').props.children;
-  assert.match(note,/1° × 1°/);assert.match(note,/50/);
+  assert.match(note,/near its center/);assert.match(note,/50/);
   button(tray,'Clear').props.onClick();f.refresh();
   assert.equal(input(f.tree).props.value,'river');assert.equal(f.focus.at(-1),'finder');
   assert.ok(button(f.tree,'Add to map selection'));assert.equal(f.calls.length,0);

@@ -26,7 +26,7 @@ test('Research Discovery serves through production delivery with working assets,
   assert.equal(lab.status, 200);
   const labHtml = await lab.text();
   assert.ok(labHtml.includes('id="neon-lidar-lab"'), 'the discovery fragment resolves to the actual lab');
-  assert.ok(labHtml.includes('Load Konza Prairie pilot'), 'the pilot still loads only through the explicit action');
+  assert.ok(labHtml.includes('Load the Konza Prairie measurements'), 'the pilot still loads only through the explicit action');
 
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
   assert.ok(assets.length > 0);

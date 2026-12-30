@@ -141,7 +141,7 @@ test('browser archive fixture follows discovered day, verifies exact bytes and r
   const h=loaderHarness(flights),loading=h.load(flight.id);assert.equal(h.pending[0].url,flight.url);h.pending[0].resolve(bytes);await loading;
   assert.equal(h.calls.findLast(c=>c.name==='setArchiveState').value,'ready');
   const corrupt=loaderHarness(flights),rejected=corrupt.load(flight.id);corrupt.pending[0].resolve(new TextEncoder().encode(text+' '));await rejected;
-  assert.equal(corrupt.calls.findLast(c=>c.name==='setArchiveState').value,'error');assert.match(corrupt.calls.findLast(c=>c.name==='setError').value,/digest/);
+  assert.equal(corrupt.calls.findLast(c=>c.name==='setArchiveState').value,'error');assert.match(corrupt.calls.findLast(c=>c.name==='setError').value,/did not load whole/);
 });
 
 test('part loading verifies one bounded file, replaces instead of joins tracks, and stays paused',async()=>{
@@ -164,7 +164,7 @@ test('a failed or superseded part cannot replace the selected file or start moti
   const cancelled=loaderHarness([first.entry]),cancelledLoad=cancelled.load(first.entry.id);cancelled.request.current.abort();cancelled.pending[0].resolve(first.bytes);await cancelledLoad;
   assert.equal(cancelled.calls.some(c=>c.name==='setRecorded'&&c.value.size),false);assert.equal(cancelled.calls.some(c=>c.name==='setArchiveState'&&c.value==='ready'),false);
   const failed=loaderHarness([first.entry]),failedLoad=failed.load(first.entry.id);failed.pending[0].resolve(next.bytes);await failedLoad;
-  assert.equal(failed.calls.findLast(c=>c.name==='setArchiveState').value,'error');assert.match(failed.calls.findLast(c=>c.name==='setError').value,/digest/);
+  assert.equal(failed.calls.findLast(c=>c.name==='setArchiveState').value,'error');assert.match(failed.calls.findLast(c=>c.name==='setError').value,/did not load whole/);
   assert.equal(failed.calls.some(c=>c.name==='setRecorded'&&c.value.size),false);assert.equal(failed.calls.some(c=>c.name==='setPlaying'&&c.value),false);
 });
 

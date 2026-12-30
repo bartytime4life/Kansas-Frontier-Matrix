@@ -21,13 +21,13 @@ const SPEEDS = [{ id: .5, label: '½×' }, { id: 1, label: '1×' }, { id: 2, lab
 function WaitingPanel({ story, state, retry }) {
   const preview=getRecordPreview(story.id),family=familyForStory(story.id),mode=recordMode(story);
   const [feedback,setFeedback]=useState('');
-  const text = state==='loading'?'Checking the released snapshot…':mode!=='snapshot'?'This perspective has a dedicated source study.':'The released snapshot cannot be reached right now.';
+  const text = state==='loading'?'Loading the records…':mode!=='snapshot'?'This perspective has a dedicated source study.':'The records can’t be reached right now.';
   function makeReport(){try{window.location.assign(startResearchReport(previewAttachment(story.id)));}catch(error){setFeedback(error.message);}}
   return <div className="story-waiting story-waiting-real">
-    <div className="story-panel"><p className="story-kicker">RETAINED SOURCE FIGURE</p>{preview?<><ReportFigure chart={preview}/><p>{preview.scope}</p><p><a href={preview.sourceUrl} target="_blank" rel="noreferrer">{preview.provider}</a> · {preview.coverage}</p><p>{preview.note}</p></>:<p>No verified figure is available for this perspective. No illustrative data is substituted.</p>}</div>
+    <div className="story-panel"><p className="story-kicker">Saved figure</p>{preview?<><ReportFigure chart={preview}/><p>{preview.scope}</p><p><a href={preview.sourceUrl} target="_blank" rel="noreferrer">{preview.provider}</a> · {preview.coverage}</p><p>{preview.note}</p></>:<p>No verified figure is available for this perspective. No illustrative data is substituted.</p>}</div>
     <div className="story-panel"><p className="story-kicker">{story.kicker}</p><p role="status"><strong>{text}</strong></p><p>{story.summary}</p><p><strong>In the lab:</strong> {story.try}</p>
-      <p>{preview?'The retained figure has its own source, date and scope; it is not an unverified replacement for the current data.':'Try another research lens or check the provider.'}</p>
-      {retry&&mode==='snapshot'&&story.status==='ready'&&['offline','waiting','loading'].includes(state)&&<button type="button" className="story-tool" disabled={state==='loading'} onClick={retry}>Retry snapshot</button>}
+      <p>{preview?'This is an earlier figure with its own date and source.':'Try another research lens or check the provider.'}</p>
+      {retry&&mode==='snapshot'&&story.status==='ready'&&['offline','waiting','loading'].includes(state)&&<button type="button" className="story-tool" disabled={state==='loading'} onClick={retry}>Try again</button>}
       {mode!=='snapshot'&&<p><a href={labsAddress(recordRoute(story))}>Open the connected research study ↗</a></p>}
       {preview&&<button type="button" className="story-tool" onClick={makeReport}>Create overview report</button>}{feedback&&<p role="status">{feedback}</p>}
       {family?.members.filter(entry=>entry.id!==story.id).map(entry=><p key={entry.id}><a href={labsAddress(recordRoute(entry))}>{recordLensLabel(entry)} ↗</a></p>)}
@@ -51,17 +51,17 @@ function Sources({ story, bundle, controls, time, snapshotSha256 }) {
     <div><h3>Sources</h3><ul>{sources.map(source => <li key={source.name}>{source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a> : source.name}{source.license ? <span> · {source.license}</span> : null}</li>)}</ul>
       {observed?.from != null && <p className="story-num">{bundle.data.timeUnit === 'Ma' ? 'Age midpoint coverage' : 'Observed'} {observedText(observed.from)} to {observedText(observed.to)}{bundle.built_at ? ` · built ${bundle.built_at.slice(0, 10)}` : ''}</p>}
       {bundle && <details className="story-provenance"><summary>Snapshot & reproducibility</summary>
-        <p>{bundle.data.sourceSnapshot?.retrievedAt ? `Retrieved ${bundle.data.sourceSnapshot.retrievedAt}. ` : ''}This public source snapshot carries its own dates, rights and limits. Download it to retain the exact data used in this view.</p>
+        <p>{bundle.data.sourceSnapshot?.retrievedAt ? `Retrieved ${bundle.data.sourceSnapshot.retrievedAt}. ` : ''}Download the records used in this view.</p>
         {sources.map(source => <p key={source.name}>{source.citation}</p>)}
         <div className="story-export-actions">
-          <button type="button" className="story-tool" onClick={() => downloadJSON(`${story.id}-snapshot.json`, bundle)}>Download source snapshot</button>
+          <button type="button" className="story-tool" onClick={() => downloadJSON(`${story.id}-snapshot.json`, bundle)}>Download the records</button>
           <button type="button" className="story-tool" onClick={() => downloadJSON(`${story.id}-view-receipt.json`, {
             format: 'kfm-local-lab-view-v1', story: story.id, exportedAt: new Date().toISOString(),
             snapshotBuiltAt: bundle.built_at, snapshotSha256, sourceSnapshot: bundle.data.sourceSnapshot || null,
             sourceSnapshots: bundle.data.sourceSnapshots || (bundle.data.sourceSnapshot ? [bundle.data.sourceSnapshot] : []),
             observed: bundle.observed, sources: bundle.sources, controls, time,
-            interpretation: 'View settings and source metadata; not a release or admission receipt.',
-          })}>Save view receipt</button>
+            interpretation: 'Your settings and where the records come from.',
+          })}>Download the details (JSON)</button>
         </div>
       </details>}</div>
     <div><h3>Limits</h3><ul>{(bundle?.data?.limits || [story.limit]).map(limit => <li key={limit}>{limit}</li>)}</ul><p className="story-note">{KANSAS_OUTLINE_CREDIT}</p></div>
@@ -100,11 +100,11 @@ function LabContent({ story, paused, reduced }) {
       if (!live) return;
       replayAttempted.current = true;
       if (!replay || !climateSettingsValid || !timeValid) {
-        setReplayNotice('This shared view could not be restored. Its settings are invalid or its source snapshot has changed. The current source opens with its default settings.');
+        setReplayNotice('This link was made with older records, so the page opens as usual instead.');
         return;
       }
       setControls(replay.controls); setTime(replay.time); setPlaying(false);
-      setReplayNotice('Shared view restored against the exact public source snapshot. Filters, measurements and time follow the saved view.');
+      setReplayNotice('This is the view from the link.');
     });
     return () => { live = false; };
   }, [bundle, snapshotSha256, Visual, story.id, rangeMin, rangeMax]);
@@ -117,11 +117,11 @@ function LabContent({ story, paused, reduced }) {
       const url = new URL(window.location.href);
       url.pathname = '/science'; url.searchParams.set('show', 'charts'); url.searchParams.set('story', story.id); url.searchParams.set('view', token); url.hash = '';
       const href = url.href;
-      setShareURL(href); setShareStatus('Preparing a link to this source snapshot and view…');
+      setShareURL(href); setShareStatus('Making a link to this view…');
       try {
         if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
         await navigator.clipboard.writeText(href);
-        if (request === shareRequest.current) setShareStatus('Link copied. It reopens this exact source snapshot and view.');
+        if (request === shareRequest.current) setShareStatus('Link copied. It opens this view.');
       } catch {
         if (request === shareRequest.current) setShareStatus('Select and copy the link below to share this exact view.');
       }
@@ -178,7 +178,7 @@ function LabContent({ story, paused, reduced }) {
           ? <Visual bundle={bundle} mode="lab" paused={paused} reduced={reduced} time={shownTime} onTime={value => { setPlaying(false); setTime(value); }} controls={controls} onControls={setControls} snapshotSha256={snapshotSha256}/>
           : <WaitingPanel story={story} state={story.status === 'planned' ? 'planned' : state} retry={retry}/>}
       </StoryBoundary>
-      {Visual && snapshotSha256 && <div className="story-panel"><h3>Create a source-linked research report</h3><p>Capture the view settings and a scoped figure calculated from the verified snapshot. Your report stays local and editable; download the CSV for the exact record export.</p><div className="story-export-actions"><button type="button" className="story-tool" onClick={()=>makeReport()}>Create report</button><button type="button" className="story-tool" onClick={()=>makeReport(true)}>Add to a report</button><Link href="/labs/reports" prefetch={false}>Report Studio</Link></div>{reportFeedback&&<p role="status">{reportFeedback}</p>}</div>}
+      {Visual && snapshotSha256 && <div className="story-panel"><h3>Create a source-linked research report</h3><p>Starts a report with this figure. You can change it, and it stays on your device.</p><div className="story-export-actions"><button type="button" className="story-tool" onClick={()=>makeReport()}>Create report</button><button type="button" className="story-tool" onClick={()=>makeReport(true)}>Add to a report</button><Link href="/labs/reports" prefetch={false}>Report Studio</Link></div>{reportFeedback&&<p role="status">{reportFeedback}</p>}</div>}
       {familyForStory(story.id)?.members.length>1&&<div className="story-panel story-related-lenses"><h3>Other perspectives in this collection</h3><div className="story-export-actions">{familyForStory(story.id).members.filter(s=>s.id!==story.id).map(s=><a key={s.id} href={labsAddress(recordRoute(s))}>{recordLensLabel(s)} ↗</a>)}</div></div>}
       {story.relatedLab && <p className="story-lab-related"><Link href={story.relatedLab.href} prefetch={false}>{story.relatedLab.label}</Link></p>}
       <Sources story={story} bundle={state === 'ready' ? bundle : null} controls={controls} time={shownTime} snapshotSha256={snapshotSha256}/>

@@ -194,7 +194,7 @@ test('the dock shows the picked feature with its release and signed download; th
  const text=JSON.stringify(tree);
  assert.match(text,/M 2\.7 ml/);assert.match(text,/"Release ","a{12}","… · external context, not evidence"/);
  assert.equal(findNode(tree,n=>n.type==='a'&&n.props.download!==undefined).props.href,'/api/curated/usgs-earthquakes?release='+'a'.repeat(64)+'&download=1');
- findNode(tree,n=>n.props?.['aria-label']==='Clear the selected snapshot feature').props.onClick();
+ findNode(tree,n=>n.props?.['aria-label']==='Clear the selection').props.onClick();
  assert.equal(cleared,1);
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,reviewed:{...reviewed,selected:null}})),/external context, not evidence/);
  h.dispose?.();
@@ -221,13 +221,13 @@ test('a release\'s features can be picked from a keyboard list, most significant
  const base={look:maps.categoryMap('geology'),mode:'2d',depth:1,azimuth:315,sun:null,terrainAvailable:true,onMode(){},onDepth(){},onAzimuth(){},onRealSun(){},onSunTime(){},sunPlaying:false,motionAllowed:true,onSunPlay(){},onReset(){},onLayers(){},onClose(){},onReviewed(){},onReviewedClear(){},onReviewedPick:id=>picked.push(id)};
  const reviewed={source:'USGS earthquake',on:true,loading:false,reason:null,count:1,index:0,publishedAt:'2026-10-29 00:06 UTC',capturedFor:'2026-10-29 00:00 UTC',features:50,freshness:'current',playing:false,motionAllowed:true,selected:null,
   list:snapshots.reviewedFeatureList('usgs-earthquakes',quakes),pick:'ks1'};
- const pick=findNode(h.render(h.exports.CategoryMapDock,{...base,reviewed}),n=>n.props?.label==='Snapshot features, most significant first');
- assert.equal(pick.props.summary,'Features in this snapshot (3 of 50)','says when the list is cut short');
- const buttons=findNode(pick.type(pick.props),n=>n.props?.['aria-label']==='Snapshot features, most significant first').props.children.map(li=>li.props.children);
+ const pick=findNode(h.render(h.exports.CategoryMapDock,{...base,reviewed}),n=>n.props?.label==='What is in this copy, most serious first');
+ assert.equal(pick.props.summary,'In this copy (3 of 50)','says when the list is cut short');
+ const buttons=findNode(pick.type(pick.props),n=>n.props?.['aria-label']==='What is in this copy, most serious first').props.children.map(li=>li.props.children);
  assert.deepEqual(buttons.map(b=>b.props['aria-pressed']),[false,true,false]);
  buttons[0].props.onClick();
  assert.deepEqual(picked,['ks2']);
- assert.equal(findNode(h.render(h.exports.CategoryMapDock,{...base,reviewed:{...reviewed,features:3}}),n=>n.props?.label==='Snapshot features, most significant first').props.summary,'Features in this snapshot (3)');
+ assert.equal(findNode(h.render(h.exports.CategoryMapDock,{...base,reviewed:{...reviewed,features:3}}),n=>n.props?.label==='What is in this copy, most serious first').props.summary,'In this copy (3)');
  h.dispose?.();
  const page=await readFile('app/page.tsx','utf8');
  assert.match(page,/const reviewedList = useMemo\(\(\) => reviewedData && reviewedSource \? reviewedFeatureList\(reviewedSource, reviewedData, reviewedSource === "newberry-county-history" \? 107 : 40\) : \[\], \[reviewedData, reviewedSource\]\);/);

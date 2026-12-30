@@ -82,7 +82,7 @@ function exactRows(result) {
 
 function ExactValues({ result, id, print = false }) {
   return <table id={id} className={print ? undefined : styles.exactTable}>
-    <caption>People and KFM-calculated contributions per 1,000 mean estimated residents. Counts reconcile exactly. Rates are rounded to three decimal places and may not sum after rounding; CSV retains calculation values.</caption>
+    <caption>People, and people for every 1,000 residents, worked out by this site. Rounded rates may not add up exactly.</caption>
     <thead><tr><th scope="col">Component</th><th scope="col">People</th><th scope="col">Per 1,000 mean residents</th></tr></thead>
     <tbody>{exactRows(result).map(row => <tr key={row.key} data-component={row.key} data-people={row.people} data-per1000={row.per1000} data-subtotal={row.subtotal || undefined} data-total={row.total || undefined}>
       <th scope="row">{row.label}{row.subtotal && <small>Subtotal only; not an additional component</small>}</th><td>{people(row.people)}</td><td>{rate(row.per1000)}</td>
@@ -111,8 +111,8 @@ function CountyBalance({ result, slot, scale }) {
 
 function HistoryValues({ rows, slot, name }) {
   return <div className={styles.historyScroll} role="region" tabIndex={0} aria-label={`Population component history for county ${slot}, ${name}`}>
-    <table className={styles.historyTable} data-history-slot={slot}><caption>{name}. July 1 endpoint years, 2021–2025. Births and deaths below are positive source counts; change, migration and calculated remainder retain their signs. Unavailable intervals stay unavailable.</caption>
-      <thead><tr><th scope="col">Endpoint year</th><th scope="col">Beginning population</th><th scope="col">Ending population</th><th scope="col">Births</th><th scope="col">Deaths</th><th scope="col">Natural change</th><th scope="col">Net migration</th><th scope="col">Calculated balance remainder</th><th scope="col">Net change</th><th scope="col">Change per 1,000 mean residents</th></tr></thead>
+    <table className={styles.historyTable} data-history-slot={slot}><caption>{name}. Each year ends on July 1, 2021 to 2025. A minus sign means the county lost people that way.</caption>
+      <thead><tr><th scope="col">Year ending July 1</th><th scope="col">Beginning population</th><th scope="col">Ending population</th><th scope="col">Births</th><th scope="col">Deaths</th><th scope="col">Natural change</th><th scope="col">Net migration</th><th scope="col">Calculated balance remainder</th><th scope="col">Net change</th><th scope="col">Change per 1,000 mean residents</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.year} data-history-year={row.year} data-status={row.status}><th scope="row">{row.year}<small>{date(row.componentFrom)} – {date(row.componentTo)}</small></th>{row.status !== 'ready' ? <td colSpan={9}>{row.reason || 'Interval unavailable'}</td> : <>
         <td>{count.format(row.beginPopulation)}</td><td>{count.format(row.endPopulation)}</td><td>{count.format(row.births)}</td><td>{count.format(row.deaths)}</td><td>{people(row.naturalChange)}</td><td>{people(row.netMigration)}</td><td>{people(row.remainder)}</td><td>{people(row.change)}</td><td>{rate(row.changePer1000)}</td>
       </>}</tr>)}</tbody>
@@ -125,13 +125,13 @@ function SourceNotes({ analysis, print = false }) {
   return <div className={print ? undefined : styles.method}>
     <h3>How this is worked out</h3>
     <p>{method.description}</p>
-    <p><strong>Calculated balance remainder</strong> is the difference needed to reconcile the retained fields with endpoint population change. It is a KFM calculation, not a separately retained Census residual field. Net migration is a net balance, not arrivals, departures or individual tracking.</p>
+    <p><strong>Calculated balance remainder</strong> is what is left over when births, deaths and moves do not quite add up to the change. This site works it out. Net migration is people who moved in minus people who moved out.</p>
     <p>Annual estimates from one vintage can be revised. Components describe estimated accounting, not why a county changed. The 2020 partial-year interval is excluded from this annual comparison.</p>
-    <p>{source.name}{source.preparedAt && <> · public snapshot prepared <time dateTime={source.preparedAt}>{source.preparedAt}</time></>}</p>
-    <p className={print ? undefined : styles.fingerprint}>Public snapshot SHA-256: <code>{source.sha256 || 'Unavailable'}</code></p>
-    {source.sourceSnapshot && <div><p>Original Census source retrieved {source.capturedAt ? <time dateTime={source.capturedAt}>{source.capturedAt}</time> : 'at an unavailable time'}{source.sourceSnapshot.rawBytes && <> · {count.format(source.sourceSnapshot.rawBytes)} bytes</>}. Retrieval time is separate from the estimated population interval.</p>{source.sourceSnapshot.rawSha256 && <p className={print ? undefined : styles.fingerprint}>Raw source SHA-256: <code>{source.sourceSnapshot.rawSha256}</code></p>}</div>}
+    <p>{source.name}{source.preparedAt && <> · file saved <time dateTime={source.preparedAt}>{source.preparedAt}</time></>}</p>
+    <p className={print ? undefined : styles.fingerprint}>File check: <code>{source.sha256 || 'Unavailable'}</code></p>
+    {source.sourceSnapshot && <div><p>Original Census source retrieved {source.capturedAt ? <time dateTime={source.capturedAt}>{source.capturedAt}</time> : 'at an unavailable time'}{source.sourceSnapshot.rawBytes && <> · {count.format(source.sourceSnapshot.rawBytes)} bytes</>}. Retrieval time is separate from the estimated population interval.</p>{source.sourceSnapshot.rawSha256 && <p className={print ? undefined : styles.fingerprint}>Original file check: <code>{source.sourceSnapshot.rawSha256}</code></p>}</div>}
     <ul className={print ? undefined : styles.sourceLinks}>
-      {source.snapshotPath && <li><a href={source.snapshotPath} download>Download the public source snapshot <span aria-hidden="true">↓</span></a></li>}
+      {source.snapshotPath && <li><a href={source.snapshotPath} download>Download the Census figures <span aria-hidden="true">↓</span></a></li>}
       {(source.sources || []).map((item, index) => <li key={`${item.url}-${index}`}><a href={item.url}>{item.name || 'Original Census source'} <span aria-hidden="true">↗</span></a>{item.citation && <span>{item.citation}</span>}{item.license && <span>{item.license}</span>}</li>)}
       {(method.documentation || []).map(item => <li key={item.href}><a href={item.href}>{item.title} <span aria-hidden="true">↗</span></a></li>)}
     </ul>
@@ -151,7 +151,7 @@ export default function PopulationBalance({ analysis }) {
 
 export function PopulationBalancePrint({ analysis }) {
   if (!analysis) return null;
-  return <section><h2>Population change components · {analysis.selection.year}</h2><p>The selected Population year determines the annual interval. Counts come from the public Census snapshot, independently of any private county attachment.</p>
+  return <section><h2>Population change components · {analysis.selection.year}</h2><p>The year you choose sets the twelve months shown. The counts are from the Census, not from any file of your own.</p>
     {[['A', analysis.countyA], ['B', analysis.countyB]].map(([slot, result]) => <section key={slot}><h3>{slot} · {countyName(result)}</h3>{result?.status !== 'ready' ? <p>{result?.reason || 'This interval is unavailable.'}</p> : <>
       <p>July 1 endpoints: {date(result.beginDate)} · {count.format(result.beginPopulation)} people; {date(result.endDate)} · {count.format(result.endPopulation)} people. Estimated component period: {date(result.componentFrom)} to {date(result.componentTo)}.</p><Equation result={result}/><ExactValues result={result} print/><p>Mean estimated population denominator: ({count.format(result.beginPopulation)} + {count.format(result.endPopulation)}) ÷ 2 = {mean.format(result.meanPopulation)}. KFM contribution rate = signed people ÷ mean estimated residents × 1,000. Natural change is a subtotal, not another contribution.</p>
     </>}</section>)}<SourceNotes analysis={analysis} print/>

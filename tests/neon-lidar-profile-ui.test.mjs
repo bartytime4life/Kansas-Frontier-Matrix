@@ -43,7 +43,7 @@ test('row and column profiles keep the selected sample, expose native keyboard c
   selected = null; tree = render();
   assert.equal(findNode(tree,n => n.type === 'input' && n.props.type === 'range'),undefined);
   assert.equal(findNode(tree,n => typeof n.type === 'function' && n.type.name === 'ProfilePlot'),undefined);
-  assert.match(text(tree),/Clearing either coordinate removes the profile/);
+  assert.match(text(tree),/see the heights along that line/);
   selected = {row:7,column:7}; tree = render();
   assert.equal(node(tree,'button','Next profile sample').props.disabled,true);
   h.dispose();

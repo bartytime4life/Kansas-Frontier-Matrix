@@ -74,6 +74,9 @@ test('a misspelled place is put right, and nonsense finds nothing', () => {
   assert.equal(siteSearch('Sedgewick').meant, 'Sedgwick'); assert.equal(siteSearch('Sedgewick wheat').meant, 'Sedgwick wheat');
   assert.equal(siteSearch('Pittsberg').meant, 'Pittsburg');
   assert.equal(siteSearch('wheat Sumner').meant, null);
+  // An ordinary word that looks like a town keeps its own results, and a page's own name is never corrected.
+  for (const typed of ['wheat production', 'Paper towns of Kansas']) { const found = siteSearch(typed); assert.deepEqual([found.meant, found.nothing], [null, false], typed); assert.ok(found.answer); }
+  assert.equal(siteSearch('wheat production').answer.title, siteSearch('wheat').answer.title);
   const none = siteSearch('zzzz'); assert.deepEqual([none.answer, none.meant, none.recordCount], [null, null, 0]);
   for (const empty of ['', '  ', '!!', '\u0000']) assert.equal(siteSearch(empty).answer, null);
   assert.deepEqual([apart('abc', 'abc'), apart('abc', 'abd'), apart('abc', 'abcdef')], [0, 1, 3]);

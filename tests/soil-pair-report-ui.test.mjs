@@ -60,34 +60,34 @@ test('soil replay options are bounded, optional and retain exact fingerprints wi
  const ui=await setup(t,''),parse=ui.main.exports.soilSelection,link=ui.main.exports.soilLink,baseline=parse(manifest,'');assert.equal(Object.hasOwn(baseline,'reportStudy'),false);assert.equal(Object.hasOwn(baseline,'primarySnapshot'),false);
  const chosen=parse(manifest,guarded);assert.equal(chosen.reportStudy,'pairs');assert.equal(chosen.primarySnapshot,descriptor('53974').sha256);assert.deepEqual(clone(parse(manifest,new URL(link(ui.window.location.href,chosen)).search)),clone(chosen));
  for(const bad of ['pairs&reportStudy=pairs','events','__proto__'])assert.equal(Object.hasOwn(parse(manifest,'?reportStudy='+bad),'reportStudy'),false);
- for(const bad of ['bad','A'.repeat(64),'a'.repeat(64)+'&primarySnapshot='+'a'.repeat(64)]){assert.equal(Object.hasOwn(parse(manifest,'?primarySnapshot='+bad),'primarySnapshot'),false);assert.match(ui.main.exports.soilReplayNotice('?primarySnapshot='+bad,descriptor('53974'),descriptor('03067')),/malformed or repeated/);}
+ for(const bad of ['bad','A'.repeat(64),'a'.repeat(64)+'&primarySnapshot='+'a'.repeat(64)]){assert.equal(Object.hasOwn(parse(manifest,'?primarySnapshot='+bad),'primarySnapshot'),false);assert.match(ui.main.exports.soilReplayNotice('?primarySnapshot='+bad,descriptor('53974'),descriptor('03067')),/This link is damaged/);}
 });
 
 test('paired report and canonical JSON capture exact current settings, sparse support and both source identities',async t=>{
  const ui=await setup(t,guarded);await ui.readyBoth();assert.equal(ui.action().props.ready,true);assert.equal(ui.focus.length,2);
  const first=ui.action().props.capture();assert.equal(first.view.settings.station,'53974');assert.equal(first.view.settings.depth,20);assert.equal(first.sourceBindings.length,4);assert.match(first.scope,/Manhattan 6 SSW minus Oakley 19 SSW/);assert.equal(first.chart.values.length,12);assert.equal(ui.calls.at(-1)[0],snapshots.get('53974'));assert.equal(ui.calls.at(-1)[2],snapshots.get('03067'));
- button(ui.pair,'Download paired observations JSON').props.onClick();const json=JSON.parse(await ui.downloads[0].blob.text());assert.equal(json.schema,'kfm.soil-station-pairs/v1');assert.equal(json.pairedDays,329);assert.equal(json.medianDifference,0.213);assert.equal(json.primary.snapshot.sha256,descriptor('53974').sha256);assert.equal(json.other.snapshot.sha256,descriptor('03067').sha256);
+ button(ui.pair,'Download both stations (JSON)').props.onClick();const json=JSON.parse(await ui.downloads[0].blob.text());assert.equal(json.schema,'kfm.soil-station-pairs/v1');assert.equal(json.pairedDays,329);assert.equal(json.medianDifference,0.213);assert.equal(json.primary.snapshot.sha256,descriptor('53974').sha256);assert.equal(json.other.snapshot.sha256,descriptor('03067').sha256);
  await ui.field(20,'50');const sparse=ui.action().props.capture();assert.equal(sparse.view.settings.depth,50);assert.equal(sparse.chart.values[0].value,null,'unpaired January is not plotted as zero');assert.notEqual(sparse.chart.values.at(-1).value,null);assert.equal(ui.focus.length,2,'changing depth does not repeatedly reveal the report');
  await ui.field(0,'2');await ui.field('moisture','temperature');await ui.field(2025,'2024');const month=ui.action().props.capture();assert.equal(month.view.settings.year,2024);assert.equal(month.chart.values.length,29);assert.equal(month.chart.unit,'°C');assert.ok(month.chart.values.some(p=>p.value===null));assert.equal(ui.requests.length,2,'new settings reuse the same two verified six-year snapshots');
- ui.setFailDownload(true);button(ui.pair,'Download paired observations JSON').props.onClick();await ui.flush();assert.match(text(ui.pair),/comparison download could not be created/);
+ ui.setFailDownload(true);button(ui.pair,'Download both stations (JSON)').props.onClick();await ui.flush();assert.match(text(ui.pair),/comparison download could not be created/);
 });
 
 test('malformed and mismatched requested fingerprints hold the real report handler until current files are explicitly chosen',async t=>{
- const ui=await setup(t,initial+'&reportStudy=pairs&primarySnapshot=malformed');await ui.readyBoth();assert.equal(ui.action().props.ready,false);assert.match(text(ui.pair),/malformed or repeated/);
+ const ui=await setup(t,initial+'&reportStudy=pairs&primarySnapshot=malformed');await ui.readyBoth();assert.equal(ui.action().props.ready,false);assert.match(text(ui.pair),/This link is damaged/);
  await ui.field(20,'50');assert.equal(ui.window.location.search.includes('malformed'),false);assert.equal(ui.action().props.ready,false,'normalizing an unrelated control cannot silently release a malformed replay hold');
  const session=storage(),navigations=[],action=await componentHarness('app/labs/guided-report-actions.jsx',{'./research-reports.mjs':{...reports,queueReportAttachment:a=>reports.queueReportAttachment(a,session)},'./guided-report-model.mjs':guides,'./record-research.css':{}},{window:{location:{assign:url=>navigations.push(url)}}});t.after(()=>action.dispose());
  let controls=action.render(action.exports.default,ui.action().props);button(controls,'Add selection to report').props.onClick();assert.equal(navigations.length,0);assert.equal(reports.readQueuedReportAttachment(session),null,'a held action never queues a current report as an exact older replay');
- button(ui.pair,'Download paired observations JSON').props.onClick();const current=JSON.parse(await ui.downloads[0].blob.text());assert.equal(current.primary.snapshot.sha256,descriptor('53974').sha256);assert.equal(current.settings.depth,50);
- button(ui.pair,'Use current verified comparison').props.onClick();await ui.flush();assert.equal(ui.action().props.ready,true);assert.equal(new URLSearchParams(ui.window.location.search).get('primarySnapshot'),descriptor('53974').sha256);
+ button(ui.pair,'Download both stations (JSON)').props.onClick();const current=JSON.parse(await ui.downloads[0].blob.text());assert.equal(current.primary.snapshot.sha256,descriptor('53974').sha256);assert.equal(current.settings.depth,50);
+ button(ui.pair,'Use today’s records').props.onClick();await ui.flush();assert.equal(ui.action().props.ready,true);assert.equal(new URLSearchParams(ui.window.location.search).get('primarySnapshot'),descriptor('53974').sha256);
  controls=action.render(action.exports.default,ui.action().props);button(controls,'Add selection to report').props.onClick();assert.equal(navigations.at(-1),'/labs/reports?attach=1');assert.equal(reports.readQueuedReportAttachment(session).view.settings.primarySnapshot,descriptor('53974').sha256);
- const mismatched=await setup(t,guarded.replace(descriptor('03067').sha256,'0'.repeat(64)));await mismatched.readyBoth();assert.equal(mismatched.action().props.ready,false);assert.match(text(mismatched.pair),/differ from the current/);
+ const mismatched=await setup(t,guarded.replace(descriptor('03067').sha256,'0'.repeat(64)));await mismatched.readyBoth();assert.equal(mismatched.action().props.ready,false);assert.match(text(mismatched.pair),/records have changed since this link was made/);
 });
 
 test('late and failed secondary reads, closure and station reversal never enable a stale comparison report',async t=>{
  const ui=await setup(t,initial+'&reportStudy=pairs');await ui.ready(0);assert.equal(ui.action(),undefined);assert.equal(ui.focus.length,0);
  await ui.toggle(false);assert.equal(ui.requests[1].signal.aborted,true);await ui.ready(1);assert.equal(ui.pair,null);assert.equal(ui.focus.length,0);
  await ui.toggle(true);assert.equal(ui.action(),undefined);ui.requests[2].reject(Error('Offline'));await ui.flush();assert.match(text(ui.pair),/could not be loaded/);assert.equal(ui.action(),undefined);
- button(ui.pair,'Retry comparison snapshot').props.onClick();await ui.flush();await ui.ready(3);assert.equal(ui.action().props.ready,true);assert.equal(ui.focus.length,2);
+ button(ui.pair,'Try again').props.onClick();await ui.flush();await ui.ready(3);assert.equal(ui.action().props.ready,true);assert.equal(ui.focus.length,2);
  await ui.field('53974','03067');assert.equal(ui.pair,null,'the primary station switch removes the old comparison immediately');await ui.ready(4);assert.equal(ui.action(),undefined);await ui.ready(5);const reversed=ui.action().props.capture();assert.equal(reversed.view.settings.station,'03067');assert.match(reversed.scope,/Oakley 19 SSW minus Manhattan 6 SSW/);assert.equal(ui.focus.length,2,'station reversal does not repeat the entry focus');
 });
 

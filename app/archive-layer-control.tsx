@@ -87,7 +87,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       setStatus(answer.count?'Data received':previous?'No further records returned. Previously loaded records are still displayed.':'No records for this selection. Try another area or date.');
     } catch(error) {
       if(generation!==sequence.current||!enableRef.current)return;
-      const message=controller.signal.aborted?'Archive request timed out. Retry when the PC is available.':error instanceof Error?error.message:'Archive unavailable.';
+      const message=controller.signal.aborted?'The archive did not answer. Please try again later.':error instanceof Error?error.message:'Archive unavailable.';
       setStatus(loaded?`${message} ${layer.kind==='prism'?'The previous climate result is still available.':'Previously loaded records are still displayed.'}`:message);
     } finally {
       clearTimeout(timer);
@@ -180,7 +180,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       controller.signal.throwIfAborted();
       if(current()){if(loaded)onView(layer.id,{month,variable,from,to,area:loaded.query.bbox??''});setDetail({title,dataset,query,answer});setDetailStatus(answer.count?'':'No readings in this date range.');}
     }
-    catch{if(current())setDetailStatus(controller.signal.aborted?'Readings timed out. Retry when the PC is available.':'Readings unavailable. Check the date range or retry.');}
+    catch{if(current())setDetailStatus(controller.signal.aborted?'The readings did not arrive in time. Please try again later.':'Readings unavailable. Check the date range or retry.');}
     finally{clearTimeout(timer);if(detailRequest.current===controller)detailRequest.current=null;}
   }
   const drawLabel=!prepared?.collection.features.length?'No mappable features':!styleReady?'Waiting for map style':
@@ -203,7 +203,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     (lastPage.hasMore||lastPage.total!==null&&loaded.rows.length<lastPage.total);
   const hasMore=loaded&&moreReported&&loaded.rows.length<DISPLAY_LIMIT&&layer.kind!=='prism';
   const limited=loaded&&moreReported&&loaded.rows.length===DISPLAY_LIMIT;
-  const baseSummary=!enabled?'Not selected':storms&&!loaded&&stormError?'Check storm dates':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status;
+  const baseSummary=!enabled?'Not selected':storms&&!loaded&&stormError?'Check storm dates':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · saved records':''}`:status;
   const appliedLabel=climateLabel||stormLabel;
   const summary=enabled&&appliedLabel?baseSummary+` · ${appliedLabel}${(pendingClimate||pendingStorm)&&!loading?' · Changes pending':''}`:baseSummary;
   const breakdown=prepared&&loaded?.rows.length?[

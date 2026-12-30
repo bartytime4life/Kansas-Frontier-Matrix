@@ -56,7 +56,7 @@ function Card({ product }: { product: ProductSummary }) {
 
 export function LatestBoard() {
   const feed = useFeed(LATEST_API, isLatestList, REFRESH);
-  if (feed.data === null) return <section className={explore.article} aria-live="polite">
+  if (feed.data === null) return <section className={explore.article} aria-live="polite" aria-busy={!feed.failed}>
     {feed.failed
       ? <><p>The numbers could not be loaded. The feed may be restarting, so try again in a few minutes.</p><p><button type="button" className={styles.button} onClick={feed.retry}>Try again</button></p></>
       : <p role="status">Loading the latest numbers…</p>}
