@@ -30,7 +30,8 @@ function Answer({ answer }: { answer: SearchAnswer }) {
 export default async function SearchPage({ searchParams }: Query) {
   const query = await searchParams, typed = one(query.term), asked = /^[1-9]\d{0,2}$/.test(one(query.records)) ? Number(one(query.records)) : 0;
   let result = siteSearch(typed, asked ? asked - 1 : null);
-  const meant = result.meant, said = result.term;
+  // A place is put in for the words typed only when they found nothing. Otherwise it is a question under the results they did find.
+  const meant = result.nothing ? result.meant : null, maybe = result.nothing ? null : result.meant, said = result.term;
   if (meant) result = siteSearch(meant);
   const { term, answer, places, pages, records, recordCount, data } = result, list = asked > 0 && !meant, last = Math.ceil(recordCount / RECORDS_PAGE);
   const nothing = Boolean(said) && !answer && !places.length && !pages.length && !recordCount && !data.length;
@@ -43,6 +44,7 @@ export default async function SearchPage({ searchParams }: Query) {
     {!said && <><p className={styles.examples}>Try {EXAMPLES.map(example => <Link key={example} href={at(example)} prefetch={false}>{example}</Link>)}</p>
       <p>Or look through <Link href="/all-pages">all the pages</Link> or <Link href="/datasets">all the data</Link>.</p></>}
     {meant && <p role="status" className={styles.note}>Nothing matches “{said}”. These are the results for <strong>{meant}</strong>.</p>}
+    {maybe && !list && <p className={styles.note}>Did you mean <Link href={at(maybe)} prefetch={false}>{maybe}</Link>?</p>}
     {nothing && <div role="status" className={styles.note}><p>Nothing matches “{said}”.</p><p>Try fewer words, or a county, town, river, crop or year. You can also look through <Link href="/counties">the counties</Link> or <Link href="/all-pages">all the pages</Link>.</p></div>}
     {list ? recordCount > 0 && <section className={styles.group}>
       <h2>{recordCount.toLocaleString("en-US")} matching {recordCount === 1 ? "record" : "records"}</h2>

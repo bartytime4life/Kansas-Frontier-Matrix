@@ -206,7 +206,7 @@ test('projection bounds text/rows, refuses unsafe source URLs, and HTML escapes 
   assert.equal(result.context.attributes.length, 32); assert.ok(result.context.attributes.every(row => row.value.length <= 240));
   const escapeReportHtml = execute('escapeReportHtml');
   const html = execute('providerReportHtml', { escapeReportHtml })(result);
-  assert.match(html, /EXTERNAL_CONTEXT_ONLY/); assert.match(html, /No KFM EvidenceBundle/);
+  assert.match(html, /From an outside source · not reviewed by KFM/);
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|javascript:|<script/);
   const ordinary = execute('providerReportHtml', { escapeReportHtml })(build(input()));
   assert.match(ordinary, /Ellsworth County/); assert.match(ordinary, /2020 Census/); assert.match(ordinary, /6,376/);
@@ -303,7 +303,7 @@ test('ordinary report download serializes the same context in JSON and escaped H
   download('json'); download('html');
   assert.deepEqual(JSON.parse(await blobs[0].text()).selection, selection);
   const html = await blobs[1].text();
-  for (const value of ['Ellsworth County', '2020 Census', '6,376', 'EXTERNAL_CONTEXT_ONLY', 'No KFM EvidenceBundle']) assert.ok(html.includes(value), `actual HTML download keeps ${value}`);
+  for (const value of ['Ellsworth County', '2020 Census', '6,376', 'From an outside source', 'not reviewed by KFM']) assert.ok(html.includes(value), `actual HTML download keeps ${value}`);
   assert.ok(html.includes('active time 2026')); assert.doesNotMatch(html, /<h2>Included records/);
   assert.equal(links[0].download, 'county-source-context.json'); assert.equal(links[1].download, 'county-source-context.html');
 });

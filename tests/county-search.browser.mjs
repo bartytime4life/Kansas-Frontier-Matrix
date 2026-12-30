@@ -406,7 +406,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [375, 667]]) {
       await p.clickButton('.evidence-drawer', 'Create report');
       await p.wait(`document.querySelector('.report-preview [aria-label="Selected provider source context"] h4')?.textContent === ${JSON.stringify(drawerTitle)}`, 'provider context report preview retains drawer title');
       const preview = await p.evaluate(`document.querySelector('.report-preview').innerText`);
-      assert.match(preview, /EXTERNAL_CONTEXT_ONLY/); assert.match(preview, /No KFM EvidenceBundle attached/);
+      assert.match(preview, /From an outside source · not reviewed by KFM/);
       assert.match(preview, /2020 Census/); assert.match(preview, /20053/); assert.match(preview, /6,376/);
       assert.match(preview, /No released KFM records included/);
       assert.match(preview, /0 KFM RECORDS/);

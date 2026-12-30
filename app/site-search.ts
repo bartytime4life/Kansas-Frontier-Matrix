@@ -15,7 +15,7 @@ export type PlaceFound = Readonly<{ href: string; title: string; about: string }
 export type SiteSearch = Readonly<{
   term: string; answer: SearchAnswer | null; places: readonly PlaceFound[]; pages: readonly SitePage[];
   records: readonly DatasetSearchEntry[]; recordCount: number; data: readonly SearchLink[];
-  /** A place spelled nearly like the words typed, when nothing was found. */ meant: string | null;
+  /** A place spelled nearly like the words typed. */ meant: string | null; /** Nothing was found, so the page may show the results for `meant` instead. */ nothing: boolean;
 }>;
 export const MOST_TYPED = 80;
 export const RECORDS_PAGE = 40;
@@ -49,7 +49,7 @@ const SUBJECTS: readonly Subject[] = [
   { words: "border boundary boundaries", section: "county-history", name: "borders", map: ["history", "borders"] },
 ];
 /** Words that ask, rather than name anything. */
-const FILLER = new Set("a an and about are at by can compare count counties county data did do does each every find for from had has have history how in is kansa kansas ks last latest level list live lives living long many map me most much near new now number of on or per record show since the there to today total town city versus vs was water were what when where which who with year years".split(" "));
+const FILLER = new Set("a an and about are at by can compare count counties county data did do does each every find for from had has have history how in is kansa kansas ks last latest level list live lives living long many map me most much near new now number of on or output per production record show since the there to today total town city versus vs was water were what when where which who with year years".split(" "));
 
 type Town = Readonly<{ kind: "town"; name: string; county: CountyPage; place: CountyPlace; people: number }>;
 type Found = Town | Readonly<{ kind: "county"; name: string; county: CountyPage; people: number }>;
@@ -142,12 +142,12 @@ export function apart(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
   return Math.min(row[b.length], 3);
 }
-/** The words typed with one misspelled place put right, or null when no place is close enough. */
-function nearest(term: string): string | null {
+/** The words typed with one misspelled place put right, or null when no place is within `most` letters. */
+function nearest(term: string, most: number): string | null {
   const typed = words(term), names = [...places()].map(([name, [first]]) => ({ name, first }));
   let best: { off: number; people: number; text: string } | null = null;
   for (let size = Math.min(3, typed.length); size > 0; size--) for (let at = 0; at + size <= typed.length; at++) {
-    const said = typed.slice(at, at + size).join(" "), room = said.length > 7 ? 2 : said.length > 4 ? 1 : 0;
+    const said = typed.slice(at, at + size).join(" "), room = Math.min(most, said.length > 7 ? 2 : said.length > 4 ? 1 : 0);
     if (room) for (const { name, first } of names) {
       const off = apart(said, name);
       if (off > 0 && off <= room && (!best || off < best.off || (off === best.off && first.people > best.people))) best = { off, people: first.people, text: [...typed.slice(0, at), first.kind === "county" ? first.name.replace(/ County$/, "") : first.name, ...typed.slice(at + size).filter(word => word !== "county")].join(" ") };
@@ -161,7 +161,7 @@ const same = (a: string, b: string) => { const plain = (text: string) => words(t
 /** Everything one search shows. `listed` asks for one page of the full list of records instead of the first few. */
 export function siteSearch(typed: string, listed: number | null = null): SiteSearch {
   const term = typed.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MOST_TYPED);
-  if (!words(term).length) return { term, answer: null, places: [], pages: [], records: [], recordCount: 0, data: [], meant: null };
+  if (!words(term).length) return { term, answer: null, places: [], pages: [], records: [], recordCount: 0, data: [], meant: null, nothing: true };
   const asked = readSearch(term), { subject, year, left } = asked, [first, second] = asked.places, clear = !left.length;
   const useful = words(term).map(stem).filter(word => !FILLER.has(word)), phrase = words(term).join(" ");
   // Rows whose name starts with exactly what was typed come before the rest.
@@ -213,5 +213,7 @@ export function siteSearch(typed: string, listed: number | null = null): SiteSea
   const sets = new Set([...(subject ? [subject.section] : []), ...matches.filter(row => row.kind === "dataset").map(row => row.id.slice("dataset:".length))]);
   const data = APPROVED_DATASETS.filter(row => sets.has(row.section)).slice(0, 3).map(row => ({ href: `/datasets?set=${row.section.replace("county-", "")}`, label: row.topic }));
   const nothing = !answer && !shownPlaces.length && !records.length && !shownPages.length;
-  return { term, answer, places: shownPlaces, pages: shownPages, records: listed === null ? telling.slice(0, SHORT) : records.slice(listed * RECORDS_PAGE, (listed + 1) * RECORDS_PAGE), recordCount: records.length, data, meant: nothing || (left.length > 0 && !matches.length) ? nearest(term) : null };
+  return { term, answer, places: shownPlaces, pages: shownPages, records: listed === null ? telling.slice(0, SHORT) : records.slice(listed * RECORDS_PAGE, (listed + 1) * RECORDS_PAGE), recordCount: records.length, data, nothing,
+    // "Wheat production" is not Protection, Kansas: once something was found, only a one-letter slip is worth asking about.
+    meant: nothing ? nearest(term, 2) : left.length > 0 && !matches.length && !named ? nearest(term, 1) : null };
 }

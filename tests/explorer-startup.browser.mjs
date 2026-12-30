@@ -4634,7 +4634,7 @@ test('trail site markers open complete histories and validated record links in t
     })()`);
     assert.equal(drawer.history, history, 'all 900 allowed history characters survive selection and rendering');
     assert.match(drawer.source, /National Park Service/);
-    assert.match(drawer.boundary, /No KFM EvidenceBundle attached/);
+    assert.match(drawer.boundary, /Not reviewed by KFM/);
     assert.equal(drawer.unsafeVisible, false, 'rejected URLs are omitted from the drawer');
     assert.equal(drawer.unsafeExecuted, false, 'provider text cannot execute navigation code');
     if (site.recordUrl === recordUrl) {
