@@ -5514,7 +5514,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
       await p.evaluate(`document.querySelector('${selector}').focus({preventScroll:true})`);
       assert.equal(await p.evaluate(`document.activeElement?.matches('${selector}:focus-visible')`), true, 'the direct entry has visible keyboard focus');
       await p.key('Enter', 'Enter', 13);
-      const labs = '[data-site-panel] h2 a[href="/science"]';
+      const labs = '[data-site-panel] a[href="/science"]';
       await p.wait(`document.querySelector('${labs}')`, 'the shared menu opens over the map');
       await p.evaluate(`document.querySelector('${labs}').focus()`); await p.key('Enter', 'Enter', 13);
       await verifyScience();
