@@ -68,17 +68,14 @@ test('every public reading page in the sitemap names its own canonical address',
 });
 
 test('a canonical address declared in a layout applies to one page only', async () => {
-  for (const path of ['/data-lab', '/data-library', '/history/people-events', '/history/prentis-1909']) {
+  for (const path of ['/history/people-events', '/history/prentis-1909']) {
     assertCanonicalIdentity(await read(`app${path}/layout.tsx`),path);
     const children = (await readdir(`app${path}`, { withFileTypes: true })).filter(entry => entry.isDirectory());
     assert.deepEqual(children.map(entry => entry.name), [], `${path} has no child routes that would inherit its address`);
   }
 });
 
-test('the two client pages that showed the site-wide title now have their own', async () => {
-  for (const [path, title] of [['/data-lab', 'Data lab · Kansas Frontier Matrix'], ['/data-library', 'Data library · Kansas Frontier Matrix']]) {
-    const layout = await read(`app${path}/layout.tsx`);
-    assert.ok(layout.includes(`title: "${title}"`)); assert.match(layout, /description: "[^"]{60,200}"/);
-    assert.match(await read(`app${path}/page.tsx`), /^'use client';/, 'which is why the title lives in a layout');
-  }
+test('the Data library names the part that is open', async () => {
+  const page = await read('app/data-library/page.tsx');
+  assert.match(page, /generateMetadata/); assert.match(page, /Data library · Kansas Frontier Matrix/); assert.match(page, /description: "[^"]{60,200}"/);
 });

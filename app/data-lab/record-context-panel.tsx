@@ -1,4 +1,5 @@
 'use client';
+import { libraryAddress } from '../data-library/library-address.mjs';
 import {useEffect,useMemo,useRef,useState,type Dispatch,type SetStateAction} from 'react';
 import {loadLabSample,type LabSnapshot} from '../collection-lab';
 import {labUrl,type Collection} from '../collection-metadata';
@@ -61,7 +62,7 @@ export default function RecordContextPanel({collection,snapshot,contexts,onChang
     <div className={styles.actions}>
      <button type="button" disabled={busy||!!pending} onClick={()=>void load(target.id)}>{attached?'Reload':'Load'} {label} sample</button>
      {attached&&<button type="button" disabled={busy||!!pending} onClick={()=>remove(target.id)}>Remove {label} context</button>}
-     <a href={labUrl(target.id)} target="_blank" rel="noopener noreferrer">Open {label} lab →</a>
+     <a href={libraryAddress(labUrl(target.id))} target="_blank" rel="noopener noreferrer">Open {label} lab →</a>
     </div>
     <label>Attach saved {label} bundle<input type="file" disabled={busy||!!pending} accept=".json,application/json" onChange={event=>{
      const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)void attach(file,target.id);

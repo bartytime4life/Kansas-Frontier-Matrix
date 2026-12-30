@@ -2,7 +2,7 @@
 
 The Data library links all 186 recovered collections to source metadata,
 field roles, related collections, research questions and the record lab at
-`/data-lab`. Search includes topics and field names. The machine-readable
+`/data-library?show=close` (once `/data-lab`). Search includes topics and field names. The machine-readable
 `/api/collection-metadata` catalog also describes the existing map layers and
 all 22 public relay datasets, including the retained NWM geometry/version hold.
 An optional `collection` query selects one known collection; arbitrary table,

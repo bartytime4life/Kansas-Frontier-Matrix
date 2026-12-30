@@ -61,6 +61,9 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   // Where the lists of labs that the Labs page took over are found now.
   for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+(?:science\/)?labs-address\.mjs)["']/g))
     if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/science/labs-address.mjs')};
+  // The same for the two pages that the Data library took over.
+  for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+(?:data-library\/)?library-address\.mjs)["']/g))
+    if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/data-library/library-address.mjs')};
   const kept = {};
   vm.runInNewContext(ts.transpileModule(await readFile("app/kept-in-address.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: kept, URL, URLSearchParams, require: () => hooks });
   const written = name => new URLSearchParams(globals.location?.search ?? globals.window?.location?.search ?? "").get(name);
@@ -84,6 +87,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       // A closed part of the Compare page; its opening is covered by compare.browser.mjs.
       if (/^(\.\.?\/)+compare\/fold$/.test(name)) return { default: "compare-fold" };
       if (/^(\.\.?\/)+compare\/compare\.module\.css$/.test(name)) return { default: new Proxy({}, { get: (_, key) => String(key) }) };
+      if (name === "./parts") return { default: "library-parts" };
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };
       if (/^(\.\.?\/)+kept-in-address$/.test(name)) return keptInAddress;

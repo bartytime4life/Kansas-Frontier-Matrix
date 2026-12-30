@@ -116,7 +116,7 @@ test('library return opens editable Layers without source status or a saved welc
   assert.equal(state.mode, expected ? 'layers' : 'search', query);
   assert.equal(destination(query), expected, 'destination and restoration agree');
  }
- const library = await readFile('app/data-library/page.tsx', 'utf8');
+ const library = await readFile('app/data-library/library.tsx', 'utf8');
  assert.match(library, /href="\/\?panel=layers"/, 'exercise the destination used by the library');
 });
 

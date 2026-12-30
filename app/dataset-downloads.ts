@@ -1,4 +1,4 @@
-// The Datasets page: every file of the 17 released datasets, with what one row means and what to know before using it.
+// The Data page: every file of the 17 released datasets, with what one row means and what to know before using it.
 // Names, years, sources, sizes and checksums come from the released tables. Only the plain-language notes live here.
 // tests/dataset-downloads.test.mjs fails when a dataset or file has no note, so a new release cannot be left off the page.
 import { APPROVED_DATASETS } from "./dataset-search";
@@ -131,12 +131,14 @@ const NOTES: Record<string, Note> = {
   },
 };
 
+/** The six topics of the site, in the model's order. A dataset belongs to one of them. */
 const GROUPS = [
-  { id: "people", title: "People and places", sections: ["county-history", "county-population", "county-age", "county-towns"] },
-  { id: "money", title: "Income, work and homes", sections: ["county-income", "county-insurance", "county-jobs", "county-housing"] },
-  { id: "water", title: "Rivers and groundwater", sections: ["county-water", "county-rivers", "county-groundwater"] },
-  { id: "weather", title: "Climate, storms and earthquakes", sections: ["county-climate", "county-storms", "county-earthquakes"] },
-  { id: "farms", title: "Farms", sections: ["county-farms", "county-crops", "county-cattle"] },
+  { id: "weather", title: "Weather", sections: ["county-climate", "county-storms"] },
+  { id: "water", title: "Water", sections: ["county-rivers", "county-groundwater", "county-water"] },
+  { id: "farms", title: "Farms", sections: ["county-crops", "county-cattle", "county-farms"] },
+  { id: "people", title: "People", sections: ["county-population", "county-age", "county-income", "county-jobs", "county-housing", "county-insurance"] },
+  { id: "ground", title: "Ground", sections: ["county-earthquakes"] },
+  { id: "history", title: "History", sections: ["county-history", "county-towns"] },
 ] as const;
 
 function download(section: string): DatasetDownload {

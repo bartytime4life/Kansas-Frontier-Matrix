@@ -47,7 +47,7 @@ async function fixture({search='',hash='#collections',historyFails=false,scrollE
   updates.push({state,url});const parsed=new URL(url,'https://example.test');location.search=parsed.search;location.hash=parsed.hash;
  }};
  const window=new EventTarget();Object.assign(window,{location,history});
- const h=await componentHarness('app/data-library/page.tsx',{
+ const h=await componentHarness('app/data-library/library.tsx',{
   'next/link':{default:'a'},'../recovered-collections':{...library,recoveredTopics(id){topicReads++;return library.recoveredTopics(id);}},
   '../collection-metadata-panel':{default:'collection-metadata-panel'},'../collection-metadata':metadata,
   '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>{pending.push(resolve);failures.push(reject);});},rowLabel:row=>row.values.name??String(row.id),textValue:String},
@@ -203,7 +203,7 @@ test('a timed-out collection response cannot become a page and an explicit retry
 
 async function fieldFixture(){
  const calls=[],pending=[],timers=[];
- const h=await componentHarness('app/data-library/page.tsx',{
+ const h=await componentHarness('app/data-library/library.tsx',{
   'next/link':{default:'a'},'../recovered-collections':library,
   '../collection-metadata-panel':{default:'collection-metadata-panel'},'../collection-metadata':metadata,
   '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>pending.push({resolve,reject}));},rowLabel:()=>'',textValue:String},

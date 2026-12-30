@@ -11,7 +11,7 @@ const text = node => node == null || typeof node === 'boolean' ? '' : typeof nod
 async function fixture(t) {
   const calls = [], timers = new Map(); let timerId = 0;
   const window=new EventTarget();
-  const h = await componentHarness('app/data-library/page.tsx', {
+  const h = await componentHarness('app/data-library/library.tsx', {
     'next/link': { default: 'a' }, '../recovered-collections': collections,
     '../archive-layer-data': { rowLabel: () => 'Synthetic record', textValue: String,
       fetchArchive: (dataset, query, signal) => new Promise(resolve => calls.push({ dataset, query, signal, resolve })) },

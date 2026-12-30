@@ -87,7 +87,7 @@ test('the report starter guards dirty edits, creates three independent unsaved s
 });
 
 test('actual Source Desk group changes keep failed Mammalia reads separate from successful Aves and retain correct taxonomy clocks',async t=>{
- const env=environment('https://kfm.test/labs/source-records?study=species&kingdom=birds'),requests=[];
+ const env=environment('https://kfm.test/data-library?show=outside&study=species&kingdom=birds'),requests=[];
  const h=await componentHarness('app/labs/source-records/source-records.jsx',{
   'next/link':{default:'a'},'../../living-welcome/stories/registry.mjs':registry,'../source-studies.mjs':studies,'../record-catalog.mjs':catalog,'../source-overviews.mjs':overviews,'../literature-context.mjs':literature,'../source-analysis.mjs':analysis,'../record-figures.jsx':figures,'../research-reports.mjs':reports,
   './read-model.mjs':{...reads,loadResearchRead(study,options){return new Promise((resolve,reject)=>requests.push({study,...options,resolve,reject}));}},'./view-history.mjs':history,'../record-research.css':{},
@@ -97,7 +97,7 @@ test('actual Source Desk group changes keep failed Mammalia reads separate from 
  assert.equal(picker().props.value,'birds');assert.equal(requests[0].selection,'birds');
  const reply=projectSpecies({limit:0,count:21,results:[],facets:[{field:'YEAR',counts:Array.from({length:6},(_,i)=>({name:String(2020+i),count:i+1}))}]},{study:'species',kingdom:'birds'},'2026-12-08T16:35:00.000Z');requests[0].resolve(reply);tree=await flush();
  assert.equal(findNode(tree,n=>n.props?.['data-source-context']==='current')!==undefined,true);
- picker().props.onChange({target:{value:'mammals'}});tree=await flush();assert.equal(requests[1].selection,'mammals');assert.equal(env.window.location.search,'?study=species&kingdom=mammals');
+ picker().props.onChange({target:{value:'mammals'}});tree=await flush();assert.equal(requests[1].selection,'mammals');assert.equal(env.window.location.search,'?show=outside&study=species&kingdom=mammals');
  assert.equal(findNode(tree,n=>n.props?.['data-source-context']),undefined,'a new group never borrows a previous group’s loaded values');
  requests[1].reject(Error('The selected provider read failed.'));tree=await flush();assert.match(text(tree),/Source temporarily unavailable/);assert.equal(findNode(tree,n=>n.props?.['data-source-context']),undefined);
  const context=findNode(tree,n=>n.props?.overview);assert.equal(context.props.overview.selection,'mammals');assert.match(text(tree),/Mammals \(Mammalia\).*taxonomic class/);

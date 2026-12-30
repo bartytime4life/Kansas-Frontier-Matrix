@@ -111,7 +111,7 @@ test('empty pages offer one example to tap', { timeout: 60000 }, async t => {
   await go('/my-places'); await page.getByRole('button', { name: 'Start with Sedgwick County' }).click();
   await page.locator('h2, h3', { hasText: 'Sedgwick County' }).first().waitFor();
   await go('/labs/source-records'); await page.getByRole('link', { name: /Try it: research papers/ }).click();
-  await page.waitForURL('**/labs/source-records?*');
+  await page.waitForURL('**/data-library?show=outside&study=research-literature*');
 });
 
 test('two counties can be compared without hunting for the second list', { timeout: 60000 }, async t => {
@@ -143,4 +143,19 @@ test('a county picked by hand shows its poster at once; the arrow keys do not ju
   assert.equal(new URL(page.url()).searchParams.get('county'), 'riley');
   await list.dispatchEvent('pointerdown'); await list.selectOption('finney');
   await page.waitForURL('**/county-poster?county=finney*');
+});
+
+test('a topic, its table and one county\'s file are a few taps apart', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, PHONE);
+  await go('/datasets'); await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: 'Farms' }).click();
+  await page.locator('#data-table-title', { hasText: 'Crops' }).waitFor();
+  await page.locator('#data-county').selectOption('sumner'); await page.waitForURL('**county=sumner*');
+  await page.locator('#data-table-title', { hasText: 'Crops in Sumner County' }).waitFor();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Sumner County' }).click()]);
+  assert.equal(file.suggestedFilename(), 'sumner_county_crop_years.csv');
+  // The county stays when the topic changes, and an older link to a dataset opens it.
+  await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: 'People' }).click(); await page.locator('#data-table-title', { hasText: 'Population year by year in Sumner County' }).waitFor();
+  await page.goBack(); await page.locator('#data-table-title', { hasText: 'Crops in Sumner County' }).waitFor();
+  await go('/datasets#dataset-cattle'); await page.waitForURL('**/datasets?set=cattle');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
