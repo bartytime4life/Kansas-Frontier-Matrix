@@ -34,6 +34,7 @@ import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/livi
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { RECORD_COUNTS,recordMode,recordRoute } from '../app/labs/record-catalog.mjs';
 import { labsAddress } from '../app/science/labs-address.mjs';
+import { libraryAddress } from '../app/data-library/library-address.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
 
 // Bind acceptance to the existing navigation contract, not a second tile list.
@@ -781,7 +782,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       for (const story of STORIES) {
         active = story.id;
         await catalog();
-        const mode=recordMode(story),href=labsAddress(recordRoute(story)),destination=new URL(href,origin);
+        const mode=recordMode(story),href=labsAddress(recordRoute(story)),destination=new URL(libraryAddress(href),origin);
         await labsCardClick(p,`document.querySelector(${JSON.stringify('.kfm-record-card a[href="'+href+'"]')})`);
         if (mode==='guided'||mode==='archive'||mode==='provider') {
           await p.wait(`location.pathname===${JSON.stringify(destination.pathname)}&&location.search===${JSON.stringify(destination.search)}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`,story.title+': canonical study is mounted');
