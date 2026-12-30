@@ -15,11 +15,11 @@ test('built civic route renders discovery tools without a configured database or
   assert.doesNotMatch(html, /civic_county_reference_points|sqlite-intake-result|county-directory-candidates-research/);
 });
 
-test('built topic route exposes civic navigation', async () => {
+test('built list of everything exposes civic navigation', async () => {
   const { default: handler } = await import('../dist/server/index.js');
-  const response = await handler(new Request('https://kansasfrontiermatrix.com/topics'));
+  const response = await handler(new Request('https://kansasfrontiermatrix.com/all-pages'));
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /href="\/civic"/);
-  assert.match(html, /Government &amp; civic atlas/);
+  assert.match(html, /Civic atlas/);
 });

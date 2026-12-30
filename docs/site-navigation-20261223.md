@@ -3,16 +3,24 @@
 A crawl of the live site found no broken page links, but over 20 lab and history pages had no link back to
 the map, and pages added in December could be reached from only one or two places.
 
+## The short menu (since 2026-12-30)
+
+- **`MENU` in `app/site-pages.ts` is the whole menu:** the five words with at most five places each, a search box, Ask KFM, and one link,
+  "Everything on the site". A new page does not go in it unless another place comes out.
+- **Everything on the site** (`/all-pages`) lists every page. The box shortens the list as you type; the words stay in the address (`?find=`).
+- **Search belongs to no word**, so the bar marks none on `/knowledge`.
+- **Three pages were joined.** `/today` is the first part of a county page. `/topics` opens the Kansas map, and `/topics#water` its Water topic; the
+  list of layers by subject is the expert map's topic guide. `/explore` is the "Map guides" part of Everything; the five guides keep their addresses.
+
 ## What there is now (since 2026-12-28)
 
 - **One menu on every page** (`app/site-menu.tsx`, placed by `app/layout.tsx`). Five choices: Map, Counties, Stories, Labs, Data, with
-  Search and Ask KFM beside them. The bar marks the choice a page belongs to. On a phone it is one Menu button that opens the five
-  choices and then every page.
+  Search and Ask KFM beside them. The bar marks the choice a page belongs to. On a phone it is one Menu button.
 - **A small Menu button on full-screen pages** (`<SiteMenu small />`): the map, its welcome, the county arrivals, the journey, Kansas through
   time, the Light Table, the Field Lab and the Event Observatory. `hasOwnMenu` in `app/site-pages.ts` names them. The Kansas
   model at `/` and `/kansas` has it too, and its steps keep the address `/kansas` ([the Kansas model](opening-view.md)).
   `tests/opening-menu.browser.mjs` checks this.
-- **One list and one name for each page.** `app/site-pages.ts` fills the menu, All pages (`/all-pages`) and the footer. A page's browser
+- **One list and one name for each page.** `app/site-pages.ts` fills the menu, Everything on the site (`/all-pages`) and the footer. A page's browser
   title starts with the same name.
 - **A page's own tools** sit in one row below its title (`<PageTools>`, and `<LabTools>` on the labs).
 - **"Map" opens the Kansas model.** The older map with every layer is "Expert map", at `/?map=expert`. The welcome opens from the "?" button or from `/?welcome=1`. The setting that kept it from opening is gone.
@@ -78,7 +86,7 @@ County Observatory, Compare years and Signal Studio are one page, [Compare](comp
 
 Add it to `app/site-pages.ts`, and to `PUBLIC_PAGES` in `app/crawler-discovery.ts` if search engines should see it.
 `tests/site-navigation.test.mjs` fails until it is listed. A page that works but has nothing to show yet goes in `QUIET_PAGES`, which
-keeps it out of the menu. Give it `kfm-look`. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
+keeps it out of the list. Give it `kfm-look`. Do not give a page its own top bar: put its tools in `<PageTools>` under the title. Give a filter that
 changes what the page shows a name in the address with `useKept`.
 
 ## Testing it

@@ -101,8 +101,10 @@ test("times use the county's own zone and the season turns over in April", () =>
   assert.equal(today.seasonYear("2027-04-01"), 2027);
 });
 
-test("the page is public, linked from the county pages and says it is not a warning service", async () => {
-  assert.match(await readFile("app/today/page.tsx", "utf8"), /This page is not a warning service/);
-  assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/today"/);
-  assert.match(await readFile("app/counties/county-now.tsx", "utf8"), /\/today\?county=\$\{slug\}/);
+test("today is the first part of every county page, asks for nothing until opened, and says it is not a warning service", async () => {
+  const board = await readFile("app/today/today-board.tsx", "utf8"), page = await readFile("app/counties/county-page.tsx", "utf8");
+  assert.match(board, /This is not a warning service/);
+  assert.match(board, /useFeed\(now \? "\/api\/live-context\?feed=nws-alerts" : null/);
+  assert.ok(page.indexOf("<CountyToday") > 0 && page.indexOf("<CountyToday") < page.indexOf("<CountyTopic id="));
+  assert.match(await readFile("app/counties/county-now.tsx", "utf8"), /href="#county-today"/);
 });

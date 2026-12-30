@@ -45,7 +45,7 @@ test('the menu opens, closes with Escape, and Back returns to the model', { time
   assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-site-menu')), true, 'focus returns to the button');
 
   await page.locator('[data-site-menu]').click();
-  await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: 'Counties' }).click();
+  await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: 'All counties' }).click();
   await page.waitForURL('**/counties'); await page.goBack();
   await page.locator(FIELD).waitFor(); await ready(page);
   assert.equal(new URL(page.url()).pathname, '/kansas');
@@ -56,7 +56,7 @@ test('the menu opens, closes with Escape, and Back returns to the model', { time
   await page.locator('[data-card] h2', { hasText: 'Riley County' }).waitFor(); await ready(page);
 
   await page.locator('[data-site-menu]').click();
-  await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: /^Map$/ }).click();
+  await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: 'The map of Kansas' }).click();
   await page.waitForURL('**/kansas'); await ready(page);
   await page.locator('[data-site-menu]').click();
   await page.locator(`${PANEL} a`, { hasText: 'Expert map' }).click();

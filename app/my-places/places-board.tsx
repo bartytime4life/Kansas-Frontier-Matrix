@@ -137,13 +137,13 @@ export function PlacesBoard({ counties, rivers, map }: { counties: readonly Keep
       <ul className={styles.grid}>{places.counties.map((fips, index) => {
         const county = countyOf(fips);
         return <li key={fips} className={styles.card} data-card={`counties:${fips}`}>
-          <h3>{county ? <Link href={`/today?county=${county.slug}`}>{county.name}</Link> : nameOf("counties", fips)}</h3>
+          <h3>{county ? <Link href={`/counties/${county.slug}#county-today`}>{county.name}</Link> : nameOf("counties", fips)}</h3>
           {county ? <><dl>
             <Line label="Alerts" feed={alerts}>{data => <AlertLine data={data} county={county} now={now} />}</Line>
             <Line label="Weather" feed={weather}>{data => <WeatherLine data={data} county={county} now={now} />}</Line>
             <Line label="Drought" feed={drought}>{data => <DroughtLine {...data} fips={fips} />}</Line>
           </dl>
-          <p><Link href={`/today?county=${county.slug}`}>Everything today</Link> · <Link href={`/counties/${county.slug}`}>History and records</Link></p></> : <p>This county is not listed.</p>}
+          <p><Link href={`/counties/${county.slug}#county-today`}>Everything today</Link> · <Link href={`/counties/${county.slug}`}>History and records</Link></p></> : <p>This county is not listed.</p>}
           {tools("counties", fips, index)}
         </li>;
       })}</ul>
@@ -178,7 +178,7 @@ export function PlacesBoard({ counties, rivers, map }: { counties: readonly Keep
               return here.length > 0 && <optgroup key={county.fips} label={county.name}>{here.map(river => <option key={river.site} value={river.site}>{river.name}</option>)}</optgroup>;
             })}
           </Adder>
-          <p>Up to {MAX_KEPT} counties and {MAX_KEPT} river gauges. County pages and <Link href="/today">Today in my county</Link> also have Keep buttons.</p>
+          <p>Up to {MAX_KEPT} counties and {MAX_KEPT} river gauges. <Link href="/counties">County pages</Link> have Keep buttons too.</p>
           {known && !places.counties.length && !places.rivers.length && <p>Nothing is kept yet. <button type="button" className={styles.example} onClick={() => add("counties", "20173")}>Start with Sedgwick County</button></p>}
         </div>
         <svg className={styles.map} viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">

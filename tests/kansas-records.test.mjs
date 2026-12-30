@@ -67,5 +67,4 @@ test('the page states what a record here is, links each group to its source and 
   assert.match(page, /not Kansas Frontier Matrix evidence/);
   assert.match(await readFile('app/crawler-discovery.ts', 'utf8'), /PUBLIC_PAGES = Object\.freeze\(\["\/records", /);
   assert.match(await readFile('app/counties/page.tsx', 'utf8'), /<Link href="\/records">/);
-  assert.match(await readFile('app/explore/page.tsx', 'utf8'), /<Link href="\/records">/);
 });

@@ -12628,7 +12628,7 @@ export default function Home() {
             </section>
           </div>
           <details className="layer-topic-details" hidden={layerCatalogView === "selected"}><summary>About this topic &amp; map tools</summary>
-          <div className="layer-topic-index"><Link href="/topics">Explore subjects &amp; coverage ↗</Link>{officialWorkspace !== "all" && <button type="button" onClick={() => setOfficialWorkspace("all")}>Clear topic</button>}</div>
+          {officialWorkspace !== "all" && <div className="layer-topic-index"><button type="button" onClick={() => setOfficialWorkspace("all")}>Clear topic</button></div>}
           <TopicGuide value={officialWorkspace} onTool={(view, element) => openMapUtility(view, element)}
             mapLook={activeCategoryMap ? { name: activeCategoryMap.name, lede: activeCategoryMap.lede, sceneLabel: categorySceneLabel(activeCategoryMap.scene), swatch: activeCategoryMap.swatch, active: activeCategoryMap.basemap === basemap } : null}
             onOpenMap={activeCategoryMap ? () => openCategoryMap(activeCategoryMap.topic) : undefined} />

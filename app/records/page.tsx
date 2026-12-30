@@ -44,7 +44,7 @@ export default function Page() {
         </details>
       </section>)}
       <p className={explore.caution}>These datasets are public context from their providers, not Kansas Frontier Matrix evidence. A record here can change when a provider revises its data.</p>
-      <p><Link href="/counties">Look up any county →</Link> · <Link href="/explore">Map guides →</Link></p>
+      <p><Link href="/counties">Look up any county →</Link> · <Link href="/all-pages#guides">Map guides →</Link></p>
     </article>
   </main>;
 }

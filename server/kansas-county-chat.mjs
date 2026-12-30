@@ -62,8 +62,8 @@ function weatherNote(question,about){
  const named=[...new Set(asked.names.filter(name=>!name.away).map(name=>name.as==='county'?name.county:name.town??name.county))],rows=named.length?named:about?.rows??[];
  if(!rows.length&&!asked.has('county','counties'))return null;
  const [row]=rows.length===1?rows:[];
- return {context:{...COVERS,references:Object.freeze([page(row?`/today?county=${row.county.toLowerCase()}`:'/today',row?`Today in ${row.county} County`:'Today in my county')])},
-  text:'The chat has no live weather. “Today in my county” has the latest report from the nearest airport, current National Weather Service alerts and river flow. For safety decisions, use weather.gov.'
+ return {context:{...COVERS,references:Object.freeze([page(row?`/counties/${row.county.toLowerCase()}#county-today`:'/counties',row?`Today in ${row.county} County`:'Choose a county')])},
+  text:'The chat has no live weather. Each county page has it under “Today”: the latest report from the nearest airport, current National Weather Service alerts and river flow. For safety decisions, use weather.gov.'
    +'\n\nThe chat can look up averages: ask how much rain a county gets, or which county is the hottest.'};
 }
 

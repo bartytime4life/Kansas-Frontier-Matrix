@@ -22,7 +22,7 @@ async function routes(folder = 'app', path = '') {
 // pages that the sitemap also leaves out. QUIET_PAGES work but have nothing to show yet.
 const UNLISTED = [...QUIET_PAGES.map(page => page.href), '/all-pages', '/knowledge/record', '/data-status', '/pipelines'];
 
-test('every page on the site is listed once on All pages, and every listed page exists', async () => {
+test('every page on the site is listed once in the list of everything, and every listed page exists', async () => {
   // The expert map is the page at "/", which a bare "/" no longer opens (server/opening-view.mjs).
   const real = (await routes()).map(([path, text]) => [path === '/' ? '/?map=expert' : path, text]).filter(([path, text]) => !UNLISTED.includes(path) && !/\bredirect\(/.test(text)).map(([path]) => path);
   assert.ok(real.length > 50);
@@ -67,12 +67,32 @@ test('the menu marks the choice a page belongs to', () => {
     if (title) assert.equal(place.page?.title, title, path);
   }
   assert.equal(sitePlace('/nowhere').choice, null);
+  for (const path of ['/knowledge', '/knowledge/record']) assert.equal(sitePlace(path).choice, null, 'search belongs to no word');
 });
 
 test("search finds pages by what they are called and what they do", async () => {
   const { pagesFor } = await import("../app/site-pages.ts");
   const first = term => pagesFor(term)[0]?.href;
-  for (const [term, href] of [["posters", "/county-poster"], ["compare counties", "/compare"], ["weather warnings", "/today"], ["download", "/datasets"], ["Surveyor's notes", "/field-notes"]]) assert.equal(first(term), href, term);
+  for (const [term, href] of [["posters", "/county-poster"], ["compare counties", "/compare"], ["weather warnings", "/counties"], ["download", "/datasets"], ["Surveyor's notes", "/field-notes"]]) assert.equal(first(term), href, term);
   for (const term of ["", "the", "tornado 1991", "zzzz"]) assert.deepEqual(pagesFor(term), [], term);
   assert.ok(pagesFor("kansas").length <= 4);
+});
+
+test('the menu is short: five words, at most five places each, and one link to everything', async () => {
+  const { MENU, EVERYTHING } = pages, places = MENU.flatMap(({ places }) => places);
+  assert.deepEqual(MENU.map(({ choice }) => choice), SITE_CHOICES.map(({ id }) => id));
+  assert.ok(MENU.every(({ places }) => places.length >= 1 && places.length <= 5) && places.length <= 25);
+  for (const { href } of places) assert.ok(hrefs.includes(href), href);
+  assert.equal(new Set(places.map(({ href }) => href)).size, places.length);
+  assert.equal(EVERYTHING.title, 'Everything on the site');
+  const menu = await readFile('app/site-menu.tsx', 'utf8');
+  assert.match(menu, /<Link href=\{EVERYTHING\.href\}/);
+  assert.doesNotMatch(menu, /\.sections/, 'the menu never lists every page again');
+});
+
+test('an older link to a subject opens the topic that holds it', async () => {
+  const source = ts.transpileModule((await readFile('app/arrive/model-address.ts', 'utf8')).replace(/^import .*$/m, ''), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, model = {};
+  new Function('exports', source)(model);
+  assert.equal(model.subjectAddress('#groundwater'), '?topic=water'); assert.equal(model.subjectAddress('#agriculture'), '?topic=farms');
+  for (const hash of ['', '#', '#topic-group-1', '#constructor']) assert.equal(model.subjectAddress(hash), null, hash);
 });

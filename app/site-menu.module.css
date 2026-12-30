@@ -25,24 +25,21 @@ a.small.small { width: auto; background: rgb(12 20 28 / 82%); pointer-events: au
 .top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 56px; background: #0c141c; }
 .top p { margin: 0; color: #e5c887; font-weight: 700; }
 .panel button { min-height: 44px; padding: 0 18px; border: 1px solid #51647a; border-radius: 999px; background: #172330; color: #e6edf5; font: inherit; font-weight: 600; cursor: pointer; }
-.quick { display: none; }
 .finder { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 8px 0 20px; }
 .search { flex: 1 1 280px; max-width: 640px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; margin: 0; }
 .search label { grid-column: 1 / -1; color: #c8d4df; font-size: 14px; }
 .search input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid #51647a; border-radius: 10px; background: #101923; color: #e6edf5; font: inherit; }
 .search button { min-height: 46px; border-radius: 10px; }
-.panel .ask { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border: 1px solid #51647a; border-radius: 10px; font-weight: 600; }
 .lists { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px clamp(16px, 2vw, 32px); }
-.lists h2 { margin: 0; padding-bottom: 2px; border-bottom: 1px solid #344151; font-size: 20px; line-height: 1.2; }
-.lists h2 a { display: flex; align-items: center; min-height: 44px; color: #e5c887; font-weight: 700; }
-.lists h3 { margin: 14px 0 2px; color: #aebdcb; font-size: 14px; font-weight: 600; }
+.lists h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid #344151; color: #e5c887; font-size: 20px; font-weight: 700; line-height: 1.2; }
 .lists ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .lists li { margin: 0; padding: 0; }
-.lists li a { display: flex; align-items: center; min-height: 32px; font-size: 15px; line-height: 1.25; }
+.lists li a { display: flex; align-items: center; min-height: 44px; font-size: 17px; line-height: 1.25; }
 .lists a[aria-current="page"] { color: #e5c887; font-weight: 700; }
 .lists a[aria-current="page"]::before { content: ""; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: #e5c887; }
-.all { margin: 24px 0 0; }
-.all a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.all { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 0; }
+.panel .all a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 1px solid #e5c887; border-radius: 10px; color: #e5c887; font-weight: 650; }
+.panel .all .ask { border-color: #51647a; color: #e6edf5; }
 
 @media (max-width: 1100px) { .brand span { display: none; } .lists { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .bar .choices a { padding: 0 8px; } .bar .askBar { padding: 0 6px; } }
@@ -55,13 +52,14 @@ a.small.small { width: auto; background: rgb(12 20 28 / 82%); pointer-events: au
   .bar .askBar { padding: 0 8px; font-weight: 600; }
   .bar .button { padding: 0 13px; }
   .choices { display: none; }
-  .quick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; }
-  .panel .quick a { grid-column: span 2; display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1px solid #51647a; border-radius: 10px; background: #172330; color: #e6edf5; font-size: 17px; font-weight: 650; }
-  .panel .quick a:nth-child(n + 4) { grid-column: span 3; }
-  .panel .quick a[aria-current] { border-color: #e5c887; color: #e5c887; }
   .here { display: block; }
-  .lists { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .lists li a { min-height: 44px; border-bottom: 1px solid #1d2935; font-size: 16px; }
+  /* The word stands beside its places, so the whole menu fits a phone with little scrolling. */
+  .lists { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lists > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); border-top: 1px solid #344151; padding: 4px 0; }
+  .lists h2 { display: flex; align-items: center; min-height: 44px; height: 44px; padding: 0; border: 0; font-size: 18px; }
+  .lists ul { margin: 0; }
+  .finder { margin: 0 0 12px; }
+  .all { margin-top: 12px; }
 }
 @media (max-width: 359px) { .here { display: none; } }
 @media print { .bar, a.small.small, .panel { display: none; } }

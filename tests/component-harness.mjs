@@ -55,6 +55,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   for (const shared of ['./category-dock-shared', './geology-point-layers'])
     if (source.includes(`"${shared}"`) && !Object.hasOwn(imports, shared))
       imports={...imports,[shared]:(await componentHarness(`app/${shared.slice(2)}.${shared.includes('dock') ? 'tsx' : 'ts'}`,{},globals)).exports};
+  if (/from ["']next\/link["']/.test(source) && !Object.hasOwn(imports, 'next/link')) imports={...imports,'next/link':{default:'a'}};
   // Where the pages that Compare replaced are found now; pure address words, so run the real module.
   for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+compare\/compare-address\.mjs)["']/g))
     if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/compare/compare-address.mjs')};

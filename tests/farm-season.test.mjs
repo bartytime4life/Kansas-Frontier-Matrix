@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forageScenario, pumpingScenario } from "../app/farm-season/scenario-model.mjs";
@@ -46,10 +47,8 @@ test("forage keeps zero production and rejects missing values or zero intake or 
 });
 
 test("built farm planner is reachable from Agriculture & soils and keeps sources beside local tools", async () => {
+  assert.match(await readFile("app/layer-workspaces.ts", "utf8"), /id: "agriculture"[^\n]*href: "\/farm-season"/);
   const { default: handler } = await import("../dist/server/index.js");
-  const topics = await handler(new Request("https://kansasfrontiermatrix.com/topics"));
-  assert.equal(topics.status, 200);
-  assert.match(await topics.text(), /href="\/farm-season"[^>]*>Farm season planner/);
 
   const page = await handler(new Request("https://kansasfrontiermatrix.com/farm-season"));
   assert.equal(page.status, 200);

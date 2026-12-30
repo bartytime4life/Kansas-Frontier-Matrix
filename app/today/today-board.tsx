@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
 import type { FeatureCollection } from "geojson";
 import type { MetarObservation } from "../aviation-weather";
-import { alertInForce, alertsForCounty, WHOLE_STATE, type CountyAlert } from "../county-alerts";
+import { alertInForce, alertsForCounty, type CountyAlert } from "../county-alerts";
 import {
-  clockTime, countyDrought, countySmoke, droughtBands, droughtSentence, flowWords, gaugeReadings, miles, namedCounties, nearestObservation, share, skyWords, windWords,
+  clockTime, countyDrought, countySmoke, droughtBands, droughtSentence, flowWords, gaugeReadings, miles, nearestObservation, seasonYear, share, skyWords, windWords,
   type TodayCounty,
 } from "../county-today";
 import { usdmDateLabel, type DroughtMap } from "../drought-monitor";
@@ -15,8 +14,6 @@ import { GDD_API_PATH, validDegreeDays, type DegreeDaysReading } from "../growin
 import { RAIN_NORMAL_API_PATH, validRainNormal, type RainNormalReading } from "../rain-normal";
 import { heatIndexF, relativeHumidity, SURFACE_OBS_API_PATH, toF, validSurfaceEnvelope, windChillF } from "../surface-obs";
 import { KeepButton } from "../my-places/keep-button";
-import { KeptCounties } from "../my-places/kept-counties";
-import explore from "../explore/explore.module.css";
 import styles from "./today.module.css";
 import { useFeed, type FeedState } from "./use-feed";
 
@@ -40,7 +37,7 @@ const stationName = (name: string) => name === name.toUpperCase() ? name.toLower
 
 function Card<T>({ title, feed, wide, children }: { title: string; feed: FeedState<T>; wide?: boolean; children: (data: T) => ReactNode }) {
   return <section className={wide ? `${styles.card} ${styles.wide}` : styles.card} aria-label={title} aria-busy={feed.loading}>
-    <h2>{title}</h2>
+    <h3>{title}</h3>
     {feed.data !== null ? children(feed.data) : feed.failed
       ? <><p>This source did not answer, so nothing is shown. That does not mean there is nothing to report.</p><button type="button" onClick={feed.retry}>Try again</button></>
       : <p className={styles.waiting}>Reading…</p>}
@@ -89,7 +86,7 @@ function Rivers({ data, county, now }: { data: FeedAnswer; county: TodayCounty; 
   return <>
     {list(readings.slice(0, GAUGES_SHOWN))}
     {readings.length > GAUGES_SHOWN && <details><summary>Show {readings.length - GAUGES_SHOWN} more {readings.length - GAUGES_SHOWN === 1 ? "gauge" : "gauges"}</summary>{list(readings.slice(GAUGES_SHOWN))}</details>}
-    <p className={styles.note}>Provisional flow, not a flood forecast. <Link href={`/counties/${county.slug}#county-rivers`}>Flow in past years</Link></p>
+    <p className={styles.note}>Provisional flow, not a flood forecast. <a href="#county-rivers">Flow in past years</a></p>
   </>;
 }
 
@@ -171,49 +168,22 @@ function Readings({ county, year, alerts, now }: { county: TodayCounty; year: nu
   </div>;
 }
 
-export function TodayBoard({ counties, initial, year, map }: { counties: readonly TodayCounty[]; initial: string | null; year: number; map: { width: number; height: number } }) {
-  const [slug, setSlug] = useState(initial);
-  // The clock moves once a minute so an alert that has ended drops off between refreshes.
-  const [now, setNow] = useState(() => Date.now());
-  const alerts = useFeed("/api/live-context?feed=nws-alerts", isAlerts, 2 * MINUTE);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    const back = () => setSlug(new URLSearchParams(location.search).get("county"));
-    window.addEventListener("popstate", back);
-    return () => { clearInterval(timer); window.removeEventListener("popstate", back); };
-  }, []);
-  const county = counties.find(entry => entry.slug === slug) ?? null;
-  const pick = (next: string) => {
-    if (!next || next === slug) return;
-    setSlug(next);
-    window.history.pushState(null, "", `/today?county=${next}`);
-  };
-  const named = namedCounties((alerts.data?.countyAlerts ?? []).filter(alert => alertInForce(alert, now)));
-  const shaded = (fips: string) => named.has(fips) || named.has(WHOLE_STATE);
-  return <>
-    <article className={explore.article}>
-      <h1>{county ? `Today in ${county.name}` : "Today in my county"}</h1>
-      <KeptCounties counties={counties} current={slug} onPick={pick} />
-      <div className={styles.top}>
-        <div>
-          <label className={styles.pick}>County
-            <select value={county?.slug ?? ""} onChange={event => pick(event.target.value)}>
-              <option value="" disabled>Choose a county</option>
-              {counties.map(entry => <option key={entry.slug} value={entry.slug}>{entry.name}</option>)}
-            </select>
-          </label>
-          {county ? <><p><KeepButton kind="counties" id={county.fips} name={county.name} /></p><p><Link href={`/counties/${county.slug}`}>Its history and records →</Link></p></>
-            : <p>Choose a county from the list or the map to see its alerts, weather, rivers, drought, smoke, frost and rain. <button type="button" className={styles.example} onClick={() => pick("sedgwick")}>Try Sedgwick County</button></p>}
-        </div>
-        <figure className={styles.map}>
-          <svg viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">
-            {counties.map(entry => <path key={entry.fips} d={entry.path} className={shaded(entry.fips) ? styles.named : styles.county} onClick={() => pick(entry.slug)}><title>{entry.name}</title></path>)}
-            {county && <path d={county.path} className={styles.here} />}
-          </svg>
-          <figcaption>{alerts.data ? named.size ? <><i aria-hidden="true" />Named in an active weather alert</> : "No active alert names a Kansas county" : alerts.failed ? "Alerts could not be read" : "Loading alerts…"}</figcaption>
-        </figure>
-      </div>
-    </article>
-    {county && <Readings county={county} year={year} alerts={alerts} now={now} />}
-  </>;
+/** The first part of a county page's list: what is happening there now. It asks for nothing until it is opened. */
+export function CountyToday({ county }: { county: TodayCounty }) {
+  // The clock moves twice a minute so an alert that has ended drops off between refreshes.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { if (now === null) return; const timer = setTimeout(() => setNow(Date.now()), 30_000); return () => clearTimeout(timer); }, [now]);
+  const alerts = useFeed(now ? "/api/live-context?feed=nws-alerts" : null, isAlerts, 2 * MINUTE);
+  const today = now && new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return <details data-county-section data-today={now ? "read" : "closed"} onToggle={event => { if (event.currentTarget.open && event.target === event.currentTarget) setNow(value => value ?? Date.now()); }}>
+    <summary><h2 id="county-today">Today</h2><span>Warnings, weather, rivers, drought, smoke, frost and rain</span></summary>
+    <div className={styles.body}>
+      {now && today ? <Readings county={county} year={seasonYear(today)} alerts={alerts} now={now} /> : <p>Opening the latest readings needs scripts to be on. <a href={`https://forecast.weather.gov/MapClick.php?lat=${county.center[1]}&lon=${county.center[0]}`}>See this county at weather.gov</a>.</p>}
+      <p className={styles.caution}>This is not a warning service. It can be late, and a source can be down. For safety decisions use <a href="https://www.weather.gov/">weather.gov</a>, a weather radio, or local officials.</p>
+      <details className={styles.sources}><summary>Where these readings come from</summary>
+        <p>Alerts are from the <a href="https://www.weather.gov/">National Weather Service</a>. Weather is the latest report from the nearest airport station, by way of the <a href="https://aviationweather.gov/data/metar/">Aviation Weather Center</a>. River flow is from the <a href="https://waterdata.usgs.gov/">U.S. Geological Survey</a> and is provisional. Drought is the weekly <a href="https://droughtmonitor.unl.edu/">U.S. Drought Monitor</a>, a map for broad conditions. Smoke is drawn from satellite images by analysts at <a href="https://www.ospo.noaa.gov/products/land/hms.html">NOAA&rsquo;s Hazard Mapping System</a>. Frost dates and rain are daily readings at the nearest airport, by way of the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>.</p>
+        <p>The drought and smoke shares are measured here, on the 2020 Census outline of the county. An airport or a gauge describes its own spot, and conditions elsewhere in the county can differ.</p>
+      </details>
+    </div>
+  </details>;
 }

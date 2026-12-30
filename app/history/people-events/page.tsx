@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { anyText, oneOf, pageNumber, useKept } from "../../kept-in-address";
 import {
@@ -50,7 +51,7 @@ export default function PeopleEventsResearch() {
   return <main className={`kfm-look ${s.page}`}><div className={`${s.wrap} ${h.wrap}`} style={catalog || error ? undefined : LOADING_SPACE}>
     <header className={h.intro}><h1>People and events</h1>
       <p>Search people and events in Kansas history, each with the page it came from.</p>
-      <PageTools><a href="#research-sources">Source catalogue</a><a href="/topics#history">History sources and tools</a></PageTools>
+      <PageTools><a href="#research-sources">Source catalogue</a><Link href="/?topic=history" prefetch={false}>History sources and tools</Link></PageTools>
     </header>
     {!catalog && <output className={h.status} aria-live="polite">{error ? "Research catalogue unavailable" : "Loading research metadata from this Site (maximum 3 MiB)…"}</output>}
     {error && <p className={s.alert} role="alert">{error} <button type="button" onClick={() => { setError(""); setAttempt(value => value + 1); }}>Retry loading</button></p>}

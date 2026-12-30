@@ -21,7 +21,7 @@ The attached Contributor Reliability System PDF was inspected, SHA-256 `3ef04b08
 | Artifact | Owning responsibility and placement | Boundary |
 | --- | --- | --- |
 | `app/civic/*`, `app/civic-model.ts`, `app/civic-sources.ts` | Existing hosted `app/` presentation/runtime composition; source-note precedent `app/transport-history-sources.ts` | Discovery navigation, not canonical source registration or released evidence |
-| Existing `app/topics/page.tsx`, `app/layer-workspaces.ts` | Application navigation | Adds a route to an existing topic; no new domain authority |
+| Existing `app/layer-workspaces.ts` | Application navigation | Adds a route to an existing topic; no new domain authority |
 | Existing `app/assistant-surfaces.mjs` | Fixed public interface guidance | Civic methods only; no private form values or discovered records injected |
 | `scripts/pc-pipeline/civic-intake.mjs` | Existing local pipeline runtime adapter | Inline SQLite DDL belongs to this bounded adapter, following the existing journal pattern; no parallel global schema home |
 | `tests/civic-*.test.mjs` | Existing test responsibility | Synthetic negative cases plus contract invariants; never data authority |

@@ -46,8 +46,8 @@ async function routeExists(href) {
   const directory = path.resolve("app", url.pathname.slice(1));
   const exists = await Promise.all(["tsx", "jsx", "ts", "js"].map(extension => access(path.join(directory, `page.${extension}`)).then(() => true, () => false)));
   assert.ok(exists.some(Boolean), `Missing public page: ${href}`);
-  if (url.pathname === "/topics") {
-    assert.ok(TOPIC_STRUCTURE.some(topic => "#" + topic.id === url.hash), href);
+  if (url.pathname === "/" && url.searchParams.has("topic")) {
+    assert.ok(TOPIC_STRUCTURE.some(topic => topic.id === url.searchParams.get("topic")), href);
   }
   if (url.pathname === "/science") {
     assert.deepEqual([...url.searchParams.keys()], ["show", "story"], href);

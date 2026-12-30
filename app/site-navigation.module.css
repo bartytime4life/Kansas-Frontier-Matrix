@@ -11,7 +11,11 @@
 @media (max-width: 900px) { .footer.footer.footer .inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; } }
 @media print { .footer.footer.footer { display: none; } }
 
-.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.find { display: grid; gap: 6px; max-width: 1112px; margin: 20px auto 0; }
+.find label { color: #e6edf5; font-weight: 600; }
+.find input { box-sizing: border-box; width: 100%; max-width: 520px; min-height: 48px; padding: 0 14px; border: 1px solid #67798c; border-radius: 10px; background: #172330; color: #e6edf5; font: inherit; font-size: 16px; }
+.find p { min-height: 24px; margin: 0; color: #c8d4df; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1112px; margin: 8px auto 0; }
 .jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #51647a; border-radius: 999px; text-decoration: none; }
 .jump a:hover { border-color: #e5c887; }
 .section { max-width: 1112px; margin: 40px auto 0; scroll-margin-top: 16px; }

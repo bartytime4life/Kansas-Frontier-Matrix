@@ -53,7 +53,7 @@ One rule covers all 105 counties (`app/county-picks.ts`). Nobody picks a fact by
 Never used: poverty, income, health insurance, crime, deaths, storm damage, drought or disasters. Their tables are not read.
 
 **Today** is the newest temperature from the nearest reporting airport and any weather alert that names the county, both from
-the feeds of `/today`. They load after the page. When a source is down the line says so.
+two of the feeds the page's own Today part reads. They load after the page. When a source is down the line says so.
 
 ## What the picture means
 

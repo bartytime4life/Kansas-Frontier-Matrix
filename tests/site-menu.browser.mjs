@@ -10,6 +10,7 @@ assert.equal(origin.protocol, 'http:');
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'never aimed at a hosted site');
 const SCREENS = { desktop: { viewport: { width: 1280, height: 800 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } };
 const CHOICES = [['Map', '/kansas'], ['Counties', '/counties'], ['Stories', '/all-pages'], ['Labs', '/science'], ['Data', '/datasets']];
+const PLACES = 17, EVERYTHING = 'Everything on the site';
 const MENU = '[data-site-menu]:visible', PANEL = '[data-site-panel]';
 
 async function visit(t, screen, extra = {}) {
@@ -22,7 +23,7 @@ async function visit(t, screen, extra = {}) {
   await page.route(url => url.origin !== origin.origin, route => route.abort());
   const go = async path => { await page.goto(new URL(path, origin).href, { waitUntil: 'load' }); await page.waitForFunction(() => document.documentElement.scrollHeight > 0); };
   const at = () => new URL(page.url()).pathname;
-  // The menu answers once the page's script has run; before that it is a plain link to All pages.
+  // The menu answers once the page's script has run; before that it is a plain link to everything on the site.
   const openMenu = async (how = () => page.locator(MENU).click()) => {
     await page.waitForFunction(() => { const link = document.querySelector('[data-site-menu]'); return link && Object.keys(link).some(key => key.startsWith('__reactProps')); });
     await how(); await page.locator(PANEL).waitFor();
@@ -38,7 +39,7 @@ const near = async (page, spot, label) => {
 
 for (const screen of Object.keys(SCREENS)) {
   test(`${screen}: the menu opens on every kind of page and each choice leads where it says`, { timeout: 120000 }, async t => {
-    const { page, errors, go, at, openMenu } = await visit(t, screen);
+    const { page, errors, go, openMenu } = await visit(t, screen);
     for (const path of ['/about', '/labs/river-flow', '/counties/sumner', '/journey', '/nowhere-at-all']) {
       await go(path);
       assert.equal(await page.locator(MENU).count(), 1, `${path} has one menu button`);
@@ -46,21 +47,28 @@ for (const screen of Object.keys(SCREENS)) {
       assert.ok(box.x >= 0 && box.x + box.width <= SCREENS[screen].viewport.width && box.height >= 36, `${path} shows it whole`);
       await openMenu();
       assert.deepEqual(await page.locator(`${PANEL} h2`).allTextContents(), CHOICES.map(([name]) => name), path);
+      assert.equal(await page.locator(`${PANEL} nav a`).count(), PLACES, path);
+      assert.equal(await page.locator(`${PANEL} a`, { hasText: EVERYTHING }).count(), 1, path);
       assert.deepEqual(await page.locator(`${PANEL} li a`).evaluateAll(links => links.filter(link => link.scrollWidth > link.clientWidth + 1 || link.getBoundingClientRect().right > link.closest('ul').getBoundingClientRect().right + 1).map(link => link.textContent)), [], `${path}: every name fits its column`);
       await page.locator(`${PANEL} button`, { hasText: 'Close' }).click();
       await page.locator(PANEL).waitFor({ state: 'detached' });
     }
-    for (const [name, href] of CHOICES) {
+    const places = [['Map', 'The map of Kansas', '/kansas'], ['Counties', 'All counties', '/counties'], ['Counties', 'Compare', '/compare'], ['Stories', 'The Light Table', '/light-table'], ['Labs', 'Labs', '/science'], ['Data', 'Data', '/datasets'], [null, EVERYTHING, '/all-pages']];
+    for (const [word, name, href] of places) {
       await go('/about'); await openMenu();
-      // On a phone the five choices come first, all in view without scrolling.
-      const choice = page.locator(screen === 'phone' ? `${PANEL} nav[aria-label=Main] a` : `${PANEL} h2 a`, { hasText: name }), spot = await choice.boundingBox();
-      assert.ok(spot.y + spot.height <= SCREENS[screen].viewport.height, `${name} is in view`);
-      await choice.click();
+      const place = page.locator(word ? `${PANEL} nav > div` : PANEL, word ? { has: page.locator('h2', { hasText: word }) } : {}).getByRole('link', { name, exact: true });
+      await place.click();
       await page.waitForURL(url => url.pathname === href);
-      assert.equal(at(), href, name);
       await page.locator(PANEL).waitFor({ state: 'detached' });
+    }
+    if (screen === 'desktop') for (const [name, href] of CHOICES) {
+      await go('/about');
+      await page.locator('[data-site-header] nav a', { hasText: name }).click();
+      await page.waitForURL(url => url.pathname === href);
       if (!['Map', 'Stories'].includes(name)) assert.match(await page.title(), new RegExp(`^${name} · `), 'the page is called what the menu calls it');
     }
+    await go('/knowledge?term=wheat');
+    assert.equal(await page.locator('[data-site-header] nav [aria-current]').count(), 0, 'search belongs to no word');
     assert.deepEqual(errors, []);
   });
 
@@ -112,9 +120,7 @@ test('keyboard only: open the menu, move through it, leave it, search and follow
     assert.ok(await page.evaluate(() => document.activeElement.hasAttribute('data-site-menu')), 'and back to the button');
   }
   await openMenu(() => page.keyboard.press('Enter'));
-  for (let i = 0; i < 12 && !await page.evaluate(() => document.activeElement.textContent === 'Counties'); i++) await page.keyboard.press('Tab');
-  // The Map list sits between: Tab on until the Counties heading.
-  for (let i = 0; i < 40 && !await page.evaluate(() => document.activeElement.textContent === 'Counties'); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 12 && !await page.evaluate(() => document.activeElement.textContent === 'All counties'); i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await page.waitForURL(url => url.pathname === '/counties');
   // Tab carries on into the new page from here, so start its bar afresh.
@@ -124,7 +130,7 @@ test('keyboard only: open the menu, move through it, leave it, search and follow
   assert.equal(at(), '/knowledge');
 });
 
-test('without scripts the menu is a plain link to All pages, and a mistyped address still finds its page', { timeout: 60000 }, async t => {
+test('without scripts the menu is a plain link to everything on the site, and a mistyped address still finds its page', { timeout: 60000 }, async t => {
   const { page, at } = await visit(t, 'phone', { javaScriptEnabled: false });
   await page.goto(new URL('/about', origin).href);
   await page.locator(MENU).click(); await page.waitForURL(url => url.pathname === '/all-pages');
@@ -158,3 +164,24 @@ for (const [width, height] of [[390, 844], [375, 667], [360, 780], [320, 740], [
     fits(await boxes('.topbar [data-site-menu], .topbar .welcome-header-find, .topbar .qwen-header-entry, .topbar .map-chrome-dock, .topbar .guide-trigger, .topbar .header-overflow-menu > summary'), 'map bar');
   });
 }
+
+test('everything on the site is one list that a word shortens, and the word stays in the address', { timeout: 60000 }, async t => {
+  const { page, errors, go } = await visit(t, 'phone');
+  await go('/all-pages'); const links = page.locator('main section li a'), all = await links.count();
+  assert.ok(all > 60);
+  await page.locator('#find-a-page').fill('drought');
+  await page.locator('main [role=status]', { hasText: /^\d+ pages/ }).waitFor();
+  const few = await links.count(); assert.ok(few > 0 && few < 10);
+  await page.waitForURL(url => url.searchParams.get('find') === 'drought');
+  await page.reload(); await page.waitForFunction(want => document.querySelectorAll('main section li a').length === want, few);
+  await page.locator('#find-a-page').fill('zzzz'); await page.getByText('No page is called that.').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('addresses of the joined pages still lead to the same thing', { timeout: 60000 }, async t => {
+  const { page, go } = await visit(t, 'phone'), at = () => { const url = new URL(page.url()); return url.pathname + url.search + url.hash; };
+  await go('/today?county=riley'); assert.equal(at(), '/counties/riley#county-today');
+  await page.locator('[data-today=read]').waitFor(); assert.ok((await page.locator('#county-today').boundingBox()).y < 400, 'opened on today');
+  await go('/explore'); assert.equal(at(), '/all-pages#guides');
+  await go('/topics#groundwater'); await page.waitForURL('**/kansas?topic=water');
+});

@@ -42,7 +42,7 @@ export function CountySections() {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       if (link) { keep(); openFor(link.hash); }
     };
-    const print = () => { printed = sections().filter(section => !section.open); for (const section of printed) section.open = true; };
+    const print = () => { /* Today is live, so it prints only when the visitor has read it. */ printed = sections().filter(section => !section.open && section.dataset.today !== "closed"); for (const section of printed) section.open = true; };
     const printEnded = () => { for (const section of printed) section.open = false; window.setTimeout(() => { printed = []; }, 0); };
     const moved = () => { openFor(window.location.hash); keep(); };
     const start = requestAnimationFrame(() => {

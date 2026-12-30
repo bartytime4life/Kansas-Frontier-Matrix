@@ -25,7 +25,7 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     ],
     sourceIds: ["usgs-streamflow", "usgs-wbd-watersheds", "noaa-nwps-gauges"],
     boundary: "Three gauges are not statewide flow coverage. Drought percentages describe county area, not drought days; one station’s nitrate samples do not describe a whole watershed. Observations and forecasts remain separate.",
-    connections: ["agriculture", "weather"], topicHref: "/topics#water",
+    connections: ["agriculture", "weather"], topicHref: "/?topic=water",
   },
   {
     id: "weather", title: "Weather, climate & air",
@@ -39,7 +39,7 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     ],
     sourceIds: ["nws-radar", "nws-forecast-wind", "noaa-goes-geocolor"],
     boundary: "Weather stations do not represent every county. Reported monitor AQI is not personal exposure. Sunlight uses a nominal 1° model grid, not a station reading or panel yield; forecasts and observations retain different valid times.",
-    connections: ["water", "ecology"], topicHref: "/topics#weather",
+    connections: ["water", "ecology"], topicHref: "/?topic=weather",
   },
   {
     id: "agriculture", title: "Agriculture & soils",
@@ -53,7 +53,7 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     ],
     sourceIds: ["nrcs-ssurgo-soils", "noaa-cpc-drought-outlook", "kgs-depth-to-water"],
     boundary: "Five sensor depths are not a continuous soil column or plant-available water. Soil map units are mixtures, not a field test. Seasonal forecasts and High Plains 2022–2024 depth estimates are separate context, not agronomic advice or current well levels.",
-    connections: ["water", "infrastructure"], topicHref: "/topics#agriculture",
+    connections: ["water", "infrastructure"], topicHref: "/?topic=agriculture",
   },
   {
     id: "geology", title: "Geology & terrain",
@@ -62,12 +62,12 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     scope: "Earthquakes around Kansas · statewide terrain and subsurface display context",
     tools: [
       { label: "Earthquake Catalog Lab", href: "/labs/earthquakes", scope: "Four-year comparisons within 2010–2025 · M ≥1 USGS snapshot around Kansas." },
-      { label: "Terrain & elevation", href: "/topics#terrain", scope: "Kansas map controls for elevation, slope and hillshade; acquisition dates vary by source." },
-      { label: "Geology & subsurface", href: "/topics#geology", scope: "KGS well, core and resource map references; query completeness and source dates vary." },
+      { label: "Terrain & elevation", href: "/?topic=terrain", scope: "Kansas map controls for elevation, slope and hillshade; acquisition dates vary by source." },
+      { label: "Geology & subsurface", href: "/?topic=geology", scope: "KGS well, core and resource map references; query completeness and source dates vary." },
     ],
     sourceIds: ["usgs-earthquakes", "usgs-3dep-hillshade", "usgs-3dep-slope"],
     boundary: "The snapshot includes nearby states; catalog detection varies. Magnitude types vary and reported depths are estimates; counts do not establish cause or predict shaking. Hillshade and slope images are display context, not numerical terrain measurements, surveyed work units or certified accuracy.",
-    connections: ["water", "infrastructure"], topicHref: "/topics#geology",
+    connections: ["water", "infrastructure"], topicHref: "/?topic=geology",
   },
   {
     id: "ecology", title: "Land cover & ecosystems",
@@ -76,12 +76,12 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     scope: "Provider occurrence aggregates and land areas · no reviewed statewide species inventory",
     tools: [
       { label: "Flora & fauna in the Observatory", href: "/observatory", scope: "GBIF annual plant and animal record density in coarse hexagons; source tiles capped at zoom 6." },
-      { label: "Ecology & land cover", href: "/topics#ecology", scope: "Land-cover, imagery and public/protected-land context; provider dates and availability differ." },
+      { label: "Ecology & land cover", href: "/?topic=ecology", scope: "Land-cover, imagery and public/protected-land context; provider dates and availability differ." },
       { label: "Konza terrain case study", href: "/labs/terrain", scope: "One sampled Konza Prairie NEON tile · historical provider preview · scientific review pending." },
     ],
     sourceIds: ["usgs-padus-lands", "kdwp-wildlife-areas", "usgs-3dhp-hydrography"],
     boundary: "Record density is not species abundance, absence or movement. Land-cover classes do not establish habitat condition, and mapped land areas do not grant access. The Konza case does not establish statewide vegetation or change.",
-    connections: ["weather", "agriculture"], topicHref: "/topics#ecology",
+    connections: ["weather", "agriculture"], topicHref: "/?topic=ecology",
   },
   {
     id: "history", title: "History & cultural landscapes",
@@ -95,7 +95,7 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     ],
     sourceIds: ["kdot-roads-1918", "nps-historic-trails", "nps-nrhp-places"],
     boundary: "These are selected cases, not complete statewide history. Postal events do not prove town abandonment; OCR and digitization shape term counts. Approximate trails and representative historic-place points are not boundaries or access permission.",
-    connections: ["communities", "infrastructure"], topicHref: "/topics#history",
+    connections: ["communities", "infrastructure"], topicHref: "/?topic=history",
   },
   {
     id: "infrastructure", title: "Infrastructure & energy",
@@ -109,7 +109,7 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     ],
     sourceIds: ["kdot-bridges-state", "kdot-bridges-local", "kdot-rail-active"],
     boundary: "Inventory records can repeat structures and are not current safety findings or complete construction history. Energy accounting series overlap; do not add them indiscriminately. Aerial edition labels do not establish exact local flight dates.",
-    connections: ["communities", "geology"], topicHref: "/topics#engineering",
+    connections: ["communities", "geology"], topicHref: "/?topic=engineering",
   },
   {
     id: "communities", title: "People, counties & places",
@@ -123,7 +123,7 @@ export const RESEARCH_PATHWAYS: readonly ResearchPathway[] = [
     ],
     sourceIds: ["census-counties", "census-congress-119"],
     boundary: "ACS five-year estimates describe periods, not single years; dollar values use each vintage’s dollars. The 2020 population components cover a partial year. Map Census counts retain their 2020 edition. Area aggregates do not identify individuals.",
-    connections: ["history", "water"], topicHref: "/topics#people",
+    connections: ["history", "water"], topicHref: "/?topic=people",
   },
 ] as const;
 

@@ -73,7 +73,7 @@ for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     await other.waitForFunction(() => document.getElementById('county-crops').closest('details').open && document.getElementById('county-topic-farms').closest('details').open);
     // Paper and the browser's own search reach every section; closing them again is one tap.
     await other.emulateMedia({ media: 'print' });
-    assert.equal(await other.locator(`${SECTION} > div`).evaluateAll(items => items.filter(item => item.getBoundingClientRect().height < 20).length), 0, 'every section prints');
+    assert.equal(await other.locator(`${SECTION} > div`).evaluateAll(items => items.filter(item => item.getBoundingClientRect().height < 20 && !item.closest("[data-today=closed]")).length), 0, "every section prints, and today’s readings once they were opened");
     await other.emulateMedia({ media: 'screen' });
     await other.getByRole('button', { name: 'Open every section' }).click();
     assert.equal(await other.locator(`${SECTION}:not([open])`).count(), 0);
@@ -106,8 +106,8 @@ test('a very short window still gets a map', { timeout: 60000 }, async t => {
 
 test('empty pages offer one example to tap', { timeout: 60000 }, async t => {
   const { page, go } = await visit(t, PHONE);
-  await go('/today'); await page.getByRole('button', { name: 'Try Sedgwick County' }).click();
-  await page.waitForURL('**/today?county=sedgwick');
+  await go('/today?county=sedgwick'); await page.waitForURL('**/counties/sedgwick#county-today');
+  await page.locator('[data-today=read] h3', { hasText: 'Weather now' }).waitFor();
   await go('/my-places'); await page.getByRole('button', { name: 'Start with Sedgwick County' }).click();
   await page.locator('h2, h3', { hasText: 'Sedgwick County' }).first().waitFor();
   await go('/labs/source-records'); await page.getByRole('link', { name: /Try it: research papers/ }).click();
@@ -130,8 +130,8 @@ test('two counties can be compared without hunting for the second list', { timeo
 test('the search leads to pages as well as figures', { timeout: 60000 }, async t => {
   const { page, go } = await visit(t, PHONE);
   await go('/knowledge?term=weather+warnings');
-  await page.locator('main section', { has: page.getByRole('heading', { name: 'Pages', exact: true }) }).getByRole('link', { name: 'Today in my county' }).click();
-  await page.waitForURL('**/today');
+  await page.locator('main section', { has: page.getByRole('heading', { name: 'Pages', exact: true }) }).getByRole('link', { name: 'Counties', exact: true }).click();
+  await page.waitForURL('**/counties');
 });
 
 test('a county picked by hand shows its poster at once; the arrow keys do not jump', { timeout: 60000 }, async t => {
