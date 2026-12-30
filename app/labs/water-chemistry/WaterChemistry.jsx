@@ -224,7 +224,7 @@ export default function WaterChemistry({ snapshot }) {
           <a href={resultSource.url} target="_blank" rel="noreferrer">Water Quality Portal result query ↗</a>
           <a href={snapshot.station.providerUrl} target="_blank" rel="noreferrer">Provider station metadata ↗</a>
           <a href={snapshot.credit.rightsUrl} target="_blank" rel="noreferrer">USGS data credit ↗</a>
-          <Link href="/data-lab?collection=observations-wqp-results&pack=water-land" prefetch={false}>Open full WQP archive in Record Lab ↗</Link>
+          <Link href="/data-library?show=close&collection=observations-wqp-results&pack=water-land" prefetch={false}>Open the whole collection up close</Link>
         </div>
       </section>
     </div>

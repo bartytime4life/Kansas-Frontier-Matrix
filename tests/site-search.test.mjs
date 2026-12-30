@@ -98,9 +98,10 @@ test('every link an answer gives leads somewhere', async () => {
     const { answer, data, places } = siteSearch(term); assert.ok(answer, term);
     assert.doesNotMatch(JSON.stringify(answer), /undefined|NaN|null null/, term);
     for (const { href } of [...answer.links, ...data, ...places]) {
-      const { pathname, hash } = new URL(href, 'https://example.test'), county = pathname.match(/^\/counties\/(.+)$/);
+      const { pathname, hash, searchParams } = new URL(href, 'https://example.test'), county = pathname.match(/^\/counties\/(.+)$/);
       assert.ok(county ? slugs.has(county[1]) : pages.has(pathname), `${term}: ${href}`);
-      if (hash) assert.ok(pathname === '/datasets' ? sets.APPROVED_DATASETS.some(set => hash === `#dataset-${set.section}`) : ids.has(hash.slice(1)), `${term}: ${href}`);
+      if (pathname === '/datasets') assert.ok(sets.APPROVED_DATASETS.some(set => set.section === `county-${searchParams.get('set')}`), `${term}: ${href}`);
+      if (hash) assert.ok(ids.has(hash.slice(1)), `${term}: ${href}`);
     }
   }
   await access('app/kansas/page.tsx');

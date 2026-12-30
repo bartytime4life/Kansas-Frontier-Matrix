@@ -44,7 +44,8 @@ test('the footer is on every page: from the layout, or placed inside a page that
   for (const path of FRAMED_PAGES) {
     const files = (await readdir(`app${path}`)).filter(name => /\.(tsx|jsx)$/.test(name));
     const text = (await Promise.all(files.map(name => readFile(`app${path}/${name}`, 'utf8')))).join('\n');
-    assert.equal(text.split('<SiteFooter />').length, 2, `${path} places the footer once`);
+    // The Data library has two frames: its list of collections, and the one around its other parts.
+    assert.equal(text.split(/<SiteFooter ?\/>/).length, path === '/data-library' ? 3 : 2, `${path} places the footer once in each frame`);
   }
   assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/kansas', '/field-lab', '/light-table', '/observatory']);
 });

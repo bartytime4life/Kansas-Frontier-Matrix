@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { labsAddress } from '../app/science/labs-address.mjs';
+import { libraryAddress } from '../app/data-library/library-address.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { TOPIC_COMPARISONS } from '../app/labs/newspaper-pulse/cohort.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
@@ -30,7 +31,7 @@ const tools=Object.values(RECORD_SUPPORTING_TOOLS).flat();
 test('hosted science directory opens real lab pages, tools and bundled Atlas stories', async () => {
   for (const entry of entries) {
     const { href }=entry;
-    const url = new URL(labsAddress(compareAddress(href)), origin);
+    const url = new URL(libraryAddress(labsAddress(compareAddress(href))), origin);
     assert.equal(url.origin, origin);
     const files = await readdir(new URL(`../app${url.pathname}/`, import.meta.url));
     assert.ok(files.some(file => /^page\.[jt]sx?$/.test(file)), `${href} has an application route`);
@@ -41,8 +42,8 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
       assert.equal(directoryEntryPath(entry,2024),tool.href,'fixed supporting view is not overwritten by a generic year');
       const expected={'weather-runs':['/labs/heat-and-rain','events'],'weather-twin':['/labs/weather-twin',null],'corn-gdd':['/labs/heat-and-rain','corn'],'soil-station-pairs':['/labs/soil-profile','pairs'],'harvest-history':['/labs/harvest-history',null],'harvest-since-1866':['/labs/harvest-since-1866',null],'pollen-core':['/labs/pollen-core',null],'treaty-map':['/labs/treaty-lands',null],'county-family-tree':['/county-family-tree',null],'oil-gas-map':['/labs/black-gold',null],'congress-timeline':['/labs/kansas-in-congress',null],'paper-towns':['/labs/paper-towns',null],'where-from-1875':['/labs/where-from-1875',null],'flint-hills-fires':['/labs/flint-hills-fires',null]}[tool.id];
       assert.ok(expected,tool.id);assert.equal(url.pathname,expected[0]);assert.equal(url.searchParams.get('reportStudy'),expected[1]);
-    } else if (url.pathname==='/labs/source-records') {
-      assert.deepEqual([...url.searchParams.keys()], ['study']);
+    } else if (url.pathname==='/data-library') {
+      assert.deepEqual([...url.searchParams.keys()], ['show', 'study']);
       assert.ok((await import('../app/labs/source-studies.mjs')).archiveStudy(url.searchParams.get('study')));
     } else if (url.pathname === '/compare') {
       assert.ok(['places', 'years', 'records'].includes(url.searchParams.get('what')), href);

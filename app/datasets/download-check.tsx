@@ -24,7 +24,7 @@ export function DownloadCheck({ references }: { references: Reference[] }) {
     </label>
     <div role="status" aria-atomic="true">
       {result.message}
-      {result.matches.map(item => <a key={item.id + "/" + item.name} href={`#dataset-${item.id}`}>{item.name} · {item.release}</a>)}
+      {result.matches.map(item => <a key={item.id + "/" + item.name} href={`/datasets?set=${item.id}`}>{item.name} · {item.release}</a>)}
     </div>
   </details>;
 }

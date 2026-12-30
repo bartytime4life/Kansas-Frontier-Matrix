@@ -194,7 +194,7 @@ export function siteSearch(typed: string, listed: number | null = null): SiteSea
   const lead = !answer ? byName : undefined;
   if (lead) answer = recordAnswer(lead);
   const set = !answer ? matches.find(row => row.kind === "dataset") : undefined;
-  if (set) answer = { kind: "page", title: set.title.replace(/ dataset$/, ""), lead: null, unit: set.years, text: set.summary, source: set.sources.map(source => source.title).join("; "), links: [{ href: `/datasets#dataset-${set.id.slice("dataset:".length)}`, label: "Download the figures" }, { href: "/counties", label: "Choose a county" }] };
+  if (set) answer = { kind: "page", title: set.title.replace(/ dataset$/, ""), lead: null, unit: set.years, text: set.summary, source: set.sources.map(source => source.title).join("; "), links: [{ href: `/datasets?set=${set.id.slice("dataset:county-".length)}`, label: "Download the figures" }, { href: "/counties", label: "Choose a county" }] };
   if (!answer && !pages.length && first && left.length) pages = pagesFor(left.join(" "), 5);
   if (!answer && pages[0]) answer = pageAnswer(pages[0]);
   if (!answer && first) answer = placeAnswer(first);
@@ -211,7 +211,7 @@ export function siteSearch(typed: string, listed: number | null = null): SiteSea
   // The same sentence for each of 105 counties says little, and a county's own page tells its topics better. Both wait behind the count.
   const own = records.filter(row => !["topic", "county", "place"].includes(row.kind)), telling = own.length || records.length > 2 * SHORT ? own : records;
   const sets = new Set([...(subject ? [subject.section] : []), ...matches.filter(row => row.kind === "dataset").map(row => row.id.slice("dataset:".length))]);
-  const data = APPROVED_DATASETS.filter(row => sets.has(row.section)).slice(0, 3).map(row => ({ href: `/datasets#dataset-${row.section}`, label: row.topic }));
+  const data = APPROVED_DATASETS.filter(row => sets.has(row.section)).slice(0, 3).map(row => ({ href: `/datasets?set=${row.section.replace("county-", "")}`, label: row.topic }));
   const nothing = !answer && !shownPlaces.length && !records.length && !shownPages.length;
   return { term, answer, places: shownPlaces, pages: shownPages, records: listed === null ? telling.slice(0, SHORT) : records.slice(listed * RECORDS_PAGE, (listed + 1) * RECORDS_PAGE), recordCount: records.length, data, meant: nothing || (left.length > 0 && !matches.length) ? nearest(term) : null };
 }

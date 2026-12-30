@@ -6,6 +6,7 @@ import { SCIENCE_YEARS, scienceContextLabel, scienceContextHandoff } from "./sci
 import { directoryEntryPath, directoryLocation, directoryPlacePath, searchScienceDirectory, readDirectorySelection, readDirectoryPlace } from "./science-directory.mjs";
 import { compareAddress } from '../compare/compare-address.mjs';
 import { labsAddress } from './labs-address.mjs';
+import { libraryAddress } from '../data-library/library-address.mjs';
 import styles from "./science.module.css";
 import { Notice } from "../notice";
 
@@ -125,7 +126,7 @@ export default function ScienceLauncher({ entries }) {
       return <li key={entry.id}>
       <article>
         <p className={styles.cardType}><span>{entry.kind}</span>{entry.topic}</p>
-        <h3><Link href={labsAddress(compareAddress(continuation?.href ?? directoryEntryPath(entry, year ? Number(year) : null)))} aria-describedby={continuation ? `science-next-${entry.id}` : undefined} prefetch={false}>{entry.label} <span aria-hidden="true">→</span></Link></h3>
+        <h3><Link href={libraryAddress(labsAddress(compareAddress(continuation?.href ?? directoryEntryPath(entry, year ? Number(year) : null))))} aria-describedby={continuation ? `science-next-${entry.id}` : undefined} prefetch={false}>{entry.label} <span aria-hidden="true">→</span></Link></h3>
         <p className={styles.cardQuestion}>{entry.question}</p>
         {continuation && <p className={`kfm-small ${styles.filterHint}`} id={`science-next-${entry.id}`}>{continuation.note}</p>}
         <p className={styles.cardEvidence}>{entry.coverage}. {entry.source}.</p>

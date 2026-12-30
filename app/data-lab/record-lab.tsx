@@ -9,6 +9,7 @@ import MeasurementExplorer from './measurement-explorer';
 import {createLabBundle,MAX_LAB_BUNDLE_BYTES,openLabBundle,type LabMeasurementView} from './lab-bundle';
 import RecordContextPanel from './record-context-panel';
 import {connectRecordContexts,recordContextBrief,type ContextSample} from './record-context';
+import {libraryAddress} from '../data-library/library-address.mjs';
 import styles from './lab.module.css';
 
 const DEFAULT_QUESTION = 'What do these records contribute to this investigation?';
@@ -23,7 +24,7 @@ function revealWorkbench(heading: HTMLHeadingElement | null) {
 
 function replaceLabUrl(collectionId:string,packId?:string) {
  try {
-  history.replaceState(history.state,'',labUrl(collectionId,packId));
+  history.replaceState(history.state,'',libraryAddress(labUrl(collectionId,packId)));
  } catch {
   // Embedded browsers can restrict history writes. Keep the workbench usable.
  }
@@ -139,8 +140,7 @@ export default function DataLab(){
    }
   }
  }
- return <main className={`kfm-look ${styles.lab}`}>
-  <header><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · RECORD LAB</p><h1>Data lab</h1><p>Open a collection of records, check what it holds and what is missing, and turn it into a short research brief.</p></header>
+ return <div className={styles.lab}>
   <section className={styles.packs} aria-label="Research starting points"><h2>Start with a question</h2><div>{RESEARCH_PACKS.map(pack=>{
    const collections=packCollections(pack.id),first=collections[0],maps=collections.filter(c=>c.geometry).slice(0,6);
    return <article key={pack.id}><h3>{pack.title}</h3><p>{pack.question}</p><small>{collections.length} related collections</small><div>{first&&<button type="button" onClick={()=>choose(first.id,pack)}>Investigate records</button>}{maps.length>0&&<Link href={recoveredMapUrl(maps.map(c=>c.id))}>Map {maps.length} collections →</Link>}</div><details><summary>Sources &amp; interpretation</summary><p>{pack.note}</p><ul>{collections.map(c=><li key={c.id}><Link href={collectionUrl(c.id)}>{c.title}</Link></li>)}</ul></details></article>;
@@ -190,5 +190,5 @@ export default function DataLab(){
    </>}
   </section>
   <footer><Link href="/data-library">Explore all {RECOVERED_COLLECTIONS.length} collections →</Link> · <a href="/api/collection-metadata">Machine-readable metadata catalog</a><p>Research bundles suggest useful connections. Geographic proximity, shared field names and matching numbers do not establish compatible editions, causation or a completed join.</p></footer>
- </main>;
+ </div>;
 }
