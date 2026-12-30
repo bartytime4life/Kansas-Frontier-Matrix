@@ -825,7 +825,9 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       results.push({ id: active });
       active = 'return-to-explorer';
       await catalog();
-      await labsCardClick(p, `document.querySelector('nav[aria-label="Site"] a[href="/?map=expert"]')`);
+      await labsCardClick(p, `document.querySelector('[data-site-menu]')`);
+      await p.wait(`document.querySelector('[data-site-panel] a[href="/?map=expert"]')?.checkVisibility()`, 'the menu shows the Expert map');
+      await labsCardClick(p, `document.querySelector('[data-site-panel] a[href="/?map=expert"]')`);
       await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the Expert map link releases the Labs layout');
       const mapState = `({top:document.scrollingElement.scrollTop,max:document.scrollingElement.scrollHeight-innerHeight,bodyOverflow:getComputedStyle(document.body).overflowY,width:document.documentElement.scrollWidth,height:innerHeight,map:document.querySelector('.map-stage')?.getBoundingClientRect().toJSON()})`;
       const mapBefore = await p.evaluate(mapState);
