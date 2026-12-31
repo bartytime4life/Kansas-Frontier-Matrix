@@ -6,11 +6,11 @@ import type { ExpressionSpecification, LayerSpecification, Map as MapLibreMap } 
  * Lower bounds are inclusive.
  */
 export const KANSAS_DENSITY_GROUPS = Object.freeze([
-  Object.freeze({ id: "frontier", label: "Frontier", min: 0, range: "under 6", color: "#ddd3ec" }),
-  Object.freeze({ id: "rural", label: "Rural", min: 6, range: "6–19.9", color: "#b9a6da" }),
-  Object.freeze({ id: "densely-settled-rural", label: "Densely-settled rural", min: 20, range: "20–39.9", color: "#9378c2" }),
-  Object.freeze({ id: "semi-urban", label: "Semi-urban", min: 40, range: "40–149.9", color: "#6b4ca3" }),
-  Object.freeze({ id: "urban", label: "Urban", min: 150, range: "150 and over", color: "#3f2470" }),
+  Object.freeze({ id: "frontier", label: "Frontier", min: 0, range: "under 6", color: "#f6d9e5" }),
+  Object.freeze({ id: "rural", label: "Rural", min: 6, range: "6–19.9", color: "#e8a9c3" }),
+  Object.freeze({ id: "densely-settled-rural", label: "Densely-settled rural", min: 20, range: "20–39.9", color: "#cf7199" }),
+  Object.freeze({ id: "semi-urban", label: "Semi-urban", min: 40, range: "40–149.9", color: "#a33f6d" }),
+  Object.freeze({ id: "urban", label: "Urban", min: 150, range: "150 and over", color: "#6b1f42" }),
 ] as const);
 export type KansasDensityGroup = (typeof KANSAS_DENSITY_GROUPS)[number];
 

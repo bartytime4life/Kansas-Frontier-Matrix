@@ -467,7 +467,7 @@ export function HydrologyObservatory({
             inspectIndex(nearestRiverSample(selectedSeries, Date.parse(selectedSeries[0].observedAt) + fraction * (Date.parse(selectedSeries.at(-1)!.observedAt) - Date.parse(selectedSeries[0].observedAt))));
           }}
         >
-          <defs><linearGradient id={chartGradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5ef0e6" stopOpacity=".35" /><stop offset="100%" stopColor="#5ef0e6" stopOpacity="0" /></linearGradient></defs>
+          <defs><linearGradient id={chartGradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5bb7e6" stopOpacity=".35" /><stop offset="100%" stopColor="#5bb7e6" stopOpacity="0" /></linearGradient></defs>
           <desc id={chartDescriptionId}>{chartSummary}</desc>
           <line className="hydrology-chart-grid" x1={CHART_PADDING} y1={CHART_PADDING} x2={CHART_WIDTH - CHART_PADDING} y2={CHART_PADDING} />
           <line className="hydrology-chart-grid" x1={CHART_PADDING} y1={CHART_HEIGHT / 2} x2={CHART_WIDTH - CHART_PADDING} y2={CHART_HEIGHT / 2} />

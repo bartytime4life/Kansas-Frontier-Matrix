@@ -1478,7 +1478,7 @@ export function QuakeMagnitudeFrequency({ frequency }: Readonly<{ frequency: Mag
       {bins.map(bin => <rect key={bin.magnitude} x={(x(bin.magnitude) - 1.6).toFixed(1)} y={(y(bin.count) - 1.6).toFixed(1)} width={3.2} height={3.2} fill="#e6eff2" />)}
       {[low, high].map(m => <text key={m} x={x(m)} y={height - 2} fontSize={7} fill="#cfe2ea" textAnchor={m === low ? "start" : "end"}>M {m.toFixed(1)}</text>)}
     </svg>
-    <figcaption><span>{bValueReading(frequency)}</span></figcaption>
+    <figcaption><span>{bValueReading(frequency)} Each line up is ten times as many earthquakes.</span></figcaption>
   </figure>;
 }
 

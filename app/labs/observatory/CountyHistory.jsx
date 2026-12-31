@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
+import { FIRST, SECOND } from '../../chart-colors.mjs';
 import { safeCell } from '../../living-welcome/stories/record-model.mjs';
 import styles from './history.module.css';
 
@@ -34,14 +35,19 @@ function HistoryPlot({ rows, metric, counties, uncertainty = false }) {
   const min = minimum >= 0 ? Math.max(0, minimum - pad) : minimum - pad, max = maximum + pad;
   const x = index => rows.length < 2 ? (left + right) / 2 : left + index / (rows.length - 1) * (right - left);
   const y = value => bottom - (value - min) / (max - min) * (bottom - top);
-  return <svg ref={ref} className={styles.plot} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${metric.label}, ${counties.a.name} in gold and ${counties.b.name} in cyan. ${uncertainty ? 'Vertical bars show 90 percent margins of error. Period estimates are separate points.' : 'Annual population estimates; gaps are not connected.'} Exact values follow in the history table.`}>
+  return <svg ref={ref} className={styles.plot} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${metric.label}, ${counties.a.name} as a whole line and ${counties.b.name} as a broken line. ${uncertainty ? 'Vertical bars show 90 percent margins of error. Period estimates are separate points.' : 'Annual population estimates; gaps are not connected.'} Exact values follow in the history table.`}>
     <rect width={width} height={height} fill="#101923"/>
     {[0, .5, 1].map(tick => { const value = min + (max - min) * tick; return <g key={tick}><line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="#c5dbe025"/><text x={left - 9} y={y(value) + 4} textAnchor="end" fill="#bbd2d9" fontSize="12">{currency(metric) ? '$' : ''}{compact.format(value)}{metric.unit === '%' ? '%' : ''}</text></g>; })}
     {rows.map((row, index) => <text key={row.year} x={x(index)} y={bottom + 24} textAnchor="middle" fill="#bbd2d9" fontSize="12">{uncertainty ? row.period : row.year}</text>)}
     {['A', 'B'].map((side, sideIndex) => <g key={side}>
-      {!uncertainty && rows.slice(1).map((row, index) => finite(rows[index][`value${side}`]) && finite(row[`value${side}`]) && row.year === rows[index].year + 1 ? <line key={row.year} x1={x(index)} y1={y(rows[index][`value${side}`])} x2={x(index + 1)} y2={y(row[`value${side}`])} stroke={sideIndex ? '#7dd5d5' : '#e3c78b'} strokeWidth="2"/> : null)}
-      {rows.map((row, index) => { const value = row[`value${side}`], moe = row[`moe${side}`], at = x(index) + (uncertainty ? sideIndex ? 5 : -5 : 0); return !finite(value) ? null : <g key={row.year} fill={sideIndex ? '#7dd5d5' : '#e3c78b'} stroke={sideIndex ? '#7dd5d5' : '#e3c78b'}>{uncertainty && finite(moe) && <><line x1={at} x2={at} y1={y(value - moe)} y2={y(value + moe)} strokeWidth="1.5"/><line x1={at - 4} x2={at + 4} y1={y(value - moe)} y2={y(value - moe)}/><line x1={at - 4} x2={at + 4} y1={y(value + moe)} y2={y(value + moe)}/></>}<circle cx={at} cy={y(value)} r="4" stroke="#101923" strokeWidth="1.2"><title>{side}: {counties[side.toLowerCase()].name} · {row.period} · {format(value, metric)}{finite(moe) ? ` ± ${format(moe, metric)} (90% MOE)` : ''}</title></circle></g>; })}
+      {!uncertainty && rows.slice(1).map((row, index) => finite(rows[index][`value${side}`]) && finite(row[`value${side}`]) && row.year === rows[index].year + 1 ? <line key={row.year} x1={x(index)} y1={y(rows[index][`value${side}`])} x2={x(index + 1)} y2={y(row[`value${side}`])} stroke={sideIndex ? SECOND : FIRST} strokeWidth="2.5" strokeDasharray={sideIndex ? '7 4' : undefined}/> : null)}
+      {rows.map((row, index) => { const value = row[`value${side}`], moe = row[`moe${side}`], at = x(index) + (uncertainty ? sideIndex ? 5 : -5 : 0); return !finite(value) ? null : <g key={row.year} fill={sideIndex ? SECOND : FIRST} stroke={sideIndex ? SECOND : FIRST}>{uncertainty && finite(moe) && <><line x1={at} x2={at} y1={y(value - moe)} y2={y(value + moe)} strokeWidth="1.5"/><line x1={at - 4} x2={at + 4} y1={y(value - moe)} y2={y(value - moe)}/><line x1={at - 4} x2={at + 4} y1={y(value + moe)} y2={y(value + moe)}/></>}<circle cx={at} cy={y(value)} r="4" stroke="#101923" strokeWidth="1.2"><title>{side}: {counties[side.toLowerCase()].name} · {row.period} · {format(value, metric)}{finite(moe) ? ` ± ${format(moe, metric)} (90% MOE)` : ''}</title></circle></g>; })}
     </g>)}
+    {/* Each place is named on its own marks, and the first and last figures are printed there. */}
+    {['A', 'B'].map((side, sideIndex) => { const known = rows.map((row, index) => ({ index, value: row[`value${side}`], other: row[`value${sideIndex ? 'A' : 'B'}`] })).filter(item => finite(item.value)); const last = known.at(-1), first = known[0]; if (!last) return null; const above = !finite(last.other) || last.value >= last.other, say = value => `${currency(metric) ? '$' : ''}${number.format(value)}${metric.unit === '%' ? '%' : ''}`; return <g key={`name-${side}`} fill="#e6edf5" fontSize="12.5" fontWeight="700" stroke="#101923" strokeWidth="4" paintOrder="stroke">
+      <text x={right + 28} y={y(last.value) + (above ? -14 : 24)} textAnchor="end">{counties[side.toLowerCase()].name.replace(/ County$/, '')}, {say(last.value)}</text>
+      {first !== last && <text x={left} y={y(first.value) + (above ? -14 : 24)}>{say(first.value)}</text>}
+    </g>; })}
     {!values.length && <text x={width / 2} y={110} textAnchor="middle" fill="#bbd2d9" fontSize="13">No estimates available for these counties</text>}
   </svg>;
 }

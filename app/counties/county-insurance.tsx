@@ -3,6 +3,7 @@ import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 const TABLE_YEARS = 10;
@@ -35,7 +36,7 @@ export function CountyInsuranceSection({ fips, name }: { fips: string; name: str
     <CountyChart
       kind="line" format="percent" dots={false} labelEvery={4} height={220}
       label={`Line chart of the share without health insurance in ${name}: everyone under 65, children under 19, and adults 18 to 64 at or below 138% of the poverty line, with Kansas under 65, ${INSURANCE_FIRST} to ${INSURANCE_LAST}`}
-      series={[{ key: "all", label: `${name}, under 65` }, { key: "children", label: `${name}, under 19` }, { key: "low", label: `${name}, low-income adults` }, { key: "kansas", label: "Kansas, under 65" }]}
+      series={[{ key: "all", label: `${name}, under 65`, short: "Under 65", color: THING.people }, { key: "children", label: `${name}, under 19`, short: "Under 19", color: "#fad3e2" }, { key: "low", label: `${name}, low-income adults`, short: "Low income", color: "#b0567d" }, { key: "kansas", label: "Kansas, under 65", short: "Kansas", beside: true }]} high="Highest"
       rows={years.map(y => ({ x: String(y), values: [uninsuredIn(county, y), uninsuredIn(county, y, "children"), uninsuredIn(county, y, "lowIncomeAdults"), uninsuredIn(KANSAS_INSURANCE, y)] }))}
     />
 

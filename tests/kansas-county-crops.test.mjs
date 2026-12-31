@@ -85,6 +85,6 @@ test('line charts leave a gap where a value is missing instead of bridging it', 
   });
   const path = findNode(tree, node => node.type === 'path' && node.props.fill === 'none');
   assert.equal((path.props.d.match(/M/g) ?? []).length, 3, 'three runs: 1–2, 4 alone, 6–7');
-  const dots = all(tree, node => node.type === 'circle');
+  const dots = all(tree, node => node.type === 'circle' && node.props.r !== 5);
   assert.equal(dots.length, 1, 'only the value standing alone gets a dot when dots are off');
 });

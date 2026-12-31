@@ -1,5 +1,6 @@
 "use client";
 
+import { THING } from '../../chart-colors.mjs';
 import GuidedReportActions from '../guided-report-actions.jsx';
 import { climateGuideReport, climateEventGuideReport, cornHeatGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -15,7 +16,7 @@ import styles from "./heat-and-rain.module.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const LOCATION_EVENT = "kfm-climate-selection";
-const HOT = "#ff9a4d", COLD = "#8fc4f2", RAIN = "#5bb7e6", PLAIN = "#5d7187";
+const HOT = THING.heat, COLD = THING.cold, RAIN = THING.water, PLAIN = "#5d7187";
 const plainName = (name) => name.toLowerCase().replace(/(^|\s)\w/g, (letter) => letter.toUpperCase());
 const shortDay = (date) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`;
 /** Something inside a closed part has to be opened before it can be shown. */

@@ -15,7 +15,7 @@ async function load(path) {
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, esModuleInterop: true } }).outputText;
   for (const [, name] of code.matchAll(/require\("(\.[^"]+)"\)/g)) {
     const file = new URL(name, new URL(path, 'file:///')).pathname.slice(1);
-    modules[name] = await load(/\.json$/.test(file) ? file : `${file}.ts`);
+    modules[name] = /\.mjs$/.test(file) ? await import(new URL(`../${file}`, import.meta.url)) : await load(/\.json$/.test(file) ? file : `${file}.ts`);
   }
   new Function('exports', 'require', code)(exports, name => modules[name] ?? assert.fail(name));
   return exports;

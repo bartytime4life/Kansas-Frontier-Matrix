@@ -7,8 +7,8 @@
   --night: var(--kfm-bg);
   --panel: var(--kfm-panel);
   --line: var(--kfm-line);
-  --teal: #75d4c8;
-  --amber: #efbd72;
+  --teal: var(--kfm-link);
+  --amber: var(--kfm-second);
   min-height: 100vh;
   padding: 1rem clamp(1rem, 4vw, 3rem) 0;
   background: var(--night);
@@ -60,7 +60,7 @@
 .shareStatus:empty { display: none; }
 .shareFallback { margin-top: .6rem; }
 .shareFallback input { font-weight: 400; }
-.primaryName { color: var(--teal); }
+.primaryName { color: var(--kfm-first); }
 .comparisonName { color: var(--amber); }
 .versus { color: var(--muted); font-family: var(--kfm-font); font-size: 14px; padding-inline: .35em; }
 .support { color: var(--muted); font-size: .75rem; padding-bottom: .15rem; white-space: nowrap; }
@@ -76,7 +76,7 @@
 .metrics dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .4rem; margin: .8rem 0 0; }
 .metricCounty { flex-basis: 100%; font-size: .75rem; line-height: 1.6; color: var(--muted); }
 .metrics strong { font-size: clamp(1.7rem, 3.5vw, 2.7rem); font-weight: 500; line-height: 1.15; letter-spacing: -.04em; }
-.metrics [data-series=primary] strong { color: var(--teal); }
+.metrics [data-series=primary] strong { color: var(--kfm-first); }
 .metrics [data-series=comparison] strong { color: var(--amber); }
 .metricUnit { color: var(--body); font-size: .75rem; }
 .metrics small { flex-basis: 100%; margin-top: .15rem; font-size: .75rem; line-height: 1.5; color: var(--muted); }
@@ -93,7 +93,7 @@
 .seriesLegend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; list-style: none; margin: 0; padding: 0; font-size: .76rem; }
 .seriesLegend li { display: flex; align-items: center; gap: .45rem; }
 .seriesLegend i { display: inline-block; width: 1.7rem; }
-.primaryKey { border-top: 3px solid var(--teal); }
+.primaryKey { border-top: 3px solid var(--kfm-first); }
 .comparisonKey { border-top: 3px dashed var(--amber); }
 .plotHeading > span { color: var(--muted); font-size: .75rem; margin-left: auto; }
 .plotScroll { width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
@@ -103,7 +103,7 @@
 .gridLine { stroke: #31505a; stroke-width: 1; }
 .thresholdLine { stroke: #c3bc9b; stroke-dasharray: 3 5; stroke-width: 1; }
 .thresholdLabel { fill: #e4dcc5; font: 16px var(--kfm-font); paint-order: stroke; stroke: #0b252e; stroke-width: 4px; stroke-linejoin: round; }
-.primaryLine { stroke: var(--teal); fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.primaryLine { stroke: var(--kfm-first); fill: none; stroke-width: 2.4; stroke-linejoin: round; }
 .comparisonLine { stroke: var(--amber); fill: none; stroke-width: 2.1; stroke-dasharray: 6 4; stroke-linejoin: round; }
 .selectedLine { stroke: var(--ink); stroke-width: 1; opacity: .65; }
 .selectedPoint { fill: var(--ink); stroke: #0b252e; stroke-width: 2; }

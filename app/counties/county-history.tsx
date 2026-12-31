@@ -4,6 +4,7 @@ import { answerCountyQuestion } from "../county-history-answers";
 import { newspaperLinks } from "../county-newspapers";
 import { CountyChart } from "./county-charts";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 export function CountyHistorySection({ fips, name }: { fips: string; name: string }) {
@@ -40,7 +41,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
     <h4>Census population, 1860–2020</h4>
     <CountyChart
       kind="bars" format="people" label={`Bar chart of ${name} census population from 1860 to 2020. Highest: ${number(peak[1])} in ${peak[0]}`}
-      series={[{ key: "people", label: "people counted" }]}
+      series={[{ key: "people", label: "people counted", color: THING.people }]}
       rows={history.population.map(([year, people]) => ({ x: String(year), values: [people], note: people === null ? "Not yet organized, or no count in the source" : year === peak[0] ? "Highest count" : undefined }))}
       labelEvery={2}
     />

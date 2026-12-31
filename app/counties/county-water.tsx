@@ -2,6 +2,7 @@ import { KANSAS_WATERSHEDS_DOWNLOADS, KANSAS_WATERSHEDS_SOURCE, KANSAS_WATERSHED
 import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 export function CountyWaterSection({ fips, name }: { fips: string; name: string }) {
@@ -46,7 +47,7 @@ export function GaugeTimeline({ gauges, through, name }: { gauges: CountyGauge[]
   const ticks = [];
   for (let tick = start; tick <= end; tick += end - start > 80 ? 20 : 10) ticks.push(tick);
   return <>
-    <p className={styles.timelineKey}><span><i className={styles.spanLive} style={{ background: "#00a888" }} aria-hidden="true" />Still reporting</span><span><i style={{ background: "#4b5d70" }} aria-hidden="true" />Record ended</span></p>
+    <p className={styles.timelineKey}><span><i className={styles.spanLive} style={{ background: THING.water }} aria-hidden="true" />Still reporting</span><span><i style={{ background: "#4b5d70" }} aria-hidden="true" />Record ended</span></p>
     <div className={styles.timelineScroll} role="group" aria-label="Record timeline" tabIndex={0}><svg className={styles.timeline} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Timeline of daily flow records at ${rows.length} USGS gauges in ${name}, ${start} to ${end}; the table below lists each record`}>
     {ticks.map(tick => <g key={tick}>
       <line x1={x(tick)} x2={x(tick)} y1={top} y2={height - 20} className={styles.grid} />

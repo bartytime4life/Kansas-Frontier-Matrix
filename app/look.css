@@ -10,6 +10,7 @@
   --kfm-ink: #e6edf5;
   --kfm-soft: #c8d4df;    /* reading text */
   --kfm-quiet: #aebdcb;   /* labels and notes */
+  --kfm-first: #f1ede2; --kfm-second: #a37bff; /* two places or records side by side, as in chart-colors.mjs */
   --kfm-gold: #e5c887;    /* headings, the main button, the chosen one */
   --kfm-link: #a3d8df;
   --kfm-good: #9fdcb4;
@@ -99,7 +100,11 @@
 /* A page with its own layout for paper adds `kfm-paper`: the same rules then print dark ink on white. */
 @media print {
   .kfm-paper { --kfm-bg: #fff; --kfm-panel: #fff; --kfm-raised: #f2f5f5; --kfm-line: #b9c4cb; --kfm-edge: #66798d; --kfm-ink: #14202b; --kfm-soft: #26343f;
-    --kfm-quiet: #44525e; --kfm-gold: #6b4e00; --kfm-link: #0c5460; --kfm-good: #17603a; --kfm-warn: #8a3d0c; color: #14202b; color-scheme: light; }
+    --kfm-quiet: #44525e; --kfm-gold: #6b4e00; --kfm-link: #0c5460; --kfm-good: #17603a; --kfm-warn: #8a3d0c;
+    --kfm-first: #14202b; --kfm-second: #4a2a8c; color: #14202b; color-scheme: light; }
+  /* The two side-by-side colors, where a chart draws them itself. */
+  .kfm-paper svg [stroke="#f1ede2"] { stroke: #14202b; } .kfm-paper svg [fill="#f1ede2"] { fill: #14202b; }
+  .kfm-paper svg [stroke="#a37bff"] { stroke: #4a2a8c; } .kfm-paper svg [fill="#a37bff"] { fill: #4a2a8c; }
 }
 
 /* While its records load, a section keeps a screen of room, so nothing below it jumps when they arrive. */

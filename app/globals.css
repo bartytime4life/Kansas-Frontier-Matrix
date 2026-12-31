@@ -3364,7 +3364,7 @@ body { font-size: 14px; }
     repeating-linear-gradient(90deg, transparent 0, transparent calc(12.5% - 1px), rgba(221, 236, 226, .035) 12.5%);
 }
 .hydrology-chart-grid { stroke: rgba(221, 236, 226, .13); stroke-width: 1; }
-.hydrology-chart-segment { stroke: #64e2eb; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(71, 215, 228, .56)); }
+.hydrology-chart-segment { stroke: #5bb7e6; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(91, 183, 230, .56)); }
 .hydrology-observatory[data-playing="true"] .hydrology-chart-segment { stroke-dasharray: 5 3; animation: hydrology-flow 1.2s linear infinite; }
 .hydrology-chart-cursor { stroke: rgba(244, 223, 174, .72); stroke-width: 1; stroke-dasharray: 3 3; }
 .hydrology-chart-latest { fill: #08232a; stroke: var(--green); stroke-width: 2.5; }
@@ -4496,7 +4496,7 @@ body { font-size: 14px; }
 .hydrology-hydrograph > header strong { font-size: 16px; }
 .hydrology-hydrograph > header small, .hydrology-hydrograph > header > b { font-size: 12px; }
 .hydrology-chart { height: 180px; margin-top: 8px; overflow: hidden; cursor: crosshair; border: 0; border-radius: 0; background: linear-gradient(180deg, #092b35aa, #06151f); }
-.hydrology-chart-segment { stroke: #83fbe7; stroke-width: 2; filter: drop-shadow(0 0 3px #59e3d566); }
+.hydrology-chart-segment { stroke: #5bb7e6; stroke-width: 2; filter: drop-shadow(0 0 3px #5bb7e666); }
 .hydrology-observatory[data-playing="true"] .hydrology-chart-segment { stroke-dasharray: none; animation: none; }
 .river-isolated-sample { fill: #83fbe7; stroke: #08232a; stroke-width: 1.5; }
 .river-chart-gap { fill: #ffc27c20; stroke: #ffc27c85; stroke-dasharray: 3 5; }

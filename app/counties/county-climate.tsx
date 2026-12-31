@@ -6,6 +6,7 @@ import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
 import { ClimateStripes } from "./climate-stripes";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -41,7 +42,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <h4>Each year&rsquo;s temperature, against {b0}–{b1}</h4>
     <ClimateStripes
       label={`Stripes for each year ${first} to ${last}, colored by how much warmer or cooler ${name} was than its ${b0}–${b1} average`}
-      first={first}
+      first={first} worth={{ index: years.indexOf(summary.warmest.year), word: "Warmest" }}
       colors={anomalies.temp.map(delta => TEMP_RAMP[divergingClass(TEMP_EDGES, delta)])}
       notes={anomalies.temp.map((delta, i) => `· ${f1(climate.temp[i])} °F · ${Math.abs(delta) < 0.05 ? "same as" : `${degreesDelta(delta).replace("−", "")} ${delta > 0 ? "warmer" : "cooler"} than`} the ${b0}–${b1} average`)}
     />
@@ -50,7 +51,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <h4>Precipitation each year</h4>
     <CountyChart
       kind="bars" format="inches" label={`Bar chart of ${name}'s total precipitation each year, ${first} to ${last}`}
-      series={[{ key: "precip", label: "Precipitation" }]}
+      series={[{ key: "precip", label: "Rain and snow", color: THING.water }]} high="Wettest"
       rows={years.map((year, i) => ({ x: String(year), values: [climate.precip[i]], note: `${anomalies.precipShare[i]}% of the ${b0}–${b1} average` }))}
       labelEvery={20} height={220}
     />
@@ -58,7 +59,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <h4>Drought and wet spells</h4>
     <ClimateStripes
       label={`Stripes for each year ${first} to ${last}, colored by ${name}'s average Palmer Drought Severity Index`}
-      first={first}
+      first={first} worth={{ index: climate.pdsi.indexOf(Math.min(...climate.pdsi)), word: "Driest" }}
       colors={climate.pdsi.map(value => PDSI_RAMP[pdsiClass(value)])}
       notes={climate.pdsi.map((value, i) => `· drought index ${pdsiText(value)} on average (${pdsiClassName(value)}) · lowest month ${pdsiText(climate.pdsiMin[i])}`)}
     />
@@ -69,13 +70,13 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <div className={styles.chartPair}>
       <CountyChart
         kind="line" format="degrees" label={`Line chart of ${name}'s average daily high and average temperature by month, ${n0} to ${n1}`}
-        series={[{ key: "high", label: "Average daily high" }, { key: "mean", label: "Average temperature" }]}
+        series={[{ key: "high", label: "Average daily high", short: "Daily high", color: THING.heat }, { key: "mean", label: "Average temperature", short: "Average", beside: true }]} high="Hottest"
         rows={MONTHS.map((month, i) => ({ x: month, values: [climate.normals.high[i], climate.normals.temp[i]] }))}
         height={220}
       />
       <CountyChart
         kind="bars" format="inches" label={`Bar chart of ${name}'s average precipitation by month, ${n0} to ${n1}`}
-        series={[{ key: "precip", label: "Average precipitation" }]}
+        series={[{ key: "precip", label: "Average rain and snow", color: THING.water }]} high="Wettest"
         rows={MONTHS.map((month, i) => ({ x: month, values: [climate.normals.precip[i]] }))}
         height={220}
       />

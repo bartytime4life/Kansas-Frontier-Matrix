@@ -1,7 +1,7 @@
 /* The Compare page: three choices, the picks, the answer, then closed parts. Colors come from app/look.css.
    The first of the two is always gold and the second always blue, in every choice. */
 :global(body):has(.page) { min-width: 0; overflow: auto; }
-.page { --side-a: var(--kfm-gold); --side-b: #7dd5d5; box-sizing: border-box; min-height: 100vh; padding: 0 max(var(--kfm-side), calc((100% - 1080px) / 2)) 56px; }
+.page { --side-a: var(--kfm-first); --side-b: var(--kfm-second); box-sizing: border-box; min-height: 100vh; padding: 0 max(var(--kfm-side), calc((100% - 1080px) / 2)) 56px; }
 .page * { box-sizing: border-box; }
 .start { padding-bottom: 0; }
 
@@ -82,6 +82,6 @@
 }
 @media print {
   :global(body):has(.page) { overflow: visible; }
-  .page { --side-b: #0c5460; max-width: none; padding: 0; }
+  .page { max-width: none; padding: 0; }
   .choices, .take, .fold:not([open]), .more { display: none; }
 }

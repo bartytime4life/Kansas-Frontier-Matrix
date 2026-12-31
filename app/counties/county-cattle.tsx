@@ -15,13 +15,16 @@ function change(from: number, to: number) {
   return `${diff > 0 ? "up" : "down"} ${head(Math.abs(diff))}${times}`;
 }
 
+// Cattle have no color of their own on the site, so these four are told apart by name, by dashes and by shade.
+const LOOK = { all: { short: "All cattle", color: "#e3eaf1" }, beef: { short: "Beef cows", color: "#a9bccd" }, milk: { short: "Milk cows", color: "#7489a0" }, feed: { short: "On feed", color: "#a37bff" } } as const;
+
 export function CountyCattleSection({ fips, name }: { fips: string; name: string }) {
   const county = countyCattle(fips);
   if (!county?.latest) return null;
   const { first, latest, peak, feedPeak } = county;
   const years = Array.from({ length: CATTLE_LAST - CATTLE_FIRST + 1 }, (_, k) => CATTLE_FIRST + k);
   // Every series keeps its own color and place in every county, even where it has no value.
-  const series = CATTLE_ORDER.map(id => ({ key: id, label: CATTLE_LABELS[id] }));
+  const series = CATTLE_ORDER.map(id => ({ key: id, label: CATTLE_LABELS[id], ...LOOK[id] }));
   const rows = years.map(year => ({ x: String(year), values: CATTLE_ORDER.map(id => cattleValue(county, id, year)) }));
   const table = years.slice(-TABLE_YEARS).reverse();
   const beefYear = years.findLast(year => cattleValue(county, "beef", year) !== null);
