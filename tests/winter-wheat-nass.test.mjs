@@ -32,6 +32,10 @@ const route = new URL("../app/labs/county-drought/", import.meta.url);
 const source = (await readFile(new URL("county-drought.jsx", route), "utf8"))
   .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
   .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
+  // How every lab opens; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
+  .replace(/import \{ LabControls[^\n]+lab-frame\.jsx';/, "const Pass = ({ children, note }) => <>{children}{note}</>, LabControls = Pass, LabEnd = Pass, LabEndMore = Pass, LabMore = Pass, LabPart = Pass, LabPicture = Pass, LabSay = Pass, LabOpening = ({ question, busy, children }) => <header aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;")
+  .replace("import RowsOverTime from '../rows-over-time.jsx';", 'const RowsOverTime = () => null;')
+  .replace('from "../drought-words.mjs"', `from ${JSON.stringify(new URL("../drought-words.mjs", route).href)}`)
   .replace('import styles from "./county-drought.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')

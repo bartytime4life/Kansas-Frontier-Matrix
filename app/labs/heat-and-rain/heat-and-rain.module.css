@@ -311,3 +311,5 @@
 .setupMore { composes: setupMore from "../lab-start.module.css"; }
 .analysis { composes: analysis from "../lab-start.module.css"; }
 .selects { composes: selects from "../lab-start.module.css"; }
+.related { display: flex; flex-wrap: wrap; gap: 0 20px; } .related a { display: inline-flex; align-items: center; min-height: 44px; }
+.wide { grid-column: 1 / -1; }

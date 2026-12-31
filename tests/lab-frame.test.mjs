@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { dotShape } from '../app/labs/dot-columns-model.mjs';
 import { catalogYears } from '../app/labs/earthquakes/catalog-model.mjs';
+import { dateAfterKey, dateMarks, dateUnder } from '../app/labs/rows-over-time-model.mjs';
+import { DROUGHT, droughtStack } from '../app/labs/drought-words.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 
 test('the tallest column of dots fits its space, and the dots are as large as that allows', () => {
@@ -23,5 +25,19 @@ test('the earthquake picture counts every full year from the real catalog and le
 });
 
 test('no bar in these labs is drawn on a hidden scale', async () => {
-  for (const file of ['earthquakes/EarthquakeLab.jsx', 'tornado-season/TornadoSeason.jsx', 'daily-air-quality/daily-air-quality.jsx', 'dot-columns.jsx']) assert.doesNotMatch(await readFile(`app/labs/${file}`, 'utf8'), /Math\.(log|sqrt|cbrt)/, file);
+  for (const file of ['earthquakes/EarthquakeLab.jsx', 'tornado-season/TornadoSeason.jsx', 'daily-air-quality/daily-air-quality.jsx', 'dot-columns.jsx', 'rows-over-time.jsx', 'drought-replay/DroughtReplay.jsx']) assert.doesNotMatch(await readFile(`app/labs/${file}`, 'utf8'), /Math\.(log|sqrt|cbrt)/, file);
+});
+
+test('a picture over time marks its dates, follows a touch and the arrow keys, and never leaves its records', () => {
+  const day = (month, date) => `2025-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`, year = Array.from({ length: 12 }, (_, m) => Array.from({ length: 28 }, (_, d) => day(m + 1, d + 1))).flat();
+  assert.deepEqual(dateMarks(year, 800).map(mark => mark.text), ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  assert.ok(dateMarks(year, 300).length <= 6, 'a narrow picture names fewer months');
+  assert.deepEqual(dateMarks(['2020-12-29', '2021-01-05', '2022-01-04'], 800), [{ i: 0, text: '2020' }, { i: 1, text: '2021' }, { i: 2, text: '2022' }]);
+  assert.deepEqual([dateUnder(-5, 100, 10), dateUnder(55, 100, 10), dateUnder(100, 100, 10)], [0, 5, 9]);
+  assert.deepEqual(['ArrowRight', 'ArrowLeft', 'Home', 'End', 'Enter'].map(key => dateAfterKey(key, 0, 24)), [1, 0, 0, 23, null]); assert.equal(dateAfterKey('ArrowRight', 23, 24), 23);
+});
+
+test('drought levels stack to the share of land in drought, without counting any land twice', () => {
+  const bars = droughtStack([100, 80, 30, 0]); assert.deepEqual(bars.map(([from, to]) => [from, to]), [[80, 100], [30, 80], [0, 30], [0, 0]]);
+  assert.equal(new Set(DROUGHT.map(level => level.color)).size, 4);
 });

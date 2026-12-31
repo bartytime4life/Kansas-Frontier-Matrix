@@ -24,9 +24,9 @@ const topOf = (page, id) => page.evaluate(name => Math.round(document.getElement
 
 // The page's title and the first result it exists to show.
 const FIRST = [
-  ...['heat-and-rain', 'county-drought', 'soil-profile', 'sunlight-and-sky'].map(lab => [`/labs/${lab}`, 'main [class*="_metrics_"]']),
+  ...['soil-profile', 'sunlight-and-sky'].map(lab => [`/labs/${lab}`, 'main [class*="_metrics_"]']),
   // These open on their picture; labs-open-on-picture.browser.mjs checks the rest of the opening.
-  ...['earthquakes', 'tornado-season', 'daily-air-quality'].map(lab => [`/labs/${lab}`, 'main header [role=slider][aria-valuetext]:not(input)']),
+  ...['earthquakes', 'tornado-season', 'daily-air-quality', 'heat-and-rain', 'weather-twin', 'county-drought', 'drought-replay', 'river-flow'].map(lab => [`/labs/${lab}`, 'main header [role=slider][aria-valuetext]:not(input)']),
 ];
 for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   test(`${name}: the labs show their title and their first result without scrolling`, { timeout: 90000 }, async t => {

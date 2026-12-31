@@ -3,9 +3,12 @@
 import GuidedReportActions from '../guided-report-actions.jsx';
 import { replayGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import styles from './drought-replay.module.css';
 import LabTools from '../lab-tools.jsx';
+import RowsOverTime from '../rows-over-time.jsx';
+import { DROUGHT, droughtStack } from '../drought-words.mjs';
+import { LabControls, LabEnd, LabOpening, LabPart, LabPicture, LabSay } from '../lab-frame.jsx';
 
 const fullDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -13,8 +16,8 @@ const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: '
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
 const discharge = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 const formatDay = (value, format = fullDate) => format.format(new Date(`${value}T00:00:00Z`));
+const HALF = [{ at: 100, label: 'All of the county' }, { at: 50, label: 'Half' }];
 const formatShare = value => percent.format(value / 100);
-const overviewLabels = new Set([0, 4, 8, 12, 16]);
 
 export default function DroughtReplay({ snapshot, initialWeek }) {
   const { weeks, dailyFlow, sources, station } = snapshot;
@@ -47,53 +50,42 @@ export default function DroughtReplay({ snapshot, initialWeek }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const dates = useMemo(() => weeks.map(item => item.validFrom), [weeks]), rows = useMemo(() => [{ name: '', items: weeks.map(item => droughtStack(item.shares.slice(1))) }], [weeks]);
+  // Playing moves one week at a time and stops at the last one.
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => { if (!playing) return; const next = window.setTimeout(() => { if (index >= weeks.length - 1) setPlaying(false); else selectWeek(index + 1); }, 550); return () => window.clearTimeout(next); });
+  function play() { if (!playing) selectWeek(0); setPlaying(!playing); }
+  const tell = at => `${formatDay(weeks[at].validFrom)}: ${formatShare(weeks[at].shares[4])} in exceptional drought`;
+
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <header className={styles.header}>
-        <p className={styles.eyebrow}>Finney County, Kansas · June–October 2012</p>
-        <h1>2012 drought replay</h1>
-        <p>Exceptional drought covered {formatShare(weeks[0].shares[4])} of Finney County on {formatDay(weeks[0].validFrom)} and {formatShare(peakShare)} on {formatDay(weeks[peakIndex].validFrom)}. The Garden City gauge reported a daily mean of 0 {station.unit} on {zeroDays} of {dailyFlow.length} days in this replay.</p>
-        <LabTools/>
-      </header>
+      <LabOpening question="How fast did the 2012 drought spread?">
+        <LabPicture note={<span className={styles.key}>{DROUGHT.map(level => <span key={level.name}><i style={{ background: level.color }} />{level.name}</span>)}</span>}>
+          <RowsOverTime dates={dates} rows={rows} max={100} lines={HALF} chosen={index} name="Share of Finney County in drought, week by week, June to October 2012" tell={tell} onPick={at => { setPlaying(false); selectWeek(at); }} />
+        </LabPicture>
+        <LabSay>The worst level, exceptional drought, covered <strong>{formatShare(weeks[0].shares[4])}</strong> of Finney County on {formatDay(weeks[0].validFrom)}, 2012, and <strong>{formatShare(peakShare)}</strong> by {formatDay(weeks[peakIndex].validFrom)}. The river gauge at Garden City read {zeroDays === dailyFlow.length ? 'zero every day' : `zero on ${zeroDays} of ${dailyFlow.length} days`}.</LabSay>
+        <LabControls>
+          <label htmlFor="drought-week"><span>Week <b>{formatDay(week.validFrom)}</b></span>
+            <input id="drought-week" type="range" min="0" max={weeks.length - 1} step="1" value={index} aria-valuetext={formatDay(week.validFrom)} onChange={event => { setPlaying(false); selectWeek(Number(event.target.value)); }}/></label>
+          <button type="button" className={styles.play} onClick={play}>{playing ? 'Stop' : 'Play the summer'}</button>
+        </LabControls>
+      </LabOpening>
 
-      <section className={styles.panel} aria-labelledby="county-drought-title">
-        <div className={styles.panelHeading}>
-          <div><h2 id="county-drought-title">How much of the county was in drought?</h2><p>Weekly share of Finney County in extreme or exceptional drought</p></div>
-          <Link className={styles.action} href={map} prefetch={false}>Open this week on the map <span aria-hidden="true">↗</span></Link>
-        </div>
-        <div className={styles.legend} aria-hidden="true"><span><i className={styles.extreme}/> Extreme (D3)</span><span><i className={styles.exceptional}/> Exceptional (D4)</span></div>
-        <div className={styles.graph} aria-hidden="true">
-          <div className={styles.scale}><span>100%</span><span>50%</span><span>0%</span></div>
-          <div className={styles.plot}>{weeks.map((item, position) => <div key={item.validFrom} className={styles.column} data-selected={position === index}>
-            <div className={styles.stack}>
-              <div className={styles.extreme} style={{ height: `${item.shares[3] - item.shares[4]}%` }}/>
-              <div className={styles.exceptional} style={{ height: `${item.shares[4]}%` }}/>
-            </div>
-            {overviewLabels.has(position) && <span className={styles.axisDate}>{formatDay(item.validFrom, shortDate)}</span>}
-          </div>)}</div>
-        </div>
-        <div className={styles.weekControls}>
-          <label htmlFor="drought-week">Assessment date <output htmlFor="drought-week">{formatDay(week.validFrom)}</output></label>
-          <input id="drought-week" type="range" min="0" max={weeks.length - 1} step="1" value={index} aria-valuetext={formatDay(week.validFrom)} onChange={event => selectWeek(Number(event.target.value))}/>
-          <div className={styles.presets}>
-            <button type="button" aria-pressed={index === 0} onClick={() => selectWeek(0)}>First assessment</button>
-            <button type="button" aria-pressed={index === peakIndex} onClick={() => selectWeek(peakIndex)}>First peak</button>
-            <button type="button" aria-pressed={index === weeks.length - 1} onClick={() => selectWeek(weeks.length - 1)}>Last assessment</button>
-          </div>
-        </div>
+      <LabPart title={`The week of ${formatDay(week.validFrom)}`} hint="Every level of drought, and the river that week" open={requestedIndex >= 0}><div className={styles.inside}>
+        <h3>How much of the county was in drought</h3>
         <dl className={styles.shares} aria-live="polite">
           <div><dt>Moderate or worse</dt><dd>{formatShare(week.shares[1])}</dd></div>
           <div><dt>Severe or worse</dt><dd>{formatShare(week.shares[2])}</dd></div>
           <div><dt>Extreme or worse</dt><dd>{formatShare(week.shares[3])}</dd></div>
           <div><dt>Exceptional</dt><dd>{formatShare(week.shares[4])}</dd></div>
         </dl>
-      </section>
-
-      <section className={styles.panel} aria-labelledby="daily-flow-title">
-        <div className={styles.panelHeading}>
-          <div><h2 id="daily-flow-title">What did the river gauge record?</h2><p>Daily mean discharge · Arkansas River at Garden City · USGS 07139000</p></div>
-          <a className={styles.action} href="https://waterdata.usgs.gov/monitoring-location/USGS-07139000/">Open USGS station <span aria-hidden="true">↗</span></a>
-        </div>
+        <div className={styles.presets}>
+            <button type="button" aria-pressed={index === 0} onClick={() => selectWeek(0)}>First week</button>
+            <button type="button" aria-pressed={index === peakIndex} onClick={() => selectWeek(peakIndex)}>Worst week</button>
+            <button type="button" aria-pressed={index === weeks.length - 1} onClick={() => selectWeek(weeks.length - 1)}>Last week</button>
+          </div>
+        <h3>What the river gauge read</h3>
+        <p>The average flow each day, in cubic feet a second. Arkansas River at Garden City.</p>
         <div className={styles.tableWrap}>
           <table className={styles.readings}>
             <caption>{formatDay(week.validFrom)}–{formatDay(week.validThrough)}, 2012 · {readings.length} daily records</caption>
@@ -101,20 +93,25 @@ export default function DroughtReplay({ snapshot, initialWeek }) {
             <tbody><tr>{readings.map(row => <td key={row.date}>{discharge.format(row.value)}<small> {station.unit}</small></td>)}</tr></tbody>
           </table>
         </div>
-        <p className={styles.clockNote}>The county assessment uses Tuesday as its valid date and is released Thursday. The table shows approved daily means for the seven calendar dates in that assessment’s validity interval. Some readings are dated after the assessment.</p>
-      </section>
-
-      <GuidedReportActions ready={true} capture={()=>replayGuideReport(snapshot,week.validFrom)}/>
-        <section className={styles.sources} aria-labelledby="replay-sources-title">
-        <h2 id="replay-sources-title">Sources and limits</h2>
-        <p>The county shares apply to land area. Streamflow describes one monitoring station. Read the records together as historical context and use basin records to investigate what influenced the river.</p>
+        <p className={styles.clockNote}>Each drought map describes the land as of a Tuesday and comes out that Thursday. The table shows the river for the seven days that begin on that Tuesday.</p>
+      </div></LabPart>
+      <LabPart title="Sources and method"><div className={styles.inside}>
+        <p>The drought shares are shares of the county’s land. The river figures come from one gauge, USGS 07139000. Seeing them side by side does not show what made the river dry: dams, wells and ditches upstream matter too.</p>
+        <p>The drought map’s own codes are D1 for moderate, D2 severe, D3 extreme and D4 exceptional. Each figure includes every worse level.</p>
         <ul>
           <li><a href={sources.drought.url}>Finney County weekly area statistics</a> · U.S. Drought Monitor</li>
           <li><a href="https://droughtmonitor.unl.edu/About/WhatistheUSDM.aspx">How the U.S. Drought Monitor is made</a> · National Drought Mitigation Center</li>
           <li><a href={sources.flow.url}>Garden City daily mean discharge records</a> · U.S. Geological Survey</li>
+          <li><a href="https://waterdata.usgs.gov/monitoring-location/USGS-07139000/">The gauge’s own page</a> · U.S. Geological Survey</li>
         </ul>
-        <button className={styles.action} type="button" onClick={downloadRecords}>Download source records (JSON)</button>
-      </section>
+      </div></LabPart>
+      <LabEnd>
+        <GuidedReportActions small ready={true} capture={()=>replayGuideReport(snapshot,week.validFrom)}/>
+        <button type="button" onClick={downloadRecords}>Download source records (JSON)</button>
+        <Link href={map} prefetch={false}>Open this week on the map ↗</Link>
+        <Link href="/labs/county-drought">County drought, 2020 to 2025</Link>
+        <LabTools/>
+      </LabEnd>
     </div>
   </main>;
 }

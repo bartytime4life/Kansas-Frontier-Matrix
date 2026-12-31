@@ -29,6 +29,7 @@
 .end :is(button, summary), .end > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--kfm-link); font: 600 15px/1.35 var(--kfm-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .end button:disabled { opacity: .55; cursor: default; }
 .end :global(.kfm-lab-tools) > button { display: none; }
 .end > :is(details[open], div, p) { flex-basis: 100%; }
-@media (max-width: 38rem) { .opening.opening { gap: 8px; padding-top: 8px; } .controls { gap: 8px 12px; } .controls > label { flex-basis: 110px; } .controls > .choice { flex-basis: 184px; } .opening .choice.choice button { flex: 1 1 auto; font-size: 14px; padding-inline: 8px !important; } .controls > * { flex-basis: 130px; } }
+@media (max-width: 38rem) { .opening.opening { gap: 8px; padding: 8px 0; } .controls { gap: 8px 12px; } .controls > label { flex-basis: 110px; } .controls > .choice { flex-basis: 184px; } .opening .choice.choice button { flex: 1 1 auto; font-size: 14px; padding-inline: 8px !important; } .controls > * { flex-basis: 130px; } }
+@media (max-width: 38rem) { .opening.opening { gap: 8px; padding: 8px 0; } .controls { gap: 8px 12px; } .controls > label { flex-basis: 110px; } .controls > .choice { flex-basis: 184px; } .opening .choice.choice button { flex: 1 1 auto; font-size: 14px; padding-inline: 8px !important; } .controls > * { flex-basis: 130px; } }
 @media (prefers-reduced-motion: reduce) { .part > summary::after { transition: none; } }
 @media print { .controls, .more, .end { display: none; } }

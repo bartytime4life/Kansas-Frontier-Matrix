@@ -69,7 +69,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/labs/tornado-season", "Tornado season", "When tornadoes come, by month and year."),
       page("/labs/county-drought", "County drought", "Drought weeks in each county."),
       page("/labs/drought-replay", "2012 drought replay", "Watch the 2012 drought spread."),
-      page("/labs/river-flow", "River flow", "Compare a river's flow between years."),
+      page("/labs/river-flow", "River flow", "How much water two rivers carry, day by day."),
       page("/labs/water-chemistry", "Water chemistry", "Measured water samples near Wichita."),
       page("/labs/soil-profile", "Soil profile", "Soil moisture and temperature by depth."),
       page("/labs/daily-air-quality", "Daily air quality", "Air readings day by day."),
