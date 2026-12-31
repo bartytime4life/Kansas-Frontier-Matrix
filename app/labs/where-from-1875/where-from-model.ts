@@ -1,3 +1,4 @@
+import { PEOPLE_RAMP } from "../people-color.mjs";
 import data from "./where-from.json" with { type: "json" };
 
 export type Counted = { name: string; path: string; counted: number; fips: string; from: Record<string, number>; beside: number; table: number | null; page: string };
@@ -17,7 +18,7 @@ export const LEADERS = [
 ] as const;
 export const OTHER_LEADER = { label: "Somewhere else", color: "#c3ccd6" };
 
-export const RAMP = ["#123f78", "#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"], NO_TABLE = "#1c2733", NONE = "#2b3947";
+export const RAMP = PEOPLE_RAMP, NO_TABLE = "#1c2733", NONE = "#2b3947";
 export const EDGES = [1, 5, 10, 20, 30], CLASS_LABELS = ["Under 1%", "1–5%", "5–10%", "10–20%", "20–30%", "30% or more"];
 
 export const share = (county: Counted, code: string) => 100 * (county.from[code] ?? 0) / county.counted;

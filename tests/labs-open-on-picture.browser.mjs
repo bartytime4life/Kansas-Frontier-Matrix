@@ -30,13 +30,18 @@ const LABS = [
   { path: '/labs/treaty-lands', says: /May 10, 1854: Shawnee/, next: /May 17, 1854: Iowa/, link: 'treaty-date' },
   { path: '/labs/kansas-in-congress', says: /1898: 7 Populists, 3 Republicans/, next: /1899: /, link: 'congress-people' },
   { path: '/labs/ghost-towns', says: /Bloomington: 1855 to 1858/, next: /1855/, link: 'postal-records' },
+  { path: '/labs/where-from-1875', says: /Leavenworth County, 1875: Missouri/, next: /County, 1875: /, link: 'origins-table' },
+  { path: '/labs/newspaper-pulse', says: /January 2, 1890, page 1: /, next: /January 2, 1890, page 2: /, link: 'pulse-source-pages' },
+  { path: '/labs/then-now', at: 'main header input[type=range][aria-valuetext]', says: /50 percent shows 2021/, next: /51 percent shows 2021/, link: 'source-title' },
+  { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
   const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
-  for (const { path, says, next, link } of LABS) {
+  for (const { path, says, next, link, at } of LABS) {
     const page = await context.newPage(), errors = []; page.on('pageerror', error => errors.push(error.message)); page.setDefaultTimeout(15000);
-    await page.goto(new URL(path, origin).href); const picture = page.locator(PICTURE); await picture.waitFor();
+    await page.goto(new URL(path, origin).href); const picture = page.locator(at ?? PICTURE); await picture.waitFor();
+    assert.ok(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('main header').scrollWidth) <= innerWidth), `${path} is wider than a phone`);
     const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20, `${path}: the opening ends at ${Math.round(box.y + box.height)}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight) <= 5, `${path}: at most five screens before anything is opened`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
@@ -76,4 +81,12 @@ test('a chosen day stays when the mouse leaves, and a nitrate bar opens its samp
   }
   await page.goto(new URL('/labs/water-chemistry', origin).href); await picture.waitFor(); await page.locator('#water-comparison').evaluate(part => { part.closest('details').open = true; });
   await page.locator('#water-comparison [role=button], #water-comparison button').first().click(); await page.locator('#water-records').waitFor({ state: 'visible' }); assert.match(await page.locator('#water-records [role=status]').innerText(), /milligrams a liter/);
+});
+
+test('Fort Larned opens on its photograph, and a link to a building shows that building', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/fort-larned', origin).href); const photo = page.locator('main header img'); await photo.waitFor(); assert.match(await photo.getAttribute('src'), /barracks/);
+  const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20, `the opening ends at ${Math.round(box.y + box.height)}`); assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight) <= 5);
+  await page.getByRole('button', { name: 'Old commissary' }).click(); assert.match(await photo.getAttribute('src'), /commissary/);
+  await page.goto(new URL('/labs/fort-larned#quarters', origin).href); await page.reload(); await page.locator('#quarters').waitFor({ state: 'visible' }); await page.waitForFunction(() => /quarters/.test(document.querySelector('main header img').src));
 });

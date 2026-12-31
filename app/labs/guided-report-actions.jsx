@@ -21,6 +21,6 @@ export default function GuidedReportActions({ready=true,capture,id='applied-rese
   {feedback&&<p role="status" className="kfm-guided-report-feedback">{feedback}</p>}
  </section>;
 }
-export function HistoricPhotoReportActions({stop}){
- return <GuidedReportActions id={stop.id==='barracks'?'applied-research-report':'applied-report-'+stop.id} capture={()=>historicPhotoGuideReport(stop)} label="Report on this archival photograph" description="Adds this photograph, its survey date and its source." />;
+export function HistoricPhotoReportActions({stop,small=false}){
+ return <GuidedReportActions small={small} id={stop.id==='barracks'?'applied-research-report':'applied-report-'+stop.id} capture={()=>historicPhotoGuideReport(stop)} label="Report on this archival photograph" description="Adds this photograph, its survey date and its source." />;
 }

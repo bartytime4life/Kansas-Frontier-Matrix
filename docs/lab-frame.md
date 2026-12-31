@@ -37,3 +37,11 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.
 - With no day in the address, the picture, the detail, the links and the report all start on the same standout day. Soil profile does the
   same with depth: the deepest one with readings on at least half of the days.
+- Where Kansans came from uses the county map for 1875 and 1880. Each county prints its place in two or three letters. People are rose, from
+  `people-color.mjs`, when one place is shown.
+- Newspaper words draws each page as a sheet of paper: the top half is the first word, the striped bottom half is the second.
+- Fort Larned opens on a photograph, with a small plan that fills in the side it stands on. A link to a building opens its part and its photograph.
+  `LabOpening beside="photo"` puts a wide photograph on the left of a wide screen.
+- Then and now opens on the two air pictures, one over the other, with the slider as its control. `beside="square"` keeps the whole square on a
+  wide screen; a phone trims the top and keeps the bridge.
+- County coverage colors each county by how many of its records there are. It opens on air quality, the only set with whole counties missing.

@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import {HistoricPhotoReportActions} from '../guided-report-actions.jsx';
+import FortLarned from './FortLarned.jsx';
 import stops from './stops.json';
 import styles from './fort-larned.module.css';
-import LabTools from '../lab-tools.jsx';
 
 const brochure = 'https://www.nps.gov/fols/planyourvisit/audio-described-brochure.htm';
 
@@ -13,56 +12,17 @@ export const metadata = {
 
 export default function FortLarnedPage() {
   return <main className={styles.page}>
-    <div className={styles.frame}>
-      <header className={styles.header}>
-        <p className={styles.kicker}>Fort Larned · Pawnee County</p>
-        <h1>Fort Larned</h1>
-        <p>See three buildings at a Santa Fe Trail army post as they stood in July 1965, and what changed after the Army left.</p>
-        <LabTools/>
-      </header>
-      <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <nav aria-labelledby="plan-title">
-            <h2 id="plan-title" tabIndex={-1}>Choose a building</h2>
-            <div className={styles.plan}>
-              <span className={styles.compass} aria-hidden="true">N ↑</span>
-              <span className={styles.field}>Parade ground</span>
-              {stops.map(stop => <a key={stop.id} className={styles[stop.id]} href={`#${stop.id}`}>
-                <span>{stop.side}</span><strong>{stop.mapLabel}</strong>
-              </a>)}
-            </div>
-          </nav>
-          <p className={styles.mapNote}>Three selected buildings shown in a simplified plan. <a href={brochure}>Read the full NPS site description</a>.</p>
-          <Link className={styles.mapLink} href="/explore/frontier-trails">Explore the Santa Fe Trail map <span aria-hidden="true">→</span></Link>
-        </aside>
-        <div className={styles.stops}>
-          {stops.map((stop, index) => <article className={styles.stop} id={stop.id} tabIndex={-1} key={stop.id} aria-labelledby={`${stop.id}-title`}>
-            <p className={styles.kicker}>{stop.side} side</p>
-            <h2 id={`${stop.id}-title`}>{stop.title}</h2>
-            <figure>
-              {/* Bundle the exact provider JPEG and keep the archive download alongside it. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/labs/fort-larned/${stop.id}.jpg`} alt={stop.alt} width={stop.width} height={stop.height} loading={index === 0 ? 'eager' : 'lazy'}/>
-              <figcaption>{stop.caption} David von Riesen, July 1965 · {stop.survey}, Library of Congress.</figcaption>
-            </figure>
-            <p>{stop.story}</p>
-            <HistoricPhotoReportActions stop={stop}/>
-            <div className={styles.sourceLinks}>
-              <a href={stop.photo}>Photo record</a><a href={stop.original}>Original JPEG</a><a href={stop.interpretation}>NPS building history</a><a href="#plan-title">Back to the plan <span aria-hidden="true">↑</span></a>
-            </div>
-          </article>)}
-        </div>
+    <FortLarned stops={stops} sources={<>
+      <h3>Fort Larned and the Santa Fe Trail</h3>
+      <p>The Army used the fort to guard mail and trade on the Santa Fe Trail. Company A of the 10th U.S. Cavalry, one of the Buffalo Soldier units, arrived in 1867. Federal Indian agencies also used the fort to distribute treaty goods to Plains nations.</p>
+      <h3>Where this comes from</h3>
+      <p>These are three of the fort’s buildings, photographed for the Historic American Buildings Survey. The small plan on each photograph is simplified and not to scale. The dark film edge is trimmed here; each “Original photo” link shows the whole picture.</p>
+      <div className={styles.sourceLinks}>
+        <a href="https://www.nps.gov/fols/learn/historyculture/buffalo-soldiers.htm">Buffalo Soldiers at Fort Larned</a>
+        <a href={brochure}>Park Service history and full site description</a>
+        <a href="https://npgallery.nps.gov/AssetDetail/NRIS/66000107">National Register record</a>
+        <a href="https://wwws.loc.gov/rr/print/res/114_habs.html">Rights to the photographs</a>
       </div>
-      <section className={styles.context} aria-labelledby="context-title">
-        <h2 id="context-title">Fort Larned and the Santa Fe Trail</h2>
-        <p>The Army used the fort to guard mail and trade on the Santa Fe Trail. Company A of the 10th U.S. Cavalry, one of the Buffalo Soldier units, arrived in 1867. Federal Indian agencies also used the fort to distribute treaty goods to Plains nations.</p>
-        <div className={styles.sourceLinks}>
-          <a href="https://www.nps.gov/fols/learn/historyculture/buffalo-soldiers.htm">Buffalo Soldiers at Fort Larned</a>
-          <a href={brochure}>NPS history and accessibility guide</a>
-          <a href="https://npgallery.nps.gov/AssetDetail/NRIS/66000107">National Register record</a>
-          <a href="https://wwws.loc.gov/rr/print/res/114_habs.html">Survey image rights</a>
-        </div>
-      </section>
-    </div>
+    </>} links={<Link href="/explore/frontier-trails">Santa Fe Trail map</Link>}/>
   </main>;
 }
