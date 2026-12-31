@@ -4,7 +4,7 @@ import {storyById} from '../living-welcome/stories/registry.mjs';
 const same=keys=>Object.fromEntries(keys.split(' ').map(key=>[key,key]));
 const QUERY=Object.freeze({
  'river-flow':same('period first second frequency threshold scale'),
- 'tornado-season':same('period month year layer'),
+ 'tornado-season':same('period month year layer count'),
  'earthquake-catalog':same('first second mag layer'),
  'heat-and-rain':same('station year month units heat wet date view cornFrom cornTo event eventDays'),
  'county-drought':{countyId:'county',compareId:'compare',fromYear:'from',toYear:'to',...same('level threshold date wheatA wheatB')},

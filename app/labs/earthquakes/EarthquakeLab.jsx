@@ -7,15 +7,17 @@ import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { downloadCSV, KANSAS_OUTLINE_CREDIT } from '../../living-welcome/stories/story-kit.mjs';
 import { useStoryBundle } from '../../living-welcome/stories/useStoryBundle.js';
 import EpicenterMap from './EpicenterMap.jsx';
-import { catalogCsv, catalogLink, catalogSettings, catalogWindow, compareCatalog, PERIODS } from './catalog-model.mjs';
+import { catalogCsv, catalogLink, catalogSettings, catalogWindow, catalogYears, compareCatalog, PERIODS } from './catalog-model.mjs';
 import styles from './earthquake.module.css';
-import LabTools from '../lab-tools.jsx';
+import DotColumns from '../dot-columns.jsx';
+import { LabChoice, LabControls, LabEnd, LabOpening, LabPart, LabPicture, LabSay } from '../lab-frame.jsx';
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
 const mag = value => value.toFixed(1);
 const countLabel = (count, unit) => `${amount.format(count)} ${unit}${count === 1 ? '' : 's'}`;
 const pageSize = 10;
+const STONES = { strong: '#e2492f', middle: '#ef9a5b', small: '#ecdcc0' };
 const usgsDocs = 'https://www.usgs.gov/programs/earthquake-hazards/anss-comprehensive-earthquake-catalog-comcat-documentation';
 const explorer = '/?topic=geology&ctx=usgs-earthquakes,usgs-3dep-hillshade&c=-98.6,38.3&z=6&panel=layers&motion=off';
 const LOCATION_EVENT = 'kfm-earthquake-view';
@@ -38,20 +40,20 @@ function PeriodChoice({ label, value, other, onChange }) {
 function PeriodSummary({ result, index }) {
   return <article className={styles.summary} data-period={index}>
     <h3>{result.period.label}</h3>
-    <p className={styles.rate}><strong>{amount.format(result.perYear)}</strong> catalog records per year</p>
-    <p>{countLabel(result.selected.length, 'record')} across four calendar years</p>
+    <p className={styles.rate}><strong>{amount.format(result.perYear)}</strong> earthquakes a year</p>
+    <p>{countLabel(result.selected.length, 'earthquake')} in the four years</p>
     <dl className={styles.years}>{result.years.map(({ year, count }) => <div key={year}>
       <dt>{year}</dt><dd>{amount.format(count)}</dd>
     </div>)}</dl>
-    <p>{result.depthCount ? <><strong>{amount.format(result.medianDepth)} km</strong> median reported depth · {countLabel(result.depthCount, 'depth value')}</> : 'No reported depths in this selection.'}</p>
+    <p>{result.depthCount ? <><strong>{amount.format(result.medianDepth)} km</strong> below ground is the middle depth</> : 'No reported depths in this selection.'}</p>
   </article>;
 }
 
 function ThresholdChart({ comparison, threshold, onSelect }) {
   const max = Math.max(1, ...comparison.flatMap(result => result.curve.map(point => point.perYear)));
   return <section className={styles.card} aria-labelledby="threshold-chart">
-    <h2 id="threshold-chart">How does the minimum magnitude change the counts?</h2>
-    <p>Each row counts earthquakes at or above that magnitude. Select a row to update the comparison and map. Small events are easier to miss, and detection can change over time.</p>
+    <h3 id="threshold-chart">How much do the counts depend on size?</h3>
+    <p>Each row counts the earthquakes of that size or more. Choose a row to change the comparison and the map. Small ones are easier to miss.</p>
     <table className={styles.chart}>
       <thead><tr><th scope="col">At least</th>{comparison.map(result =>
         <th scope="col" key={result.period.id}>{result.period.label}</th>)}</tr></thead>
@@ -61,21 +63,21 @@ function ThresholdChart({ comparison, threshold, onSelect }) {
           {comparison.map((result, period) => {
             const { perYear } = result.curve[index];
             return <td key={result.period.id}>
-              <span className={styles.barTrack} data-period={period} aria-hidden="true"><i style={{ width: `${100 * Math.log1p(perYear) / Math.log1p(max)}%` }}/></span>
+              <span className={styles.barTrack} data-period={period} aria-hidden="true"><i style={{ width: `${100 * perYear / max}%` }}/></span>
               <span className={styles.barValue}>{amount.format(perYear)}</span>
             </td>;
           })}
         </tr>
       ))}</tbody>
     </table>
-    <p className={styles.caption}>Values are catalog records per year. Bar lengths use log(1 + rate) to keep small counts visible. Zero has no bar.</p>
+    <p className={styles.caption}>Earthquakes a year. The bars start at zero and share one ordinary scale, so a small count can be too short to see. Read its number instead.</p>
   </section>;
 }
 
 function DepthChart({ comparison, threshold }) {
   return <section className={styles.card} aria-labelledby="depth-chart">
-    <h2 id="depth-chart">How do reported depths compare?</h2>
-    <p id="depth-chart-method">For M {mag(threshold)} and above, each row shows the count and share of records with a reported depth. Bars share a 0–100% scale.</p>
+    <h3 id="depth-chart">How deep were they?</h3>
+    <p id="depth-chart-method">For magnitude {mag(threshold)} or more, each row shows how many had that depth. The bars run from 0 to 100 percent.</p>
     <table className={`${styles.chart} ${styles.depthChart}`} aria-labelledby="depth-chart" aria-describedby="depth-chart-method">
       <thead><tr><th scope="col">Depth (km)</th>{comparison.map(result =>
         <th scope="col" key={result.period.id}>{result.period.label}
@@ -94,7 +96,7 @@ function DepthChart({ comparison, threshold }) {
         })}
       </tr>)}</tbody>
     </table>
-    <p className={styles.caption}>A dash indicates no reported depths. Depth estimates can be uncertain, and networks sometimes assign a fixed depth when observations are limited. <a href="https://www.usgs.gov/faqs/why-do-so-many-earthquakes-occur-a-depth-10km">USGS guide to fixed depths</a></p>
+    <p className={styles.caption}>A dash means no depth was reported. Depths are estimates, and are sometimes set to a fixed number when few instruments felt the shaking. <a href="https://www.usgs.gov/faqs/why-do-so-many-earthquakes-occur-a-depth-10km">USGS guide to fixed depths</a></p>
   </section>;
 }
 
@@ -114,11 +116,11 @@ function Records({ comparison, onLocate }) {
     {pages ? <>
       <div className={styles.tableScroll} role="region" aria-label="Earthquake catalog records" tabIndex={0}>
         <table className={styles.records}>
-          <thead><tr><th scope="col">Place</th><th scope="col">Date (UTC)</th><th scope="col">Magnitude</th><th scope="col">Depth (km)</th><th scope="col">Status</th><th scope="col">Map</th></tr></thead>
+          <thead><tr><th scope="col">Place</th><th scope="col">Date (UTC)</th><th scope="col">Magnitude</th><th scope="col">Depth (km)</th><th scope="col">Map</th></tr></thead>
           <tbody>{rows.slice(page * pageSize, (page + 1) * pageSize).map(row => <tr key={row.id}>
             <th scope="row"><a href={row.url}>{row.name} ↗</a></th>
-            <td>{row.date.slice(0, 10)}</td><td>{amount.format(row.magnitude)} <small>{row.magnitudeType}</small></td>
-            <td>{Number.isFinite(row.depth) ? amount.format(row.depth) : 'Missing'}</td><td>{row.status}</td>
+            <td>{row.date.slice(0, 10)}</td><td>{amount.format(row.magnitude)}</td>
+            <td>{Number.isFinite(row.depth) ? amount.format(row.depth) : 'Not recorded'}</td>
             <td><button type="button" aria-label={`Locate ${row.name} on ${row.date.slice(0, 10)}`} onClick={() => onLocate(row, periodIndex)}>Locate</button></td>
           </tr>)}</tbody>
         </table>
@@ -162,7 +164,9 @@ export default function EarthquakeLab({ initial }) {
 
   function locate(row, periodIndex) {
     update({ event: row.id, layer: layer === 'both' ? 'both' : String(periodIndex) });
-    mapHeading.current?.focus();
+    const heading = mapHeading.current; if (!heading) return;
+    const part = heading.closest('details'); if (part) part.open = true;
+    heading.focus();
   }
 
   async function copyLink() {
@@ -178,41 +182,52 @@ export default function EarthquakeLab({ initial }) {
     }
   }
 
+  const years = useMemo(() => bundle && coverage ? catalogYears(bundle.data.records, threshold, coverage) : null, [bundle, threshold, coverage]);
+  const columns = useMemo(() => years?.map(({ year, rows, strong, middle }) => ({ key: year, label: String(year), short: `’${String(year).slice(2)}`, count: rows.length, shades: [[strong, STONES.strong], [middle, STONES.middle], [rows.length - strong - middle, STONES.small]] })), [years]);
+  const everyYear = useMemo(() => years ? [{ selected: years.flatMap(({ rows }) => rows) }] : null, [years]);
+  const [view, setView] = useState('years');
+  const most = years?.length ? years.reduce((best, item) => item.rows.length > best.rows.length ? item : best) : null, latest = years?.at(-1), shown = ready && most;
+  // A link that names its own periods, layer or earthquake opens on them.
+  const usual = catalogSettings(), linked = ['first', 'second', 'layer', 'event'].some(key => initial[key] !== usual[key]);
+
   return <main className={styles.page}>
     <div className={styles.frame}>
-      <header className={styles.hero}>
-        <h1>Earthquakes</h1>
-        <p>Compare recorded earthquakes around Kansas. Raise the minimum magnitude to see how the difference between two periods changes.</p>
-        <LabTools><Link href="/science?show=charts&story=shaking-ground">Shaking Ground</Link></LabTools>
-      </header>
-      <section className={styles.card} aria-labelledby="compare-title">
-        <div className={styles.sectionIntro}><h2 id="compare-title">Compare two four-year periods</h2>
-          <button type="button" disabled={!ready} onClick={copyLink}>Copy view link</button></div>
-        <p className={styles.caption}>Share the comparison, map layer and highlighted event.</p>
-        {currentShare && <div className={styles.share}><p role="status">{currentShare.status}</p>
-          {currentShare.fallback && <label>View link<input aria-label="Earthquake view link" type="text" readOnly value={currentShare.fallback} onFocus={event => event.target.select()}/></label>}</div>}
+      <LabOpening question="Are Kansas earthquakes fading?" busy={!shown}>
+        <LabPicture note={shown && <><i className={styles.stone} style={{ background: STONES.strong }} />4 or more {threshold < 4 && <><i className={styles.stone} style={{ background: STONES.middle }} />3 to 3.9</>}{threshold < 3 && <><i className={styles.stone} style={{ background: STONES.small }} />smaller. </>}{view === 'years' ? 'One dot is one earthquake.' : ''}</>}>
+          {shown ? view === 'years' ? <DotColumns columns={columns} chosen={most.year} name={`Earthquakes of magnitude ${mag(threshold)} or more in each year`} tell={column => `${column.label}: ${countLabel(column.count, 'earthquake')}`} />
+            : <EpicenterMap comparison={everyYear} layer="both" stones={STONES} label={`${countLabel(everyYear[0].selected.length, 'earthquake')} on a map of Kansas, ${years[0].year} to ${latest.year}.`} />
+            : <p className={styles.notice} data-loading={(!bundle && state === 'loading') || undefined} role="status">{bundle ? 'The records do not cover both periods in full.' :
+              state === 'waiting' || state === 'offline' ? 'The earthquake records could not be loaded. Try again, or open the source at the end of the page.' : 'Getting the earthquake records…'}
+              {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Try again</button>}</p>}
+        </LabPicture>
+        <LabSay>{shown ? most.rows.length ? <><strong>{amount.format(most.rows.length)}</strong> in {most.year}, the most of any year, and <strong>{amount.format(latest.rows.length)}</strong> in {latest.year}. All were magnitude {mag(threshold)} or more, in Kansas or just over the state line.</> : `None on record reached magnitude ${mag(threshold)} between ${years[0].year} and ${latest.year}.` : 'Each recorded earthquake in and just around Kansas since 2010.'}</LabSay>
+        <LabControls>
+          <label htmlFor="quake-threshold"><span>Smallest size <b>{mag(threshold)}</b></span>
+            <input id="quake-threshold" type="range" step=".1" min="1" max="5" value={threshold}
+              aria-valuetext={`Magnitude ${mag(threshold)} or greater`} onChange={event => update({ mag: Number(event.target.value) })}/></label>
+          <LabChoice label="How to see them" value={view} options={[['years', 'Years'], ['map', 'Map']]} onChange={setView} />
+        </LabControls>
+      </LabOpening>
+      <LabPart title="Compare two periods" hint="Four years against four years, by size and by depth" open={linked}>
+        <section className={styles.card} aria-labelledby="compare-title">
+        <h3 id="compare-title">Two four-year periods</h3>
         <div className={styles.setup}>
           <PeriodChoice label="First period" value={first} other={second} onChange={value => update({ first: value })}/>
           <PeriodChoice label="Second period" value={second} other={first} onChange={value => update({ second: value })}/>
-          <div className={styles.range}>
-            <label htmlFor="quake-threshold">Minimum magnitude <strong>M {mag(threshold)}</strong></label>
-            <input id="quake-threshold" type="range" step=".1" min="1" max="5" value={threshold}
-              aria-valuetext={`Magnitude ${mag(threshold)} or greater`} onChange={event => update({ mag: Number(event.target.value) })}/>
-          </div>
         </div>
-        {ready ? <div className={styles.summaries} aria-live="polite" aria-atomic="true">
+        {ready && <div className={styles.summaries} aria-live="polite" aria-atomic="true">
           {comparison.map((result, index) => <PeriodSummary key={result.period.id} result={result} index={index}/>)}
-        </div> : <p className={styles.notice} data-loading={(!bundle && state === 'loading') || undefined} role="status">{bundle ? 'The records do not cover both periods in full.' :
-          state === 'waiting' || state === 'offline' ? 'The earthquake records could not be loaded. Try again, or open the USGS catalog below.' : 'Loading the earthquake records…'}
-          {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Try again</button>}</p>}
-      </section>
-      {ready && <>
-        <ThresholdChart comparison={comparison} threshold={threshold} onSelect={value => update({ mag: value })}/>
+        </div>}
+        </section>
+        {ready && <><ThresholdChart comparison={comparison} threshold={threshold} onSelect={value => update({ mag: value })}/>
+        <DepthChart comparison={comparison} threshold={threshold}/></>}
+      </LabPart>
+      <LabPart title="Where they were" hint="The two periods on one map" open={linked}>{ready &&
         <section className={styles.card} aria-labelledby="catalog-map">
           <div className={styles.sectionIntro}>
             <div>
-              <h2 id="catalog-map" ref={mapHeading} tabIndex={-1}>Where did the records cluster?</h2>
-              <p>One symbol per catalog epicenter at M {mag(threshold)} or above. Symbols can overlap.</p>
+              <h3 id="catalog-map" ref={mapHeading} tabIndex={-1}>Where the two periods shook</h3>
+              <p>One mark for each earthquake of {mag(threshold)} or more. Marks can overlap.</p>
             </div>
             <label>Map layer<select value={layer} onChange={event => update({ layer: event.target.value })}>
               <option value="both">Both periods</option>
@@ -222,8 +237,8 @@ export default function EarthquakeLab({ initial }) {
           <div className={styles.map}>
             <ul className={styles.legend} aria-label="Map legend">
               {comparison.map(({ period, selected: events }, index) => (layer === 'both' || Number(layer) === index) &&
-                <li key={period.id}><i data-period={index} aria-hidden="true"/>{period.label} · {countLabel(events.length, 'epicenter')}</li>)}
-              <li><i data-period="boundary" aria-hidden="true"/>Catalog search box</li>
+                <li key={period.id}><i data-period={index} aria-hidden="true"/>{period.label} · {countLabel(events.length, 'earthquake')}</li>)}
+              <li><i data-period="boundary" aria-hidden="true"/>The area searched</li>
             </ul>
             <EpicenterMap comparison={comparison} layer={layer} selected={selected}/>
             {selected && <div className={styles.located}><p role="status">Highlighted <a href={selected.url}>{selected.name} ↗</a> · {selected.date.slice(0, 10)} UTC · M {amount.format(selected.magnitude)}</p>
@@ -231,25 +246,34 @@ export default function EarthquakeLab({ initial }) {
             {settings.event && !selected && <div className={styles.located}><p role="status">The linked event is outside this view or not in these records. Check the periods, minimum magnitude and map layer.</p>
               <button type="button" onClick={() => update({ event: '' })}>Clear highlighted event</button></div>}
           </div>
-          <p className={styles.caption}>{KANSAS_OUTLINE_CREDIT} The search box extends into neighboring states. <Link href={explorer} prefetch={false}>Open recent USGS earthquakes and shaded relief in Explorer ↗</Link></p>
+          <p className={styles.caption}>{KANSAS_OUTLINE_CREDIT} The area searched reaches a little into the neighboring states. <Link href={explorer} prefetch={false}>Open recent USGS earthquakes and shaded relief in Explorer ↗</Link></p>
         </section>
-        <DepthChart comparison={comparison} threshold={threshold}/>
+      }</LabPart>
+      <LabPart title="Every earthquake" hint="Its place, date, size and depth">{ready &&
         <section className={styles.card} aria-labelledby="catalog-evidence">
           <div className={styles.sectionIntro}>
-            <div><h2 id="catalog-evidence">Inspect the records</h2><p>Open an event in USGS or locate it on the historical map.</p></div>
-            <button type="button" onClick={() => downloadCSV(`kansas-earthquake-catalog-${first}-${second}-M${mag(threshold)}.csv`, catalogCsv(comparison))}>Download selected records</button>
+            <div><h3 id="catalog-evidence">The earthquakes in both periods</h3><p>Open one at the U.S. Geological Survey, or find it on the map.</p></div>
           </div>
           <Records key={`${first}-${second}-${threshold}`} comparison={comparison} onLocate={locate}/>
         </section>
-      </>}
-      <GuidedReportActions ready={Boolean(ready&&snapshotSha256)} capture={()=>earthquakeGuideReport(bundle,settings,snapshotSha256)}/>
+      }</LabPart>
+      <LabPart title="Sources and method">
         <section className={styles.card} aria-labelledby="catalog-method">
-        <h2 id="catalog-method">What the catalog can tell us</h2>
-        <p>The comparison divides qualifying records by four calendar years. A zero means there are no records at that size. Detection varies by place and year, especially for small earthquakes. Magnitude types are kept as USGS reported them.</p>
-        <p>Depths are source estimates. The chart and map describe catalog records and cannot establish what caused an earthquake or predict future shaking.</p>
-        <p>{coverage && <>The query covers {coverage.start} through midnight UTC at the start of {coverage.end}. The comparison uses complete years through 2025. </>}
+        <h3 id="catalog-method">What this record can say</h3>
+        <p>The records come from the U.S. Geological Survey. A zero means none that size was recorded. Small ones can be missed, more so in some places and years. The comparison divides each period by its four years. How each size was measured, and whether a person has checked it, are in the download.</p>
+        <p>Depths are estimates. This record can’t say what caused an earthquake or when the next one comes.</p>
+        <p>{coverage && <>The records run from {coverage.start} to the start of {coverage.end}, in universal time. Only full years are drawn. </>}
           <a href={usgsDocs}>USGS catalog documentation ↗</a>{source && <> · <a href={source.url}>Source query ↗</a></>}</p>
       </section>
+      </LabPart>
+      <LabEnd>
+        <GuidedReportActions small ready={Boolean(ready&&snapshotSha256)} capture={()=>earthquakeGuideReport(bundle,settings,snapshotSha256)}/>
+        <button type="button" disabled={!ready} onClick={() => downloadCSV(`kansas-earthquake-catalog-${first}-${second}-M${mag(threshold)}.csv`, catalogCsv(comparison))}>Download selected records</button>
+        <button type="button" disabled={!ready} onClick={copyLink}>Copy view link</button>
+        <Link href="/science?show=charts&story=shaking-ground">See it as a story</Link>
+        {currentShare && <div className={styles.share}><p role="status">{currentShare.status}</p>
+          {currentShare.fallback && <label>View link<input aria-label="Earthquake view link" type="text" readOnly value={currentShare.fallback} onFocus={event => event.target.select()}/></label>}</div>}
+      </LabEnd>
     </div>
   </main>;
 }

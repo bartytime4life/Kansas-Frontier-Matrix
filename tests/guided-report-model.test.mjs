@@ -34,7 +34,8 @@ test('the matched-gauge report uses the applied threshold, frequency, denominato
 });
 test('the selected tornado month/year and earthquake magnitude threshold determine the captured counts',async()=>{
  const tornado=await snapshot('tornado-tracks'),s=seasonSettings({period:'recent',month:'5',year:'2023'}),a=guides.tornadoGuideReport(tornado.bundle,s,tornado.snapshotSha256),r=createSeasonReceipt(tornado.bundle,s,'https://kansasfrontiermatrix.com');
- assertBound(a);assert.equal(a.chart.values.length,1);assert.equal(a.chart.values[0].value,r.results.tracks);assert.equal(a.table.rows[0][2],r.results.days);assert.equal(params(a).get('year'),'2023');
+ assertBound(a);assert.equal(a.chart.values.length,1);assert.equal(a.chart.values[0].value,r.results.tracks);assert.equal(a.table.rows[0][2],r.results.days);assert.equal(params(a).get('year'),'2023');assert.equal(params(a).has('count'),false);
+ const inDays=guides.tornadoGuideReport(tornado.bundle,seasonSettings({period:'recent',month:'5',count:'days'}),tornado.snapshotSha256);assertBound(inDays);assert.equal(inDays.chart.values[0].value,100,'a report made while counting days keeps the days');assert.equal(params(inDays).get('count'),'days');
  const quake=await snapshot('shaking-ground'),q=catalogSettings({first:'2014',second:'2022',mag:'3.5',event:'excluded-event-id'}),b=guides.earthquakeGuideReport(quake.bundle,q,quake.snapshotSha256);
  const expected=compareCatalog(quake.bundle.data.records,[PERIODS.find(p=>p.id===q.first),PERIODS.find(p=>p.id===q.second)],q.mag,catalogWindow(quake.bundle.data.sourceSnapshot.url));
  assertBound(b);assert.deepEqual(b.chart.values.map(v=>v.value),expected.map(v=>v.perYear));assert.equal(params(b).get('mag'),'3.5');assert.equal(params(b).has('event'),false);assert.doesNotMatch(JSON.stringify(b),/excluded-event-id/);

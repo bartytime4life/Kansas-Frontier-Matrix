@@ -65,6 +65,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   // The same for the two pages that the Data library took over.
   for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+(?:data-library\/)?library-address\.mjs)["']/g))
     if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/data-library/library-address.mjs')};
+  const airWords = await import("../app/labs/daily-air-quality/air-words.mjs");
   const kept = {};
   vm.runInNewContext(ts.transpileModule(await readFile("app/kept-in-address.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: kept, URL, URLSearchParams, require: () => hooks });
   const written = name => new URLSearchParams(globals.location?.search ?? globals.window?.location?.search ?? "").get(name);
@@ -90,6 +91,10 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (/^(\.\.?\/)+compare\/compare\.module\.css$/.test(name)) return { default: new Proxy({}, { get: (_, key) => String(key) }) };
       if (name === "./parts") return { default: "library-parts" };
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
+      // How every lab opens, and its picture; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
+      if (/^(\.\.?\/)+lab-frame\.jsx$/.test(name)) return new Proxy({}, { get: (_, key) => String(key) });
+      if (/^(\.\.?\/)+(dot-columns|air-year)\.jsx$/.test(name)) return { default: name.includes("air") ? "air-year" : "dot-columns" };
+      if (/^(\.\.?\/)+air-words\.mjs$/.test(name)) return airWords;
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };
       if (/^(\.\.?\/)+kept-in-address$/.test(name)) return keptInAddress;
       if (/^(\.\.\/)+site-footer$/.test(name)) return { default: () => null }; // Shared links; covered by site-navigation.test.mjs.

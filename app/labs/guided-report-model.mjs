@@ -65,8 +65,8 @@ export function tornadoGuideReport(bundle,settings,verifiedSha){
  const bindings=bindingsForBundle(bundle,'tornado-tracks',verifiedSha),r=createSeasonReceipt(bundle,settings,ORIGIN),period=SEASON_PERIODS.find(p=>p.id===settings.period),summary=summarizeSeason(bundle.data.records,period);
  const months=(settings.month?[summary.months[settings.month-1]]:summary.months).map(m=>{const rows=m.rows.filter(v=>!settings.year||v.year===settings.year);return {name:m.name,tracks:rows.length,days:new Set(rows.map(v=>v.date)).size};});
  const selectedScope=(settings.year?String(settings.year):period.label)+(settings.month?' · '+months[0].name:' · All months');
- return finalize('tornado-season',{settings:byKeys(settings,['period','month','year','layer']),sourceBindings:bindings,coverage:selectedScope,scope:`${selectedScope}: ${r.results.tracks} reported tracks and ${r.results.days} distinct dates with a reported track. Only the selected archive records are counted.`,
-  chart:chart('Reported tracks in the applied selection','tracks',months.map(m=>point(m.name,m.tracks)),r.method.trackCount+' '+r.method.dayCount),
+ return finalize('tornado-season',{settings:byKeys(settings,['period','month','year','layer','count']),sourceBindings:bindings,coverage:selectedScope,scope:`${selectedScope}: ${r.results.tracks} reported tracks and ${r.results.days} distinct dates with a reported track. Only the selected archive records are counted.`,
+  chart:chart(settings.count==='days'?'Days with a tornado in the applied selection':'Reported tracks in the applied selection',settings.count==='days'?'days':'tracks',months.map(m=>point(m.name,settings.count==='days'?m.days:m.tracks)),r.method.trackCount+' '+r.method.dayCount),
   table:table(['Month','Reported tracks','Distinct tornado dates'],months.map(m=>[m.name,m.tracks,m.days])),note:'Counts describe reports and detection/recording practice, not true tornado incidence, individual risk or a forecast. Historical reporting and rating conventions differ. Source locations, track geometry and impact identifiers stay in the lab.'});
 }
 
