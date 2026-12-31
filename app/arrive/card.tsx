@@ -12,8 +12,8 @@ import styles from "./model.module.css";
 
 type County = Readonly<{ fips: string; name: string; slug: string }>;
 export type CardPanel = "compare" | "save" | null;
-type Props = { county: County; other: County | null; town: string | null; shown: string; table: Table | null; at: number; zero: boolean; answer: Answer; second: Answer | null; counties: readonly County[]; towns: readonly Town[]; focus: boolean; /** Which small panel is open under the figure. The model holds it, because a tap on the land can answer "compare with". */ open: CardPanel; onOpen: (panel: CardPanel) => void; onOther: (fips: string | null) => void; onLeave: () => void; onClose: () => void };
-export function Card({ county, other, town, shown, table, at, zero, answer, second, counties, towns, focus, open, onOpen: setOpen, onOther, onLeave, onClose }: Props) {
+type Props = { county: County; other: County | null; town: string | null; shown: string; table: Table | null; at: number; zero: boolean; answer: Answer; /** The part of the county page to open, for the visitor's kind of work. */ part: string; second: Answer | null; counties: readonly County[]; towns: readonly Town[]; focus: boolean; /** Which small panel is open under the figure. The model holds it, because a tap on the land can answer "compare with". */ open: CardPanel; onOpen: (panel: CardPanel) => void; onOther: (fips: string | null) => void; onLeave: () => void; onClose: () => void };
+export function Card({ county, other, town, shown, table, at, zero, answer, part, second, counties, towns, focus, open, onOpen: setOpen, onOther, onLeave, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), known = !/^(No |One moment)/.test(answer.lead);
   // A county chosen by the visitor takes the focus. One that came with the address leaves it at the top of the page.
   const [taken] = useState(focus);
@@ -33,7 +33,7 @@ export function Card({ county, other, town, shown, table, at, zero, answer, seco
     {open === "compare" && <div className={styles.more}><PlaceField ref={field} label="Compare with which county?" counties={counties} towns={towns} without={county.fips} onPick={choice => { onOther(choice.fips); setOpen(null); heading.current?.focus({ preventScroll: true }); }} /><p className={styles.said}>Or tap it on the land.</p></div>}
     {open === "save" && <Keep county={county} shareTitle={`${county.name}${known ? `: ${answer.lead} ${answer.unit}` : ""}`} />}
     <p className={styles.acts}>
-      <a className={styles.main} href={`/counties/${county.slug}`} onClick={onLeave}>See the county</a>
+      <a className={styles.main} href={`/counties/${county.slug}${part}`} onClick={onLeave}>See the county</a>
       {other ? <button type="button" onClick={() => { onOther(null); heading.current?.focus({ preventScroll: true }); }}>End comparing</button> : <button type="button" aria-expanded={open === "compare"} onClick={() => setOpen(open === "compare" ? null : "compare")}>Compare</button>}
       <button type="button" aria-expanded={open === "save"} onClick={() => setOpen(open === "save" ? null : "save")}>Save or share</button>
     </p>
