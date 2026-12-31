@@ -30,9 +30,9 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     });
     assert.ok(menu.bottom - menu.top >= 44 && menu.left >= 0 && menu.top >= 0, 'a full touch target on the screen');
     assert.equal(sideways, false);
-    // Eight things to press, all of them on the screen, large enough and with nothing over them.
-    const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
-    assert.equal(press.length, 8, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
+    // Eight things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
+    const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input, select)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
+    assert.equal(press.length, width < 380 || height < 560 || width <= 760 && height <= 760 ? 9 : 16, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
@@ -100,4 +100,27 @@ test('with less motion and without 3D the model shows the same things', { timeou
   await page.goto(origin + '/kansas?topic=people&place=riley'); await page.locator('[data-view=flat] svg path title', { hasText: 'Riley County' }).waitFor({ state: 'attached' });
   assert.equal(await page.locator('[data-card] h2').innerText(), 'Riley County');
   await page.getByRole('button', { name: 'Compare' }).click(); await page.locator('svg path', { has: page.locator('title', { hasText: 'Geary County' }) }).click(); await page.locator('[data-second]').first().waitFor();
+});
+
+test('a kind of work brings its own maps, pages and tables, and Back leaves it', { timeout: 90000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }), at = () => page.evaluate(() => location.pathname + location.search), kit = page.locator('[data-kit]');
+  await page.goto(origin + '/'); await ready(page);
+  await page.getByRole('button', { name: 'Farmer' }).click(); await kit.locator('h2', { hasText: 'For farmers' }).waitFor(); assert.equal(await at(), '/kansas?for=farmer');
+  assert.equal(await page.locator('h1').innerText(), 'The 2025 wheat harvest');
+  const maps = page.getByRole('group', { name: 'Maps for farmers' }); assert.deepEqual(await maps.getByRole('button').allInnerTexts(), ['Wheat', 'Corn', 'Cattle', 'Rain', 'Drought', 'Wells']);
+  await maps.getByRole('button', { name: 'Rain' }).click(); assert.equal(await at(), '/kansas?for=farmer&topic=weather&show=rain');
+  await page.locator(FIELD).fill('sumner'); await page.keyboard.press('Enter'); await page.locator('[data-card] h2', { hasText: 'Sumner County' }).waitFor(); assert.equal(await kit.count(), 0);
+  assert.equal(await page.locator('[data-card] a', { hasText: 'See the county' }).getAttribute('href'), '/counties/sumner#county-topic-farms');
+  await page.keyboard.press('Escape'); await kit.waitFor(); await page.keyboard.press('Escape'); await kit.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Tools and data' }).click(); await kit.locator('a', { hasText: 'Crops' }).last().click(); await page.waitForURL('**/datasets?set=crops'); await page.goBack(); await kit.waitFor(); await ready(page);
+  await page.getByRole('button', { name: 'Change work' }).click(); await page.locator('h1', { hasText: 'This is Kansas, right now.' }).waitFor(); assert.equal(await at(), '/kansas');
+  await page.goBack(); await kit.waitFor();
+});
+
+test('on a small phone one list holds the kinds of work, and the tools open when asked for', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 320, height: 568 });
+  await page.goto(origin + '/'); await ready(page);
+  await page.getByLabel('Kansas for your work').locator('visible=true').selectOption('archaeologist'); await page.locator('h1', { hasText: 'The shape of the land' }).waitFor();
+  assert.equal(await page.locator('[data-kit]').count(), 0); await page.getByRole('button', { name: 'Tools and data' }).click();
+  await page.locator('[data-kit]', { hasText: 'left out on purpose' }).waitFor(); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });
