@@ -9,6 +9,7 @@ This file is printed from `app/field-lab/every-dataset.mjs`. Change that file, t
 | Records | Tested by | Why, or what it adds | Where |
 | --- | --- | --- | --- |
 | [Well logs under Kansas](https://kansasfrontiermatrix.com/light-table) | The Drill | What drillers wrote down, layer by layer, in 245,750 holes. | `public/data/subsurface` |
+| [Oil and gas holes, rock names and mines](https://kansasfrontiermatrix.com/field-lab) | The Drill | 435,713 deep holes, and 9,100 pits, quarries and old mines. No names of people, leases or companies are kept. | Other pages |
 | [Kansas weather by month since 1895](https://kansasfrontiermatrix.com/labs/weather-twin) | The Rain Window, the Loom | Rain and warmth for Kansas and its nine parts. | `public/data/kansas-weather-twin`, `/labs/weather-twin`, atlas record `climate-stripes` |
 | [County climate](https://kansasfrontiermatrix.com/datasets) | The Loom | Yearly rain, summer heat and the Palmer drought index in every county. | `public/data/kansas-county-climate` |
 | [Kansas crops since 1866](https://kansasfrontiermatrix.com/labs/harvest-since-1866) | The Rain Window, the Loom | Bushels an acre for wheat, corn, sorghum and soybeans. | `public/data/kansas-statewide-crops`, `/labs/harvest-since-1866`, atlas record `harvest` |
