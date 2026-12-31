@@ -109,7 +109,7 @@ test('the menu is short: five words, at most five places each, and one link to e
 });
 
 test('an older link to a subject opens the topic that holds it', async () => {
-  const source = ts.transpileModule((await readFile('app/arrive/model-address.ts', 'utf8')).replace(/^import .*$/m, ''), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, model = {};
+  const source = ts.transpileModule((await readFile('app/arrive/model-address.ts', 'utf8')).replace(/^import .*$/gm, ''), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, model = {};
   new Function('exports', source)(model);
   assert.equal(model.subjectAddress('#groundwater'), '?topic=water'); assert.equal(model.subjectAddress('#agriculture'), '?topic=farms');
   for (const hash of ['', '#', '#topic-group-1', '#constructor']) assert.equal(model.subjectAddress(hash), null, hash);
