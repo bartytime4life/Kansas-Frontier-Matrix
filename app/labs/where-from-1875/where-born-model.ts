@@ -11,7 +11,7 @@ export const FEWEST = 200;
 export const SETTLED = WHERE_BORN.counties.filter(county => county.counted >= FEWEST);
 export const BORN_LEADERS = [LEADERS[0], { code: "OH", label: "Ohio", color: "#c65fb4" }, LEADERS[2], LEADERS[1], { ...OTHER_LEADER, code: "" }] as const;
 /** Two letters on the map, so that colour is not the only sign. */
-export const SHORT: Record<string, string> = { GER: "GER", RUS: "RUS", SWN: "SWE" };
+export const SHORT: Record<string, string> = { GER: "GER", RUS: "RUS", SWN: "SWE", SEU: "EUR" };
 
 export const bornShare = (county: Born, code: string) => 100 * (county.born[code] ?? 0) / county.counted;
 export const bornName = (code: string) => WHERE_BORN.places.find(item => item.code === code)!.name;

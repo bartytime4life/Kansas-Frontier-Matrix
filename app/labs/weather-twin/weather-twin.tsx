@@ -32,8 +32,8 @@ function MonthChart({ area, measure, year, other }: { area: Area; measure: "temp
   const slot = (width - left - right) / 12, x = (month: number) => left + (month + 0.5) * slot, y = (value: number) => top + (ceiling - value) / (ceiling - floor) * (base - top);
   const band = `M${range.map((item, month) => `${x(month)} ${y(item.high)}`).join("L")}L${range.map((item, month) => `${x(month)} ${y(item.low)}`).toReversed().join("L")}Z`;
   const bar = Math.min(18, slot * 0.32), classes = [styles.twin, styles.chosen];
-  return <div ref={box} className={crops.plot}>
-    <svg className={crops.svg} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${temp ? "Average temperature" : "Rain and snow"} by month in ${year} and ${other}. The table below lists every month.`}>
+  return <div ref={box} className={styles.months}>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${temp ? "Average temperature" : "Rain and snow"} by month in ${year} and ${other}. The table below lists every month.`}>
       {Array.from({ length: Math.round((ceiling - floor) / step) + 1 }, (_, i) => floor + i * step).map(tick => <g key={tick}><line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} className={timeline.grid} /><text x={left - 6} y={y(tick) + 4} textAnchor="end" className={crops.axis}>{tick}{temp ? "°" : ""}</text></g>)}
       {MONTHS.map((name, month) => <text key={name} x={x(month)} y={base + 18} textAnchor="middle" className={crops.axis}>{name.slice(0, width < 480 ? 1 : 3)}</text>)}
       {temp ? <path d={band} className={styles.band} /> : range.map((item, month) => <rect key={month} x={x(month) - bar - 4} width={bar * 2 + 8} y={y(item.high)} height={y(item.low) - y(item.high)} className={styles.band} />)}

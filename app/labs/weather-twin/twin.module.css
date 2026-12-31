@@ -12,6 +12,7 @@
 .small { margin: 4px 0 -6px; font-size: 0.95rem; color: #e6edf5; }
 .chosen { color: #e5c887; }
 .twin { color: #519ced; }
+.months { margin: 4px 0 18px; } .months svg { display: block; width: 100%; height: auto; }
 .line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
 .point { fill: currentColor; stroke: #101923; stroke-width: 1.5; }
 .bar { fill: currentColor; }

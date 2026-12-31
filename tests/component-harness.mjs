@@ -66,6 +66,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   for (const [, name] of source.matchAll(/from ["']((?:\.\.?\/)+(?:data-library\/)?library-address\.mjs)["']/g))
     if (!Object.hasOwn(imports, name)) imports={...imports,[name]:await import('../app/data-library/library-address.mjs')};
   const airWords = await import("../app/labs/daily-air-quality/air-words.mjs");
+  const rowsModel = await import("../app/labs/rows-over-time-model.mjs");
   const droughtWords = await import("../app/labs/drought-words.mjs");
   const kept = {};
   vm.runInNewContext(ts.transpileModule(await readFile("app/kept-in-address.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: kept, URL, URLSearchParams, require: () => hooks });
@@ -95,6 +96,8 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       // How every lab opens, and its picture; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
       if (/^(\.\.?\/)+lab-frame\.jsx$/.test(name)) return new Proxy({}, { get: (_, key) => String(key) });
       if (/^(\.\.?\/)+(dot-columns|dots-over-time|air-year|rows-over-time)\.jsx$/.test(name)) return { default: name.match(/([a-z-]+)\.jsx$/)[1] };
+      if (/^(\.\.?\/)+rows-over-time-model\.mjs$/.test(name)) return rowsModel;
+      if (/^(\.\.?\/)+county-map$/.test(name)) return { CountyMap: 'county-map', MapKey: 'map-key', NO_COLOR: '#1c2733' };
       if (/^(\.\.?\/)+drought-words\.mjs$/.test(name)) return droughtWords;
       if (/^(\.\.?\/)+air-words\.mjs$/.test(name)) return airWords;
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };

@@ -1,4 +1,5 @@
 import CountyCoverage from './CountyCoverage.jsx';
+import countyMap from '../../kansas-county-map.generated.json';
 import droughtManifest from '../county-drought/snapshot-manifest.json';
 
 export const metadata = {
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function CountyCoveragePage() {
-  return <CountyCoverage droughtManifest={droughtManifest} />;
+  return <CountyCoverage droughtManifest={droughtManifest} width={countyMap.width} height={countyMap.height} counties={countyMap.counties.map(({ fips, name, path }) => ({ fips, name, path }))} />;
 }

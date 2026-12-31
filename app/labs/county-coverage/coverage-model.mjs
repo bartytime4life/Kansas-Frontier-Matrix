@@ -3,23 +3,23 @@ import { validateDroughtSnapshot } from '../county-drought/drought-model.mjs';
 import { safeCell } from '../../living-welcome/stories/record-model.mjs';
 
 export const COVERAGE_SOURCES = Object.freeze([
-  { id: 'census-mosaic', label: 'Population', provider: 'U.S. Census Bureau', unit: 'annual estimates',
-    vintage: 'Population Estimates Program · Vintage 2025', href: '/compare?what=places',
-    note: 'July 1 population estimates. One vintage revises the full 2020–2025 series; 2020 change components cover a partial year.' },
-  { id: 'county-conditions', label: 'ACS conditions', provider: 'U.S. Census Bureau', unit: 'five-year periods',
-    vintage: 'ACS five-year vintages 2014, 2019 and 2024', href: '/compare?what=places',
-    note: 'Income, housing, education and other period estimates retain their margins of error. A record does not mean every measure is available.' },
-  { id: 'county-drought', label: 'Drought', provider: 'U.S. Drought Monitor', unit: 'weekly assessments',
-    vintage: 'Captured 2020–2025 assessments', href: '/labs/county-drought',
-    note: 'Counts assessed weeks, not drought days. A week with no drought is still a reported assessment.' },
-  { id: 'air-and-health', label: 'Monitored air', provider: 'U.S. Environmental Protection Agency', unit: 'annual summaries',
-    vintage: 'Captured 2000–2025 annual county AQI', href: '/compare?what=places',
-    note: 'Only county-years with monitoring records appear. An annual summary may cover fewer than 365 or 366 days; absent records do not mean clean air.' },
+  { id: 'census-mosaic', label: 'Population', provider: 'U.S. Census Bureau', unit: 'years', short: 'Population',
+    vintage: 'Yearly population estimates, 2025 edition', href: '/compare?what=places',
+    note: 'These are estimates for July 1 of each year. Each new edition revises the earlier years. The changes given for 2020 cover part of the year only.' },
+  { id: 'county-conditions', label: 'Income, homes and schooling', provider: 'U.S. Census Bureau', unit: 'five-year periods', short: 'Income and homes',
+    vintage: 'American Community Survey, five years at a time, ending 2014, 2019 and 2024', href: '/compare?what=places',
+    note: 'These are survey estimates, each with a margin of error. A county can have a record and still miss some of the figures.' },
+  { id: 'county-drought', label: 'Drought', provider: 'U.S. Drought Monitor', unit: 'weeks', short: 'Drought',
+    vintage: 'Weekly drought maps, 2020 to 2025', href: '/labs/county-drought',
+    note: 'This counts weeks that were mapped, not days of drought. A week with no drought still counts.' },
+  { id: 'air-and-health', label: 'Air quality', provider: 'U.S. Environmental Protection Agency', unit: 'years', short: 'Air quality',
+    vintage: 'Yearly air quality by county, 2000 to 2025', href: '/compare?what=places',
+    note: 'Only years with a working air monitor appear, and a year may have days missing. No record does not mean clean air.' },
 ]);
 
 export const COVERAGE_STATES = Object.freeze({
-  'not-checked': 'Not checked', checking: 'Checking', unavailable: 'Unavailable',
-  present: 'Records present', empty: 'No records here',
+  'not-checked': 'Not loaded yet', checking: 'Loading', unavailable: 'Did not load',
+  present: 'Has records', empty: 'No records',
 });
 const known = new Map(KANSAS_COUNTIES.map(county => [county.fips, county.name]));
 const blank = state => ({ state, records: null, periodsPresent: null, periodsExamined: null,
@@ -36,10 +36,10 @@ function summarizeSource(definition, input, descriptor, droughtManifest) {
   const state = input?.state === 'loading' ? 'checking' : input?.state === 'unavailable' ? 'unavailable' : 'not-checked';
   const cells = new Map(KANSAS_COUNTIES.map(county => [county.fips, blank(state)]));
   const metadata = { ...definition, state, records: null, countiesPresent: null, countiesAbsent: null,
-    countiesPartial: null, periodsExamined: null, periodLabel: 'Awaiting verified records', sourceUrls: [],
+    countiesPartial: null, periodsExamined: null, periodLabel: 'Not loaded yet', sourceUrls: [],
     capturedAt: descriptor?.retrievedAt ?? null, path: descriptor?.path ?? null,
     sha256: descriptor?.sha256 ?? null, bytes: descriptor?.bytes ?? null,
-    error: state === 'unavailable' ? 'The captured file could not be read and verified. Retry this source.' : null };
+    error: state === 'unavailable' ? 'This file did not load. Try it again.' : null };
   if (input?.state !== 'ready') return { metadata, cells };
   try {
     if (!descriptor || !/^[a-f0-9]{64}$/.test(descriptor.sha256) || !Number.isInteger(descriptor.records)) fail();
@@ -64,7 +64,7 @@ function summarizeSource(definition, input, descriptor, droughtManifest) {
         periodLabel = years.map(year => String(year - 4) + '–' + year).join(', ');
       } else {
         periods = annualPeriods(descriptor);
-        periodLabel = periods[0] + '–' + periods.at(-1) + (definition.id === 'census-mosaic' ? ' · July 1 estimates' : ' · calendar years');
+        periodLabel = periods[0] + '–' + periods.at(-1) + (definition.id === 'census-mosaic' ? ', on July 1' : '');
       }
       const seen = new Set();
       for (const row of bundle.data.records) {
@@ -92,7 +92,7 @@ function summarizeSource(definition, input, descriptor, droughtManifest) {
       periodsExamined: periods.length, periodLabel, sourceUrls, error: null } };
   } catch {
     return { cells: new Map(KANSAS_COUNTIES.map(county => [county.fips, blank('unavailable')])),
-      metadata: { ...metadata, state: 'unavailable', error: 'County coverage validation failed. No record counts are shown for this source.' } };
+      metadata: { ...metadata, state: 'unavailable', error: 'This file did not pass its check, so no counts are shown for it.' } };
   }
 }
 

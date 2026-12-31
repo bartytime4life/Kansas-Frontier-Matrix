@@ -39,7 +39,7 @@ async function setup(t, loader) {
     if (typeof node.type === 'function') return expand(node.type(node.props));
     return { ...node, props: { ...node.props, children: expand(node.props?.children) } };
   }
-  return { harness, requests, downloads, render: () => expand(harness.render(harness.exports.default, { droughtManifest: manifest })) };
+  return { harness, requests, downloads, render: () => expand(harness.render(harness.exports.default, { droughtManifest: manifest, width: 1, height: 1, counties: [] })) };
 }
 
 test('the actual board starts not checked, counts all105 and filters without changing the full export', async t => {
@@ -78,7 +78,7 @@ test('one unavailable file retains successful counts and its own Retry recovers 
   assert.equal(nodes(tree, node => node.type === 'td' && node.props['data-state'] === 'unavailable').length, 105);
   assert.equal(nodes(tree, node => node.type === 'td' && node.props['data-state'] === 'present').length, 315);
   failAir = false;
-  findNode(tree, node => node.type === 'button' && text(node) === 'Retry monitored air').props.onClick();
+  findNode(tree, node => node.type === 'button' && text(node) === 'Try air quality again').props.onClick();
   ui.render(); ui.harness.commit(); await settle(); tree = ui.render();
   assert.match(text(tree), /4 of 4 files loaded/);
   assert.deepEqual(ui.requests.map(request => request.id), ['census-mosaic', 'county-conditions', 'county-drought', 'air-and-health', 'air-and-health']);

@@ -575,6 +575,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await labsCardClick(p, topic);
     await p.wait(`(${topic})?.getAttribute('aria-pressed')==='true'`, 'Health & medicine applies its own comparison');
     const issue = `document.querySelector('[aria-labelledby="pulse-source-pages"] select')`;
+    await p.evaluate(`document.querySelector('[aria-labelledby="pulse-source-pages"]').closest('details').open = true`);
     const filter = `document.querySelector('[aria-labelledby="pulse-source-pages"] input[type="checkbox"]')`;
     const preserved = `(${topic})?.getAttribute('aria-pressed')==='true' && (${issue})?.value==='1900-01-04' && (${filter})?.checked===false && document.querySelectorAll('[aria-labelledby="pulse-source-pages"] li').length===12`;
     await p.evaluate(`(${issue}).focus()`);
