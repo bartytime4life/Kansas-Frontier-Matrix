@@ -11,9 +11,14 @@ import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
 import {getRecordPreview,ReportFigure} from '../record-figures.jsx';
 import '../record-research.css';
 import styles from './terrain.module.css';
-import LabTools from '../lab-tools.jsx';
+import RowsOverTime from '../rows-over-time.jsx';
+import { LabControls, LabEnd, LabEndMore, LabOpening, LabPart, LabPicture, LabSay } from '../lab-frame.jsx';
+import { previewAttachment, startResearchReport } from '../research-reports.mjs';
 const regionalGround=getRecordPreview('neon-terrain');
 
+// The ground is brown, as the land is on a school map.
+const GROUND = '#c39a6b';
+const figure = value => value.toLocaleString('en-US');
 const DEFAULT_CONTROLS = { view: 'chart', metric: 'chm_m', xMetric: 'chm_m', yMetric: 'surface_above_ground_m' };
 
 export function TerrainAnalysis({ dataset, controller }) {
@@ -42,28 +47,56 @@ export function TerrainAnalysis({ dataset, controller }) {
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return <section className={styles.analysis} aria-labelledby="terrain-analysis-title">
-    <div className={styles.sectionTitle}><div><p>Charts</p><h2 id="terrain-analysis-title">How the heights are spread</h2></div><div className={styles.exports}>
+    <div className={styles.sectionTitle}><h3 id="terrain-analysis-title">The Konza measurements, as charts</h3><div className={styles.exports}>
       <button type="button" onClick={() => { const csv = toCSV(bundle, { controls: linkedControls, time: null }); downloadCSV(csv.filename, csv.rows); }}>Download this selection (CSV)</button>
       <button type="button" onClick={saveReceipt}>Download the figures (JSON)</button>
     </div></div>
     <p className={styles.scope}>These figures come from evenly spaced points, not from every measurement. Your filters change the charts, the table and the download.</p>
-    <p className={styles.caution}>Spatial neighbors are dependent. Relationships are descriptive; DSM − DTM is arithmetically coupled to ground and surface elevation. Provider CHM is a separate product. No significance, field accuracy, species, biomass, carbon or change is inferred.</p>
+    <p className={styles.caution}>These charts describe one square kilometer on the days it was measured. They cannot say which plants grow there, how much they weigh, or what is changing.</p>
     <RecordLab bundle={bundle} time={null} controls={linkedControls} onControls={change}/>
     <GuidedReportActions ready={true} capture={()=>terrainGuideReport(dataset,linkedControls)} description="Adds the samples you selected and their figures."/>
         <details className={styles.limits}><summary>Sources and method</summary><ul>{bundle.data.limits.map(limit => <li key={limit}>{limit}</li>)}</ul></details>
   </section>;
 }
 
-export default function TerrainScience() {
-  const controller = useNeonLidarPreview();
+/** @param {{ ground?: ReturnType<typeof import('./ground-line.mjs').groundLine> | null }} props */
+export default function TerrainScience({ ground = null }) {
+  const controller = useNeonLidarPreview(), [failed, setFailed] = useState('');
   const dataset = useMemo(() => controller.pilotReceipt ? createNeonScienceDataset(controller.pilotReceipt) : null, [controller.pilotReceipt]);
+  const points = ground?.points ?? [], first = points[0], last = points.at(-1);
+  const rows = useMemo(() => ground ? [{ name: '', items: ground.points.map(point => point.feet === null ? null : [[0, point.feet, GROUND]]) }] : [], [ground]);
+  const say = point => `${figure(point.miles)} miles from the Colorado line: ${point.feet === null ? 'no height' : `${figure(point.feet)} feet`}`;
+  const reportRegion = () => { try { window.location.assign(startResearchReport(previewAttachment('neon-terrain'))); } catch (error) { setFailed(error.message || 'The report could not be started.'); } };
   return <div className={styles.page}>
     <main className={styles.main}>
-      <section className={styles.intro}><h1>Terrain and vegetation</h1><p>See the ground and the plants above it on one square kilometer of the Konza Prairie.</p><LabTools/></section>
-      <NeonLidarWorkspace controller={controller} embedded/>
-      <div className={styles.datasetStrip} aria-label="Available provider pilot"><span><b>Konza Prairie</b> Kansas · 1 km tile</span><span><b>Historical acquisition</b> Catalog September 2024</span><span><b>Measured in 2024</b> A sample, not every point</span></div>
-      <LidarSourcePanel/>
-      {dataset ? <TerrainAnalysis key={dataset.id} dataset={dataset} controller={controller}/> : <section className={styles.analysisEmpty} aria-labelledby="terrain-analysis-empty"><p className={styles.eyebrow}>Charts</p><h2 id="terrain-analysis-empty">The wider region, while the Konza measurements load</h2><p>{controller.preview ? 'Your own file stays in the viewer above. The charts here work only with the Konza Prairie measurements.' : 'Load the Konza Prairie pilot above to compare distributions, inspect quartiles and missingness, choose relationship axes, and download the selected source samples.'}</p><p>The line below is the ground across the whole region, from the U.S. Geological Survey. It says nothing about plants.</p><GuidedReportActions ready={false} capture={()=>null} label="Put the Konza samples in a report"/><ReportFigure chart={regionalGround}/><p>{regionalGround.scope}</p><p>{regionalGround.note}</p><p><a href={regionalGround.sourceUrl} target="_blank" rel="noreferrer">USGS 3DEP source</a> · <Link href="/terrain">Open regional 3D terrain ↗</Link></p><p>Measured by the National Ecological Observatory Network. Free to use.</p></section>}
-    </main><footer className={styles.footer}><span>Terrain and vegetation</span><Link href="/science">Return to the labs ↑</Link></footer>
+      <LabOpening question="How far does Kansas slope from west to east?">
+        <LabPicture note={ground && 'One bar is the height of the ground at one spot, every four miles or so.'}>
+          {ground && <RowsOverTime dates={points.map(point => String(point.miles))} rows={rows} max={4200} lines={[{ at: 2000, label: '2,000 feet' }]} marks={ground.towns} chosen={0} name="The height of the ground across the middle of Kansas, west to east" tell={at => say(points[at])} />}
+        </LabPicture>
+        {ground && <LabSay>Across the middle of Kansas, the ground drops from <strong>{figure(first.feet)} feet</strong> in the west to <strong>{figure(last.feet)} feet</strong> in the east, over about {figure(Math.round(ground.long / 10) * 10)} miles.</LabSay>}
+        <LabControls><Link className={styles.open} href="/terrain">See the land in 3D</Link></LabControls>
+      </LabOpening>
+
+      <LabPart title="Ground and plants on the Konza Prairie" hint="One square kilometer, measured from the air in 2024"><NeonLidarWorkspace controller={controller} embedded/></LabPart>
+      <LabPart title="How the Konza heights are spread" hint="Charts, a table and a report">
+        {dataset ? <TerrainAnalysis key={dataset.id} dataset={dataset} controller={controller}/> : <div className={styles.analysisEmpty}><p>{controller.preview ? 'Your own file stays in the viewer above. The charts here work only with the Konza Prairie measurements.' : 'The charts use the Konza Prairie measurements, which load only when you ask.'}</p><button type="button" disabled={controller.reading} onClick={() => void controller.loadPilot()}>{controller.reading ? 'Loading…' : 'Load the Konza Prairie measurements'}</button><p role="status">{controller.failed ? controller.notice : ''}</p></div>}
+      </LabPart>
+      <LabPart title="Sources and method"><section id="terrain-sources" className={styles.sources} aria-label="Sources and method">
+        <h3>The line across Kansas</h3>
+        <p>The heights are from the U.S. Geological Survey, along {ground ? ground.latitude.toFixed(1) : '38.5'}° north, copied on <time dateTime={regionalGround.retrievedAt}>{String(regionalGround.retrievedAt).slice(0, 10)}</time>. The bars start at sea level, so the slope is far steeper in the picture than on the land. A hill or a valley between two bars does not show.</p>
+        <p>{regionalGround.note}</p>
+        <details className={styles.limits}><summary>The same line, as it goes into a report</summary><ReportFigure chart={regionalGround}/><p>{regionalGround.scope}</p></details>
+        <p><a href={regionalGround.sourceUrl} target="_blank" rel="noreferrer">USGS 3DEP source ↗</a> · <a href="/data/terrain/kansas-ground-overview-v1.json">The file used here</a></p>
+        <h3>The Konza Prairie</h3>
+        <p>Measured by the National Ecological Observatory Network in September 2024, one square kilometer. Free to use. The page shows a sample, not every point.</p>
+        <LidarSourcePanel/>
+      </section></LabPart>
+      <LabEnd>
+        {!dataset && <GuidedReportActions small ready={false} capture={()=>null} label="Put the Konza samples in a report"/>}
+        <button type="button" onClick={reportRegion}>Make a report about the region</button>
+        <LabEndMore title="Related labs"><nav className={styles.related} aria-label="Related labs"><Link href="/labs/river-flow">River flow</Link><Link href="/labs/flint-hills-fires">Flint Hills fires</Link><Link href="/field-lab">Field Lab</Link><Link href="/science">All labs</Link></nav></LabEndMore>
+        {failed && <p role="alert">{failed}</p>}
+      </LabEnd>
+    </main>
   </div>;
 }

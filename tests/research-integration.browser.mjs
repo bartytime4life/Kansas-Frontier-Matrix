@@ -22,6 +22,8 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
  const native=await createCompletedDownloadReader(b,downloads,{timeoutMs:20000});t.after(()=>native.dispose());
  const title='Kansas integrated research QA',captured=[];
  const button=(label,within='')=>`[...document.querySelectorAll(${JSON.stringify((within?within+' ':'')+'button')})].find(e=>e.textContent.trim()===${JSON.stringify(label)}&&!e.disabled)`;
+ // A lab's last row says it shorter than a card does.
+ const adds=within=>`(${button('Add selection to report',within)}||${button('Add to a report',within)})`;
  const activate=async expression=>{await p.wait(`(${expression})`,'reachable native action');await evaluate(`(()=>{const e=${expression};e.scrollIntoView({block:'center',behavior:'instant'});e.focus();})()`);await p.key('Enter','Enter',13);};
  const shot=async(name,selector)=>{if(!process.env.KFM_WORKSPACE_SCREENSHOTS)return;await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start',behavior:'instant'})`);await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});const s=await p.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,`integrated-${name}-${width}.png`),Buffer.from(s.data,'base64'));};
  const atlas=async()=>{await p.call('Page.navigate',{url:new URL('/labs',origin).href});await p.wait(`document.readyState==='complete'&&document.querySelectorAll('.kfm-record-card').length===21&&document.querySelectorAll('.kfm-record-card a[data-research-tool]').length===${tools.length}`,'all 21 collections and supporting views have streamed');};
@@ -39,10 +41,10 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
   const tool=tools.find(t=>t.id===study.id),link=`document.querySelector('a[data-research-tool="${study.id}"]')`;
   if(i)await atlas();
   await p.documentAfter(new URL(tool.href,origin).href,()=>activate(link));
-  await p.wait(`(${button('Add selection to report',study.action)})&&Object.keys(${button('Add selection to report',study.action)}).some(k=>k.startsWith('__reactProps$'))`,study.id+' verified applied report action');
+  await p.wait(`${adds(study.action)}&&Object.keys(${adds(study.action)}).some(k=>k.startsWith('__reactProps$'))`,study.id+' verified applied report action');
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true,study.id+' keeps document within viewport');
   await shot(study.id,study.action);
-  await p.documentAfter(new URL('/labs/reports?attach=1',origin).href,()=>activate(button('Add selection to report',study.action)));
+  await p.documentAfter(new URL('/labs/reports?attach=1',origin).href,()=>activate(adds(study.action)));
   await p.wait(`document.body?.textContent.includes('Source section ready to attach')`,'source handoff '+study.id);
   const attachment=await evaluate(`JSON.parse(sessionStorage.getItem('kfm-research-report-attachment-v1'))`);captured.push(attachment);
   assert.equal(attachment.sourceBindings.length,study.bindings);study.check(attachment);
@@ -70,7 +72,7 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
  // Reopen the paired study from the combined report, including both prior
  // snapshot identities; it must be ready without an implicit capture switch.
  const paired=captured[2];await activate(`document.querySelector(${JSON.stringify('.kfm-report-attachment a[href="'+paired.labUrl+'"]')})`);
- await p.wait(`location.pathname==='/labs/soil-profile'&&(${button('Add selection to report','#soil-paired-report-actions')})`,'paired report replay is verified in the actual lab');
+ await p.wait(`location.pathname==='/labs/soil-profile'&&${adds('#soil-paired-report-actions')}`,'paired report replay is verified in the actual lab');
  assert.equal(await evaluate(`new URLSearchParams(location.search).get('primarySnapshot')`),paired.view.settings.primarySnapshot);
  assert.equal(await evaluate(`new URLSearchParams(location.search).get('otherSnapshot')`),paired.view.settings.otherSnapshot);
  await p.call('Page.navigate',{url:new URL('/science?show=all',origin).href});

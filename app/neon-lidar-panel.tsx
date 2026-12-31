@@ -6,12 +6,12 @@ import { neonElevationDomain, neonLidarProbe, neonLidarProfile, neonSampleColor,
 import { readNeonLidarPilot, type NeonPilotReceipt } from "./neon-lidar-pilot-client";
 import styles from "./neon-lidar-panel.module.css";
 
-const MODES: { kind: NeonLidarMode; label: string; short: string }[] = [
-  { kind: "dtm", label: "Ground elevation", short: "DTM" },
-  { kind: "dsm", label: "Surface elevation", short: "DSM" },
-  { kind: "chm", label: "Canopy height", short: "CHM" },
+const MODES: { kind: NeonLidarMode; label: string }[] = [
+  { kind: "dtm", label: "The ground" },
+  { kind: "dsm", label: "Tops of everything" },
+  { kind: "chm", label: "Height of plants" },
 ];
-const INITIAL_NOTICE = "Choose a prepared local JSON to compare terrain, surface and canopy at the same location.";
+const INITIAL_NOTICE = "Nothing is loaded yet.";
 const meters = (value: number | null) => value === null ? "NoData" : `${value.toFixed(2)} m`;
 const coordinate = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const coordinateIndex = (input: string, limit: number): number | null => /^\d+$/.test(input) && Number.isInteger(Number(input)) && Number(input) >= 1 && Number(input) <= limit ? Number(input) - 1 : null;
@@ -163,10 +163,10 @@ export function useNeonLidarPreview() {
   }
   async function loadPilot() {
     const request = session.begin();
-    setPreview(null); setPilotReceipt(null); setCoordinateDraft({ row: "", column: "" }); setReading(true); setFailed(false); setNotice("Loading the dev-processed Konza Prairie preview…");
+    setPreview(null); setPilotReceipt(null); setCoordinateDraft({ row: "", column: "" }); setReading(true); setFailed(false); setNotice("Loading the Konza Prairie measurements…");
     try {
       const receipt = await readNeonLidarPilot(request.signal);
-      if (request.current()) { setPreview(receipt.preview); setPilotReceipt(receipt); setNotice("Dev-processed provider preview loaded. Scientific review remains pending; nothing has been admitted or released."); }
+      if (request.current()) { setPreview(receipt.preview); setPilotReceipt(receipt); setNotice("The measurements are open. Nobody has checked yet how exact they are."); }
     } catch (error: unknown) { if (request.current()) { setFailed(true); setNotice(error instanceof Error ? error.message : "The Konza Prairie preview is unavailable. Import a prepared file or try again later."); } }
     finally { if (request.current()) setReading(false); }
   }
@@ -220,25 +220,25 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
       <p>Load the Konza Prairie measurements, or open a file you prepared yourself.</p>
       <p>Use a Kansas NEON tile from Konza Prairie (KONZ), the Konza agricultural site (KONA), or the University of Kansas Field Station (UKFS). These site tiles do not cover all of Kansas.</p>
     </div> : <>
-      {pilotReceipt && <div className={styles.pilotReview}><p><strong>From the National Ecological Observatory Network.</strong> How exact the heights are has not been checked independently.</p><p className={pilotReceipt.cache.state === "stale" ? styles.warning : styles.precision}>Cache {pilotReceipt.cache.state} · <time dateTime={pilotReceipt.cache.at}>{pilotReceipt.cache.at}</time>{pilotReceipt.cache.state === "stale" ? ". This cached preview is stale; it is not a new observation." : ". Acquisition dates remain separate from cache time."}</p><p className={styles.warning}>Native CHM maximum {pilotReceipt.review.canopy_native_max_m.toFixed(2)} m; {pilotReceipt.review.canopy_native_cells_above_50m} native cells above 50 m. Outliers retained for review, not identified as trees.</p></div>}
+      {pilotReceipt && <div className={styles.pilotReview}><p><strong>From the National Ecological Observatory Network.</strong> How exact the heights are has not been checked independently.</p><p className={pilotReceipt.cache.state === "stale" ? styles.warning : styles.precision}>Copied from the source <time dateTime={pilotReceipt.cache.at}>{pilotReceipt.cache.at}</time>{pilotReceipt.cache.state === "stale" ? ". This copy is an old one. It is not a new measurement." : ". The measuring was done in 2024."}</p><p className={styles.warning}>The tallest plant reading is {pilotReceipt.review.canopy_native_max_m.toFixed(2)} m; {pilotReceipt.review.canopy_native_cells_above_50m} points read above 50 m. They may be errors. We left them in, and do not call them trees.</p></div>}
       {preview.data_kind === "synthetic-test" && <p className={styles.synthetic}><strong>Synthetic test grid · not observed terrain.</strong> These analytic values demonstrate the viewer and do not describe this NEON site.</p>}
-      <div className={styles.identity}><strong>{preview.source.site}</strong><span>Catalog month {preview.source.month}</span><span>Recorded run {preview.source.acquisition_run}</span><span>{preview.source.release}</span><code>{preview.source.tile}</code></div>
+      <div className={styles.identity}><strong>{preview.source.site}</strong><span>Listed under {preview.source.month}</span></div>
       <div className={styles.modeControls} role="group" aria-label="Raster surface">
-        {MODES.map(item => <button key={item.kind} type="button" aria-pressed={mode === item.kind} onClick={() => setMode(item.kind)}><span>{item.short}</span>{item.label}</button>)}
+        {MODES.map(item => <button key={item.kind} type="button" aria-pressed={mode === item.kind} onClick={() => setMode(item.kind)}>{item.label}</button>)}
       </div>
       <div className={styles.lab}>
         <figure className={styles.figure}>
           <div className={styles.northBounds}><span>{coordinate(preview.grid.bounds[0])} E</span><span>{coordinate(preview.grid.bounds[3])} N</span></div>
           <GridCanvas preview={preview} mode={mode} selected={selected} hover={!embedded} select={selection => setCoordinateDraft(previous => { const row = String(selection.row + 1), column = String(selection.column + 1); return previous.row === row && previous.column === column ? previous : { row, column }; })} descriptionId={`${id}-canvas-description`} />
           <div className={styles.southBounds}><span>{coordinate(preview.grid.bounds[1])} N</span><span>{coordinate(preview.grid.bounds[2])} E</span></div>
-          <figcaption id={`${id}-canvas-description`}>North up · native projected meters. Each block is one nearest source sample; no interpolation. {embedded ? "Click or tap" : "Hover or tap"} to probe, or use row and column.</figcaption>
+          <figcaption id={`${id}-canvas-description`}>North is up. Each block is one measured point; nothing between them is guessed. {embedded ? "Click or tap" : "Hover or tap"} a block to read it, or use row and column.</figcaption>
           <div className={styles.legend} aria-label={mode === "chm" ? "Fixed canopy legend, 0 to 30 meters" : "Shared ground and surface elevation legend"}>
             <div className={styles.legendBar} />
             <div className={styles.legendLabels}><span>{mode === "chm" ? "0 m" : domain ? meters(domain[0]) : "No elevation samples"}</span><span>{mode === "chm" ? "30 m" : domain ? meters(domain[1]) : ""}</span></div>
-            <p>{mode === "chm" ? "Fixed canopy scale. Values above 30 m use the upper color and an orange corner." : "Shared DTM / DSM scale, held constant when switching elevation surfaces."}</p>
+            <p>{mode === "chm" ? "Plants taller than 30 m have the last color and an orange corner." : "The ground and the tops share one scale."}</p>
           </div>
-          <p className={styles.coverage}>{covered.toLocaleString("en-US")} / {preview.grid.width ** 2} samples present · {preview.grid.preview_resolution_m.toLocaleString("en-US", { maximumFractionDigits: 3 })} m preview of 1 m source{mode === "chm" && saturated > 0 ? ` · ${saturated} above 30 m` : ""}</p>
-          <p className={styles.noData}><span aria-hidden="true" />Hatching = NoData. Zero is a valid value.</p>
+          <p className={styles.coverage}>{covered.toLocaleString("en-US")} / {preview.grid.width ** 2} points, one every {preview.grid.preview_resolution_m.toLocaleString("en-US", { maximumFractionDigits: 3 })} m{mode === "chm" && saturated > 0 ? ` · ${saturated} above 30 m` : ""}</p>
+          <p className={styles.noData}><span aria-hidden="true" />Hatched means no reading. Zero is a real reading.</p>
         </figure>
         <aside className={styles.probe} aria-labelledby={`${id}-probe-heading`}>
           <p className={styles.eyebrow}>One point, in meters</p><h3 id={`${id}-probe-heading`}>Read the same place</h3>
@@ -246,20 +246,20 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
             <label htmlFor={`${id}-row`}>Row · north to south<input id={`${id}-row`} type="number" min={1} max={preview.grid.height} step={1} placeholder={`1–${preview.grid.height}`} value={coordinateDraft.row} onChange={event => selectAxis("row", event.target.value)} /></label>
             <label htmlFor={`${id}-column`}>Column · west to east<input id={`${id}-column`} type="number" min={1} max={preview.grid.width} step={1} placeholder={`1–${preview.grid.width}`} value={coordinateDraft.column} onChange={event => selectAxis("column", event.target.value)} /></label>
           </div>
-          {!probe ? <p className={styles.probePrompt}>Select a cell to read all three original samples and their source position.</p> : <>
-            <p className={styles.position}>Nearest 1 m source sample<br /><strong>{coordinate(probe.easting)} E / {coordinate(probe.northing)} N</strong></p>
+          {!probe ? <p className={styles.probePrompt}>Choose a block to read its three heights.</p> : <>
+            <p className={styles.position}>Where it is<br /><strong>{coordinate(probe.easting)} E / {coordinate(probe.northing)} N</strong></p>
             <dl className={styles.values}>
-              <div><dt>DTM · ground elevation</dt><dd>{meters(probe.dtm)}</dd></div>
-              <div><dt>DSM · surface elevation</dt><dd>{meters(probe.dsm)}</dd></div>
-              <div><dt>Provider CHM · canopy height</dt><dd>{meters(probe.chm)}</dd></div>
-              <div className={styles.difference}><dt>DSM − DTM · surface above ground</dt><dd>{meters(probe.surfaceAboveGround)}</dd></div>
+              <div><dt>The ground</dt><dd>{meters(probe.dtm)}</dd></div>
+              <div><dt>The top of what stands there</dt><dd>{meters(probe.dsm)}</dd></div>
+              <div><dt>Height of the plants</dt><dd>{meters(probe.chm)}</dd></div>
+              <div className={styles.difference}><dt>The top minus the ground</dt><dd>{meters(probe.surfaceAboveGround)}</dd></div>
             </dl>
-            <p>DSM − DTM includes structures; it is a separate source difference, not the provider CHM.</p>
+            <p>The top minus the ground also counts buildings. The height of the plants is a separate measurement.</p>
             {probe.differenceIssue === "negative" && <p className={styles.warning}>The surface reads lower than the ground here. That is a measuring error, shown as it is.</p>}
             {probe.differenceIssue === "nonfinite" && <p className={styles.warning}>These two readings don’t fit together, so no difference is shown.</p>}
-            {probe.chm === 0 && <p className={styles.warning}>Zero CHM does not establish bare earth. Heights below the sensor-dependent floor may be suppressed.</p>}
+            {probe.chm === 0 && <p className={styles.warning}>Zero does not mean bare earth. Very low plants may not register.</p>}
           </>}
-          <p className={styles.precision}>Two decimals express display precision, not measurement accuracy. Sampling omits detail between preview cells.</p>
+          <p className={styles.precision}>Two decimals do not mean it is that exact. What lies between the points does not show.</p>
         </aside>
       </div>
       <SampleProfile preview={preview} selected={selected} select={selection => setCoordinateDraft({ row: String(selection.row+1), column: String(selection.column+1) })} id={`${id}-profile`} />
@@ -268,7 +268,7 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
         <dl className={styles.metadata}>
           <div><dt>Prepared</dt><dd><time dateTime={preview.generated_at}>{preview.generated_at}</time></dd></div>
           <div><dt>Attribution</dt><dd>{preview.source.attribution}</dd></div>
-          <div><dt>Recorded acquisition run</dt><dd>{preview.source.acquisition_run}</dd></div>
+          <div><dt>Recorded acquisition run</dt><dd>{preview.source.acquisition_run} · {preview.source.release}</dd></div><div><dt>Tile</dt><dd>{preview.source.tile}</dd></div>
           <div><dt>Vertical reference</dt><dd>{preview.source.vertical_reference}<br />{preview.source.vertical_reference_basis}</dd></div>
           <div><dt>Recorded canopy floor</dt><dd>{preview.source.canopy_floor_m === null ? "Unknown" : `${preview.source.canopy_floor_m} m`}. {preview.source.canopy_floor_basis}</dd></div>
         </dl>

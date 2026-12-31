@@ -9,6 +9,7 @@ import * as recordModel from '../app/living-welcome/stories/record-model.mjs';
 import * as scienceModel from '../app/living-welcome/stories/science-model.mjs';
 import * as kit from '../app/living-welcome/stories/story-kit.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
+import {groundLine} from '../app/labs/terrain/ground-line.mjs';
 import {terrainGuideReport} from '../app/labs/guided-report-model.mjs';
 import previews from '../app/labs/record-previews.json' with {type:'json'};
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
@@ -29,19 +30,19 @@ function receiptFixture() {
       source: { site: 'KONZ', month: '2024-09', acquisition_run: '2024_KONZ_10', release: 'RELEASE-2026', tile, attribution: 'Analytic unit-test fixture; not a real provider observation', horizontal_crs: 'PROJCRS["Test projected reference"]', vertical_reference: 'Unverified test reference', vertical_reference_basis: 'Unit-test fixture', canopy_floor_m: null, canopy_floor_basis: 'Unknown', files: ['dtm','dsm','chm'].map((kind, index) => ({ kind, name: `${tile}_${kind.toUpperCase()}.tif`, product: kind === 'chm' ? 'DP3.30015.001' : 'DP3.30024.001', bytes: 1000, sha256: String(index+1).repeat(64) })) },
       grid: { width: 8, height: 8, bounds: [706000,4336000,707000,4337000], source_resolution_m: 1, preview_resolution_m: 125, sampling: 'nearest-neighbor', dtm: Array(64).fill(309.65), dsm: Array(64).fill(321.65), chm: [0,null,...Array(62).fill(12.25)] }, lifecycle: 'local-preview-only', source_admitted: false, released: false } };
 }
-const componentImports = (controller, extra = {}) => ({ '../../lidar-source-panel': { LidarSourcePanel: 'lidar-catalog' }, 'next/link': { default: 'a' }, '../../neon-lidar-panel': { useNeonLidarPreview: () => controller, NeonLidarWorkspace: 'raster-workspace' }, '../../neon-lidar-science': adapter, '../../living-welcome/stories/record-lab.jsx': { default: 'record-lab', toCSV: (bundle, options) => recordModel.recordsCSV(bundle, options) }, '../../living-welcome/stories/story-kit.mjs': kit, './terrain.module.css': css, '../record-research.css':{}, '../record-figures.jsx':{getRecordPreview:id=>previews[id],ReportFigure:'figure'}, ...extra });
+const componentImports = (controller, extra = {}) => ({ '../../lidar-source-panel': { LidarSourcePanel: 'lidar-catalog' }, 'next/link': { default: 'a' }, '../../neon-lidar-panel': { useNeonLidarPreview: () => controller, NeonLidarWorkspace: 'raster-workspace' }, '../../neon-lidar-science': adapter, '../../living-welcome/stories/record-lab.jsx': { default: 'record-lab', toCSV: (bundle, options) => recordModel.recordsCSV(bundle, options) }, '../../living-welcome/stories/story-kit.mjs': kit, './terrain.module.css': css, '../record-research.css':{}, '../record-figures.jsx':{getRecordPreview:id=>previews[id],ReportFigure:'figure'}, '../research-reports.mjs':{previewAttachment:id=>id,startResearchReport:()=>'/labs/reports'}, ...extra });
 const controllerFor = receipt => ({ pilotReceipt: receipt, preview: receipt?.preview ?? null, coordinateDraft: { row: '', column: '' }, setCoordinateDraft(next) { this.coordinateDraft = next; } });
 
 test('the terrain route passes one exact loaded preview to raster and science and excludes a local-only import', async () => {
   const controller = controllerFor(receiptFixture());
   const harness = await componentHarness('app/labs/terrain/TerrainScience.jsx', componentImports(controller));
-  let tree = harness.render(harness.exports.default);
+  let tree = harness.render(harness.exports.default, {});
   const raster = findNode(tree, node => node.type === 'raster-workspace');
   const analysis = findNode(tree, node => typeof node.type === 'function' && node.type.name === 'TerrainAnalysis');
   assert.equal(raster.props.controller, controller); assert.equal(analysis.props.controller, controller);
   assert.equal(analysis.props.dataset.receipt.preview, controller.preview);
   controller.pilotReceipt = null;
-  tree = harness.render(harness.exports.default);
+  tree = harness.render(harness.exports.default, {});
   assert.equal(findNode(tree, node => typeof node.type === 'function' && node.type.name === 'TerrainAnalysis'), undefined);
   assert.equal(findNode(tree, node => node.type === 'raster-workspace').props.controller.preview, controller.preview);
   harness.dispose();
@@ -132,4 +133,14 @@ test('terrain is discoverable as a guided lab without entering static snapshot m
 test('NEON guided report binds the actual validated pilot source files and selected metric without sample coordinates',()=>{
  const dataset=adapter.createNeonScienceDataset(receiptFixture()),report=terrainGuideReport(dataset,{metric:'chm_m',minValue:'1',view:'chart'});
  assert.equal(report.mode,'view-receipt');assert.equal(report.sourceBindings.length,3);assert.equal(report.sourceHashes[0],'1'.repeat(64));assert.match(report.scope,/62 selected display-sample rows/);assert.match(report.note,/review|pending/);assert.doesNotMatch(JSON.stringify(report),/easting_m|northing_m|"latitude"|"longitude"|regional ground overview/);assert.throws(()=>terrainGuideReport(null,{}),/validated NEON/);
+});
+
+test('the line across Kansas keeps the real heights in order, inside the state, and never fills one in', async () => {
+  const { grid } = JSON.parse(await readFile('public/data/terrain/kansas-ground-overview-v1.json', 'utf8')), { points, towns, latitude, long } = groundLine(grid);
+  assert.equal(points.length, 92); assert.ok(Math.abs(latitude - 38.5) < 0.01); assert.equal(long, 403);
+  assert.deepEqual([points[0], points.at(-1)], [{ miles: 3, feet: 3841 }, { miles: 403, feet: 1037 }]);
+  assert.equal(points[0].feet, Math.round(grid.ground[48 * 96 + 2] * 3.28084), 'the first bar is the first height east of the Colorado line');
+  assert.deepEqual(towns.map(town => town.text), ['Tribune', 'Ness City', 'Great Bend', 'McPherson', 'Emporia', 'Ottawa']); assert.ok(towns.every((town, i) => !i || town.i > towns[i - 1].i));
+  const holed = { ...grid, ground: grid.ground.with(48 * 96 + 10, null) }; assert.equal(groundLine(holed).points[8].feet, null, 'a missing height stays missing');
+  assert.throws(() => groundLine({ ...grid, ground: [] }), /not complete/);
 });

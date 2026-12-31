@@ -86,8 +86,8 @@
 .sectionHead p { margin: 0; color: var(--muted); font-size: 13px; }
 .periods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .period, .chart, .recordDetail { padding: clamp(13px, 2.1vw, 22px); min-width: 0; }
-.page [data-period="earlier"] { --period: var(--early); }
-.page [data-period="later"] { --period: var(--late); }
+.page [data-period="earlier"] { --period: #5bb7e6; }
+.page [data-period="later"] { --period: #a9dcf5; }
 .period h3 { margin: 0; color: var(--period); font-size: 16px; }
 .median { margin: 4px 0 0; color: var(--period); }
 .median strong { font: clamp(27px, 4vw, 45px)/1.2 var(--kfm-font); font-variant-numeric: tabular-nums; }

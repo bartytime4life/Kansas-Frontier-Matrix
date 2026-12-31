@@ -7,11 +7,12 @@ import { dateAfterKey, dateMarks, dateUnder } from './rows-over-time-model.mjs';
 import styles from './rows-over-time.module.css';
 
 const FONT = 'Inter, ui-sans-serif, system-ui, sans-serif';
-/** rows: { name, items: ([from, to, color][] | null)[] }, one item for each date. lines: { at, label }. */
-export default function RowsOverTime({ dates, rows, min = 0, max, lines, chosen, name, tell, onPick }) {
-  const canvas = useRef(null), latest = useRef(null), wake = useRef(() => {}), [spot, setSpot] = useState(null);
-  const found = spot === null ? -1 : dates.indexOf(spot), at = found < 0 ? Math.max(0, Math.min(dates.length - 1, chosen)) : found;
-  useEffect(() => { latest.current = { dates, rows, min, max, lines, at }; wake.current(); });
+/** For a line across the land, dates are the places along it and marks: { i, text } names some of them.
+    rows: { name, items: ([from, to, color][] | null)[] }, one item for each date. lines: { at, label }. */
+export default function RowsOverTime({ dates, rows, min = 0, max, lines, marks = null, chosen, name, tell, onPick }) {
+  const canvas = useRef(null), latest = useRef(null), wake = useRef(() => {}), [spot, setSpot] = useState(null), [over, setOver] = useState(null);
+  const seen = over ?? spot, found = seen === null ? -1 : dates.indexOf(seen), at = found < 0 ? Math.max(0, Math.min(dates.length - 1, chosen)) : found;
+  useEffect(() => { latest.current = { dates, rows, min, max, lines, marks, at }; wake.current(); });
   useEffect(() => {
     const board = canvas.current, draw = board.getContext('2d'); let frame = 0, gone = false;
     const paint = () => {
@@ -33,17 +34,18 @@ export default function RowsOverTime({ dates, rows, min = 0, max, lines, chosen,
         const x = left + (now.at + 0.5) * slot; draw.fillStyle = '#ffe2a0'; draw.globalAlpha = 0.7; draw.fillRect(x - 0.5, top, 1, ground - top); draw.globalAlpha = 1; draw.beginPath(); draw.moveTo(x - 6, top - 7); draw.lineTo(x + 6, top - 7); draw.lineTo(x, top + 1); draw.fill();
       });
       draw.font = `500 13px ${FONT}`; draw.textAlign = 'left'; draw.fillStyle = '#aebdcb';
-      for (const mark of dateMarks(now.dates, width)) { const x = left + mark.i * slot; if (x + draw.measureText(mark.text).width < right) draw.fillText(mark.text, x, height - 5); }
+      let free = -1; for (const mark of now.marks ?? dateMarks(now.dates, width)) { const wide = draw.measureText(mark.text).width, x = left + mark.i * slot - (now.marks ? wide / 2 - slot / 2 : 0); if (x < free || x + wide >= right) continue; draw.fillText(mark.text, x, height - 5); free = now.marks ? x + wide + 12 : -1; }
     };
     wake.current = () => { if (!frame && !gone) frame = requestAnimationFrame(paint); }; const watch = new ResizeObserver(() => wake.current()); watch.observe(board); wake.current();
     return () => { gone = true; cancelAnimationFrame(frame); watch.disconnect(); };
   }, []);
+  // `over` is only the mouse passing by. A chosen date stays when the mouse leaves.
   // Choosing a date is the page's to remember when it wants to; otherwise it is remembered here.
-  const go = i => { setSpot(onPick ? null : dates[i]); onPick?.(i); };
-  const touch = event => { if (event.type === 'pointermove' && event.pointerType !== 'mouse' && !event.buttons) return; const box = event.currentTarget.getBoundingClientRect(), i = dateUnder(event.clientX - box.left, box.width, dates.length); if (event.type === 'pointerdown') go(i); else setSpot(dates[i]); };
+  const go = i => { setOver(null); setSpot(onPick ? null : dates[i]); onPick?.(i); };
+  const touch = event => { if (event.type === 'pointermove' && event.pointerType !== 'mouse' && !event.buttons) return; const box = event.currentTarget.getBoundingClientRect(), i = dateUnder(event.clientX - box.left, box.width, dates.length); if (event.type === 'pointerdown') go(i); else setOver(dates[i]); };
   const keys = event => { const to = dateAfterKey(event.key, at, dates.length); if (to === null) return; event.preventDefault(); go(to); };
   return <div className={styles.rows}>
     <p className={styles.read} aria-hidden="true">{tell(at)}</p>
-    <div className={styles.board}><canvas ref={canvas} aria-hidden="true" /><div className={styles.touch} role="slider" tabIndex={0} aria-label={name} aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={at + 1} aria-valuetext={tell(at)} onPointerDown={touch} onPointerMove={touch} onPointerUp={event => { if (event.pointerType !== 'mouse' && spot) go(at); }} onPointerLeave={event => { if (event.pointerType === 'mouse') setSpot(null); }} onKeyDown={keys} /></div>
+    <div className={styles.board}><canvas ref={canvas} aria-hidden="true" /><div className={styles.touch} role="slider" tabIndex={0} aria-label={name} aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={at + 1} aria-valuetext={tell(at)} onPointerDown={touch} onPointerMove={touch} onPointerUp={event => { if (event.pointerType !== 'mouse' && over) go(at); }} onPointerLeave={event => { if (event.pointerType === 'mouse') setOver(null); }} onKeyDown={keys} /></div>
   </div>;
 }

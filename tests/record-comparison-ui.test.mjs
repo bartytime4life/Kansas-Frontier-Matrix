@@ -49,7 +49,7 @@ test('default Energy Shift category cohorts contain their real rows while the ma
   const { tree, props } = comparisonProps(harness, energy, {}, null, value => { changed = value; });
   assert.equal(props.records.length, 65, 'the main instrument still selects only Total consumption');
   assert.ok(props.records.every(row => row.series === 'Total consumption'));
-  assert.equal(text(findNode(tree, node => node.props?.className === 'record-selection-count')), '65of 1,690 source records selected');
+  assert.equal(text(findNode(tree, node => node.props?.className === 'record-selection-count')), '65of 1,690 records shown');
   const comparison = harness.render(harness.exports.Compare, props);
   const cohorts = nodes(comparison, node => node.props?.className === 'record-cohort');
   assert.equal(cohorts.length, 2);

@@ -1,0 +1,5 @@
+.dots { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 4px; }
+.dots .read.read { margin: 0; min-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 700 15px/1.35 var(--kfm-font); color: var(--kfm-gold); font-variant-numeric: tabular-nums; }
+.board { position: relative; flex: 1; min-height: 0; } .board svg { position: absolute; inset: 0; display: block; }
+.axis { font: 500 13px var(--kfm-font); fill: #aebdcb; } .named { font: 700 14px var(--kfm-font); paint-order: stroke; stroke: #131e2a; stroke-width: 4px; }
+.touch { position: absolute; inset: 0; border-radius: 8px; touch-action: pan-y; cursor: crosshair; } .touch:focus-visible { outline: 2px solid var(--kfm-gold); outline-offset: 3px; }

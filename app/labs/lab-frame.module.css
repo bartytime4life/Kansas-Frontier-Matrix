@@ -23,7 +23,7 @@
 .part > summary::after { content: ""; position: absolute; right: 8px; top: 26px; width: 9px; height: 9px; border: solid var(--kfm-gold); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .16s ease; } .part[open] > summary::after { transform: translateY(5px) rotate(225deg); }
 .part > summary h2 { margin: 0; font: 700 20px/1.25 var(--kfm-font); letter-spacing: -.01em; color: var(--kfm-ink); } .part > summary span { font-size: 15px; color: var(--kfm-quiet); }
 .part > summary:hover h2 { color: var(--kfm-gold); } .part > summary:focus-visible, .more > summary:focus-visible { outline: 2px solid var(--kfm-gold); outline-offset: 2px; }
-.inside { padding-bottom: 22px; }
+.inside { padding-bottom: 22px; } .inside.inside > section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
 .end { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; padding: 14px 0 0; border-top: 1px solid var(--kfm-line); font-size: 15px; }
 .end :is(button, summary), .end > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--kfm-link); font: 600 15px/1.35 var(--kfm-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .end button:disabled { opacity: .55; cursor: default; }

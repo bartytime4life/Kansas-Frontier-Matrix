@@ -17,6 +17,9 @@ const snapshots = new Map(await Promise.all(manifest.points.map(async (descripto
 const source = (await readFile(new URL("sunlight-and-sky.jsx", route), "utf8"))
   .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
   .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
+  // How every lab opens; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
+  .replace(/import \{ LabControls[^\n]+lab-frame\.jsx";/, "const Pass = ({ children, note }) => <>{children}{note}</>, LabControls = Pass, LabEnd = Pass, LabEndMore = Pass, LabMore = Pass, LabPart = Pass, LabPicture = Pass, LabSay = Pass, LabOpening = ({ question, busy, children }) => <header aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;")
+  .replace('import RowsOverTime from "../rows-over-time.jsx";', 'const RowsOverTime = () => null;')
   .replace('import styles from "./sunlight-and-sky.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
@@ -71,16 +74,16 @@ test("sunlight links preserve validated places, same-point comparisons, leap dat
 test("summary labels keep actual modeled means and per-area and common-date support distinct", () => {
   const html = render(ui.SunlightSummary, { analysis: baseline });
   for (const value of ["4.80", "4.30", "+0.50"]) assert.ok(html.includes(value));
-  assert.equal((html.match(/365\/365 valid modeled days/g) ?? []).length, 2);
-  assert.match(html, /Primary − comparison · 365\/365 common dates/);
-  assert.match(html, /kWh\/m²\/day/);
+  assert.equal((html.match(/365\/365 days with an estimate/g) ?? []).length, 2);
+  assert.match(html, /Dodge City area minus Topeka area · 365\/365 days/);
+  assert.match(html, /kWh a square meter/);
   const sparse = render(ui.SunlightSummary, { analysis: syntheticAnalysis });
-  assert.match(sparse, /3\/31 valid modeled days/);
-  assert.match(sparse, /1\/31 valid modeled days/);
-  assert.match(sparse, /1\/31 common dates/);
+  assert.match(sparse, /3\/31 days with an estimate/);
+  assert.match(sparse, /1\/31 days with an estimate/);
+  assert.match(sparse, /minus Topeka area · 1\/31 days/);
   const empty = model.analyseSunlight(syntheticPrimary, syntheticComparison, { year: 2025, month: 2 });
   const absent = render(ui.SunlightSummary, { analysis: empty });
-  assert.match(absent, /0\/28 valid modeled days/);
+  assert.match(absent, /0\/28 days with an estimate/);
   assert.doesNotMatch(absent, />0\.00<\/strong>/);
   const same = model.analyseSunlight(snapshots.get("dodge-city"), snapshots.get("dodge-city"));
   assert.match(render(ui.SunlightSummary, { analysis: same }), />0\.00<\/strong>/);
@@ -92,9 +95,9 @@ test("the trace keeps synthetic zero, isolated days, source gaps and all-sky abo
   const html = render(ui.SunlightPlot, { analysis: syntheticAnalysis, selectedIndex: 1 });
   assert.equal((html.match(/class="primaryLinePoint"/g) ?? []).length, 3);
   assert.equal((html.match(/class="comparisonLinePoint"/g) ?? []).length, 1);
-  assert.match(html, /Unavailable values break each line/);
-  assert.match(html, /not measured cloud effect or cloud percentage/);
-  assert.match(html, /All-sky values above the reference remain unchanged/);
+  assert.match(html, /A day with no estimate breaks the line/);
+  assert.match(html, /not a measure of cloud/);
+  assert.match(html, /Where a day comes out above it, we left it as it is/);
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
@@ -112,14 +115,14 @@ test("axis labels live outside the scaled SVG and the plot describes its actual 
 test("date inspector renders exact actual source tokens and explains synthetic missing separately from zero", () => {
   const index = baseline.days.findIndex((day) => day.date === "2025-07-01");
   const actual = render(ui.SunlightDayInspector, { analysis: baseline, selectedIndex: index, onSelectDate() {} });
-  for (const value of ["6.9461", "8.4046", "8.4658", "20250701", "ALLSKY_SFC_SW_DWN", "CLRSKY_SFC_SW_DWN"]) assert.ok(actual.includes(value), value);
-  for (const side of ["primary", "comparison"]) assert.ok(actual.includes(baseline.sources[side].sha256));
+  for (const value of ["6.95", "8.40", "8.47", "July 1, 2025"]) assert.ok(actual.includes(value), value);
+  for (const side of ["primary", "comparison"]) assert.ok(actual.includes(baseline.sources[side].url.replaceAll("&", "&amp;")));
   const zero = render(ui.SunlightDayInspector, { analysis: syntheticAnalysis, selectedIndex: 0, onSelectDate() {} });
   assert.match(zero, /<strong>0\.00<\/strong>/);
-  assert.match(zero, /raw <code>0<\/code> · modeled/);
+  assert.doesNotMatch(zero, /NASA has no figure for this day/);
   const missing = render(ui.SunlightDayInspector, { analysis: syntheticAnalysis, selectedIndex: 1, onSelectDate() {} });
-  assert.match(missing, /Unavailable/);
-  assert.match(missing, /raw <code>-999<\/code> · missing/);
+  assert.match(missing, /No estimate/);
+  assert.match(missing, /NASA has no figure for this day/);
   assert.doesNotMatch(missing, /<strong>0\.00<\/strong>/);
 });
 
@@ -131,9 +134,9 @@ test("native date controls validate real calendar dates and navigate through una
   input.props.onInput({ currentTarget: { value: "2025-01-02" } });
   input.props.onChange({ currentTarget: { value: "2025-01-03" } });
   for (const value of ["", "2025-02-01", "2025-01-32"]) input.props.onInput({ currentTarget: { value } });
-  findNode(inspector, (node) => node.props?.["aria-label"] === "Next calendar day").props.onClick();
+  findNode(inspector, (node) => node.props?.["aria-label"] === "The day after").props.onClick();
   assert.deepEqual(chosen, ["2025-01-02", "2025-01-03", "2025-01-02"]);
-  assert.equal(findNode(inspector, (node) => node.props?.["aria-label"] === "Previous calendar day").props.disabled, true);
+  assert.equal(findNode(inspector, (node) => node.props?.["aria-label"] === "The day before").props.disabled, true);
 });
 
 test("monthly navigation retains the whole year while clearly selecting the filtered month", () => {
@@ -143,13 +146,12 @@ test("monthly navigation retains the whole year while clearly selecting the filt
   const buttons = nodes(tree, (node) => node.type === "button");
   assert.equal(buttons.length, 13);
   assert.equal(buttons.filter((button) => button.props["aria-pressed"]).length, 1);
-  buttons.find((button) => button.props["aria-label"]?.startsWith("Inspect February ")).props.onClick();
+  buttons.find((button) => button.props["aria-label"]?.startsWith("February ")).props.onClick();
   buttons.find((button) => button.props.children === "Show full year").props.onClick();
   assert.deepEqual(selected, [2, 0]);
   const html = render(ui.SunlightMonths, { analysis, onSelectMonth() {} });
   for (const month of ["January", "February", "December"]) assert.ok(html.includes(month));
-  assert.match(html, /29\/29 valid/);
-  assert.match(html, /29\/29 common dates/);
+  assert.match(html, /29\/29 days/);
 });
 
 test("initial loading keeps export controls disabled and preserves scientific distinctions and original source identities", () => {
@@ -187,17 +189,18 @@ test("controls persist browser history and exports bind the exact selected full 
   findNode(tree, (node) => node.type === "select" && node.props.value === 2025).props.onChange({ target: { value: "2024" } });
   tree = harness.render(harness.exports.default, { manifest });
   assert.equal(harness.pushed.length, 2);
-  assert.equal(new URL(harness.pushed[1]).searchParams.get("date"), "2024-02-01");
+  assert.equal(new URL(harness.pushed[1]).searchParams.get("date"), null, "a day nobody chose stays out of the address");
   const csv = findNode(tree, (node) => node.type === "button" && node.props.children === "Download daily CSV ↓");
   const receipt = findNode(tree, (node) => node.type === "button" && node.props.children === "Download the details (JSON)");
   assert.equal(csv.props.disabled, false);
+  const rowsText = JSON.stringify(tree); for (const token of ["20240201", String(snapshots.get("dodge-city").records.find((row) => row.date === "2024-02-01").allSky), "ALLSKY_SFC_SW_DWN"]) assert.ok(rowsText.includes(token), `the file rows keep ${token}`);
   csv.props.onClick(); receipt.props.onClick();
   const analysis = model.analyseSunlight(snapshots.get("dodge-city"), snapshots.get("topeka"), { year: 2024, month: 2 });
   assert.equal(await harness.blobs[0].text(), model.sunlightCsv(analysis));
   const json = JSON.parse(await harness.blobs[1].text());
   const { uiContext, ...core } = json;
   assert.deepEqual(core, model.sunlightReceipt(analysis));
-  assert.equal(uiContext.inspectedDate, "2024-02-01");
+  assert.equal(uiContext.inspectedDate, harness.exports.brightestDay(analysis));
   assert.equal(json.selection.from, "2024-02-01");
   assert.equal(json.selection.to, "2024-02-29");
   assert.equal(harness.downloads[0], "kfm-sunlight-dodge-city-vs-topeka-2024-02.csv");

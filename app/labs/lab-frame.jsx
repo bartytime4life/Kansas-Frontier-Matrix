@@ -36,10 +36,10 @@ function useOpenedByLink(asked = null) {
   useEffect(() => { if (words.current?.test(window.location.search)) part.current.open = true; }, []);
   return part;
 }
-export function LabPart({ title, hint = '', open = false, asked = null, children }) {
+export function LabPart({ title, hint = '', open = false, asked = null, onToggle = undefined, children }) {
   // Only the start is ours: later the visitor opens and closes it, and Back must not close it for them.
   const part = useOpenedByLink(asked), [first] = useState(open);
-  return <details ref={part} className={styles.part} open={first || undefined}><summary><h2>{title}</h2>{hint && <span>{hint}</span>}</summary><div className={styles.inside}>{children}</div></details>;
+  return <details ref={part} className={styles.part} open={first || undefined} onToggle={onToggle && (event => { if (event.target === event.currentTarget) onToggle(event.currentTarget.open); })}><summary><h2>{title}</h2>{hint && <span>{hint}</span>}</summary><div className={styles.inside}>{children}</div></details>;
 }
 /** Something in the last row that opens, such as saving. */
 export function LabEndMore({ title, children }) { const part = useOpenedByLink(); return <details ref={part}><summary>{title}</summary>{children}</details>; }
