@@ -27,6 +27,7 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   await shot('card', card);
   await p.documentAfter(new URL('/labs/harvest-history', origin).href, () => activate(`document.querySelector(${JSON.stringify(tool)})`));
   await p.wait(`${ready}&&document.querySelectorAll('[data-harvest-chart]').length===4&&document.querySelector('[data-harvest-exact] tbody').rows.length===26`, 'verified full four-crop charts and exact calendar positions');
+  await evaluate(`document.querySelectorAll('main details').forEach(part=>{part.open=true;})`);
   const chartInfo = await evaluate(`[...document.querySelectorAll('[data-harvest-chart]')].map(svg=>({id:svg.dataset.harvestChart,marks:svg.querySelectorAll('[data-harvest-year]').length,gaps:[...svg.querySelectorAll('[data-harvest-gap]')].map(g=>g.dataset.harvestGap),scale:Number(svg.dataset.scaleMax)}))`);
   assert.deepEqual(chartInfo.map(c => c.id), HARVEST_CROPS.map(c => c.id)); assert.ok(chartInfo.every(c => c.marks === 26 && c.gaps.length === 0 && c.scale === chartInfo[0].scale));
   const plot = await evaluate(`(()=>{const svg=document.querySelector('[data-harvest-chart="corn"]'),bar=svg.querySelector('[data-harvest-year="2025"] rect');return Number(bar.getAttribute('height'))/Number(svg.dataset.plotHeight)*Number(svg.dataset.scaleMax);})()`);
@@ -44,12 +45,12 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   assert.ok(await evaluate(`[...document.querySelectorAll('[data-harvest-exact] tbody tr')].some(r=>r.querySelector('th').textContent==='2013'&&r.textContent.includes('168,150,000')&&r.textContent.includes('USDA historical publication'))`));
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), true);
   await shot('selected', '#harvest-comparison'); await shot('accounting', '[aria-label="Production difference accounting"]');
-  await activate(button('Download selected range CSV')); const csv = await native.read('kfm-kansas-harvest-sorghum-2012-2023.csv');
+  await activate(button('Download these years (CSV)')); const csv = await native.read('kfm-kansas-harvest-sorghum-2012-2023.csv');
   assert.equal(csv.split('\r\n').length, 13); assert.match(csv.split('\r\n')[2], /^"2013","Sorghum grain","3150000","2850000","59","168150000","retained historical publication estimate"/); assert.ok(csv.includes(snapshot.projectionSha256));
   await activate(button('Download the details (JSON)')); const json = JSON.parse(await native.read('kfm-kansas-harvest-sorghum-2012-2023.json'));
   assert.deepEqual(json.selection, selection); assert.deepEqual(json.snapshot, snapshot); await validateHarvest(json.snapshot); assert.equal(json.productionChange, comp.productionChange);
   const href = harvestHistoryHref({ ...selection, snapshotSha256: snapshot.projectionSha256 });
-  await p.documentAfter(new URL('/labs/reports?attach=1', origin).href, () => activate(button('Add selection to report')));
+  await p.documentAfter(new URL('/labs/reports?attach=1', origin).href, () => activate(button('Add to a report')));
   await p.wait(`document.body?.textContent.includes('Source section ready to attach')`, 'real year-pair report handoff');
   const attach = await evaluate(`JSON.parse(sessionStorage.getItem('kfm-research-report-attachment-v1'))`);
   assert.equal(attach.labUrl, href); assert.deepEqual(attach.chart.values, [{ label: '2012', value: 39 }, { label: '2023', value: 52 }]); assert.equal(attach.sourceBindings.length, 2); assert.deepEqual(attach.table.rows.slice(-2).map(row => row.at(-1)), [comp.areaTerm, comp.yieldTerm]);
@@ -59,7 +60,7 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   await p.wait(`${readySelection(selection)}&&document.body?.textContent.includes('linked capture differs')`, 'different capture is not silent exact replay');
   await field('Harvest year A', 2013);
   await p.wait(readySelection({...selection,yearA:2013}),'recovered year selectable');
-  await p.documentAfter(new URL('/labs/reports?attach=1', origin).href, () => activate(button('Add selection to report')));
+  await p.documentAfter(new URL('/labs/reports?attach=1', origin).href, () => activate(button('Add to a report')));
   await p.wait(`document.body?.textContent.includes('Source section ready to attach')`,'recovered report handoff');
   const recoveredAttach = await evaluate(`JSON.parse(sessionStorage.getItem('kfm-research-report-attachment-v1'))`);
   assert.equal(recoveredAttach.sourceBindings.length,3);

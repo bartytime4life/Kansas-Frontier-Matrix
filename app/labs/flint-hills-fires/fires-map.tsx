@@ -1,11 +1,12 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { oneOf, useKept, wholeNumber } from "../../kept-in-address";
-import { hoverAt, type Hover } from "../history-timelines/pointer";
+import { LabControls, LabEnd, LabMore, LabOpening, LabPart, LabPicture, LabSay } from "../lab-frame.jsx";
+import { dateAfterKey } from "../rows-over-time-model.mjs";
 import { StepPlayer } from "../history-timelines/player";
 import styles from "../history-timelines/timelines.module.css";
 import local from "./fires.module.css";
-import { acresIn, BURNED_COUNTIES, FIRES, FIRST, FOLDER, FREQUENCY, HALF, LAST, PARTIAL_COLOR, percentOf, RANKED, SPAN, WHOLE_COLOR, WHOLE_FROM, yearImage, yearRow } from "./fires-model";
+import { acresIn, burnedAtLeast, BURNED_COUNTIES, averagePercent, DOWNLOAD, middleOf, FIRES, FIRST, FOLDER, FREQUENCY, HALF, LAST, PARTIAL_COLOR, percentOf, RANKED, SPAN, WHOLE_COLOR, WHOLE_FROM, yearImage, yearRow } from "./fires-model";
 
 const whole = new Intl.NumberFormat("en-US"), compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const acresText = (acres: number) => `${whole.format(acres)} acres`;
@@ -36,11 +37,43 @@ function YearBars({ fips, name, year, onYear }: { fips: string | null; name: str
   </figure>;
 }
 
-export function FiresMap({ links }: { links: Record<string, string> }) {
+/** Counties in the order the arrow keys walk them: the ones that burn most come first. */
+const ORDER = [...RANKED.map(item => item.county), ...BURNED_COUNTIES.filter(county => county.ever === 0)];
+const share = (value: number) => value < 1 ? percent(value) : `${Math.round(value)}%`;
+const million = (acres: number) => `${(acres / 1e6).toFixed(1)} million acres`, thousand = (acres: number) => whole.format(Math.round(acres / 1000) * 1000);
+
+function Ground({ image, picked }: { image: string | null; picked: string | null }) {
+  const chosen = FIRES.counties.find(county => county.fips === picked);
+  return <>
+    {image && <image href={image} width={FIRES.width} height={FIRES.height} />}
+    {FIRES.counties.map(county => <path key={county.fips} d={county.path} className={`${local.county} ${county.burned ? local.burned : ""}`} data-county={county.fips} />)}
+    {chosen && <path d={chosen.path} className={styles.picked} />}
+    {FIRES.towns.map(({ name, at: [x, y] }) => <g key={name} className={MINOR_TOWNS.has(name) ? local.minor : undefined} pointerEvents="none"><circle cx={x} cy={y} r={9} className={local.town} /><text x={LEFT_LABEL.has(name) ? x - 18 : x + 18} y={y + 10} textAnchor={LEFT_LABEL.has(name) ? "end" : "start"} className={local.name}>{name}</text></g>)}
+  </>;
+}
+
+/** The map fills its frame. Where the frame is wider than the land is tall, it shows the middle and moves to the county being read. */
+function OpeningMap({ image, picked, tell, onPick }: { image: string | null; picked: string | null; tell: (fips: string) => string; onPick: (fips: string) => void }) {
+  const box = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(FIRES.height), [over, setOver] = useState<string | null>(null);
+  useEffect(() => { const watch = new ResizeObserver(([entry]) => setSeen(Math.min(FIRES.height, FIRES.width * entry.contentRect.height / Math.max(1, entry.contentRect.width)))); watch.observe(box.current!); return () => watch.disconnect(); }, []);
+  const here = over ?? picked ?? ORDER[0].fips, at = Math.max(0, ORDER.findIndex(county => county.fips === here));
+  const middle = picked ? middleOf(ORDER.find(county => county.fips === picked)!) : FIRES.height / 2, shift = Math.max(seen / 2, Math.min(FIRES.height - seen / 2, middle)) - FIRES.height / 2;
+  const under = (event: PointerEvent) => { const fips = (event.target as Element).getAttribute("data-county"); return ORDER.some(county => county.fips === fips) ? fips : null; };
+  const keys = (event: KeyboardEvent) => { const next = dateAfterKey(event.key, at, ORDER.length); if (next === null) return; event.preventDefault(); setOver(null); onPick(ORDER[next].fips); };
+  return <div className={local.opening}>
+    <p className={local.read} aria-hidden="true">{tell(here)}</p>
+    <div ref={box} className={local.board} role="slider" tabIndex={0} aria-label="County. The arrow keys go from the county that burns most to the one that burns least." aria-valuemin={1} aria-valuemax={ORDER.length} aria-valuenow={at + 1} aria-valuetext={tell(here)} onKeyDown={keys}>
+      <svg className={local.whole} viewBox={`0 ${shift} ${FIRES.width} ${FIRES.height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" onPointerMove={event => { if (event.pointerType === "mouse") setOver(under(event)); }} onPointerLeave={() => setOver(null)} onClick={event => { const fips = under(event as unknown as PointerEvent); if (fips) { setOver(null); onPick(fips); } }}>
+        <Ground image={image} picked={here} />
+      </svg>
+    </div>
+  </div>;
+}
+
+export function FiresMap({ links, look, sources }: { links: Record<string, string>; look: ReactNode; sources: ReactNode }) {
   const [year, setYear] = useKept<number | null>("year", null, wholeNumber(FIRST, LAST));
   const [picked, setPicked] = useKept<string | null>("county", null, oneOf(BURNED_COUNTIES.map(county => county.fips)));
-  const [hover, setHover] = useState<Hover | null>(null);
-  const chosen = BURNED_COUNTIES.find(county => county.fips === picked), hovered = hover && FIRES.counties.find(county => county.fips === hover.id);
+  const chosen = BURNED_COUNTIES.find(county => county.fips === picked);
   const row = year === null ? null : yearRow(year), image = year === null ? `${FOLDER}/frequency.png` : yearImage(year);
   const onStep = useCallback((step: number) => setYear(FIRST + step), [setYear]);
   // Fetch the next drawing early so playing does not blink.
@@ -49,59 +82,63 @@ export function FiresMap({ links }: { links: Record<string, string> }) {
     if (next) new Image().src = next;
   }, [year]);
 
-  const text = (fips: string) => {
-    const county = FIRES.counties.find(item => item.fips === fips)!;
-    if (!county.burned) return "No fires in this dataset";
-    if (year === null) return `${percent(percentOf(county.ever, county))} burned at least once since ${WHOLE_FROM}`;
+  const tell = (fips: string) => {
+    const county = BURNED_COUNTIES.find(item => item.fips === fips)!, name = `${county.name} County`;
+    if (year === null) return county.ever ? `${name}: ${share(averagePercent(county))} burns in an average spring` : `${name}: nothing mapped since ${WHOLE_FROM}`;
     const acres = acresIn(year, fips);
-    return acres === null ? "No record" : `${acresText(acres)}, ${percent(percentOf(acres, county))} of the county`;
+    return acres === null ? `${year}, ${name}: no record` : `${year}, ${name}: ${acresText(acres)}, ${share(percentOf(acres, county))}`;
   };
-  const status = year === null ? <>How many of the {FIRES.springs} springs from {WHOLE_FROM} to {LAST} each piece of ground burned.</>
-    : !row ? <><strong>{year}</strong>: this dataset has no fires for this year. That does not mean nothing burned.</>
-    : !row.whole ? <><strong>{year}</strong>: {row.acres ? <>{acresText(row.acres)} in Kansas from single mapped fires. Most of the year’s burning is missing.</> : <>every mapped fire was in Oklahoma. That does not mean nothing burned in Kansas.</>}</>
-    : <><strong>{year}</strong>: {acresText(row.acres)} mapped as burned in Kansas, from {row.records} satellite images.</>;
+  const say = chosen && year === null ? chosen.ever ? <>Since {WHOLE_FROM}, <strong>{share(percentOf(chosen.ever, chosen))}</strong> of {chosen.name} County burned at least once. <strong>{share(percentOf(chosen.half, chosen))}</strong> burned in {HALF} or more of the {FIRES.springs} springs.</> : <>No burned ground was mapped in {chosen.name} County from {WHOLE_FROM} to {LAST}. It had single fires in earlier years.</>
+    : year === null ? <>From {WHOLE_FROM} to {LAST}, about <strong>{million(burnedAtLeast(1))}</strong> of Kansas burned at least once. About <strong>{thousand(burnedAtLeast(HALF))}</strong> burned in {HALF} or more of those {FIRES.springs} springs.</>
+    : !row ? <><strong>{year}</strong> has no fires in these records. That does not mean nothing burned.</>
+    : !row.whole ? row.acres ? <>In <strong>{year}</strong>, only single fires were mapped: {acresText(row.acres)}. Most of the year’s burning is missing.</> : <>In <strong>{year}</strong>, every mapped fire was in Oklahoma. That does not mean nothing burned in Kansas.</>
+    : <>In the spring of <strong>{year}</strong>, satellites saw about <strong>{thousand(row.acres)} acres</strong> of Kansas burn.</>;
 
-  return <div className={styles.stage}>
-    <div className={styles.row}>
-      <div className={styles.segmented} role="group" aria-label="View"><button type="button" aria-pressed={year === null} onClick={() => setYear(null)}>How often</button><button type="button" aria-pressed={year !== null} onClick={() => setYear(current => current ?? LAST)}>Year by year</button></div>
-      <label className={styles.field}>County<select aria-label="County" value={picked ?? ""} onChange={event => setPicked(event.target.value || null)}><option value="">Choose, or click the map</option>{BURNED_COUNTIES.map(county => <option key={county.fips} value={county.fips}>{county.name}</option>)}</select></label>
-    </div>
-    {year !== null && <StepPlayer step={year - FIRST} count={SPAN.length} label="Year" valueText={String(year)} playLabel="Play the years" interval={900} onStep={onStep} />}
-    <p className={styles.status} role="status">{status}</p>
-    <div className={local.columns}>
-      <div className={styles.stage} style={{ margin: 0 }}>
-        <div className={local.mapWrap}>
-          <svg className={local.map} viewBox={`0 0 ${FIRES.width} ${FIRES.height}`} role="img" aria-label={year === null ? `Map of the Kansas Flint Hills showing how many springs each area burned, ${WHOLE_FROM} to ${LAST}. The table below lists every county.` : `Map of areas burned in the Kansas Flint Hills in ${year}.`} onPointerLeave={() => setHover(null)}>
-            {image && <image href={image} width={FIRES.width} height={FIRES.height} />}
-            {FIRES.counties.map(county => <path key={county.fips} d={county.path} className={`${local.county} ${county.burned ? local.burned : ""}`} data-county={county.fips} onPointerMove={event => setHover(hoverAt(county.fips, event))} onClick={() => county.burned && setPicked(county.fips)} />)}
-            {chosen && <path d={chosen.path} className={styles.picked} />}
-            {FIRES.towns.map(({ name, at: [x, y] }) => <g key={name} className={MINOR_TOWNS.has(name) ? local.minor : undefined} pointerEvents="none"><circle cx={x} cy={y} r={9} className={local.town} /><text x={LEFT_LABEL.has(name) ? x - 18 : x + 18} y={y + 10} textAnchor={LEFT_LABEL.has(name) ? "end" : "start"} className={local.name}>{name}</text></g>)}
-          </svg>
-          {hover && hovered && <div className={`${styles.tip} ${hover.left ? styles.tipLeft : ""}`} style={{ left: hover.x, top: hover.y }}><strong>{hovered.name} County</strong><span>{text(hovered.fips)}</span></div>}
-        </div>
-        {year === null && <ul className={styles.legend} aria-label={`Springs burned, out of ${FIRES.springs}`}>{FREQUENCY.map(item => <li key={item.color}><i style={{ background: item.color }} aria-hidden="true" />{item.label}</li>)}</ul>}
-        <p className={styles.note}>North is up. The map stops at the Oklahoma line. Each dot of color is about 500 feet across.</p>
-      </div>
-      <div className={local.side}>
-        <h2 className={styles.heading}>{chosen ? `${chosen.name} County` : "Acres burned each year"}</h2>
-        <YearBars fips={chosen?.fips ?? null} name={chosen ? `${chosen.name} County` : "Kansas Flint Hills"} year={year} onYear={setYear} />
-        {chosen ? <>
-          <p className={styles.status}>{chosen.ever ? <>Since {WHOLE_FROM}, <strong>{percent(percentOf(chosen.ever, chosen))}</strong> of the county burned at least once, and {percent(percentOf(chosen.half, chosen))} burned in {HALF} or more of the {FIRES.springs} springs.</> : <>No burned ground was mapped here from {WHOLE_FROM} to {LAST}. The county had single fires in earlier years.</>}</p>
-          <p className={styles.note}><button type="button" className={styles.show} onClick={() => setPicked(null)}>Show all of Kansas</button>{" "}<a href={links[chosen.fips]} style={{ marginLeft: 12 }}>Open the county page</a></p>
-        </> : <p className={styles.note}>Click a bar to see that year on the map.</p>}
-        <h2 className={styles.heading}>Where it burns most</h2>
-        <div className={styles.scroll}><table className={styles.table}><thead><tr><th scope="col">County</th><th scope="col" className={styles.number}>Burned in an average spring</th></tr></thead>
-          <tbody>{RANKED.slice(0, 5).map(({ county, average }) => <tr key={county.fips}><td>{county.name}</td><td className={styles.number}>{percent(average)}</td></tr>)}</tbody></table></div>
-        <p className={styles.note}>Share of the whole county, {WHOLE_FROM}–{LAST}.</p>
-      </div>
-    </div>
-    <details><summary className={styles.status}>All {RANKED.length} counties, {WHOLE_FROM}–{LAST}</summary><div className={styles.scroll}><table className={styles.table}>
-      <thead><tr><th scope="col">County</th><th scope="col" className={styles.number}>Average spring</th><th scope="col" className={styles.number}>Burned at least once</th><th scope="col" className={styles.number}>Burned in {HALF} or more springs</th></tr></thead>
-      <tbody>{RANKED.map(({ county, average }) => <tr key={county.fips}><td>{county.name}</td><td className={styles.number}>{percent(average)}</td><td className={styles.number}>{percent(percentOf(county.ever, county))}</td><td className={styles.number}>{percent(percentOf(county.half, county))}</td></tr>)}</tbody>
-    </table></div></details>
-    <details><summary className={styles.status}>Every year for {chosen ? `${chosen.name} County` : "Kansas"}</summary><div className={styles.scroll}><table className={styles.table}>
-      <thead><tr><th scope="col">Year</th><th scope="col">What was mapped</th><th scope="col" className={styles.number}>Acres burned</th></tr></thead>
-      <tbody>{SPAN.map(item => { const acres = acresIn(item, chosen?.fips ?? null); return <tr key={item}><td>{item}</td><td>{acres === null ? "No record" : item < WHOLE_FROM ? "Single fires" : "Whole region"}</td><td className={styles.number}>{acres === null ? "" : whole.format(acres)}</td></tr>; })}</tbody>
-    </table></div></details>
+  // On a wide screen the bars stand beside the map; on a phone they wait in the first part.
+  const bars = <>
+    <YearBars fips={chosen?.fips ?? null} name={chosen ? `${chosen.name} County` : "Kansas Flint Hills"} year={year} onYear={setYear} />
+    <p className={styles.note}>Touch a bar to see that year on the map.</p>
+  </>;
+
+  return <div className={local.lab}>
+    <LabOpening beside question="How often do the Flint Hills burn?">
+      <LabPicture note={year === null ? <span className={local.key}>Springs:{FREQUENCY.map(item => <span key={item.color}><i style={{ background: item.color }} aria-hidden="true" />{item.label.replace(" springs", "").replace(" or more", "+")}</span>)}</span> : <span className={local.key}><span><i style={{ background: WHOLE_COLOR }} aria-hidden="true" />Burned in {year}</span></span>}>
+        <OpeningMap image={image} picked={picked} tell={tell} onPick={setPicked} />
+      </LabPicture>
+      <LabSay>{say}</LabSay>
+      <LabControls>
+        <label>Springs<select value={year ?? ""} onChange={event => setYear(event.target.value ? Number(event.target.value) : null)}><option value="">All {FIRES.springs} together</option>{SPAN.toReversed().map(item => <option key={item} value={item}>{item}{yearRow(item) ? item < WHOLE_FROM ? ", single fires" : "" : ", no record"}</option>)}</select></label>
+        <label>County<select value={picked ?? ""} onChange={event => setPicked(event.target.value || null)}><option value="">All of Kansas</option>{BURNED_COUNTIES.map(county => <option key={county.fips} value={county.fips}>{county.name}</option>)}</select></label>
+      </LabControls>
+      <LabMore><StepPlayer step={(year ?? WHOLE_FROM) - FIRST} count={SPAN.length} label="Year" valueText={String(year ?? "All")} playLabel="Play the years" interval={900} onStep={onStep} /></LabMore>
+      <div className={local.wide}>{bars}</div>
+    </LabOpening>
+
+    <LabPart title="Acres burned each year" hint={`${FIRST} to ${LAST}`}><section id="fire-years" className={local.part}>
+      <div className={local.narrow}>{bars}</div>
+      <div className={styles.scroll}><table className={styles.table}>
+        <caption className="sr-only">Acres burned each year in {chosen ? `${chosen.name} County` : "Kansas"}</caption>
+        <thead><tr><th scope="col">Year</th><th scope="col">What was mapped</th><th scope="col" className={styles.number}>Acres burned</th></tr></thead>
+        <tbody>{SPAN.map(item => { const acres = acresIn(item, chosen?.fips ?? null); return <tr key={item}><td>{item}</td><td>{acres === null ? "No record" : item < WHOLE_FROM ? "Single fires" : "Whole region"}</td><td className={styles.number}>{acres === null ? "" : whole.format(acres)}</td></tr>; })}</tbody>
+      </table></div>
+    </section></LabPart>
+    <LabPart title="Where it burns most" hint={`${RANKED.length} counties`}><section id="fire-counties" className={local.part}>
+      <p className={styles.note}>Each share is of the whole county, {WHOLE_FROM}–{LAST}.</p>
+      <div className={styles.scroll}><table className={styles.table}>
+        <thead><tr><th scope="col">County</th><th scope="col" className={styles.number}>Average spring</th><th scope="col" className={styles.number}>Burned at least once</th><th scope="col" className={styles.number}>Burned in {HALF} or more springs</th></tr></thead>
+        <tbody>{RANKED.map(({ county, average }) => <tr key={county.fips}><td><a href={links[county.fips]}>{county.name}</a></td><td className={styles.number}>{percent(average)}</td><td className={styles.number}>{percent(percentOf(county.ever, county))}</td><td className={styles.number}>{percent(percentOf(county.half, county))}</td></tr>)}</tbody>
+      </table></div>
+    </section></LabPart>
+    <LabPart title="The whole map" hint="And what to look for"><section id="fire-map" className={local.part}>
+      {look}
+      <svg className={local.map} viewBox={`0 0 ${FIRES.width} ${FIRES.height}`} role="img" aria-label={year === null ? `Map of the Kansas Flint Hills showing how many springs each area burned, ${WHOLE_FROM} to ${LAST}.` : `Map of areas burned in the Kansas Flint Hills in ${year}.`}><Ground image={image} picked={picked} /></svg>
+      <p className={styles.note}>North is up. The map stops at the Oklahoma line. Each dot of color is about 500 feet across.</p>
+    </section></LabPart>
+    <LabPart title="Sources and method"><section id="fire-sources" className={local.words}>{sources}</section></LabPart>
+    <LabEnd>
+      <a href={DOWNLOAD} download>Download the table (CSV)</a>
+      <a href={`${FOLDER}/source_records.csv`} download>Download the list of fires (CSV)</a>
+      {chosen && <a href={links[chosen.fips]}>Open {chosen.name} County</a>}
+    </LabEnd>
   </div>;
 }

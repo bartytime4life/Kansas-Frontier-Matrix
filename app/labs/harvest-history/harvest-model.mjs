@@ -1,3 +1,4 @@
+import { CROP_COLORS } from '../crop-colors.mjs';
 // A retained statewide harvest record, not a forecast or a live provider read.
 export const HARVEST_ROUTE = '/labs/harvest-history';
 export const HARVEST_OVERVIEW_FORMAT = 'kfm-harvest-history-context-v1';
@@ -18,10 +19,10 @@ export const harvestYearUrl = year => `https://nass.usda.gov/Quick_Stats/Ag_Over
 export const harvestFinalUrl = year => `https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=${year}`;
 export const harvestTitle = year => `USDA/NASS ${year} State Agriculture Overview for Kansas`;
 export const HARVEST_CROPS = Object.freeze([
-  { id: 'wheat', label: 'Winter wheat', record: 'WHEAT, WINTER', plantedRecord: null, color: '#e7bd79' },
-  { id: 'corn', label: 'Corn grain', record: 'CORN, GRAIN', plantedRecord: 'CORN', color: '#a4d3a0' },
-  { id: 'sorghum', label: 'Sorghum grain', record: 'SORGHUM, GRAIN', plantedRecord: 'SORGHUM', color: '#e2a399' },
-  { id: 'soybeans', label: 'Soybeans', record: 'SOYBEANS', plantedRecord: null, color: '#82cfd1' },
+  { id: 'wheat', label: 'Winter wheat', record: 'WHEAT, WINTER', plantedRecord: null, color: CROP_COLORS.wheat },
+  { id: 'corn', label: 'Corn grain', record: 'CORN, GRAIN', plantedRecord: 'CORN', color: CROP_COLORS.corn },
+  { id: 'sorghum', label: 'Sorghum grain', record: 'SORGHUM, GRAIN', plantedRecord: 'SORGHUM', color: CROP_COLORS.sorghum },
+  { id: 'soybeans', label: 'Soybeans', record: 'SOYBEANS', plantedRecord: null, color: CROP_COLORS.soybeans },
 ]);
 export const HARVEST_METRICS = Object.freeze([
   { id: 'production', key: 'productionBu', label: 'Grain production', unit: 'bushels', axisUnit: 'million bu' },
