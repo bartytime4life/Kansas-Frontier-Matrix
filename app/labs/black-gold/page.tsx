@@ -16,7 +16,7 @@ export default function Page() {
     <OilGasMap data={OIL_GAS} width={countyMap.width} height={countyMap.height} counties={countyMap.counties.map(({ fips, name, path }) => ({ fips, name, path, href: paths.get(fips)! }))}
       table={<a href="/labs/source-records?study=black-gold">Every lease record</a>} sources={<>
         <p>The Kansas Geological Survey adds up production reported for each lease. The University of Kansas prints the county totals in its yearly <a href="https://ksdata.ku.edu/ksdata/ksah/">Kansas Statistical Abstract</a>, three years at a time. The newest year in each edition is often incomplete, so every year here is read from the last readable edition that prints it. The most recent years may still be revised.</p>
-        <p>For each year, the counties were added up and compared with the printed state total. All {OIL_GAS.checks.length} tables match within 0.02%. A dark gray county has no production listed that year. These are amounts produced, not the number, place or condition of wells.</p>
+        <p>For each year, the counties were added up and compared with the printed state total. All {OIL_GAS.checks.length} tables match within 0.02%. Dark gray means zero or no figure. Select a county to see which applies. These are amounts produced, not the number, place or condition of wells.</p>
         <p>Source: Kansas Geological Survey, through the Institute for Policy &amp; Social Research, University of Kansas. Read on {OIL_GAS.capturedAt}.</p>
       </>} />
   </main>;

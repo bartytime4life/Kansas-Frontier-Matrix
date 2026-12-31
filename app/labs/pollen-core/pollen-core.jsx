@@ -75,7 +75,8 @@ export default function PollenCore(){
  const layers=selection?layersOldestFirst(rows):[],group=selection&&POLLEN_GROUPS.find(g=>g.id===selection.group),shares=selection?rows.map(r=>pollenShare(r,selection.group)):[],tall=Math.ceil(Math.max(10,...shares)/10)*10,line=tall>60?50:tall>30?20:10;
  const middle=zone=>pollenStats(pollenRows(core,zone)).groups.find(g=>g.id===selection.group).median,both=selection?.zone==='all',cutAt=layers.indexOf(null);
  const tell=i=>layers[i]?`${feet(layers[i].depthCm)}, ${years(layers[i].modelAgeBp)}: ${Math.round(pollenShare(layers[i],selection.group))}%`:'Some mud is missing here, so the years jump';
- const pick=i=>choose({depthCm:(layers[i]??layers[cutAt-1]).depthCm});
+ // The missing mud holds no layer to choose, so a step into it goes on to the far side.
+ const pick=i=>choose({depthCm:(layers[i]??layers[i>layers.indexOf(selected)?cutAt+GAP:cutAt-1]).depthCm});
  return <main className="kfm-look kfm-research-page" data-pollen-core={selection?'ready':failure?'unavailable':'checking'}><div className="kfm-research-frame">
   <LabOpening question="What grew at Cheyenne Bottoms in the ice age?" busy={!selection&&!failure}>
    <LabPicture note={selection&&<>One bar is one layer of mud, the oldest on the left. Taller means more of its pollen was {PLANTS[selection.group].toLowerCase()}.</>}>{failure?<p role="status">{failure}</p>:!selection?<p role="status">Loading the pollen counts…</p>

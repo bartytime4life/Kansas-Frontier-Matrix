@@ -46,19 +46,25 @@ export function OilGasMap({ data, counties, width, height, table, sources }: { d
   const [picked, setPicked] = useKept<string | null>("county", null, oneOf(counties.map(county => county.fips)));
   const year = first + step, spec = PRODUCTS[product], rows = ranking(data, product, year), check = editionFor(data, product, year);
   const byFips = new Map(counties.map(county => [county.fips, county])), chosen = picked ? byFips.get(picked) : undefined, unit = product === "oil" ? "barrels" : "thousand cubic feet";
-  const figure = (value: number) => product === "oil" ? value >= 1e6 ? `${(value / 1e6).toFixed(1)} million barrels` : `${whole.format(value)} barrels` : `${value >= 1e8 ? whole.format(Math.round(value / 1e6)) : value >= 1e6 ? (value / 1e6).toFixed(1) : (value / 1e6).toFixed(2)} billion cubic feet`;
-  const tell = (fips: string) => { const value = amount(data, product, fips, year), name = byFips.get(fips)!.name; return `${name}, ${year}: ${value ? figure(value) : "none listed"}`; };
+  const figure = (value: number) => {
+    if (product === "oil") return value >= 1e6 ? `${(value / 1e6).toFixed(1)} million barrels` : `${whole.format(value)} barrels`;
+    if (value < 100_000) return `${whole.format(value)} thousand cubic feet`;
+    const billions = value / 1e6;
+    return `${value >= 1e8 ? whole.format(Math.round(billions)) : billions.toFixed(value >= 1e6 ? 1 : 2)} billion cubic feet`;
+  };
+  const selectedValue = chosen ? amount(data, product, chosen.fips, year) : null;
+  const tell = (fips: string) => { const value = amount(data, product, fips, year), name = byFips.get(fips)!.name; return `${name}, ${year}: ${value === null ? "none listed" : figure(value)}`; };
   const setYear = (next: number) => setStep(next - first);
   const top = byFips.get(rows[0].fips)!, order = [...rows.map(row => row.fips), ...counties.map(county => county.fips).filter(fips => !rows.some(row => row.fips === fips))];
   const place = chosen ? rows.findIndex(row => row.fips === chosen.fips) + 1 : 0, series = data.state[product], peak = series.indexOf(Math.max(...series));
 
   return <div className={look.lab}>
     <LabOpening question="Where does Kansas oil and gas come from?">
-      <LabPicture kansas note={<MapKey title={product === "oil" ? "Barrels:" : "Billion cubic feet:"} items={[...spec.ramp.map((color, i): [string, string] => [color, EDGES[product][i]]), [NO_COLOR, "None"]]} />}>
+      <LabPicture kansas note={<MapKey title={product === "oil" ? "Barrels:" : "Billion cubic feet:"} items={[...spec.ramp.map((color, i): [string, string] => [color, EDGES[product][i]]), [NO_COLOR, "Zero or unlisted"]]} />}>
         <CountyMap counties={counties} width={width} height={height} order={order} picked={picked} named label={`County. The arrow keys go from the county that produced the most ${spec.label.toLowerCase()} to the least.`} tell={tell} onPick={setPicked}
           color={fips => { const shade = shadeClass(product, amount(data, product, fips, year)); return shade === null ? null : spec.ramp[shade]; }} />
       </LabPicture>
-      <LabSay>{chosen ? place ? <>In <strong>{year}</strong>, {chosen.name} produced <strong>{figure(rows[place - 1].value)}</strong>. {place === 1 ? "No county produced more." : `That was number ${place} of ${rows.length} counties.`}</> : <>In <strong>{year}</strong>, no {spec.label.toLowerCase()} is listed for {chosen.name}.</>
+      <LabSay>{chosen ? selectedValue !== null ? <>In <strong>{year}</strong>, {chosen.name} recorded <strong>{figure(selectedValue)}</strong>.{place > 0 && (place === 1 ? " No county produced more." : ` That was number ${place} of ${rows.length} counties.`)}</> : <>In <strong>{year}</strong>, no {spec.label.toLowerCase()} is listed for {chosen.name}.</>
         : <>In <strong>{year}</strong>, {rows.length} counties produced <strong>{figure(check.printedTotal)}</strong>. {top.name} produced the most.</>}</LabSay>
       <LabControls>
         <LabChoice label="Oil or gas" value={product} options={(Object.keys(PRODUCTS) as Product[]).map(id => [id, PRODUCTS[id].label])} onChange={(id: Product) => setProduct(id)} />
