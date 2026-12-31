@@ -27,12 +27,12 @@ const SHARED = `precision highp sampler2DArray; uniform sampler2DArray tiles; un
 const float TURNS = 3.0; const float PI = 3.14159265;
 vec2 tileAt(float turn, float feet) { return vec2(turn * TURNS, feet * TURNS / (2.0 * PI * radius)); }
 /** The feet, nudged a little so a contact between two layers looks like ground and not like a ruled line. */
-float nudged(float turn, float feet) { return clamp(feet + (textureLod(tiles, vec3(turn, feet / (radius * 9.0), 1.0), 3.0).a - 0.5) * radius * 0.13, 0.0, total * 0.99999); }
+float nudged(float turn, float feet) { return clamp(feet + (textureLod(tiles, vec3(turn, feet / (radius * 9.0), 1.0), 3.0).a - 0.5) * min(radius, total * 0.25) * 0.13, 0.0, total * 0.99999); }
 int layerOf(float feet) { return clamp(int(texelFetch(where, ivec2(int(feet / total * 2048.0), 0), 0).r + 0.5), 0, count - 1); }
 `;
 const VERTEX = `${SHARED} uniform float cap; out float turn; out float feet; out vec3 face; out vec3 spot;
 void main() { turn = uv.x + spin; feet = (1.0 - uv.y) * total; int at = layerOf(nudged(turn, feet)); vec4 row = texelFetch(layers, ivec2(0, at), 0);
-  float rough = row.z, bump = row.x < -0.5 ? -0.1 : (textureLod(tiles, vec3(tileAt(turn, feet), row.x), 2.0).g - 0.35) * rough; face = vec3(position.x, 0.0, position.z);
+  float rough = row.z, bump = row.x < -1.5 ? 0.0 : row.x < -0.5 ? -0.1 : (textureLod(tiles, vec3(tileAt(turn, feet), row.x), 2.0).g - 0.35) * rough; face = vec3(position.x, 0.0, position.z);
   vec3 p = vec3(position.x * radius * (1.0 + bump), -feet, position.z * radius * (1.0 + bump));
   if (cap > 0.5) { p = vec3(position.x * radius, -feet, position.z * radius); face = vec3(0.0, 1.0, 0.0); }
   vec4 world = modelMatrix * vec4(p, 1.0); spot = world.xyz; gl_Position = projectionMatrix * viewMatrix * world; }`;
@@ -43,6 +43,14 @@ void main() {
   float d = cap > 0.5 ? 0.0 : nudged(turn, feet); int at = layerOf(d); vec4 row = texelFetch(layers, ivec2(0, at), 0), first = texelFetch(layers, ivec2(1, at), 0), other = texelFetch(layers, ivec2(2, at), 0);
   vec2 place = cap > 0.5 ? spot.xz / radius * 0.55 : tileAt(turn, feet); vec2 dx = dFdx(place), dy = dFdy(place);
   vec3 up = cap > 0.5 ? vec3(0.0, 1.0, 0.0) : normalize(face), side = normalize(cross(vec3(0.0, 1.0, 0.0), up + vec3(1e-4, 0.0, 0.0))), down = cap > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, -1.0, 0.0);
+  if (row.x < -2.5) discard;
+  // Plain rock: lit like the rest, with no grain, because nobody wrote down what it is.
+  if (row.x < -1.5) { vec3 key0 = normalize(vec3(-0.62, 0.5, 0.72)); float lit0 = max(0.0, dot(up, key0)), rim0 = pow(1.0 - max(0.0, dot(up, normalize(cameraPosition - spot))), 2.5), line = cap > 0.5 || first.a < 0.5 ? 1.0 : smoothstep(0.0, radius * 0.07, d - first.a);
+    // A name with no recorded end fades into plain rock, because nobody wrote down where it stops.
+    vec3 own0 = row.w > 0.5 ? mix(first.rgb, vec3(0.107, 0.101, 0.095), smoothstep(0.012, 0.075, (d - first.a) / total)) : first.rgb; vec3 plain = own0 * (vec3(1.0, 0.93, 0.82) * lit0 * 1.5 + vec3(0.16, 0.17, 0.2) + vec3(1.0, 0.72, 0.42) * rim0 * 0.5) * mix(0.4, 1.0, line); plain *= 1.0 + 0.7 * fresh * exp(-(reach - feet) / (radius * 0.5)); if (chosen > -0.5) plain *= abs(chosen - float(at)) < 0.5 ? 1.25 : 0.4; color = vec4(plain * shade, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+    return; }
   if (row.x < -0.5) { float dash = step(0.5, fract(place.y * 5.0)); color = vec4(vec3(0.012, 0.011, 0.010) * (1.0 + dash), 1.0); 
 #include <colorspace_fragment>
     return; }
@@ -66,7 +74,7 @@ const ROUGH: Record<Ground, number> = { soil: 0.16, clay: 0.05, sand: 0.05, silt
 export function groundColumn(THREE: Three, shelf: Shelf, log: DrillLog) {
   const { layers, depth } = log, rows = new Float32Array(layers.length * 3 * 4), linear = (color: readonly [number, number, number]) => new THREE.Color().setRGB(...color, THREE.SRGBColorSpace).toArray();
   layers.forEach((layer, i) => {
-    rows.set([layer.words === null ? -1 : groundIndex(layer.ground), layer.second ? groundIndex(layer.second) : -1, ROUGH[layer.ground], layer.hard, ...linear(layer.color), layer.top, ...linear(layer.secondColor), layer.bottom], i * 12);
+    rows.set([layer.hollow ? -3 : layer.bare ? -2 : layer.words === null ? -1 : groundIndex(layer.ground), layer.second ? groundIndex(layer.second) : -1, ROUGH[layer.ground], layer.open ? 1 : 0, ...linear(layer.color), layer.top, ...linear(layer.secondColor), layer.bottom], i * 12);
   });
   const where = new Float32Array(2048); for (let i = 0, at = 0; i < 2048; i++) { while (at < layers.length - 1 && ((i + 0.5) / 2048) * depth >= layers[at].bottom) at++; where[i] = at; }
   const table = (data: Float32Array, width: number, height: number, format: typeof THREE.RGBAFormat | typeof THREE.RedFormat) => { const made = new THREE.DataTexture(data, width, height, format, THREE.FloatType); made.needsUpdate = true; return made; };
@@ -127,3 +135,29 @@ export function dust(THREE: Three, many: number) {
     dispose: () => { shape.dispose(); material.dispose(); },
   };
 }
+
+/** A room miners dug: solid ground cut open behind the column, with a dark room under it, pillars, and a floor that comes
+ * toward you. The height is the recorded one. The width and the pillars are only a picture of how such mines are cut. */
+export function dugRoom(THREE: Three, log: DrillLog) {
+  const layer = log.layers.find(item => item.hollow); if (!layer) return null;
+  const tall = layer.bottom - layer.top, group = new THREE.Group(), shapes: InstanceType<Three["BoxGeometry"]>[] = [], above = log.layers[log.layers.indexOf(layer) - 1] ?? layer, tone = (color: readonly [number, number, number], much: number) => new THREE.Color().setRGB(...color, THREE.SRGBColorSpace).multiplyScalar(much), skin = (color: InstanceType<Three["Color"]>) => new THREE.MeshStandardMaterial({ color, map: grain, roughness: 1, transparent: true });
+  // The same hewn grain on every face, only so that light has something to fall on. It names no rock.
+  const cell = groundTile("silt"), speck = new Uint8Array(cell.length); for (let i = 0; i < cell.length; i += 4) { const light = Math.min(255, 70 + cell[i] * 0.45 + cell[i + 1] * 0.55); speck.set([light, light, light, 255], i); }
+  const grain = new THREE.DataTexture(speck, TILE, TILE); Object.assign(grain, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
+  const roof = skin(tone(above.color, 0.15)), rock = skin(tone(layer.color, 0.42)), ground = skin(tone(layer.color, 0.22)), wall = skin(tone(layer.color, 0.14)), skins = [roof, rock, ground, wall], lamp = new THREE.PointLight(0xffb866, 0, 0, 1.6);
+  let laid = 0; const add = (x: number, y: number, z: number, wide: number, high: number, deep: number, own: typeof rock) => {
+    const box = new THREE.BoxGeometry(wide, high, deep), uv = box.attributes.uv, size = laid * 2.4; for (let i = 0; i < 24; i++) { const face = i >> 2, across = face < 2 ? deep : wide, along = face === 2 || face === 3 ? deep : high; uv.setXY(i, (uv.getX(i) * across) / size, (uv.getY(i) * along) / size); }
+    shapes.push(box); const mesh = new THREE.Mesh(box, own); mesh.position.set(x, y, z); group.add(mesh);
+  };
+  /** Set out in feet, once the width of the column is known. */
+  const lay = (radius: number) => {
+    group.clear(); for (const shape of shapes.splice(0)) shape.dispose(); const half = Math.max(radius * 3.6, tall * 0.8), front = -radius * 1.45, long = Math.max(radius * 3, tall * 0.9), body = Math.max(radius * 2.1, tall * 0.35), slab = Math.max(radius * 0.35, tall * 0.05), middle = -(layer.top + layer.bottom) / 2;
+    add(0, -layer.top + body / 2, front - long / 2, half * 2, body, long, roof); add(0, -layer.bottom - slab / 2, front - long / 2 + radius * 1.5, half * 2, slab, long + radius * 3, ground); add(0, middle, front - long, half * 2, tall, slab, wall);
+    for (const [x, z] of [[-0.86, 0.1], [0.86, 0.1], [-0.47, 0.5], [0.47, 0.5]]) add(x * half, middle, front - long * z - half * 0.06, half * 0.2, tall, half * 0.16, rock);
+    lamp.position.set(-half * 0.18, -layer.bottom + tall * 0.6, front - long * 0.3); group.add(lamp);
+  };
+  return { group, top: layer.top, bottom: layer.bottom,
+    set(radius: number, shown: number) { if (Math.abs(radius - laid) > radius * 0.001) { laid = radius; lay(radius); } group.visible = shown > 0.01; for (const own of skins) own.opacity = shown; lamp.intensity = shown * 26 * Math.max(radius, tall * 0.5) ** 1.6; },
+    dispose() { grain.dispose(); for (const shape of shapes) shape.dispose(); for (const own of skins) own.dispose(); } };
+}
+export type DugRoom = NonNullable<ReturnType<typeof dugRoom>>;

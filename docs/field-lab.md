@@ -13,6 +13,29 @@ Touch a place, stack a guess of what is below, then hold to drill. The column is
 - **The driller's words** give each layer its color and material. A layer with a doubt in it ("possible shale") or no plain material is drawn gray as mixed or unclear. "No odor" is not a doubt about the ground. In the site's older sorting (`app/subsurface-materials.ts`) it still is.
 - **The feet are true and the pace is ours.** Harder words drill slower. When the log ends, the drill stops.
 - The page says how far away the hole is and whether GPS or the land survey placed it. Half the logs stop by 65 feet, so a short one offers the nearest deeper log.
+- **The first sentence** follows one rule: coal, then salt, then gypsum, then where the water stood, then the most common rock. The blue line is where the water stood on the day the well was made.
+
+### Keep going down
+
+When the log ends, **Keep going down** pulls the view back and stands the nearest deeper hole on record beside the water well, at one scale. The visitor marks a guess on a ruler down to 7,000 feet, then holds to drill.
+
+- **Two holes, never one column.** The page gives the distance between them, the year and what the hole was.
+- **Nobody wrote down the rock here** is plain gray. A hole with no names says so, and one button offers the nearest hole that has at least three.
+- **Rock names** come from the state's list of tops. A name starts where somebody placed it and runs to its recorded end. With no recorded end its color fades out. The names, their order and their plain words are in `rock-names.ts`; the words follow KGS Bulletin 189.
+- **Left out on purpose:** names of people, leases and companies, holes that were planned and never drilled, holes that turn sideways, and depths far past every neighbor. `deep.generated.json` counts each.
+
+### Mines
+
+One rule picks what is near (`nearestMine` in `mine-model.ts`): a mine with a depth in print, then an outline, then a mine that is underground or of something rare, then the nearest pit.
+
+- **A depth in print:** the drill breaks into a hollow room. There are three, also offered at the start as **Drill into a mine**: salt at Hutchinson (KGS Bulletin 214, 1978), coal near Pittsburg (Bulletin 52 part 5, 1944), and lead and zinc near Treece (Open-File Report 83-2, 1983).
+- **An outline and no depth:** the outline lies on the land over the words "Depth not recorded".
+- **Only a point:** a small mark, and what was dug.
+- Beside any old mine the page says to stay out. Places are rounded to a hundredth of a degree and shown as "less than a mile" or whole miles, with no name and no map, so the page is not directions to a mine.
+
+### The packed files
+
+`python3 -I scripts/prepare-deep-holes.py <download folder> public/data/field-lab` reads the Kansas Geological Survey's `ks_wells.zip`, `ks_tops.zip` and `wwc5_wells.zip`, its quarries and mines layer, and the Kansas Department of Health and Environment's map of coal mines from before 1977. It writes `public/data/field-lab/deep/`: an index, one file for each half degree of holes, one water file for each log tile, and the mines. Dates, prints and counts are in `app/field-lab/deep.generated.json`. The page fetches the index and one water file once a spot is chosen, and nothing else until somebody keeps drilling.
 
 ## The Rain Window
 
@@ -87,7 +110,7 @@ The River Gauge and the Storm Counter deal the years to the wrong places 2,000 t
 
 - **Fact card:** one sentence under 20 words with its source. It can be saved as a picture, copied, or kept in the notebook on the device.
 - **Take the data:** a CSV of exactly the rows used, with the source and method in each row.
-- **A link** reopens the same place or months with the answer hidden until someone guesses: `?tool=drill&at=-100.9413,38.453` or `?tool=rain&crop=wheat&months=2-10`. Month 0 is the July before harvest. The others are `?tool=microscope&depth=1540&deal=1`, `?tool=seismograph&size=3.5`, `?tool=river&gauge=07139000`, `?tool=storms`, `?tool=loom&place=20139&with=heat-summer.corn` and `?tool=loom&spool=towns`.
+- **A link** reopens the same place or months with the answer hidden until someone guesses: `?tool=drill&at=-100.9413,38.453` (add `&deep=1` for the deep hole or `&land=1` for the mine near it), `?tool=drill&mine=salt` (or `coal`, `lead`), or `?tool=rain&crop=wheat&months=2-10`. Month 0 is the July before harvest. The others are `?tool=microscope&depth=1540&deal=1`, `?tool=seismograph&size=3.5`, `?tool=river&gauge=07139000`, `?tool=storms`, `?tool=loom&place=20139&with=heat-summer.corn` and `?tool=loom&spool=towns`.
 
 ## Without 3D, with less motion, with a keyboard
 
@@ -96,6 +119,7 @@ Only the Drill uses 3D. Without it the Drill runs the same steps on a flat drawi
 ## Files
 
 - `app/field-lab/`: `front.tsx` is the first screen, `drill.tsx` and `rain.tsx` the instruments, `drill-model.ts` and `rain-model.ts` their arithmetic, `lab-facts.ts` the facts and tables, `lab-state.mjs` the links.
+- The Drill below the water wells is `deep-model.ts` and `deep-data.ts` (holes), `rock-names.ts`, `mine-model.ts` and `mine-land.tsx`. `tests/field-lab-deep.test.mjs` checks them.
 - The other four each have an instrument (`microscope.tsx`), its arithmetic (`-model.ts`), its drawing (`-paint.ts`) and its packed records (`.generated.json`). They share `stage.ts` (the canvas), `luck.ts` and `tool-facts.ts`.
 - The Loom is `loom.tsx`, `loom-model.ts` (the arithmetic), `loom-paint.ts`, `loom-things.mjs` (every kind of record), `loom-map.tsx`, `loom-towns.tsx` and `loom-list.tsx`. The list of datasets is `every-dataset.mjs`; after a change run `node scripts/prepare-field-lab-list.mjs`.
 - `node scripts/prepare-field-lab.mjs` packs the records. `node scripts/prepare-field-lab-stills.mjs <address>` redraws the front pictures from a running site.

@@ -41,7 +41,7 @@ export function groundColor(ground: Ground, words: string): Rgb {
   return color;
 }
 
-export type Layer = Readonly<{ top: number; bottom: number; /** The driller's own words, or null where nothing was written down. */ words: string | null; ground: Ground; second: Ground | null; color: Rgb; secondColor: Rgb; hard: number }>;
+export type Layer = Readonly<{ top: number; bottom: number; /** The driller's own words, or null where nothing was written down. */ words: string | null; ground: Ground; second: Ground | null; color: Rgb; secondColor: Rgb; hard: number; /** Plain rock with no material drawn on it, because the record names none. */ bare?: boolean; /** Coal, salt or gypsum when a record says so in another way than the driller's words. */ rare?: Special; /** The record says where this starts and not where it ends. */ open?: boolean; /** What a name means, in plain words. */ plain?: string; /** Nothing is here: miners took the rock away. */ hollow?: boolean }>;
 export type DrillLog = Readonly<{ id: string; lon: number; lat: number; year: number | null; gps: boolean; link: string; depth: number; layers: readonly Layer[]; written: number }>;
 
 /** How hard the drill finds it, 1 for loose ground to 3 for hard rock. This sets only the pace of the drawing. */
@@ -81,7 +81,7 @@ export function nearestLog(records: readonly Borehole[], [lon, lat]: Position, d
 export type Run = Readonly<{ seconds: number; stops: readonly (readonly [seconds: number, feet: number])[] }>;
 /** Soft ground goes fast and hard ground slowly, and even a one-foot layer is on screen long enough to see. The feet are always right; only the pace is ours. */
 export function planRun({ layers, depth }: Pick<DrillLog, "layers" | "depth">): Run {
-  const raw = layers.map(layer => 0.35 + ((layer.bottom - layer.top) / depth) * 7 * (layer.words === null ? 0.4 : 0.5 + layer.hard * 0.45)), sum = raw.reduce((a, b) => a + b, 0);
+  const raw = layers.map(layer => 0.35 + ((layer.bottom - layer.top) / depth) * 7 * (layer.words === null || layer.hollow ? 0.4 : 0.5 + layer.hard * 0.45)), sum = raw.reduce((a, b) => a + b, 0);
   const seconds = Math.max(2.4, Math.min(13, sum)), stops: [number, number][] = [[0, 0]]; let at = 0;
   layers.forEach((layer, i) => { at += (raw[i] / sum) * seconds; stops.push([at, layer.bottom]); });
   return { seconds, stops };
@@ -107,14 +107,34 @@ export function shares({ layers, depth }: Pick<DrillLog, "layers" | "depth">) {
   return [...sum].map(([ground, feet]) => ({ ground, feet, share: feet / depth })).sort((a, b) => b.feet - a.feet);
 }
 const most = (share: number) => share > 0.999 ? "All of it" : share > 0.85 ? "Nearly all of it" : share > 0.57 ? "Most of it" : share > 0.43 ? "About half of it" : share > 0.28 ? "About a third of it" : null;
-/** One sentence on what the driller found. */
-export function finding(log: DrillLog): string {
+/** The one written rule for what a finding says first: coal, then salt, then gypsum, however thin. A layer counts when the
+ * driller's words name it without a doubt, first or second, or say plainly that the layer is salt ("salt shale" is shale). Water comes from the record's own water
+ * level, and a mine from its own file, never from these words. */
+export const SPECIAL = ["coal", "salt", "gypsum"] as const;
+export type Special = typeof SPECIAL[number];
+const SALT = /^((layer of )?(white|clayey|rock) |layer of )?(salt|halite)( rock)?\s*(,|$)/;
+export function specialOf(layer: Pick<Layer, "words" | "ground" | "second" | "rare" | "hollow">): Special | null {
+  if (layer.rare) return layer.rare; if (layer.words === null || layer.hollow) return null; const named = (kind: Ground) => layer.ground === kind || layer.second === kind, text = layer.words.toLowerCase();
+  if (named("coal")) return "coal"; if (SALT.test(text) && !/\?/.test(text)) return "salt"; return named("gypsum") ? "gypsum" : null;
+}
+/** Every special layer in the hole, the rule's first kind first, then from the top down. */
+export const specials = ({ layers }: Pick<DrillLog, "layers">) => layers.flatMap((layer, index) => { const kind = specialOf(layer); return kind ? [{ kind, index, top: layer.top, bottom: layer.bottom }] : []; }).sort((a, b) => SPECIAL.indexOf(a.kind) - SPECIAL.indexOf(b.kind) || a.top - b.top);
+const COUNTS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+/** "The driller cut through coal twice, first at 47 feet." */
+export function specialWords(log: DrillLog): string | null {
+  const all = specials(log); if (!all.length) return null; const { kind, top } = all[0], times = all.filter(item => item.kind === kind).length;
+  return top < 1 ? `The driller hit ${kind} right at the top.` : times === 1 ? `The driller hit ${kind} ${plainFeet(top)} down.` : `The driller hit ${kind} ${times === 2 ? "twice" : `${COUNTS[times] ?? times} times`}, first at ${plainFeet(top)}.`;
+}
+
+/** What the driller found, the special thing first: coal, salt or gypsum, then where the water stood, then the rest. */
+export function finding(log: DrillLog, water: number | null = null): string {
   const kinds = shares(log).filter(item => item.ground !== "unclear"), first = log.layers.find(layer => layer.words !== null && ROCK.includes(layer.ground)), top = kinds[0];
   const start = log.written === 1 ? `The driller stopped at ${plainFeet(log.depth)} and wrote down one layer.` : `The driller went down ${plainFeet(log.depth)} and wrote down ${log.written} layers.`;
-  if (log.written === 1) return start;
+  const stood = water === null ? "" : `Water stood ${plainFeet(water)} down. `;
+  if (log.written === 1) return `${stood}${start}`;
   const amount = top && most(top.share), body = !top ? "None of them names a single plain material." : amount ? `${amount} was ${GROUND_NAMES[top.ground]}${log.layers.some(layer => layer.ground === top.ground && layer.second) ? ", some of it mixed" : ""}.` : `The most common was ${GROUND_NAMES[top.ground]}.`;
   const rock = first ? first.top > 0 ? ` The first rock was ${GROUND_NAMES[first.ground]}, ${plainFeet(first.top)} down.` : "" : " No rock was named before the hole stopped.";
-  return `${start} ${body}${rock}`;
+  const special = specialWords(log); return special ? `${special} ${stood}${start}` : stood ? `${stood}${start} ${body}` : `${start} ${body}${rock}`;
 }
 export const sureness = (log: DrillLog, miles: number, moved: boolean) => `This is what one driller saw and wrote down${log.year ? ` in ${log.year}` : ""}, not a lab test. The hole is ${away(miles)} from ${moved ? "the hole you drilled before it" : "where you touched"}, ${log.gps ? "placed by GPS" : "and its place was worked out from the land survey, so it is approximate"}.`;
 

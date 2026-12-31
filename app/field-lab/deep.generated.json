@@ -1,0 +1,86 @@
+{
+ "copied": "2026-12-31",
+ "madeBy": "scripts/prepare-deep-holes.py",
+ "indexSha256": "93684528056e00c247f24ae18a8df25bb63a7770a05deeca6cc92b8610e9d3a5",
+ "sources": [
+  {
+   "title": "KGS oil and gas wells",
+   "url": "https://www.kgs.ku.edu/PRS/Ora_Archive/ks_wells.zip",
+   "page": "https://www.kgs.ku.edu/PRS/petroDB.html",
+   "date": "2026-12-16",
+   "sha256": "29a0c788683df68d94ddf0c60daadbe7b2bcb59f34b2886cff8ba14dcd5f46a0",
+   "count": {
+    "records": 520003,
+    "no depth": 70209,
+    "planned, never drilled as far as the record says": 7088,
+    "drilled for something else": 4913,
+    "turns sideways, so its length is not its depth": 1904,
+    "no place in Kansas": 12,
+    "depth far past every neighbour, likely a slip": 164,
+    "kept": 435713
+   }
+  },
+  {
+   "title": "KGS rock layer tops",
+   "url": "https://www.kgs.ku.edu/PRS/Ora_Archive/ks_tops.zip",
+   "page": "https://www.kgs.ku.edu/PRS/petroDB.html",
+   "date": "2026-12-16",
+   "sha256": "fd0e012338468f294207818948ee726b22cfb8ae9300740f638dabd7f2a85f8a",
+   "count": {
+    "names in the file": 2137193,
+    "below the bottom of the hole, left out": 33556,
+    "coal without a thickness, left out": 4171,
+    "holes with a name": 177183,
+    "holes with three names or more": 141747,
+    "holes with coal": 1736,
+    "names kept": 767671,
+    "holes whose names are out of order, shown without names": 443
+   }
+  },
+  {
+   "title": "KGS water well records",
+   "url": "https://www.kgs.ku.edu/PRS/Ora_Archive/wwc5_wells.zip",
+   "page": "https://www.kgs.ku.edu/Magellan/WaterWell/index.html",
+   "date": "2026-12-16",
+   "sha256": "502af4fdb7a156bf4792e72168b2297d3dae040a997cb8e4931a08f0a668ed73",
+   "count": {
+    "no level written": 48390,
+    "below the bottom of the well, left out": 1217,
+    "zero or above ground, left out": 408,
+    "logs": 245750,
+    "logs with a level": 216346,
+    "bytes": 929266
+   }
+  },
+  {
+   "title": "KGS quarries and mines",
+   "url": "https://services2.arcgis.com/ZOdjAzAQ2B0f85zi/arcgis/rest/services/Quarries_and_Mines/FeatureServer/0",
+   "date": "2021-10-05",
+   "count": {
+    "pits and mines": 8807,
+    "underground 0": 8604,
+    "underground 1": 19,
+    "underground 3": 143,
+    "underground 2": 11,
+    "no place in Kansas": 30,
+    "outlines": 371
+   }
+  },
+  {
+   "title": "KDHE underground coal mines from before 1977",
+   "url": "https://maps.kdhe.ks.gov/kdhe_doe/rest/services/BER/Mining_viewer_public/MapServer/3",
+   "date": "2026-12-31",
+   "limit": "The state says it is not complete, only the maps its mining office has."
+  }
+ ],
+ "mapGrid": {
+  "pairs": 315811,
+  "offByAtMostFeetIn99Of100": 6.1
+ },
+ "holes": {
+  "files": 115,
+  "bytes": 6365961,
+  "largest": 279801
+ },
+ "minesBytes": 49082
+}

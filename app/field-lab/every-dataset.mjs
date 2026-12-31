@@ -7,6 +7,7 @@
 export const EVERY_DATASET = [
   ['Tested in the Field Lab', [
     { name: 'Well logs under Kansas', page: '/light-table', covers: 'data:subsurface', tools: 'The Drill', note: 'What drillers wrote down, layer by layer, in 245,750 holes.' },
+    { name: 'Oil and gas holes, rock names and mines', page: '/field-lab', covers: '', tools: 'The Drill', note: '435,713 deep holes, and 9,100 pits, quarries and old mines. No names of people, leases or companies are kept.' },
     { name: 'Kansas weather by month since 1895', page: '/labs/weather-twin', covers: 'data:kansas-weather-twin lab:/labs/weather-twin record:climate-stripes', tools: 'The Rain Window, the Loom', note: 'Rain and warmth for Kansas and its nine parts.' },
     { name: 'County climate', page: '/datasets', covers: 'data:kansas-county-climate', tools: 'The Loom', note: 'Yearly rain, summer heat and the Palmer drought index in every county.' },
     { name: 'Kansas crops since 1866', page: '/labs/harvest-since-1866', covers: 'data:kansas-statewide-crops lab:/labs/harvest-since-1866 record:harvest', tools: 'The Rain Window, the Loom', note: 'Bushels an acre for wheat, corn, sorghum and soybeans.' },
