@@ -106,9 +106,11 @@ test('the warmth sentence fits a cold year as well as a warm one', () => {
 });
 
 test('each kind of work offers only maps, pages, layers and tables the site has', () => {
-  const tables = roleTables(DATASET_GROUPS).map(item => item.id), pages = SITE_PAGES.map(item => item.href), layers = OFFICIAL_CONTEXT_SOURCES.map(item => item.id);
+  const TABLES = figures().tables, tables = roleTables(DATASET_GROUPS).map(item => item.id), pages = SITE_PAGES.map(item => item.href), layers = OFFICIAL_CONTEXT_SOURCES.map(item => item.id);
   assert.equal(new Set(ROLES.map(role => role.id)).size, ROLES.length);
-  for (const { id, views, open, data, county } of ROLES) {
+  for (const { id, views, asks, open, data, county } of ROLES) {
+    assert.ok(asks.length === 2 || asks.length === 3, id);
+    for (const { words, topic, shown, year } of asks) { assert.match(words, /\?$/); assert.ok(TOPICS.find(item => item.id === topic).options.includes(shown), `${id} ${words}`); if (year !== null) assert.ok((shown === 'borders' ? yearsRedrawn(borders(), 2026) : TABLES[shown].years).includes(year), `${id} ${words}`); }
     assert.ok(views.length >= 3 && views.length <= 6, id); assert.equal(open.length, 3, id); assert.ok(TOPICS.some(topic => topic.id === county), id);
     for (const { topic, shown } of views) assert.ok(TOPICS.find(item => item.id === topic).options.includes(shown), `${id} ${topic} ${shown}`);
     for (const set of data) assert.ok(tables.includes(set), `${id} ${set}`);

@@ -43,6 +43,7 @@ Rules the words and colors keep:
 The first screen offers eight kinds of work: farmer, engineer, scientist, economist, government official, historian, archaeologist and teacher. Choosing one replaces the six topics with up to six maps picked for it, and opens a card with three pages, the tables to download and, where needed, what the records can't do. "See the county" then opens the part of the county page that fits. "Change work" goes back.
 
 - `app/arrive/roles.ts` holds all of it. A new kind of work is one more entry, made only of maps, pages, map layers and tables the site already has; `tests/model.test.mjs` checks each one.
+- Each has two or three questions to start with. A question opens one map and one year, and the heading, the first line or the colors must answer it. They stand under the heading, and in the card on a phone.
 - A role changes what is offered first. It hides nothing, asks for nothing and is kept only in the address (`/kansas?for=farmer`), not on the device or the server.
 - Where eight buttons don't fit, one list holds them, and the card opens from "Tools and data".
 - Archaeologists are told that places of archaeological sites are left out on purpose. No role may offer them.
