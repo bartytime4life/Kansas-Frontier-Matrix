@@ -179,7 +179,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
   const heading = phase === "land" && nearby ? mineHead(nearby) : phase === "guess" && mine ? mine.name : phase === "deepguess" ? "How deep did the next hole go?" : phase === "where" ? "What is under Kansas?" : phase === "guess" ? "What do you think is down there?" : null;
   const caption = trouble || (phase === "deepguess" ? busy ? "Standing back to fit it in" : mark ? "That is your guess. Now hold to drill." : `Drag the chalk line down. Your water well is the short one, ${log ? plainFeet(log.depth) : ""} deep.` : phase === "where" ? busy ? "Finding the nearest driller's log" : !ready ? "Laying out the map of Kansas" : `Touch a spot to drill there. Gold is where drillers left ${index.logs.logs.toLocaleString("en-US")} written logs.` : phase === "guess" && mine ? "Hold to drill down to the mine." : phase === "guess" ? guess.length ? guess.length < MOST ? "Add another layer below it, or start drilling." : "That is your guess. Now hold to drill." : `${near}. Stack your guess from the top down.` : "");
 
-  return <div ref={root} className={styles.drill} data-phase={phase} data-running={running}>
+  return <div ref={root} className={styles.drill} data-phase={phase} data-mine={mine?.id} data-running={running}>
     <ChalkDefs />
     <div ref={stage} className={styles.stage} />
     <div ref={names} className={styles.cities} aria-hidden="true">{CITIES.map(name => <span key={name} data-name={name}>{name}</span>)}</div>
