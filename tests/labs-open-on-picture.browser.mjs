@@ -25,6 +25,11 @@ const LABS = [
   { path: '/labs/harvest-since-1866', says: /1917: wheat 3.7 · corn 9.2/, next: /1918: wheat/, link: 'crop-table' },
   { path: '/labs/harvest-history', says: /2003: 480 million bushels/, next: /2004: 314.5 million bushels/, link: 'harvest-record' },
   { path: '/labs/pollen-core', says: /45 feet down, about 27,300 years old: 40%/, next: /27,300 years old: 35%/, link: 'pollen-chronology' },
+  { path: '/labs/black-gold', says: /Ellis County, 2025: 2.0 million barrels/, next: /, 2025: 1/, link: 'oil-gas-table' },
+  { path: '/labs/paper-towns', says: /Douglas County: 9 towns/, next: /Doniphan County: 8 towns/, link: 'paper-town-list' },
+  { path: '/labs/treaty-lands', says: /May 10, 1854: Shawnee/, next: /May 17, 1854: Iowa/, link: 'treaty-date' },
+  { path: '/labs/kansas-in-congress', says: /1898: 7 Populists, 3 Republicans/, next: /1899: /, link: 'congress-people' },
+  { path: '/labs/ghost-towns', says: /Bloomington: 1855 to 1858/, next: /1855/, link: 'postal-records' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());

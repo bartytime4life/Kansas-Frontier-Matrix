@@ -47,9 +47,9 @@ export function locationText(record) {
 }
 
 export function continuityText(record) {
-  if (record.continuous === false) return 'Marked noncontinuous. Exact interruption dates unavailable.';
-  if (!Number.isInteger(record.established) || !Number.isInteger(record.discontinued)) return 'A start or end year is unrecorded.';
-  return record.continuous === true ? 'Recorded as continuous between the listed years.' : 'Continuity unrecorded.';
+  if (record.continuous === false) return 'Marked as not continuous. The years it was shut are not recorded.';
+  if (!Number.isInteger(record.established) || !Number.isInteger(record.discontinued)) return 'The opening or closing year is not recorded.';
+  return record.continuous === true ? 'Recorded as open all the years between.' : 'Whether it stayed open is not recorded.';
 }
 
 export function postalMap(ring, records) {
@@ -100,3 +100,6 @@ export function postalCSV(records, year, view, source) {
     ]),
   ];
 }
+
+/** The source prints names in capitals. */
+export const plainOffice = name => name.toLowerCase().replace(/\b[a-z]/g, letter => letter.toUpperCase()).replace(/\bMc([a-z])/g, (_, letter) => `Mc${letter.toUpperCase()}`);
