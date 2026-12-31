@@ -17,12 +17,13 @@ export function seasonSettings(query = {}) {
     month: typeof query.month === 'string' && /^(?:[1-9]|1[0-2])$/.test(query.month) ? Number(query.month) : 0,
     year: year >= period.from && year <= period.to ? year : 0,
     layer: query.layer === 'lines' ? 'lines' : 'starts',
+    ...(query.count === 'days' && { count: 'days' }),
   };
 }
 
 export function seasonQuery(settings, params = new URLSearchParams()) {
   params.set('period', settings.period);
-  for (const [key, value] of Object.entries({ month: settings.month, year: settings.year, layer: settings.layer === 'lines' ? 'lines' : '' })) {
+  for (const [key, value] of Object.entries({ month: settings.month, year: settings.year, layer: settings.layer === 'lines' ? 'lines' : '', count: settings.count === 'days' ? 'days' : '' })) {
     if (value) params.set(key, value);
     else params.delete(key);
   }

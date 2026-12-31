@@ -9,7 +9,7 @@ const origin = new URL(process.env.KFM_NODE_TEST_ORIGIN ?? 'http://127.0.0.1:518
 assert.ok(origin.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname), 'never aimed at a hosted site');
 const PHONE = { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }, PICTURE = 'main header [role=slider][aria-valuetext]:not(input)';
 const LABS = [
-  { path: '/labs/earthquakes', says: /2015: 706 earthquakes/, next: /2016: 294 earthquakes/, link: 'catalog-map' },
+  { path: '/labs/earthquakes', says: /2015: 706 earthquakes/, next: /2016: 294 earthquakes/, link: 'depth-chart' },
   { path: '/labs/tornado-season', says: /May: 627 tornadoes, 2008–2025/, next: /June: 212 tornadoes/, link: 'track-chart' },
   { path: '/labs/daily-air-quality', says: /September 6: 157, Unhealthy/, next: /September 7: 132/, link: 'air-day' },
 ];
@@ -27,4 +27,11 @@ test('a phone shows the question, the picture, the sentence and the controls bef
     const linked = await context.newPage(); linked.setDefaultTimeout(15000); await linked.goto(new URL(`${path}#${link}`, origin).href); await linked.locator(`#${link}`).waitFor({ state: 'visible' });
     assert.deepEqual(errors, []); await page.close(); await linked.close();
   }
+});
+
+test('choosing a day with the keyboard keeps the picture ready for the next arrow key', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/daily-air-quality', origin).href);
+  const picture = page.locator(PICTURE); await picture.waitFor(); await picture.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /date=\d{4}-09-07/.test(location.search)); await page.keyboard.press('ArrowRight'); assert.match(await picture.getAttribute('aria-valuetext'), /September 8:/);
 });

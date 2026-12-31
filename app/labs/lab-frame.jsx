@@ -20,20 +20,25 @@ export const LabMore = ({ children }) => <details className={styles.more}><summa
 export const LabChoice = ({ label, value, options, onChange }) => <div className={styles.choice} role="group" aria-label={label}>{options.map(([id, name]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}>{name}</button>)}</div>;
 
 /** A link to anything inside a closed part opens it, also when the records arrive after the page does. */
-function useOpenedByLink(filled) {
-  const part = useRef(null), went = useRef('');
+function useOpenedByLink() {
+  const part = useRef(null);
   useEffect(() => {
-    const find = () => { const at = decodeURIComponent(window.location.hash.slice(1)), node = at && document.getElementById(at); if (!node || !part.current?.contains(node) || went.current === at) return; went.current = at; part.current.open = true; requestAnimationFrame(() => node.scrollIntoView({ block: 'start' })); };
-    const again = () => { went.current = ''; find(); };
-    find(); window.addEventListener('hashchange', again); return () => window.removeEventListener('hashchange', again);
-  }, [filled]);
+    const here = part.current; let wanted = '';
+    const find = () => {
+      const node = wanted && document.getElementById(wanted); if (!node || !here.contains(node)) return;
+      wanted = ''; arrivals.disconnect(); here.open = true; requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
+    };
+    // The address is read on arrival: a lab may rewrite it with its own choices before its records are here.
+    const arrivals = new MutationObserver(find), read = () => { arrivals.disconnect(); try { wanted = decodeURIComponent(window.location.hash.slice(1)); } catch { wanted = ''; } if (wanted) { arrivals.observe(here, { childList: true, subtree: true }); find(); } };
+    read(); window.addEventListener('hashchange', read); return () => { arrivals.disconnect(); window.removeEventListener('hashchange', read); };
+  }, []);
   return part;
 }
 export function LabPart({ title, hint, open = false, children }) {
   // Only the start is ours: later the visitor opens and closes it, and Back must not close it for them.
-  const part = useOpenedByLink(Boolean(children)), [first] = useState(open);
+  const part = useOpenedByLink(), [first] = useState(open);
   return <details ref={part} className={styles.part} open={first || undefined}><summary><h2>{title}</h2>{hint && <span>{hint}</span>}</summary><div className={styles.inside}>{children}</div></details>;
 }
 /** Something in the last row that opens, such as saving. */
-export function LabEndMore({ title, children }) { const part = useOpenedByLink(Boolean(children)); return <details ref={part}><summary>{title}</summary>{children}</details>; }
+export function LabEndMore({ title, children }) { const part = useOpenedByLink(); return <details ref={part}><summary>{title}</summary>{children}</details>; }
 export const LabEnd = ({ children }) => <footer className={`kfm-lab-tools ${styles.end}`} aria-label="Reports, saving and links">{children}</footer>;

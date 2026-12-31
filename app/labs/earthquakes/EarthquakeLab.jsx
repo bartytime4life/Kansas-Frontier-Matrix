@@ -197,7 +197,7 @@ export default function EarthquakeLab({ initial }) {
           {shown ? view === 'years' ? <DotColumns columns={columns} chosen={most.year} name={`Earthquakes of magnitude ${mag(threshold)} or more in each year`} tell={column => `${column.label}: ${countLabel(column.count, 'earthquake')}`} />
             : <EpicenterMap comparison={everyYear} layer="both" stones={STONES} label={`${countLabel(everyYear[0].selected.length, 'earthquake')} on a map of Kansas, ${years[0].year} to ${latest.year}.`} />
             : <p className={styles.notice} data-loading={(!bundle && state === 'loading') || undefined} role="status">{bundle ? 'The records do not cover both periods in full.' :
-              state === 'waiting' || state === 'offline' ? 'The earthquake records did not load. Try again, or open the source at the end of the page.' : 'Getting the earthquake records…'}
+              state === 'waiting' || state === 'offline' ? 'The earthquake records could not be loaded. Try again, or open the source at the end of the page.' : 'Getting the earthquake records…'}
               {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Try again</button>}</p>}
         </LabPicture>
         <LabSay>{shown ? most.rows.length ? <><strong>{amount.format(most.rows.length)}</strong> in {most.year}, the most of any year, and <strong>{amount.format(latest.rows.length)}</strong> in {latest.year}. All were magnitude {mag(threshold)} or more, in Kansas or just over the state line.</> : `None on record reached magnitude ${mag(threshold)} between ${years[0].year} and ${latest.year}.` : 'Each recorded earthquake in and just around Kansas since 2010.'}</LabSay>

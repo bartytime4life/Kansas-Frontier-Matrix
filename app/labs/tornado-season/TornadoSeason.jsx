@@ -157,8 +157,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
     }
   }
 
-  const [unit, setUnit] = useState('tornadoes');
-  const days = unit === 'days', share = summary && (days ? shareOf(summary.aprilJuneDays, summary.days) : shareOf(summary.aprilJuneTracks, summary.tracks));
+  const days = settings.count === 'days', share = summary && (days ? shareOf(summary.aprilJuneDays, summary.days) : shareOf(summary.aprilJuneTracks, summary.tracks));
   const columns = useMemo(() => summary?.months.map(item => { const count = days ? item.dates.size : item.rows.length; return { key: item.month, label: item.name.slice(0, 3), short: item.name.slice(0, 3), name: item.name, count, shades: [[count, item.month > 3 && item.month < 7 ? SPRING : REST]] }; }), [summary, days]);
   const top = columns?.reduce((best, column) => column.count > best.count ? column : best);
   const chosenOne = Boolean(initial.month || initial.year || initial.layer === 'lines');
@@ -177,7 +176,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
           <label>Years<select value={periodId} onChange={event => update({ period: event.target.value })}>
             {PERIODS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select></label>
-          <LabChoice label="What to count" value={unit} options={[['tornadoes', 'Tornadoes'], ['days', 'Days']]} onChange={setUnit} />
+          <LabChoice label="What to count" value={days ? 'days' : 'tornadoes'} options={[['tornadoes', 'Tornadoes'], ['days', 'Days']]} onChange={count => update({ count })} />
         </LabControls>
       </LabOpening>
       <LabPart title="Month by month, year by year" hint="The counts behind the picture" open={chosenOne}>{summary && <>

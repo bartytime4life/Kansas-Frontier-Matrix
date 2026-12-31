@@ -7,7 +7,10 @@ import styles from "./daily-air-quality.module.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export default function AirYear({ days, month, marked, onPick, name }) {
-  const [spot, setSpot] = useState(null), at = Math.max(0, days.findIndex((day) => day.date === (spot ?? marked))), here = days[at];
+  // A newly chosen day replaces the one being read. The picture itself stays, so the arrow keys keep working.
+  const [spot, setSpot] = useState(null), [was, setWas] = useState(marked);
+  if (marked !== was) { setWas(marked); setSpot(null); }
+  const at = Math.max(0, days.findIndex((day) => day.date === (spot ?? marked))), here = days[at];
   const tiles = useMemo(() => days.map((day) => <i key={day.date} data-none={day.missing || undefined} data-high={day.meets || undefined} data-off={(month > 0 && Number(day.date.slice(5, 7)) !== month) || undefined} style={{ gridColumn: Number(day.date.slice(8)) + 1, gridRow: Number(day.date.slice(5, 7)), background: day.missing ? undefined : CATEGORY_COLORS[day.category] }} />), [days, month]);
   const read = (day) => `${MONTHS[Number(day.date.slice(5, 7)) - 1]} ${Number(day.date.slice(8))}: ${day.missing ? "no reading" : `${day.aqi}, ${day.category}`}`;
   const under = (event) => { const box = event.currentTarget.getBoundingClientRect(), of = (from, size, many) => Math.max(1, Math.min(many, Math.ceil((from / size) * many))); const row = of(event.clientY - box.top, box.height, 12), column = of(event.clientX - box.left, box.width, 31); return days.findLast((day) => Number(day.date.slice(5, 7)) === row && Number(day.date.slice(8)) <= column); };
