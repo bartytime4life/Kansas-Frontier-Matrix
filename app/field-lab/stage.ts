@@ -1,6 +1,7 @@
 "use client";
 
 // One full-screen drawing that wakes when something changes and sleeps when nothing moves. Shared by the lab's flat tools.
+import { heapShape } from "./luck";
 import { useCallback, useEffect, useRef } from "react";
 
 export type Area = Readonly<{ width: number; height: number; /** Where the words above end. */ top: number; /** Where the controls below begin. */ bottom: number; phone: boolean }>;
@@ -41,8 +42,8 @@ export function chalk(draw: CanvasRenderingContext2D, points: readonly (readonly
 }
 /** 2,000 wrong orders as grains that pile up where each one landed, with the line luck passes one time in 20. */
 export function paintPile(draw: CanvasRenderingContext2D, { x, y, width, height }: Box, results: readonly number[], dropped: number, [r, g, b]: readonly [number, number, number]) {
-  const bins = 80, most = new Array<number>(bins).fill(0); for (const value of results) most[Math.min(bins - 1, Math.floor(value * bins))]++;
-  const cell = width / bins, across = Math.max(2, Math.round(cell / 4.2)), size = cell / across, rows = Math.max(...most) / across, step = Math.min(size, (height * 0.8) / rows), stack = new Array<number>(bins).fill(0), floor = y + height;
+  const { bins, across } = heapShape(results, width, height), most = new Array<number>(bins).fill(0); for (const value of results) most[Math.min(bins - 1, Math.floor(value * bins))]++;
+  const cell = width / bins, size = cell / across, rows = Math.max(...most) / across, step = Math.min(size, (height * 0.8) / rows), stack = new Array<number>(bins).fill(0), floor = y + height;
   for (let i = 0; i < Math.min(results.length, dropped); i++) {
     const bin = Math.min(bins - 1, Math.floor(results[i] * bins)), at = stack[bin]++, rest = floor - (Math.floor(at / across) + 0.5) * step, age = Math.min(1, (dropped - i) / 90); draw.fillStyle = age < 1 ? "#ffffff" : `rgba(${r}, ${g}, ${b}, .85)`; draw.beginPath(); draw.arc(x + bin * cell + ((at % across) + 0.5) * size, y + (rest - y) * age * age, Math.max(0.9, Math.min(size, step * 1.3) * 0.44), 0, 7); draw.fill();
   }

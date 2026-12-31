@@ -17,6 +17,7 @@ import about from "./deep.generated.json";
 import { away, capital, compare, finding, GUESSES, specialOf, list, plainFeet, sureness, type Found, type Guess } from "./drill-model";
 import type { DrillScene, Inset, Layout } from "./drill-scene";
 import { columnPainter } from "./column-paint";
+import { nearestRiver, type Goal } from "./next-step";
 import { TakeAway } from "./fact-card";
 import { deepFact, deepTable, drillFact, drillTable, landFact, landTable, mineFact, mineTable, MINE_SOURCES } from "./lab-facts";
 import { labSearch, mineState, placeOf, placeState } from "./lab-state.mjs";
@@ -31,7 +32,7 @@ const DEEP: readonly Phase[] = ["deepguess", "deep", "deeptable"], MARKS = Array
 const plainDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 const CITIES = ["Wichita", "Topeka", "Garden City", "Hays", "Salina", "Dodge City", "Goodland", "Pittsburg", "Liberal", "Emporia"], MOST = 5;
 
-export function Drill({ map, ground, surface: surfaceHref, index, start: linked, further, mine: linkedMine }: DrillFiles & { start: string | null; further: "deep" | "named" | "land" | null; mine: BuiltMine | null }) {
+export function Drill({ map, ground, surface: surfaceHref, index, start: linked, further, mine: linkedMine, onNext }: DrillFiles & { start: string | null; further: "deep" | "named" | "land" | null; mine: BuiltMine | null; onNext: (goal: Goal) => void }) {
   const start = useMemo(() => linked ? placeOf({ at: linked }) : null, [linked]);
   const [phase, setPhase] = useState<Phase>("where"), [place, setPlace] = useState<Place | null>(null), [found, setFound] = useState<Found | null>(null), [last, setLast] = useState<{ found: Found; near: string } | null>(null), [guess, setGuess] = useState<readonly Guess[]>([]);
   const [layer, setLayer] = useState(-1), [running, setRunning] = useState(false), [surface, setSurface] = useState<Surface | null>(null), [trouble, setTrouble] = useState(""), [beside, setBeside] = useState<"guess" | "last">("guess"), [deeper, setDeeper] = useState<Found | null>(null), [moved, setMoved] = useState(false), [busy, setBusy] = useState(false), [ready, setReady] = useState(false);
@@ -79,6 +80,9 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
   const showLand = useCallback(() => { const own = latest.current.found?.log; if (!own) return; setPhase("land"); history.replaceState(null, "", `${location.pathname}${labSearch(placeState(own.lon, own.lat, "land"))}`); }, []);
   const lookForMine = useCallback(async () => { const own = latest.current.found?.log; if (!own) return null; const turn = job.current, next = nearestMine(await mineFile(), [own.lon, own.lat]); if (turn === job.current) setNearby(next); return turn === job.current ? next : null; }, []);
   useEffect(() => { if (phase === "deeptable") lookForMine().catch(() => undefined); }, [phase, lookForMine]);
+  // The answer leads on to the nearest river with a gauge.
+  const [river, setRiver] = useState<Awaited<ReturnType<typeof nearestRiver>> | null>(null), ended = phase === "deeptable" || phase === "land" || (phase === "table" && mine !== null), at = found?.log ?? place;
+  useEffect(() => { if (!ended || !at) return; let gone = false; nearestRiver(map, at.lon, at.lat).then(next => { if (!gone) setRiver(next); }, () => undefined); return () => { gone = true; setRiver(null); }; }, [ended, at, map]);
   // When nobody wrote down the rock, the nearest hole where somebody did is one tap away.
   useEffect(() => { if (phase !== "deeptable" || !found || !far || far.log.written) return; let gone = false; const { log } = found; findDeep([log.lon, log.lat], log.depth + 1, NAMES).then(next => { if (!gone && next && next.miles < 6) setNamed(next); }, () => undefined); return () => { gone = true; }; }, [phase, found, far]);
   const markAt = (clientY: number) => { const box = root.current?.getBoundingClientRect(), now = lay.current; if (!box || now?.stage !== "deep") return; const top = now.yOf(0); setMark(guessFeet(((clientY - box.top - top) / (now.yOf(LONG_VIEW) - top)) * LONG_VIEW)); };
@@ -235,6 +239,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
         {nearby && <button type="button" className={styles.main} onClick={() => nearby.kind === "built" ? void enter(nearby.mine) : showLand()}>{nearby.kind === "built" ? "Drill into the mine" : /mine/.test(mineHead(nearby)) ? "See the mine" : "See where people dug"}</button>}
         <button type="button" className={nearby ? undefined : styles.main} onClick={again}>Drill another place</button>
         {named && <button type="button" onClick={() => void goDeep(true)}>Try a hole with its rock written down, {away(named.miles)} away</button>}
+        {river && <button type="button" onClick={() => onNext({ tool: "river", gauge: river.gauge.id })}>Next: {/River$/.test(river.gauge.river) ? "the " : ""}{river.gauge.river}, {away(river.miles)} away</button>}
       </div>
       <p className={styles.sure}>{deepSureness(far.hole, far.miles)} <a href={far.hole.link}>See the state&rsquo;s record</a></p>
       {far.log.written > 0 && <details><summary>{far.log.written === 1 ? "The rock name" : `The ${far.log.written} rock names`}, in plain words</summary><ol className={styles.meanings}>{far.log.layers.map((item, i) => item.words === UNWRITTEN ? null : <li key={i}><button type="button" onClick={() => scene.current?.choose(i)} onBlur={() => scene.current?.choose(null)}><b>{item.words}</b> <i>{layerFeet(item)}</i><span>{item.plain}</span></button></li>)}</ol></details>}
@@ -246,7 +251,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
       <p className={styles.big}>{mine.found}</p>
       <p>{mine.more}</p>
       {mine.old && <p className={styles.danger}>{STAY_OUT}</p>}
-      <div className={styles.buttons}><button type="button" className={styles.main} onClick={again}>Drill another place</button></div>
+      <div className={styles.buttons}><button type="button" className={styles.main} onClick={again}>Drill another place</button>{river && <button type="button" onClick={() => onNext({ tool: "river", gauge: river.gauge.id })}>Next: {/River$/.test(river.gauge.river) ? "the " : ""}{river.gauge.river}, {away(river.miles)} away</button>}</div>
       <p className={styles.sure}>{mine.sure} <a href={mine.link}>Read the source</a></p>
       <div className={styles.take}><TakeAway take={{ fact: mineFact(mine), state: mineState(mine.id), file: `kansas-${mine.id}-mine`, table: () => mineTable(mine), art: draw => { paintMine(draw, mine); return { x: 460, y: 150, width: 680, size: 1.16 }; } }} /></div>
       <details><summary>How this is drawn</summary><p>The depths come from {mine.source}. The town is marked, not the mine. The height of the room is to scale. Its width and its pillars are only a picture of how such mines are cut. Plain gray means this source does not say what the rock is.</p></details>
@@ -258,7 +263,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
         <p>{fromHere(nearby)} {nearby.kind === "outline" ? "The state has a map of where the miners went, but not how deep." : `The state's list gives only a point${nearby.state === "left" ? ", and says it is abandoned" : nearby.state === "working" ? ", and says it is active" : ""}.`}</p>
         {needsWarning(nearby) && <p className={styles.danger}>{STAY_OUT}</p>}
         <p className={styles.sure}><a href={MINE_SOURCES[nearby.kind].link}>{MINE_SOURCES[nearby.kind].name}</a>, {nearby.kind === "outline" ? `read ${plainDate(about.sources[4].date)}. The state says its map is not complete.` : `last changed ${plainDate(about.sources[3].date)}.`}</p>
-        <div className={styles.buttons}><button type="button" className={styles.main} onClick={again}>Drill another place</button></div>
+        <div className={styles.buttons}><button type="button" className={styles.main} onClick={again}>Drill another place</button>{river && <button type="button" onClick={() => onNext({ tool: "river", gauge: river.gauge.id })}>Next: {/River$/.test(river.gauge.river) ? "the " : ""}{river.gauge.river}, {away(river.miles)} away</button>}</div>
         <div className={styles.take}><TakeAway take={{ fact: landFact(nearby, near), state: placeState(log.lon, log.lat, "land"), file: "kansas-mine-near-here", table: () => landTable(nearby, near, nearby.kind === "outline" ? about.sources[4].date : about.sources[3].date), art: draw => { paintLand(draw, nearby); return { x: 80, y: 690, width: 1040, size: 1 }; } }} /></div>
         <details><summary>How this is drawn</summary><p>{nearby.kind === "outline" ? "The shape is the state's outline of the old workings, simplified by up to 40 feet. " : "The mark shows only that a pit or mine is on the list. Its size and shape are not recorded. "}We leave out its exact place and its name on purpose, and give the distance to the nearest mile.</p></details>
       </section>

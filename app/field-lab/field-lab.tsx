@@ -4,7 +4,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { DrillFiles } from "./drill";
 import { Front, type Instrument } from "./front";
-import { labSearch, readLab } from "./lab-state.mjs";
+import { labSearch, placeState, readLab } from "./lab-state.mjs";
+import { middleOf, type Goal } from "./next-step";
 import styles from "./field-lab.module.css";
 import { SiteMenu } from "../site-menu";
 
@@ -32,16 +33,18 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
     const back = () => hold(readLab(location.search)); addEventListener("popstate", back); return () => { clearTimeout(timer); removeEventListener("popstate", back); };
   }, []);
   const take = (next: Instrument | null) => { if (next === tool) return; setNote(""); history.pushState(null, "", next ? `${location.pathname}?tool=${next}` : location.pathname); setHeld(readLab(next ? `?tool=${next}` : "")); setTurn(turn + 1); };
+  /** Follows an answer to its next step, set up and waiting for a guess. */
+  const follow = (goal: Goal) => { const middle = "county" in goal ? middleOf(files.map, goal.county) : null, search = "county" in goal ? middle ? labSearch(placeState(...middle)) : "?tool=drill" : labSearch(goal); setNote(""); history.pushState(null, "", `${location.pathname}${search}`); setHeld(readLab(search)); setTurn(turn + 1); };
   const waiting = <p className={styles.loading}>Getting the instrument ready</p>;
   const instrument = () => {
     const { state } = held; switch (tool) {
-      case "drill": return <Drill key={turn} {...files} start={state?.tool === "drill" && "at" in state ? state.at : null} further={state?.tool === "drill" && "at" in state ? state.deep === "named" ? "named" : state.deep ? "deep" : state.land ? "land" : null : null} mine={state?.tool === "drill" && "mine" in state ? state.mine : null} />;
-      case "rain": return <RainWindow key={turn} start={state?.tool === "rain" ? state : null} />;
-      case "microscope": return <Microscope key={turn} start={state?.tool === "microscope" ? state : null} onNext={() => take("seismograph")} />;
-      case "seismograph": return <Seismograph key={turn} start={state?.tool === "seismograph" ? state.size : null} onNext={() => take("river")} />;
-      case "river": return <RiverGauge key={turn} start={state?.tool === "river" ? state.gauge : null} onNext={() => take("storms")} />;
-      case "storms": return <StormCounter key={turn} onNext={() => take("loom")} />;
-      default: return <Loom key={turn} start={state?.tool === "loom" ? "spool" in state ? "towns" : state : null} onNext={() => take("drill")} />;
+      case "drill": return <Drill key={turn} {...files} start={state?.tool === "drill" && "at" in state ? state.at : null} further={state?.tool === "drill" && "at" in state ? state.deep === "named" ? "named" : state.deep ? "deep" : state.land ? "land" : null : null} mine={state?.tool === "drill" && "mine" in state ? state.mine : null} onNext={follow} />;
+      case "rain": return <RainWindow key={turn} start={state?.tool === "rain" ? state : null} onNext={follow} />;
+      case "microscope": return <Microscope key={turn} start={state?.tool === "microscope" ? state : null} onNext={follow} />;
+      case "seismograph": return <Seismograph key={turn} start={state?.tool === "seismograph" ? state.size : null} onNext={follow} />;
+      case "river": return <RiverGauge key={turn} start={state?.tool === "river" ? state.gauge : null} onNext={follow} />;
+      case "storms": return <StormCounter key={turn} onNext={follow} />;
+      default: return <Loom key={turn} start={state?.tool === "loom" ? "spool" in state ? "towns" : state : null} onNext={follow} />;
     }
   };
   return <div className={styles.lab}>

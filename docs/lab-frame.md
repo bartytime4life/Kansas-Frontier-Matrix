@@ -2,6 +2,8 @@
 
 Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. Heat and rain, Weather twin, County drought,
 2012 drought replay and River flow came next. The pieces are in `app/labs/lab-frame.jsx`.
+Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. Heat and rain, Weather twin, County drought,
+2012 drought replay and River flow came next. The pieces are in `app/labs/lab-frame.jsx`.
 
 1. `LabOpening` holds the question, in plain words.
 2. `LabPicture` holds one large picture of the records. It keeps its height while the records load.
