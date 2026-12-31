@@ -22,6 +22,11 @@ Three pages that show, over time, what the matching record tables list row by ro
 - **Every county table is checked against its printed total.** The preparation script stops if they differ
   by more than 0.02%. Edition 44 prints three rows over each other; the script holds those figures, and they
   close the gap to the printed total.
+- County ranks include only positive production. The map groups zero and missing figures in dark gray,
+  but selecting a county distinguishes them. Gas below 0.1 billion cubic feet uses the table’s original
+  unit of thousand cubic feet so a small positive reading stays visible.
+- Each member counts once per year, even when two parties appear for that member in the records.
+  Both affiliations remain visible in the party totals for 1887 and 1889.
 - **Producing wells are not shown.** The abstract's early well counts and its statewide well series do not agree.
 - **Congress terms start when Congress first met**, and some end dates are approximate. A member's
   back-to-back terms in one seat are joined when the gap is under 330 days.

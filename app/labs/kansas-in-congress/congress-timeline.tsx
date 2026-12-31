@@ -54,7 +54,7 @@ function Seats({ data, year, picked, lit, tell, onYear, onPick }: { data: Congre
 export function CongressTimeline({ data, table, sources }: { data: Congress; table: ReactNode; sources: ReactNode }) {
   const [year, setYear] = useKept("year", STANDOUT_YEAR, wholeNumber(FIRST_YEAR, LAST_YEAR)), [query, setQuery] = useKept("name", "", anyText(60)), [picked, setPicked] = useKept<string | null>("entry", null, oneOf(data.spans.map(key)));
   const serving = servedIn(data.spans, year), searching = query.trim() !== "", found = searching ? data.spans.filter(span => matches(span, query)) : [], chosen = data.spans.find(span => key(span) === picked);
-  const parties = byParty(serving), total = parties.reduce((sum, row) => sum + row.many, 0), count = (row: { party: string; many: number }) => `${row.many} ${WORDS[row.party][row.many === 1 ? 0 : 1]}`;
+  const parties = byParty(serving), total = new Set(serving.map(span => span.id)).size, twice = parties.reduce((sum, row) => sum + row.many, 0) - total, count = (row: { party: string; many: number }) => `${row.many} ${WORDS[row.party][row.many === 1 ? 0 : 1]}`;
   const list = parties.map(count).join(", "), tell = parties.length ? `${year}: ${list}` : `${year}: no one on record`, people = searching ? found : serving, names = [...new Set(found.map(span => span.name))];
   const change = (next: number) => { setYear(next); if (chosen && !servedIn([chosen], next).length) setPicked(null); };
   return <div className={look.lab}>
@@ -65,7 +65,7 @@ export function CongressTimeline({ data, table, sources }: { data: Congress; tab
       <LabSay>{searching ? names.length ? <><strong>{names.length === 1 ? names[0] : `${names.length} people`}</strong> {names.length === 1 ? `held ${found.length === 1 ? "one seat" : `${found.length} seats or runs of terms`}, ${found.map(years).join(" and ")}.` : "match that name."}</> : <>No one in these records matches “{query.trim()}”.</>
         : chosen ? <><strong>{chosen.name}</strong>, {chosen.party}, held {seatLabel(chosen.seat)} in {years(chosen)}.</>
         : year === STANDOUT_YEAR ? <>In <strong>{year}</strong>, {parties[0].many} of the {total} people serving were Populists, a farmers’ party.</>
-        : parties.length ? <>In <strong>{year}</strong>, {total} {total === 1 ? "person" : "people"} served: {list}.</> : <>No one is on record for <strong>{year}</strong>.</>}</LabSay>
+        : parties.length ? <>In <strong>{year}</strong>, {total} {total === 1 ? "person" : "people"} served: {list}.{twice > 0 && ` ${twice === 1 ? "One is" : `${twice} are`} counted under two parties, because the records list both.`}</> : <>No one is on record for <strong>{year}</strong>.</>}</LabSay>
       <LabControls>
         <label>Year<select value={year} onChange={event => { setPicked(null); setYear(Number(event.target.value)); }}>{Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => LAST_YEAR - i).map(item => <option key={item}>{item}</option>)}</select></label>
         <label>Find a name<input type="search" value={query} maxLength={60} placeholder="Dole" onChange={event => setQuery(event.target.value)} /></label>
