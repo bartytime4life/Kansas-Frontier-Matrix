@@ -56,3 +56,15 @@ test('a link without a day starts every part of a lab on the same day', { timeou
   await page.goto(new URL('/labs/soil-profile?station=53974&year=2024', origin).href); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /, 2024: \d+% at 2 in, \d+% at 8 in/); const wettest = await page.locator('#soil-inspection-date').inputValue(); assert.match(wettest, /^2024-/);
   await page.locator('main header label', { hasText: /^Year/ }).locator('select').selectOption('2023'); await page.waitForFunction(() => document.querySelector('#soil-inspection-date')?.value.startsWith('2023-')); assert.doesNotMatch(page.url(), /date=|depth=/);
 });
+
+test('a chosen day stays when the mouse leaves, and a nitrate bar opens its samples', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); page.setDefaultTimeout(15000); const picture = page.locator(PICTURE), said = () => picture.getAttribute('aria-valuetext');
+  for (const path of ['/labs/river-flow', '/labs/terrain', '/labs/earthquakes']) {
+    await page.goto(new URL(path, origin).href); await picture.waitFor(); const first = await said(), box = await picture.boundingBox(), y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * .3, y); assert.notEqual(await said(), first); await page.mouse.move(5, 5); await page.waitForFunction(([from, text]) => document.querySelector(from).getAttribute('aria-valuetext') === text, [PICTURE, first]);
+    await page.mouse.click(box.x + box.width * .3, y); const chosen = await said(); assert.notEqual(chosen, first); await page.mouse.move(5, 5); await page.waitForTimeout(100); assert.equal(await said(), chosen, path);
+  }
+  await page.goto(new URL('/labs/water-chemistry', origin).href); await picture.waitFor(); await page.locator('#water-comparison').evaluate(part => { part.closest('details').open = true; });
+  await page.locator('#water-comparison [role=button], #water-comparison button').first().click(); await page.locator('#water-records').waitFor({ state: 'visible' }); assert.match(await page.locator('#water-records [role=status]').innerText(), /milligrams a liter/);
+});

@@ -8,8 +8,8 @@ import styles from './dot-columns.module.css';
 const FONT = 'Inter, ui-sans-serif, system-ui, sans-serif';
 /** columns: { key, label, short, count, shades: [[how many, color], …] from the ground up, dim }. */
 export default function DotColumns({ columns, chosen, name, tell }) {
-  const canvas = useRef(null), latest = useRef(null), seats = useRef({ left: 0, slot: 1 }), wake = useRef(() => {}), [spot, setSpot] = useState(null);
-  const at = Math.max(0, columns.findIndex(column => column.key === (spot ?? chosen))), here = columns[at];
+  const canvas = useRef(null), latest = useRef(null), seats = useRef({ left: 0, slot: 1 }), wake = useRef(() => {}), [spot, setSpot] = useState(null), [over, setOver] = useState(null);
+  const at = Math.max(0, columns.findIndex(column => column.key === (over ?? spot ?? chosen))), here = columns[at];
   useEffect(() => { latest.current = { columns, at }; wake.current(); }, [columns, at]);
   useEffect(() => {
     const board = canvas.current, draw = board.getContext('2d'), quiet = matchMedia('(prefers-reduced-motion: reduce)').matches; let frame = 0, begun = 0, seen = null, gone = false;
@@ -36,7 +36,7 @@ export default function DotColumns({ columns, chosen, name, tell }) {
     wake.current = () => { if (!frame && !gone) frame = requestAnimationFrame(paint); }; const watch = new ResizeObserver(() => wake.current()); watch.observe(board); wake.current();
     return () => { gone = true; cancelAnimationFrame(frame); watch.disconnect(); };
   }, []);
-  const touch = event => { if (event.type === 'pointermove' && event.pointerType !== 'mouse' && !event.buttons) return; const box = event.currentTarget.getBoundingClientRect(), i = Math.floor((event.clientX - box.left) / seats.current.slot); if (columns[i]) setSpot(columns[i].key); };
-  const keys = event => { const to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: columns.length - 1 }[event.key]; if (to === undefined) return; event.preventDefault(); setSpot(columns[Math.max(0, Math.min(columns.length - 1, to))].key); };
-  return <><canvas ref={canvas} aria-hidden="true" /><div className={styles.touch} role="slider" tabIndex={0} aria-label={name} aria-valuemin={0} aria-valuemax={columns.length - 1} aria-valuenow={at} aria-valuetext={tell(here)} onPointerDown={touch} onPointerMove={touch} onPointerLeave={event => { if (event.pointerType === 'mouse') setSpot(null); }} onKeyDown={keys} /></>;
+  const touch = event => { if (event.type === 'pointermove' && event.pointerType !== 'mouse' && !event.buttons) return; const box = event.currentTarget.getBoundingClientRect(), i = Math.floor((event.clientX - box.left) / seats.current.slot); if (!columns[i]) return; if (event.type === 'pointermove' && event.pointerType === 'mouse' && !event.buttons) setOver(columns[i].key); else { setOver(null); setSpot(columns[i].key); } };
+  const keys = event => { const to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: columns.length - 1 }[event.key]; if (to === undefined) return; event.preventDefault(); setOver(null); setSpot(columns[Math.max(0, Math.min(columns.length - 1, to))].key); };
+  return <><canvas ref={canvas} aria-hidden="true" /><div className={styles.touch} role="slider" tabIndex={0} aria-label={name} aria-valuemin={0} aria-valuemax={columns.length - 1} aria-valuenow={at} aria-valuetext={tell(here)} onPointerDown={touch} onPointerMove={touch} onPointerLeave={event => { if (event.pointerType === 'mouse') setOver(null); }} onKeyDown={keys} /></>;
 }

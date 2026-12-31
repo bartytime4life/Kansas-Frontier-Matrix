@@ -222,7 +222,7 @@ export function NeonLidarWorkspace({ controller, embedded = false, anchorId }: {
     </div> : <>
       {pilotReceipt && <div className={styles.pilotReview}><p><strong>From the National Ecological Observatory Network.</strong> How exact the heights are has not been checked independently.</p><p className={pilotReceipt.cache.state === "stale" ? styles.warning : styles.precision}>Copied from the source <time dateTime={pilotReceipt.cache.at}>{pilotReceipt.cache.at}</time>{pilotReceipt.cache.state === "stale" ? ". This copy is an old one. It is not a new measurement." : ". The measuring was done in 2024."}</p><p className={styles.warning}>The tallest plant reading is {pilotReceipt.review.canopy_native_max_m.toFixed(2)} m; {pilotReceipt.review.canopy_native_cells_above_50m} points read above 50 m. They may be errors. We left them in, and do not call them trees.</p></div>}
       {preview.data_kind === "synthetic-test" && <p className={styles.synthetic}><strong>Synthetic test grid · not observed terrain.</strong> These analytic values demonstrate the viewer and do not describe this NEON site.</p>}
-      <div className={styles.identity}><strong>{preview.source.site}</strong><span>Measured {preview.source.month}</span></div>
+      <div className={styles.identity}><strong>{preview.source.site}</strong><span>Listed under {preview.source.month}</span></div>
       <div className={styles.modeControls} role="group" aria-label="Raster surface">
         {MODES.map(item => <button key={item.kind} type="button" aria-pressed={mode === item.kind} onClick={() => setMode(item.kind)}>{item.label}</button>)}
       </div>
