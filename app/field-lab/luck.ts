@@ -30,3 +30,10 @@ export function wrongYears(years: readonly number[], values: readonly number[], 
 }
 /** What luck passes one time in 20. Asking about several rivers gives luck several chances, so the line moves up with each. */
 export const luckReach = (results: readonly number[], asked = 1) => [...results].sort((a, b) => a - b)[Math.min(results.length - 1, Math.floor(results.length * 0.95 ** (1 / asked)))];
+
+/** How finely to sort the grains so that the tallest heap fills about three quarters of the height, whatever the screen. */
+export function heapShape(results: readonly number[], width: number, height: number) {
+  let best = { bins: 80, across: Math.max(2, Math.round(width / 336)), tall: 0 };
+  for (const bins of [80, 64, 50, 40]) { const most = new Array<number>(bins).fill(0); for (const value of results) most[Math.min(bins - 1, Math.floor(value * bins))]++; const deep = Math.max(...most), cell = width / bins; for (let across = 1; across <= 9; across++) { const tall = Math.ceil(deep / across) * cell / across; if (tall <= height * 0.76 && tall > best.tall && cell / across >= 1.9) best = { bins, across, tall }; } }
+  return best;
+}
