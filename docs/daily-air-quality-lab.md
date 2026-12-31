@@ -1,5 +1,7 @@
 # Daily Air Quality Lab
 
+The page opens the way every lab does; see [lab-frame.md](lab-frame.md).
+
 `/labs/daily-air-quality` makes daily timing and source records inspectable,
 alongside the existing annual Air Quality story and County Observatory. It uses
 EPA's supplied county daily AQI, category, defining pollutant, defining site and

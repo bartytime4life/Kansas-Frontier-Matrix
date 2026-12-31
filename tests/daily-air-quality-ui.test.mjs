@@ -16,10 +16,12 @@ const source = (await readFile(new URL("daily-air-quality.jsx", route), "utf8"))
   .replace('import styles from "./daily-air-quality.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
+  .replace(/import \{ LabControls.*?lab-frame\.jsx";/, 'const LabOpening = ({ question, busy, children }) => <header aria-busy={busy}><h1>{question}</h1>{children}</header>, LabPicture = ({ note, children }) => <div>{children}{note}</div>, LabPart = ({ title, children }) => <details><summary>{title}</summary>{children}</details>, LabControls = ({ children }) => <div>{children}</div>, LabSay = LabControls, LabMore = LabControls, LabEnd = LabControls, LabEndMore = LabPart;')
+  .replace('import AirYear from "./air-year.jsx";', 'const AirYear = () => null;')
   .replace('import NativeScienceNotebook from "../NativeScienceNotebook.jsx";', 'const NativeScienceNotebook = () => null;');
 let javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }, fileName: "daily-air-quality.jsx" }).outputText;
 for (const name of ["react", "react/jsx-runtime"]) javascript = javascript.replaceAll(`from "${name}"`, `from ${JSON.stringify(import.meta.resolve(name))}`);
-for (const name of ["air-model.mjs", "snapshot-loader.mjs"]) javascript = javascript.replaceAll(`from "./${name}"`, `from ${JSON.stringify(new URL(name, route).href)}`);
+for (const name of ["air-words.mjs", "air-model.mjs", "snapshot-loader.mjs"]) javascript = javascript.replaceAll(`from "./${name}"`, `from ${JSON.stringify(new URL(name, route).href)}`);
 const ui = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 const render = (component, props) => renderToStaticMarkup(createElement(component, props));
 const baseline = model.analyseAir(snapshot);
@@ -56,16 +58,16 @@ test("metrics render the real EPA peak and separate reported-day and calendar de
   assert.equal(baseline.reported, 365);
   assert.equal(baseline.peak.aqi, 157);
   const html = render(ui.AirMetrics, { analysis: baseline });
-  assert.match(html, /Days with AQI ≥ 101/);
-  assert.match(html, /1\.4% of 365 reported days/);
+  assert.match(html, /Days at 101 or more/);
+  assert.match(html, /1\.4% of 365 days with a reading/);
   assert.match(html, />157<\/strong>/);
-  assert.match(html, /Sep 6 · PM2\.5/);
-  assert.match(html, /0 dates without a report/);
+  assert.match(html, /Sep 6 · Fine particles \(PM2\.5\)/);
+  assert.match(html, /0 days have none/);
   const empty = allAnalyses.find((analysis) => analysis.reported === 0);
   assert.ok(empty, "the real capture includes a county-year with no reported dates");
   const noReports = render(ui.AirMetrics, { analysis: empty });
-  assert.match(noReports, /No reported days in this window/);
-  assert.match(noReports, /No report · no peak inferred/);
+  assert.match(noReports, /No readings in these dates/);
+  assert.match(noReports, />No readings</);
   assert.doesNotMatch(noReports, /0% of 0/);
 });
 
@@ -77,33 +79,36 @@ test("the calendar retains every selected date and uses text labels in addition 
     assert.equal((html.match(/class="calendarDay missingDay/g) ?? []).length, analysis.missing);
     assert.equal((html.match(/calendarDay meets/g) ?? []).length, analysis.thresholdDays);
     for (const category of model.CATEGORIES) assert.ok(html.includes(category));
-    assert.match(html, /black corner marks AQI ≥ 101/);
+    assert.match(html, /dark corner marks 101 or more/);
     for (const day of analysis.days) {
       assert.ok(html.includes(`aria-label="${new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${day.date}T12:00:00Z`))}: ${day.missing ? "no report" : `AQI ${day.aqi}, ${day.category}, ${day.parameter}`}`));
     }
   }
 });
 
-test("the inspector retains original row, site and AQI tokens and explains an actual missing date", () => {
+test("the sources keep the file's own row, site and reading, and the day explains an actual missing date", () => {
   const selectedIndex = baseline.days.findIndex((day) => day.date === "2023-09-06");
   const day = baseline.days[selectedIndex];
   const html = render(ui.AirDayInspector, { analysis: baseline, selectedIndex, onSelectDate() {} });
-  for (const token of [day.rawAqi, day.category, day.parameter, day.site, day.sourceRow.toLocaleString("en-US")]) assert.ok(html.includes(token), token);
-  assert.match(html, /header is row 1/);
+  for (const token of [day.rawAqi, day.category, day.parameter]) assert.ok(html.includes(token), token);
+  const source = render(ui.AirRecordSource, { day });
+  for (const token of [day.rawAqi, day.site, day.sourceRow.toLocaleString("en-US"), day.source.url]) { assert.ok(source.includes(token), token); }
+  assert.ok(!html.includes(day.site), "a station number stays with the sources");
+  assert.match(source, /the header is line 1/);
   assert.match(html, /value="2023-09-06"/);
   assert.match(html, /aria-label="Previous calendar day"/);
   const missingAnalysis = allAnalyses.find((analysis) => analysis.missing > 0);
   const missingIndex = missingAnalysis.days.findIndex((item) => item.missing);
   const missing = render(ui.AirDayInspector, { analysis: missingAnalysis, selectedIndex: missingIndex, onSelectDate() {} });
-  assert.match(missing, /No report for this county and date/);
-  assert.match(missing, /not AQI zero/);
+  assert.match(missing, /No reading for this county on this day/);
+  assert.match(missing, /not a zero/);
   assert.doesNotMatch(missing, /class="recordFacts"/);
   const zeroAnalysis = allAnalyses.find((analysis) => analysis.days.some((item) => item.aqi === 0));
   assert.ok(zeroAnalysis, "the captured observations include reported AQI zero");
   const zero = render(ui.AirDayInspector, { analysis: zeroAnalysis, selectedIndex: zeroAnalysis.days.findIndex((item) => item.aqi === 0), onSelectDate() {} });
   assert.match(zero, /<strong>0<\/strong>/);
   assert.match(zero, /class="recordFacts"/);
-  assert.doesNotMatch(zero, /No report for this county and date/);
+  assert.doesNotMatch(zero, /No reading for this county on this day/);
 });
 
 test("native date input and change share validation while previous and next include unreported calendar days", () => {
@@ -146,7 +151,7 @@ test("phone axes use HTML text at the same projected ticks without changing the 
 
 test("initial rendering is a true loading state with disabled exports and all six original sources", () => {
   const html = render(ui.default, { manifest });
-  assert.match(html, /Loading the county air readings/);
+  assert.match(html, /Getting the air readings/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download daily CSV/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download the details \(JSON\)/);
