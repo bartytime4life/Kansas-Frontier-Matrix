@@ -131,7 +131,7 @@ export async function startJourney({ host, data, reduced, onPick, onHover, onLab
   const place = () => {
     const wide = size.width >= 900, phone = size.width < 700;
     // Keep the story card clear: the map sits right of it on a wide screen and above it on a phone.
-    const shiftX = wide ? -size.width * 0.165 : 0, shiftY = phone ? size.height * 0.17 : wide ? 0 : size.height * 0.15;
+    const shiftX = wide ? -size.width * 0.165 : 0, shiftY = phone ? size.height * 0.26 : wide ? 0 : size.height * 0.15;
     camera.aspect = size.width / size.height; camera.setViewOffset(size.width, size.height, shiftX, shiftY, size.width, size.height);
     const half = Math.tan((camera.fov * Math.PI) / 360), fit = 560 / (half * camera.aspect * (wide ? 0.59 : 0.9)), tall = 330 / (half * (phone ? 0.52 : 0.85));
     const distance = Math.max(fit, tall) * mix.near, turn = (mix.turn * Math.PI) / 180, tilt = (mix.tilt * Math.PI) / 180;

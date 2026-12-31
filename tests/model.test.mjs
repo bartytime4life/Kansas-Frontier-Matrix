@@ -58,6 +58,14 @@ test('every table has all 105 counties, only years with figures, and never a zer
   assert.ok(Object.values(tables.homes.by).some(row => row.every(value => value === null)), 'a county with no permit office has no figure, not zero');
 });
 
+test('wells and mines counts the Drill\'s own holes, says what has no date, and keeps people out of old mines', () => {
+  const { years, by, state } = tables.deep, at = years.length - 1, holes = fips => answerFor(fips, facts({ topic: 'ground', shown: 'deep', table: tables.deep }));
+  assert.equal(years[0], 1900); assert.ok(state[at] > 330_000 && state[at] < 435_713); assert.equal(state[at], Object.values(by).reduce((sum, row) => sum + row[at], 0));
+  for (const row of Object.values(by)) assert.ok(row.every((value, i) => !i || value >= row[i - 1]), 'a hole stays drilled');
+  const crawford = holes(fipsOf('crawford')).text; assert.match(crawford, /no date\. The state’s maps also show about 265 old coal mines and \d+ pits\. Old mines are dangerous\. Stay out\./);
+  assert.doesNotMatch(holes(fipsOf('barton')).text, /coal/); assert.doesNotMatch(JSON.stringify(tables.deep), /lease|operator|compan/i);
+});
+
 test('the card answers with one figure, its date and its source', () => {
   const sumner = fipsOf('sumner'), at = tables.wheat.years.indexOf(1990), wheat = answerFor(sumner, facts({ topic: 'farms', shown: 'wheat', table: tables.wheat, at }));
   assert.equal(`${wheat.lead} ${wheat.unit}`, '15.3 million bushels'); assert.match(wheat.text, /1990\. That is the most of any county\. About 1 in every 31 bushels of Kansas wheat\./); assert.match(wheat.source, /Agricultural Statistics/);

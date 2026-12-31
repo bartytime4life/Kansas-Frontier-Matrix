@@ -12,8 +12,8 @@ import styles from "./model.module.css";
 
 type County = Readonly<{ fips: string; name: string; slug: string }>;
 export type CardPanel = "compare" | "save" | null;
-type Props = { county: County; other: County | null; town: string | null; shown: string; table: Table | null; at: number; zero: boolean; answer: Answer; /** The part of the county page to open, for the visitor's kind of work. */ part: string; second: Answer | null; counties: readonly County[]; towns: readonly Town[]; focus: boolean; /** Which small panel is open under the figure. The model holds it, because a tap on the land can answer "compare with". */ open: CardPanel; onOpen: (panel: CardPanel) => void; onOther: (fips: string | null) => void; onLeave: () => void; onClose: () => void };
-export function Card({ county, other, town, shown, table, at, zero, answer, part, second, counties, towns, focus, open, onOpen: setOpen, onOther, onLeave, onClose }: Props) {
+type Props = { /** The address of the Drill at this county, where the topic is about the ground below. */ drill: string | null; county: County; other: County | null; town: string | null; shown: string; table: Table | null; at: number; zero: boolean; answer: Answer; /** The part of the county page to open, for the visitor's kind of work. */ part: string; second: Answer | null; counties: readonly County[]; towns: readonly Town[]; focus: boolean; /** Which small panel is open under the figure. The model holds it, because a tap on the land can answer "compare with". */ open: CardPanel; onOpen: (panel: CardPanel) => void; onOther: (fips: string | null) => void; onLeave: () => void; onClose: () => void };
+export function Card({ drill, county, other, town, shown, table, at, zero, answer, part, second, counties, towns, focus, open, onOpen: setOpen, onOther, onLeave, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), known = !/^(No |One moment)/.test(answer.lead);
   // A county chosen by the visitor takes the focus. One that came with the address leaves it at the top of the page.
   const [taken] = useState(focus);
@@ -29,7 +29,7 @@ export function Card({ county, other, town, shown, table, at, zero, answer, part
     {/* With two counties their sentences would be long, so one sentence sets them side by side. */}
     <p role="status">{other && second ? line ?? (second.value === null && shown !== "now" ? `${other.name}: ${second.text}` : second.text) : answer.text}</p>
     {row && table && <Line rows={other ? [row, table.by[other.fips]] : [row]} years={table.years} at={at} zero={zero} names={[county.name, other?.name ?? ""]} />}
-    <p className={styles.source}>Source: <a href={answer.href}>{answer.source}</a></p>
+    <p className={styles.source} data-drill={drill ? true : undefined}><span>Source: <a href={answer.href}>{answer.source}</a></span>{drill && <a href={drill} className={styles.drill}>Drill here</a>}</p>
     {open === "compare" && <div className={styles.more}><PlaceField ref={field} label="Compare with which county?" counties={counties} towns={towns} without={county.fips} onPick={choice => { onOther(choice.fips); setOpen(null); heading.current?.focus({ preventScroll: true }); }} /><p className={styles.said}>Or tap it on the land.</p></div>}
     {open === "save" && <Keep county={county} shareTitle={`${county.name}${known ? `: ${answer.lead} ${answer.unit}` : ""}`} />}
     <p className={styles.acts}>

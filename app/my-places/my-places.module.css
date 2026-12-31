@@ -27,7 +27,7 @@
 .adder select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 12px; border: 1px solid #67798c; border-radius: 8px; background: #172330; color: #e6edf5; font: inherit; }
 .adder button { min-height: 48px; }
 .map { display: block; width: 100%; height: auto; }
-.map path { fill: #1a2a3a; stroke: #33475c; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.map path { fill: #2a4158; stroke: #7389a0; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
 .map path[data-kept="true"] { fill: #e5c887; }
 .map path:hover { stroke: #e6edf5; }
 .keep { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
@@ -39,6 +39,7 @@
 .quick li a { text-decoration: none; }
 @media (max-width: 720px) { .adders { grid-template-columns: 1fr; } }
 .example { min-height: 44px; padding: 0 16px; border: 1px solid #e5c887; border-radius: 10px; background: none; color: #e5c887; font: inherit; font-weight: 600; cursor: pointer; }
+.start { display: grid; justify-items: start; gap: 10px; margin: 18px 0 0; }
 .example:hover { background: #22303f; }
 .lede { min-height: 3.3em; }
-@media (max-width: 640px) { .lede { min-height: 6.6em; } }
+@media (max-width: 640px) { .lede { min-height: 5em; } }

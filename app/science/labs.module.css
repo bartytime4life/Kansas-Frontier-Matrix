@@ -5,7 +5,7 @@
 .page > h2 { margin: 36px 0 14px; }
 
 .field { display: grid; grid-template-columns: minmax(220px, 420px) minmax(0, 1fr); align-items: center; overflow: hidden; margin-top: 20px; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-card); background: var(--kfm-panel); color: var(--kfm-ink); text-decoration: none; }
-.field img { display: block; width: 100%; height: 250px; object-fit: cover; object-position: 50% 45%; background: #0b0f14; }
+.field img { display: block; width: 100%; height: 250px; object-fit: cover; object-position: 50% 12%; background: #0b0f14; }
 .field > span { display: grid; justify-items: start; gap: 10px; padding: 20px clamp(18px, 3vw, 36px); }
 .field strong { color: var(--kfm-ink); font-size: clamp(22px, 2.6vw, 30px); font-weight: 650; line-height: 1.2; text-wrap: balance; }
 .field span span { max-width: 46ch; color: var(--kfm-soft); font-size: 17px; line-height: 1.5; }
@@ -49,7 +49,7 @@
 @media (max-width: 1080px) { .best { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .field { grid-template-columns: minmax(0, 1fr); }
-  .field img { height: 150px; }
+  .field img { height: 170px; object-position: 50% 44%; }
   .parts { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {

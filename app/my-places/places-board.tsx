@@ -179,7 +179,7 @@ export function PlacesBoard({ counties, rivers, map }: { counties: readonly Keep
             })}
           </Adder>
           <p>Up to {MAX_KEPT} counties and {MAX_KEPT} river gauges. <Link href="/counties">County pages</Link> have Keep buttons too.</p>
-          {known && !places.counties.length && !places.rivers.length && <p>Nothing is kept yet. <button type="button" className={styles.example} onClick={() => add("counties", "20173")}>Start with Sedgwick County</button></p>}
+          {known && !places.counties.length && !places.rivers.length && <p className={styles.start}>Nothing is kept yet. <button type="button" className={styles.example} onClick={() => add("counties", "20173")}>Start with Sedgwick County</button></p>}
         </div>
         <svg className={styles.map} viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">
           {counties.map(county => <path key={county.fips} d={county.path} data-kept={isKept(places, "counties", county.fips)}

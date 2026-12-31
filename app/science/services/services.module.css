@@ -6,7 +6,7 @@
 .page a:hover { color: var(--kfm-ink); }
 .page :is(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--kfm-gold); outline-offset: 4px; }
 .eyebrow { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--kfm-quiet); }
-.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(16rem, .6fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 6vw, 5rem); }
+.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(16rem, .6fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: start; padding-block: clamp(1.25rem, 3vw, 2.5rem); }
 .hero h1 { margin: .9rem 0 0; max-width: 45rem; font: 400 clamp(2.7rem, 5.6vw, 5rem)/1.06 var(--kfm-font); letter-spacing: -.055em; }
 .hero h1 em { color: var(--kfm-soft); font-weight: 400; }
 .hero p { color: var(--body); max-width: 40rem; font-size: 1rem; margin: 1.3rem 0 0; }

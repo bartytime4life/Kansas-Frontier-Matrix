@@ -15,6 +15,7 @@ import { KANSAS_MAP } from "../kansas-county-map";
 import { countyWater, readableStation } from "../kansas-watersheds";
 import type { Era } from "./answers";
 import type { Table } from "./topics";
+import holes from "./deep-wells.generated.json";
 import wells from "./well-records.generated.json";
 
 const run = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, i) => first + i);
@@ -44,8 +45,17 @@ function build(): Record<string, Table> {
     homes: { years: run(HOUSING_FIRST, HOUSING_LAST), by: each(fips => countyHousing(fips)?.units ?? run(HOUSING_FIRST, HOUSING_LAST).map(() => null)), state: KANSAS_HOUSING.units },
     levels: levels(),
     logs: { years: run(wells.years[0], wells.years[1]), by: wells.counties, state: null },
+    deep: deep(sum),
     quakes: fromFirst({ years: run(...time.quakeYears), by: time.quakes, state: sum(time.quakes) }),
   };
+}
+/** Holes drilled for oil and gas, added up year by year, with what else the state has on its maps in each county. */
+function deep(sum: (by: Record<string, number[]>) => number[]): Table {
+  const own: Record<string, { holes: number[]; undated: number; dug: number; coal: number }> = holes.counties, many = (n: number, one: string, more: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
+  const by = Object.fromEntries(Object.entries(own).map(([fips, row]) => { let total = 0; return [fips, row.holes.map(value => total += value)]; }));
+  return { years: run(holes.years[0], holes.years[1]), by, state: sum(by), notes: Object.fromEntries(Object.entries(own).map(([fips, { undated, dug, coal }]) => [fips, [
+    undated ? `${many(undated, "more has", "more have")} no date.` : "", coal ? `The state’s maps also show about ${many(coal, "old coal mine", "old coal mines")} and ${many(dug, "pit", "pits")}. Old mines are dangerous. Stay out.` : dug ? `The state’s maps also show about ${many(dug, "pit or quarry", "pits and quarries")}.` : "",
+  ].filter(Boolean).join(" ")])) };
 }
 /** Winters with too few counties measured to draw a map of the state are left off the line of years. */
 const ENOUGH = 20;
