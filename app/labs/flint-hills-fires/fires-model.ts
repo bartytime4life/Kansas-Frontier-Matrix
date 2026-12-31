@@ -35,3 +35,8 @@ export const averagePercent = (county: FireCounty) =>
   percentOf(FIRES.byCounty[county.fips].filter((_, i) => FIRES.years[i].whole).reduce((sum, acres) => sum + acres, 0) / FIRES.springs, county);
 export const RANKED = BURNED_COUNTIES.filter(county => county.ever > 0).map(county => ({ county, average: averagePercent(county) })).sort((a, b) => b.average - a.average);
 export const burnedAtLeast = (times: number) => FIRES.timesBurned.slice(times).reduce((sum, acres) => sum + acres, 0);
+/** How far down the map the middle of a county is. Outlines are made of whole points: M and L, x then y. */
+export function middleOf(county: FireCounty) {
+  const down = [...county.path.matchAll(/[ML](-?\d+) (-?\d+)/g)].map(point => Number(point[2]));
+  return (Math.min(...down) + Math.max(...down)) / 2;
+}

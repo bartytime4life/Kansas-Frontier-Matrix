@@ -45,6 +45,12 @@ test("what the page says holds in the data", async () => {
   assert.match(await text("app/labs/flint-hills-fires/page.tsx"), /For 15 satellite images/);
 });
 
+test("the map can move to any county that burned", () => {
+  for (const county of fires.BURNED_COUNTIES) { const middle = fires.middleOf(county); assert.ok(middle > 0 && middle < FIRES.height, county.name); }
+  const at = name => fires.middleOf(FIRES.counties.find(county => county.name === name));
+  assert.ok(at("Riley") < at("Chase") && at("Chase") < at("Chautauqua"), "north to south");
+});
+
 test("every drawing exists at the map's size with the legend's colors", async () => {
   for (const row of FIRES.years) await access(`public${fires.yearImage(row.year)}`);
   const png = await readFile(`public${fires.FOLDER}/frequency.png`), palette = png.subarray(png.indexOf("PLTE") + 4);

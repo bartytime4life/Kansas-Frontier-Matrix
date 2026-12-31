@@ -1,3 +1,4 @@
+import { CROP_COLORS } from "../crop-colors.mjs";
 import data from "./crops.json" with { type: "json" };
 
 export type Measure = "harvested" | "production" | "yield" | "planted";
@@ -7,10 +8,10 @@ type Series = Record<Measure, (number | null)[]>;
 export const CROPS_SINCE_1866 = data as { source: { url: string; sha256: string; capturedAt: string }; years: [number, number]; crops: Record<Crop, Series> };
 export const [FIRST_YEAR, LAST_YEAR] = CROPS_SINCE_1866.years;
 export const DOWNLOAD = "/data/kansas-statewide-crops/v1/kansas_crops_since_1866.csv";
-/** Same crop order and colors as the Crops section of the county pages. */
+/** Same crop order as the Crops section of the county pages. */
 export const CROPS: { id: Crop; label: string; color: string }[] = [
-  { id: "wheat", label: "Wheat", color: "#338ced" }, { id: "corn", label: "Corn", color: "#e76624" },
-  { id: "sorghum", label: "Sorghum", color: "#00a888" }, { id: "soybeans", label: "Soybeans", color: "#d28e05" },
+  { id: "wheat", label: "Wheat", color: CROP_COLORS.wheat }, { id: "corn", label: "Corn", color: CROP_COLORS.corn },
+  { id: "sorghum", label: "Sorghum", color: CROP_COLORS.sorghum }, { id: "soybeans", label: "Soybeans", color: CROP_COLORS.soybeans },
 ];
 export const MEASURES: { id: Measure; label: string; unit: string; high: string }[] = [
   { id: "harvested", label: "Acres harvested", unit: "acres", high: "largest" },
@@ -66,3 +67,11 @@ export function ordinal(n: number) {
   const tail = n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
   return `${n}${tail}`;
 }
+
+/** Where each picture starts, and the words on it there. The test checks that each one is true. */
+export const STANDOUT: Record<Measure, { year: number; crop: Crop; words: string }> = {
+  harvested: { year: 1917, crop: "corn", words: "1917: corn leads wheat for the last time" },
+  production: { year: 1997, crop: "wheat", words: "1997: the biggest wheat crop" },
+  yield: { year: 1913, crop: "corn", words: "1913: three bushels of corn an acre" },
+  planted: { year: 1917, crop: "wheat", words: "1917: most of this wheat was lost" },
+};

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ledger from "../app/labs/harvest-history/harvest-history.json" with { type: "json" };
+import { CROP_COLORS } from "../app/labs/crop-colors.mjs";
+import { HARVEST_CROPS } from "../app/labs/harvest-history/harvest-model.mjs";
 import { RECORD_SUPPORTING_TOOLS } from "../app/labs/record-catalog.mjs";
-import { axis, CROPS, cropRank, CROPS_SINCE_1866, cropValue, DOWNLOAD, ERAS, FIRST_YEAR, LAST_YEAR, MEASURES, MOMENTS, ordinal, startYear } from "../app/labs/harvest-since-1866/crops-model.ts";
+import { axis, CROPS, cropRank, CROPS_SINCE_1866, cropValue, DOWNLOAD, ERAS, FIRST_YEAR, LAST_YEAR, MEASURES, MOMENTS, ordinal, STANDOUT, startYear } from "../app/labs/harvest-since-1866/crops-model.ts";
 
 const years = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
 const on = (crop, measure, year) => cropValue(crop, measure, year);
@@ -67,6 +69,16 @@ test("each moment's figures and records hold in the data", () => {
   assert.ok(on("corn", "harvested", 2025) < on("corn", "harvested", 1889));
 });
 
+test("each picture starts on a year whose words are true, and wheat is gold in both harvest labs", () => {
+  const { harvested, production, planted } = STANDOUT, corn = STANDOUT.yield;
+  assert.equal(when("corn", "harvested", (value, year) => value > on("wheat", "harvested", year)).at(-1), harvested.year);
+  assert.equal(cropRank("wheat", "production", production.year).place, 1);
+  assert.deepEqual([on("corn", "yield", corn.year), cropRank("corn", "yield", corn.year).place], [3, years.length]);
+  assert.ok(on("wheat", "harvested", planted.year) < on("wheat", "planted", planted.year) / 2);
+  for (const [measure, stop] of Object.entries(STANDOUT)) assert.ok(stop.words.startsWith(`${stop.year}: `) && on(stop.crop, measure, stop.year) !== null);
+  for (const crop of CROPS) assert.deepEqual([crop.color, HARVEST_CROPS.find(item => item.id === crop.id).color], [CROP_COLORS[crop.id], CROP_COLORS[crop.id]]);
+});
+
 test("ranks, ordinals and axes", () => {
   assert.deepEqual(cropRank("soybeans", "yield", 1900), null);
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 102, 111].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "102nd", "111th"]);
@@ -86,6 +98,6 @@ test("the download holds the same figures, and the lab, its page and the ledger 
   }
   const tool = RECORD_SUPPORTING_TOOLS.harvest.find(item => item.id === "harvest-since-1866");
   assert.ok(tool.detail.endsWith(`${FIRST_YEAR}–${LAST_YEAR}`));
-  assert.match(await readFile(`app${tool.href}/page.tsx`, "utf8"), /href="\/labs\/harvest-history"/);
+  assert.match(await readFile(`app${tool.href}/crops-chart.tsx`, "utf8"), /href="\/labs\/harvest-history"/);
   assert.match(await readFile("app/labs/harvest-history/harvest-history.jsx", "utf8"), /href="\/labs\/harvest-since-1866"/);
 });

@@ -6,8 +6,9 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './lab-frame.module.css';
 
-export function LabOpening({ question, children, busy = false }) {
-  return <header className={styles.opening} aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;
+/** `beside` is for a tall map: on a wide screen it stands whole on the left, with the words on the right. */
+export function LabOpening({ question, children, busy = false, beside = false }) {
+  return <header className={beside ? `${styles.opening} ${styles.beside}` : styles.opening} aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;
 }
 /** The picture keeps its height while the records load, so nothing jumps. */
 export const LabPicture = ({ children, note }) => <div className={styles.picture}><div className={styles.frame}>{children}</div>{note && <p className={styles.note}>{note}</p>}</div>;

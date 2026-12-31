@@ -12,8 +12,6 @@
 @media(max-width:950px){.receipt{max-width:680px}.comparisonGrid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.receipt{padding:14px}.stats{gap:7px;margin-bottom:12px}.stats>div{padding:11px 9px}.stats strong{font-size:27px}.stats span{font-size:12px}.grid{grid-template-columns:1fr;gap:10px}.annualPanel{padding:10px 7px 11px}.annualPanel[data-focused=true]{padding:9px 6px 10px}.panelEndpoints strong{font-size:18px}.cropButton{font-size:14px!important}.cropButton small{font-size:12px;flex:1 1 auto}.axisUnit{font-size:12px}.comparisonGrid{gap:10px}.accounting{padding:13px}.accountingTotal strong{font-size:20px}}
 .receipt,.heroReceipt{margin:0 0 18px}
-/* On a phone the pickers sit two by two, so the first chart follows sooner. */
-@media(max-width:650px){.settings{padding:12px}.settings h2{font-size:18px;margin-bottom:10px}.settings :global(.kfm-research-controls)>label{flex-basis:calc(50% - 6px)}.settings :global(.kfm-research-controls) select{width:100%;min-width:0}.settings :global(.kfm-research-actions) button,.settings :global(.kfm-research-actions) a{padding-inline:9px;font-size:13px}.settings :global(.kfm-research-actions){gap:6px}}
 /* On top of the shared look (app/look.css). */
 .annualPanel .annualPanel,.annualPanel .panelHead .cropButton{min-height:44px}
 .receipt.receipt strong,.stats.stats strong{color:var(--kfm-gold)}
@@ -25,3 +23,6 @@
 @media(max-width:650px){.comparisonGrid.comparisonGrid :is(th,td){padding:9px 7px;font-size:14px}}
 @media(max-width:650px){.settings.settings.settings :global(.kfm-research-controls){gap:8px}.settings.settings.settings select{padding:0 2px 0 8px;letter-spacing:-.015em}}
 @media(max-width:380px){.annualChart.annualChart text{font-size:22px}}
+.related { display: flex; flex-wrap: wrap; gap: 0 20px; }
+/* Room between the paragraphs of a part, and figures that never break in two. */
+.part.part>:is(p,h3){margin:0 0 12px}.part.part .exact :is(td,th){white-space:nowrap}.part.part .exact thead th{white-space:normal;min-width:92px;overflow-wrap:normal}

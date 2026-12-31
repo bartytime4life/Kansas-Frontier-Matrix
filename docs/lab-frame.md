@@ -1,7 +1,8 @@
 # How every lab opens
 
 Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. Heat and rain, Weather twin, County drought,
-2012 drought replay and River flow came next, then Water chemistry, Soil profile, Sunlight and sky, and Terrain. The pieces are in `app/labs/lab-frame.jsx`.
+2012 drought replay and River flow came next, then Water chemistry, Soil profile, Sunlight and sky, and Terrain, then
+Flint Hills fires, Kansas crops since 1866, Harvest ledger and the Cheyenne Bottoms pollen. The pieces are in `app/labs/lab-frame.jsx`.
 
 1. `LabOpening` holds the question, in plain words.
 2. `LabPicture` holds one large picture of the records. It keeps its height while the records load.
@@ -24,6 +25,9 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
 - `dots-over-time.jsx` draws one dot for each sample at its real date. A sample with too little to measure is an open ring, never a zero.
 - `daily-air-quality/air-year.jsx` draws a year as twelve rows of days. A day with no reading is an empty outline, never a zero. A dot marks
   the days at or above the chosen level, so color is not the only sign.
+- Flint Hills fires opens on its map. `LabOpening beside` stands a tall map whole on the left of a wide screen; on a phone the map shows the middle and
+  moves to the county being read. The arrow keys go from the county that burns most to the one that burns least.
+- `crop-colors.mjs` holds one color for each crop. Wheat is always gold.
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.
 - With no day in the address, the picture, the detail, the links and the report all start on the same standout day. Soil profile does the
   same with depth: the deepest one with readings on at least half of the days.
