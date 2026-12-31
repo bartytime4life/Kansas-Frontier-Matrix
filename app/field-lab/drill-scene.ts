@@ -143,10 +143,12 @@ export async function startDrill({ host, map, ground, spots, cities, reduced, on
   size(); lookAtLand(); host.appendChild(canvas); watch.observe(host); wake();
 
   const shut = () => { if (far) { hole.remove(far.group); far.dispose(); far = null; } pull = 0; pulled = null; long = LONG_VIEW; guessed = 0; ring.group.position.x = 0; };
+  // Coal, salt or gypsum may be new to this hole. A material has to be painted before its layer is built, or it comes out blank.
+  let asked = 0; const paintFor = (log: DrillLog) => shelf.paint([...new Set(["clay" as const, ...log.layers.flatMap(layer => layer.second ? [layer.ground, layer.second] : [layer.ground])])].filter(ground => GROUNDS.includes(ground)));
   return {
     aim(spot) { if (!aimed && spot) markerAt = { x: spot.x - cx, y: cy - spot.y, z: made.z(spot.x, spot.y) + 40 }; aimed = spot; wake(); },
     async descend(log) {
-      await shelf.paint([...new Set(["clay" as const, ...log.layers.flatMap(layer => layer.second ? [layer.ground, layer.second] : [layer.ground])])].filter(ground => GROUNDS.includes(ground))); if (disposed) return;
+      const turn = ++asked; await paintFor(log); if (disposed || turn !== asked) return;
       const arrive = () => { shut(); if (room) { hole.remove(room.group); room.dispose(); } room = dugRoom(THREE, log); if (room) { room.group.visible = false; hole.add(room.group); } if (now) { if (last) { hole.remove(last.group); last.dispose(); } last = now; last.group.visible = false; } now = groundColumn(THREE, shelf, log); hole.add(now.group); run = planRun(log); ran = target = feet = lift = side = yaw = power = 0; held = false; chosen = -1; chips.clear(); };
       if (stage !== "map") { arrive(); stage = "hole"; veil = 0; wake(); return; }
       await new Promise<void>(done => { diving = () => { arrive(); done(); }; wake(); });
@@ -155,12 +157,13 @@ export async function startDrill({ host, map, ground, spots, cities, reduced, on
     step() { if ((stage !== "hole" && stage !== "deep") || !now) return; const next = run.stops.find(([, depth]) => depth > feet + 1e-6); if (next) { target = next[0]; wake(); } },
     table(what) { if (!now) return; beside = what; if (stage !== "table") { stage = "table"; held = false; lift = 0; } wake(); },
     choose(layer) { chosen = layer ?? -1; wake(); },
-    deepen(log) {
+    async deepen(log) {
+      const turn = ++asked; await paintFor(log); if (disposed || turn !== asked) return;
       shut(); far = groundColumn(THREE, shelf, log); far.group.visible = false; hole.add(far.group); run = planRun(log); ran = target = feet = yaw = power = 0; chosen = -1; held = false; stage = "deep"; chips.clear();
       return new Promise<void>(done => { pulled = done; wake(); });
     },
     mark(next) { guessed = next; wake(); },
-    map() { shut(); stage = "map"; dive = 0; diving = null; held = false; aimed = null; wake(); },
+    map() { asked++; shut(); stage = "map"; dive = 0; diving = null; held = false; aimed = null; wake(); },
     inset(next) { inset = next; wake(); },
     dispose() {
       disposed = true; cancelAnimationFrame(frame); watch.disconnect(); for (const item of [made, marker, ring, chips, shelf, now, last, far, room]) item?.dispose(); floorShape.dispose(); earthShape.dispose(); earth.material.dispose(); (floor.material as { dispose: () => void }).dispose(); rimLine.geometry.dispose(); (rimLine.material as { dispose: () => void }).dispose(); renderer.dispose(); canvas.remove();

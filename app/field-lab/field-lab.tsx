@@ -35,7 +35,7 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
   const waiting = <p className={styles.loading}>Getting the instrument ready</p>;
   const instrument = () => {
     const { state } = held; switch (tool) {
-      case "drill": return <Drill key={turn} {...files} start={state?.tool === "drill" && "at" in state ? state.at : null} further={state?.tool === "drill" && "at" in state ? state.deep ? "deep" : state.land ? "land" : null : null} mine={state?.tool === "drill" && "mine" in state ? state.mine : null} />;
+      case "drill": return <Drill key={turn} {...files} start={state?.tool === "drill" && "at" in state ? state.at : null} further={state?.tool === "drill" && "at" in state ? state.deep === "named" ? "named" : state.deep ? "deep" : state.land ? "land" : null : null} mine={state?.tool === "drill" && "mine" in state ? state.mine : null} />;
       case "rain": return <RainWindow key={turn} start={state?.tool === "rain" ? state : null} />;
       case "microscope": return <Microscope key={turn} start={state?.tool === "microscope" ? state : null} onNext={() => take("seismograph")} />;
       case "seismograph": return <Seismograph key={turn} start={state?.tool === "seismograph" ? state.size : null} onNext={() => take("river")} />;
