@@ -170,16 +170,15 @@ export function AirSummaries({ analysis }) {
 
 export default function DailyAirQuality({ manifest }) {
   const search = useSyncExternalStore(subscribeLocation, locationSearch, serverSearch);
-  const selection = useMemo(() => airSelection(manifest, search), [manifest, search]);
+  const asked = useMemo(() => airSelection(manifest, search), [manifest, search]);
   const descriptor = manifest.snapshot;
-  const county = manifest.counties.find((item) => item.id === selection.county);
+  const county = manifest.counties.find((item) => item.id === asked.county);
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
   const requestId = useRef(0);
   const shareId = useRef(0);
   const [share, setShare] = useState(null);
   const [exportError, setExportError] = useState("");
-  const selectionKey = `${selection.county}:${selection.year}:${selection.month}:${selection.threshold}:${selection.date}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -194,7 +193,11 @@ export default function DailyAirQuality({ manifest }) {
 
   const currentResult = result?.identity === descriptor.sha256 ? result : null;
   const snapshot = currentResult?.snapshot ?? null;
-  const analysis = useMemo(() => snapshot ? analyseAir(snapshot, { countyId: selection.county, year: selection.year, month: selection.month, threshold: selection.threshold }) : null, [snapshot, selection.county, selection.year, selection.month, selection.threshold]);
+  const analysis = useMemo(() => snapshot ? analyseAir(snapshot, { countyId: asked.county, year: asked.year, month: asked.month, threshold: asked.threshold }) : null, [snapshot, asked.county, asked.year, asked.month, asked.threshold]);
+  // An address without a day starts on the highest one, in the picture, the detail, the links and the reports alike.
+  const peakDate = /[?&]date=/.test(search) ? undefined : analysis?.peak?.date;
+  const selection = useMemo(() => peakDate ? { ...asked, date: peakDate } : asked, [asked, peakDate]);
+  const selectionKey = `${selection.county}:${selection.year}:${selection.month}:${selection.threshold}:${selection.date}`;
   const days = useMemo(() => analysis?.days ?? [], [analysis]);
   const selectedIndex = Math.max(0, days.findIndex((day) => day.date === selection.date));
   const loading = !currentResult;
@@ -236,7 +239,7 @@ export default function DailyAirQuality({ manifest }) {
   }
 
   const yearDays = useMemo(() => !snapshot ? null : selection.month ? analyseAir(snapshot, { countyId: selection.county, year: selection.year, month: 0, threshold: selection.threshold }).days : days, [snapshot, days, selection.county, selection.year, selection.month, selection.threshold]);
-  const marked = /[?&]date=/.test(search) || !analysis?.peak ? days[selectedIndex]?.date : analysis.peak.date;
+  const marked = days[selectedIndex]?.date;
   // A new county, year or month starts on its highest day.
   function choose(patch) {
     if (!snapshot) { updateSelection(patch); return; }

@@ -35,3 +35,9 @@ test('choosing a day with the keyboard keeps the picture ready for the next arro
   const picture = page.locator(PICTURE); await picture.waitFor(); await picture.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => /date=\d{4}-09-07/.test(location.search)); await page.keyboard.press('ArrowRight'); assert.match(await picture.getAttribute('aria-valuetext'), /September 8:/);
 });
+
+test('a link without a day starts every part of the air lab on the highest day', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/daily-air-quality?county=20173&year=2024', origin).href);
+  const picture = page.locator(PICTURE); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /April 5: 180/); assert.equal(await page.locator('#air-day input').first().inputValue(), '2024-04-05');
+});
