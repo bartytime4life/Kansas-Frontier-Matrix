@@ -8,6 +8,11 @@ export const CONGRESS = data as Congress;
 export const SEATS: [string, string][] = [["senate-2", "Senate, seat 1"], ["senate-3", "Senate, seat 2"], ["delegate", "Territory delegate"], ["house-open", "House, no district given"],
   ...Array.from({ length: 8 }, (_, i): [string, string] => [`house-${i + 1}`, `House, district ${i + 1}`])];
 export const seatLabel = (seat: string) => SEATS.find(([id]) => id === seat)![1];
+/** The same seats, short enough to stand beside the picture on a phone. */
+export const SHORT_SEATS: Record<string, string> = { "senate-2": "Senate 1", "senate-3": "Senate 2", delegate: "Delegate", "house-open": "No district" };
+export const FIRST_YEAR = 1854, LAST_YEAR = 2026;
+/** With no year in the address, the lab opens on the year when the Populists held the most seats. */
+export const STANDOUT_YEAR = 1898;
 export const PARTY_COLORS: Record<string, string> = { Republican: "#e76624", Democrat: "#338ced", Populist: "#00a888", "Ind. Republican": "#d28e05" };
 
 /** Rows of the chart: one per seat, with extra lanes only where the source has members of one row overlapping. */

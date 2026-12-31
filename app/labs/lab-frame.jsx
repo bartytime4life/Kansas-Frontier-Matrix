@@ -10,8 +10,9 @@ import styles from './lab-frame.module.css';
 export function LabOpening({ question, children, busy = false, beside = false }) {
   return <header className={beside ? `${styles.opening} ${styles.beside}` : styles.opening} aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;
 }
-/** The picture keeps its height while the records load, so nothing jumps. */
-export const LabPicture = ({ children, note }) => <div className={styles.picture}><div className={styles.frame}>{children}</div>{note && <p className={styles.note}>{note}</p>}</div>;
+/** The picture keeps its height while the records load, so nothing jumps. `kansas` gives it the shape of the state, for a county map; 'dates' leaves room for a line of dates below.
+ * @param {{ children: any, note?: any, kansas?: boolean | 'dates' }} props */
+export const LabPicture = ({ children, note, kansas = false }) => <div className={styles.picture}><div className={kansas ? `${styles.frame} ${kansas === 'dates' ? styles.dated : styles.kansas}` : styles.frame}>{children}</div>{note && <p className={styles.note}>{note}</p>}</div>;
 /** One sentence. A second, shorter one can say what to be careful about. */
 export const LabSay = ({ children }) => <p className={styles.say} role="status">{children}</p>;
 export const LabControls = ({ children }) => <div className={styles.controls}>{children}</div>;

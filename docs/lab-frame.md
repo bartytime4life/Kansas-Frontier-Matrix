@@ -2,7 +2,8 @@
 
 Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. Heat and rain, Weather twin, County drought,
 2012 drought replay and River flow came next, then Water chemistry, Soil profile, Sunlight and sky, and Terrain, then
-Flint Hills fires, Kansas crops since 1866, Harvest ledger and the Cheyenne Bottoms pollen. The pieces are in `app/labs/lab-frame.jsx`.
+Flint Hills fires, Kansas crops since 1866, Harvest ledger and the Cheyenne Bottoms pollen, then
+Treaty lands, Kansans in Congress, Oil and gas, Boom and ghost towns, and Paper towns. The pieces are in `app/labs/lab-frame.jsx`.
 
 1. `LabOpening` holds the question, in plain words.
 2. `LabPicture` holds one large picture of the records. It keeps its height while the records load.
@@ -27,6 +28,11 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
   the days at or above the chosen level, so color is not the only sign.
 - Flint Hills fires opens on its map. `LabOpening beside` stands a tall map whole on the left of a wide screen; on a phone the map shows the middle and
   moves to the county being read. The arrow keys go from the county that burns most to the one that burns least.
+- `county-map.tsx` is the county map for Oil and gas and Paper towns. A touch picks a county, and the arrow keys go from the most to the least. It can print
+  a number on each county. Oil is copper and natural gas is teal. A county with nothing listed is dark gray, never the lowest color.
+- Treaty lands has its map with a line of dates below it, each at its real place in time. The arrow keys move from date to date.
+- Kansans in Congress draws one row for each seat. Populist bars are striped, so color is not the only sign.
+- Boom and ghost towns draws one line for each post office, from its opening to its closing. A dotted line has no closing year in the record.
 - `crop-colors.mjs` holds one color for each crop. Wheat is always gold.
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.
 - With no day in the address, the picture, the detail, the links and the report all start on the same standout day. Soil profile does the

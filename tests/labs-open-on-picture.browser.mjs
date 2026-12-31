@@ -25,6 +25,11 @@ const LABS = [
   { path: '/labs/harvest-since-1866', says: /1917: wheat 3.7 · corn 9.2/, next: /1918: wheat/, link: 'crop-table' },
   { path: '/labs/harvest-history', says: /2003: 480 million bushels/, next: /2004: 314.5 million bushels/, link: 'harvest-record' },
   { path: '/labs/pollen-core', says: /45 feet down, about 27,300 years old: 40%/, next: /27,300 years old: 35%/, link: 'pollen-chronology' },
+  { path: '/labs/black-gold', says: /Ellis County, 2025: 2.0 million barrels/, next: /, 2025: 1/, link: 'oil-gas-table' },
+  { path: '/labs/paper-towns', says: /Douglas County: 9 towns/, next: /Doniphan County: 8 towns/, link: 'paper-town-list' },
+  { path: '/labs/treaty-lands', says: /May 10, 1854: Shawnee/, next: /May 17, 1854: Iowa/, link: 'treaty-date' },
+  { path: '/labs/kansas-in-congress', says: /1898: 7 Populists, 3 Republicans/, next: /1899: /, link: 'congress-people' },
+  { path: '/labs/ghost-towns', says: /Bloomington: 1855 to 1858/, next: /1855/, link: 'postal-records' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
@@ -71,4 +76,45 @@ test('a chosen day stays when the mouse leaves, and a nitrate bar opens its samp
   }
   await page.goto(new URL('/labs/water-chemistry', origin).href); await picture.waitFor(); await page.locator('#water-comparison').evaluate(part => { part.closest('details').open = true; });
   await page.locator('#water-comparison [role=button], #water-comparison button').first().click(); await page.locator('#water-records').waitFor({ state: 'visible' }); assert.match(await page.locator('#water-records [role=status]').innerText(), /milligrams a liter/);
+});
+
+test('the arrow keys cross the missing mud in both directions', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/pollen-core', origin).href);
+  const picture = page.locator(PICTURE); await picture.waitFor(); await picture.focus(); const now = async () => Number(await picture.getAttribute('aria-valuenow'));
+  const last = Number(await picture.getAttribute('aria-valuemax')); await page.keyboard.press('Home');
+  for (let i = 0; i < last && await now() < last; i += 1) await page.keyboard.press('ArrowRight'); assert.equal(await now(), last);
+  for (let i = 0; i < last && await now() > 1; i += 1) await page.keyboard.press('ArrowLeft'); assert.equal(await now(), 1);
+});
+
+test('a year when one member is listed under two parties counts that person once', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  for (const year of [1887, 1889]) {
+    await page.goto(new URL(`/labs/kansas-in-congress?year=${year}`, origin).href);
+    await page.getByText(new RegExp(`${year}, 10 people served: .*One is counted under two parties`)).waitFor();
+  }
+});
+
+test('a recorded zero, an absent county figure and a small gas reading stay distinct', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  for (const [query, value, summary] of [
+    ['year=2001&county=20021', '0 barrels', /recorded 0 barrels\.$/],
+    ['year=2025&county=20209', 'none listed', /no oil is listed/],
+    ['year=2025&county=20035&product=gas', '3,611 thousand cubic feet', /3,611 thousand cubic feet/],
+  ]) {
+    await page.goto(new URL(`/labs/black-gold?${query}`, origin).href);
+    await page.locator('main header [role=status]').filter({ hasText: summary }).waitFor();
+    assert.ok((await page.locator(PICTURE).getAttribute('aria-valuetext')).endsWith(`: ${value}`));
+  }
+});
+
+test('selecting a post office with no recorded closing year preserves the dotted line', async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  await page.goto(new URL('/labs/ghost-towns', origin).href);
+  await page.getByRole('combobox', { name: 'Post office', exact: true }).selectOption('145407');
+  const line = page.locator('main header b[data-here][data-open]');
+  assert.match(await line.evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
 });

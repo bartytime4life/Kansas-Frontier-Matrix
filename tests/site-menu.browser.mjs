@@ -92,6 +92,7 @@ for (const screen of Object.keys(SCREENS)) {
     const { page, go } = await visit(t, screen);
     const steps = () => page.evaluate(() => history.length);
     await go('/labs/black-gold');
+    await page.locator('main summary', { hasText: 'Change what you see' }).click();
     const slider = page.locator('main input[type=range]').first(), before = await steps();
     await slider.focus();
     for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowLeft');

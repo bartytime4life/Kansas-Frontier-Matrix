@@ -41,7 +41,7 @@ test('the timeline counts actual source dates, leaves gaps empty, and never infe
 test('unknown locations and undated noncontinuous records remain inspectable', () => {
   const baldwin = records.find(record => record.name === 'BALDWIN CITY');
   assert.deepEqual([baldwin.established, baldwin.discontinued, baldwin.continuous], [null, null, false]);
-  assert.match(continuityText(baldwin), /Marked noncontinuous/);
+  assert.match(continuityText(baldwin), /Marked as not continuous/);
   assert.equal(officesInView(records, 1900, 'events').includes(baldwin), false);
   assert.ok(officesInView(records, 1900, 'all').includes(baldwin));
   assert.equal(locationText(records.find(record => !record.location)), 'No matched coordinates');
