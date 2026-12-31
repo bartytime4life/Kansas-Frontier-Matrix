@@ -52,7 +52,7 @@ async function setup(t,search=initial){
   async ready(index){requests[index].resolve(snapshots.get(requests[index].descriptor.id));return flush();},
   async readyBoth(){await this.ready(0);return this.ready(1);},
   async field(value,next){findNode(mainTree,n=>n.type==='select'&&String(n.props.value)===String(value)).props.onChange({target:{value:next}});return flush();},
-  async toggle(open){findNode(mainTree,n=>n.type==='details'&&n.props.onToggle).props.onToggle({currentTarget:{open}});return flush();},
+  async toggle(open){findNode(mainTree,n=>n.props?.onToggle).props.onToggle(open);return flush();},
  };
 }
 
@@ -64,7 +64,7 @@ test('soil replay options are bounded, optional and retain exact fingerprints wi
 });
 
 test('paired report and canonical JSON capture exact current settings, sparse support and both source identities',async t=>{
- const ui=await setup(t,guarded);await ui.readyBoth();assert.equal(ui.action().props.ready,true);assert.equal(ui.focus.length,2);
+ const ui=await setup(t,guarded);await ui.readyBoth();assert.equal(ui.action().props.ready,true);assert.equal(ui.focus.length,2);assert.match(text(ui.tree),/Raw 0\.\d{3} · reported/,'the file rows keep the source’s own tokens');
  const first=ui.action().props.capture();assert.equal(first.view.settings.station,'53974');assert.equal(first.view.settings.depth,20);assert.equal(first.sourceBindings.length,4);assert.match(first.scope,/Manhattan 6 SSW minus Oakley 19 SSW/);assert.equal(first.chart.values.length,12);assert.equal(ui.calls.at(-1)[0],snapshots.get('53974'));assert.equal(ui.calls.at(-1)[2],snapshots.get('03067'));
  button(ui.pair,'Download both stations (JSON)').props.onClick();const json=JSON.parse(await ui.downloads[0].blob.text());assert.equal(json.schema,'kfm.soil-station-pairs/v1');assert.equal(json.pairedDays,329);assert.equal(json.medianDifference,0.213);assert.equal(json.primary.snapshot.sha256,descriptor('53974').sha256);assert.equal(json.other.snapshot.sha256,descriptor('03067').sha256);
  await ui.field(20,'50');const sparse=ui.action().props.capture();assert.equal(sparse.view.settings.depth,50);assert.equal(sparse.chart.values[0].value,null,'unpaired January is not plotted as zero');assert.notEqual(sparse.chart.values.at(-1).value,null);assert.equal(ui.focus.length,2,'changing depth does not repeatedly reveal the report');
@@ -76,10 +76,10 @@ test('malformed and mismatched requested fingerprints hold the real report handl
  const ui=await setup(t,initial+'&reportStudy=pairs&primarySnapshot=malformed');await ui.readyBoth();assert.equal(ui.action().props.ready,false);assert.match(text(ui.pair),/This link is damaged/);
  await ui.field(20,'50');assert.equal(ui.window.location.search.includes('malformed'),false);assert.equal(ui.action().props.ready,false,'normalizing an unrelated control cannot silently release a malformed replay hold');
  const session=storage(),navigations=[],action=await componentHarness('app/labs/guided-report-actions.jsx',{'./research-reports.mjs':{...reports,queueReportAttachment:a=>reports.queueReportAttachment(a,session)},'./guided-report-model.mjs':guides,'./record-research.css':{}},{window:{location:{assign:url=>navigations.push(url)}}});t.after(()=>action.dispose());
- let controls=action.render(action.exports.default,ui.action().props);button(controls,'Add selection to report').props.onClick();assert.equal(navigations.length,0);assert.equal(reports.readQueuedReportAttachment(session),null,'a held action never queues a current report as an exact older replay');
+ let controls=action.render(action.exports.default,ui.action().props);button(controls,'Add to a report').props.onClick();assert.equal(navigations.length,0);assert.equal(reports.readQueuedReportAttachment(session),null,'a held action never queues a current report as an exact older replay');
  button(ui.pair,'Download both stations (JSON)').props.onClick();const current=JSON.parse(await ui.downloads[0].blob.text());assert.equal(current.primary.snapshot.sha256,descriptor('53974').sha256);assert.equal(current.settings.depth,50);
  button(ui.pair,'Use today’s records').props.onClick();await ui.flush();assert.equal(ui.action().props.ready,true);assert.equal(new URLSearchParams(ui.window.location.search).get('primarySnapshot'),descriptor('53974').sha256);
- controls=action.render(action.exports.default,ui.action().props);button(controls,'Add selection to report').props.onClick();assert.equal(navigations.at(-1),'/labs/reports?attach=1');assert.equal(reports.readQueuedReportAttachment(session).view.settings.primarySnapshot,descriptor('53974').sha256);
+ controls=action.render(action.exports.default,ui.action().props);button(controls,'Add to a report').props.onClick();assert.equal(navigations.at(-1),'/labs/reports?attach=1');assert.equal(reports.readQueuedReportAttachment(session).view.settings.primarySnapshot,descriptor('53974').sha256);
  const mismatched=await setup(t,guarded.replace(descriptor('03067').sha256,'0'.repeat(64)));await mismatched.readyBoth();assert.equal(mismatched.action().props.ready,false);assert.match(text(mismatched.pair),/records have changed since this link was made/);
 });
 

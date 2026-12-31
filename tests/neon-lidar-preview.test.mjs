@@ -222,7 +222,7 @@ test("acquisition pilot action shows dev/cache/unknown QA and retires canceled o
   let tree = render(); assert.equal(reads, 0); load(tree); tree = render(); finish(receipt); await settle(); tree = render();
   assert.ok(findNode(tree, node => node.type === "time" && node.props.dateTime === receipt.cache.at));
   assert.ok(findNode(tree, node => node.type === "p" && Array.isArray(node.props.children) && node.props.children.some(text => typeof text === "string" && /has not been checked independently/.test(text))));
-  assert.ok(findNode(tree, node => node.type === "p" && Array.isArray(node.props.children) && node.props.children.some(text => typeof text === "string" && /cached preview is stale/.test(text))));
+  assert.ok(findNode(tree, node => node.type === "p" && Array.isArray(node.props.children) && node.props.children.some(text => typeof text === "string" && /This copy is an old one/.test(text))));
   load(tree); tree = render(); const priorFinish = finish;
   findNode(tree, node => node.type === "input" && node.props.type === "file").props.onChange({ target: { files: [{ size: 10000, text: async () => JSON.stringify(fixture()) }], value: "local.json" } });
   await settle(); priorFinish(receipt); await settle(); tree = render();

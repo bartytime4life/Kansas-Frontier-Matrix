@@ -17,6 +17,10 @@ const LABS = [
   { path: '/labs/county-drought', says: /Jul 26, 2022: Finney 100% · Riley 0%/, next: /Aug 2, 2022: Finney 100%/, link: 'winter-wheat-replay' },
   { path: '/labs/drought-replay', says: /August 7: 100% in exceptional drought/, next: /August 14: 100%/ },
   { path: '/labs/river-flow', says: /Jun 1, 2022: Kansas 51,100 · Arkansas 3,870/, next: /Jun 2, 2022: Kansas 25,200/, link: 'evidence-title' },
+  { path: '/labs/water-chemistry', says: /March 18, 2020: 1.71 mg a liter/, next: /April 21, 2020: too little to measure/, link: 'water-records' },
+  { path: '/labs/soil-profile', says: /Sep 24, 2025: 36% at 2 in, 10% at 40 in/, next: /Sep 25, 2025/, link: 'soil-evidence' },
+  { path: '/labs/sunlight-and-sky', says: /May 16, 2025: Dodge City 8.5 · Topeka 7.7/, next: /May 17, 2025/, link: 'sunlight-day' },
+  { path: '/labs/terrain', says: /3 miles from the Colorado line: 3,841 feet/, next: /7 miles from the Colorado line: 3,785 feet/, link: 'terrain-sources' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
@@ -48,4 +52,7 @@ test('a link without a day starts every part of a lab on the same day', { timeou
   await page.goto(new URL('/labs/heat-and-rain?view=rain&year=2024', origin).href); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /November 2, 2024: 3.13 in/); assert.equal(await page.locator('#climate-day').inputValue(), '2024-11-02');
   await page.locator('main header label', { hasText: /^Year/ }).locator('select').selectOption('2025'); await page.waitForFunction(() => document.querySelector('#climate-day')?.value.startsWith('2025-')); assert.match(await picture.getAttribute('aria-valuetext'), /, 2025: [1-9]/, 'another year starts on its own wettest day');
   await page.goto(new URL('/labs/county-drought', origin).href); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /Jul 26, 2022/); assert.equal(await page.locator('#drought-assessment').inputValue(), '2022-07-26');
+  await page.goto(new URL('/labs/sunlight-and-sky?year=2024', origin).href); await picture.waitFor(); const bright = await picture.getAttribute('aria-valuetext'); assert.match(bright, /, 2024: Dodge City 8/); assert.match(await page.locator('#sunlight-day input').inputValue(), /^2024-/);
+  await page.goto(new URL('/labs/soil-profile?station=53974&year=2024', origin).href); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /, 2024: \d+% at 2 in, \d+% at 8 in/); const wettest = await page.locator('#soil-inspection-date').inputValue(); assert.match(wettest, /^2024-/);
+  await page.locator('main header label', { hasText: /^Year/ }).locator('select').selectOption('2023'); await page.waitForFunction(() => document.querySelector('#soil-inspection-date')?.value.startsWith('2023-')); assert.doesNotMatch(page.url(), /date=|depth=/);
 });

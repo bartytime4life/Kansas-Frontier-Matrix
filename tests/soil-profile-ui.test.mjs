@@ -11,6 +11,9 @@ const manifest = JSON.parse(await readFile(new URL("snapshot-manifest.json", rou
 const source = (await readFile(new URL("soil-profile.jsx", route), "utf8"))
   .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
   .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
+  // How every lab opens; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
+  .replace(/import \{ LabControls[^\n]+lab-frame\.jsx";/, "const Pass = ({ children, note }) => <>{children}{note}</>, LabControls = Pass, LabEnd = Pass, LabEndMore = Pass, LabMore = Pass, LabPart = Pass, LabPicture = Pass, LabSay = Pass, LabOpening = ({ question, busy, children }) => <header aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;")
+  .replace('import RowsOverTime from "../rows-over-time.jsx";', 'const RowsOverTime = () => null;')
   .replace('import styles from "./soil-profile.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
@@ -63,16 +66,16 @@ test("headline metrics expose independent moisture and temperature denominators"
   for (const { snapshot } of captured) for (const depth of [20, 50, 100]) {
     const analysis = analyseSoil(snapshot, { year: 2025, depth });
     const html = render(ui.SoilMetrics, { analysis, variable: "moisture", depth });
-    assert.ok(html.includes(`${analysis.valid}/${analysis.expected} valid daily readings`));
-    assert.ok(html.includes(`${analysis.temperatureValid}/${analysis.expected} valid temperatures`));
-    assert.ok(html.includes("calendar dates · no gap filling"));
-    assert.ok(html.includes(`Median at ${depth} cm`));
+    assert.ok(html.includes(`${analysis.valid}/${analysis.expected} days with a reading`));
+    assert.ok(html.includes(`${analysis.temperatureValid}/${analysis.expected} days with a temperature`));
+    assert.ok(html.includes("never filled in"));
+    assert.ok(html.includes(`The middle day, ${depth === 20 ? 8 : depth === 50 ? 20 : 40} inches down`));
   }
   const oakley = captured.find(({ descriptor }) => descriptor.id === "03067");
   const html = render(ui.SoilMetrics, { analysis: oakley.analysis, variable: "moisture", depth: 20 });
-  assert.match(html, /0\.236/);
-  assert.match(html, /331\/365 valid daily readings/);
-  assert.match(html, /364\/365 valid temperatures/);
+  assert.match(html, /23\.6/);
+  assert.match(html, /331\/365 days with a reading/);
+  assert.match(html, /364\/365 days with a temperature/);
 });
 
 test("soil series preserve reported zero and break the line on a missing observation", () => {
@@ -83,8 +86,8 @@ test("soil series preserve reported zero and break the line on a missing observa
   const html = render(ui.SoilPlot, { analysis, variable: "moisture", depth: 20, selectedIndex: 0, onSelectDepth() {} });
   assert.equal((html.match(/class="chosenLine"/g) ?? []).length, 1);
   assert.equal((html.match(/class="contextLine"/g) ?? []).length, 4);
-  assert.ok(html.includes("missing readings leave line gaps"));
-  assert.match(html, /role="group" aria-label="Choose highlighted depth"/);
+  assert.ok(html.includes("A day with no reading leaves a gap"));
+  assert.match(html, /role="group" aria-label="Choose a depth"/);
 });
 
 test("the monthly pair chart preserves signed differences, zero and absent support", () => {
@@ -102,7 +105,7 @@ test("the monthly pair chart preserves signed differences, zero and absent suppo
   assert.match(html, /data-positive="true" style="width:25%"/);
 });
 
-test("selected-day profile retains source readings and datalogger version text", () => {
+test("one day shows every reading in the units people use, and says when there is none", () => {
   const { snapshot } = captured.find(({ descriptor }) => descriptor.id === "03067");
   const analysis = analyseSoil(snapshot, { year: 2020 });
   const selectedIndex = analysis.days.findIndex((day) => day.version === "-9.000");
@@ -110,13 +113,12 @@ test("selected-day profile retains source readings and datalogger version text",
   const day = analysis.days[selectedIndex];
   const html = render(ui.SoilDayInspector, { days: analysis.days, selectedIndex, variable: "moisture", depth: 20, onSelectDate() {}, onSelectDepth() {} });
   assert.ok(html.includes(`value="${day.date}"`));
-  assert.ok(html.includes("Datalogger version -9.000"));
   for (const variable of ["moisture", "temperature"]) for (const reading of day[variable]) {
-    assert.ok(html.includes(soilReadingLabel(reading, variable)));
-    assert.ok(html.includes(`Raw ${reading.raw ?? "absent"}`));
+    const shown = reading.state !== "reported" ? "No reading" : variable === "temperature" ? `${(reading.value * 9 / 5 + 32).toFixed(1)}°F` : `${(reading.value * 100).toFixed(1)}%`;
+    assert.ok(html.includes(shown), `${soilReadingLabel(reading, variable)} reads as ${shown}`);
   }
   assert.ok(html.includes("The soil between them is not measured here."));
-  assert.ok(html.includes("Local standard day · UTC−6"));
+  assert.ok(html.includes("Midnight to midnight, standard time"));
 });
 
 test("both native date events accept only real dates in the current analysis", () => {
@@ -143,11 +145,11 @@ test("depth coverage makes sparse deep moisture visible without implying no temp
   const html = render(ui.SoilCoverage, { analysis, variable: "moisture", depth: 50, onSelectDepth() {} });
   for (const row of analysis.depths) {
     assert.ok(html.includes(`${row.valid}/${analysis.expected}`));
-    assert.ok(html.includes(`${row.temperatureValid}/${analysis.expected} valid temperatures`));
+    assert.ok(html.includes(`${row.temperatureValid}/${analysis.expected} days with a temperature`));
   }
   assert.match(html, /8\/365/);
   assert.match(html, /11\/365/);
-  assert.ok(html.includes("A missing moisture reading alone does not identify frozen soil."));
+  assert.ok(html.includes("A missing reading does not mean that the soil was frozen."));
 });
 
 test("initial page shows the selected station loading and keeps analytical exports disabled", () => {
@@ -158,4 +160,17 @@ test("initial page shows the selected station loading and keeps analytical expor
   assert.match(html, /<button[^>]*disabled=""[^>]*>Download the details \(JSON\)/);
   assert.doesNotMatch(html, /class="metrics"/);
   assert.match(html, /href="\/science"/);
+});
+
+test("without a day or a depth in the address, the lab starts on the deepest well-read depth and the wettest day near the top", () => {
+  const oakley = captured.find(({ descriptor }) => descriptor.id === "03067"), manhattan = captured.find(({ descriptor }) => descriptor.id === "53974");
+  assert.equal(ui.deepestRead(oakley.analysis), 100);
+  assert.equal(ui.deepestRead(manhattan.analysis), 20, "the deep probes in Manhattan read on only a few days of 2025");
+  assert.equal(ui.standoutDay(oakley.analysis), "2025-09-24");
+  const empty = analyseSoil(oakley.snapshot, { year: 2022 });
+  assert.equal(ui.standoutDay(empty), null); assert.equal(ui.deepestRead(empty), 5);
+  const plain = ui.soilSelection(manifest, "?year=2024");
+  assert.deepEqual(ui.soilAsked(plain, "?year=2024"), { date: false, depth: false });
+  assert.deepEqual(ui.soilAsked(ui.soilSelection(manifest, "?date=2025-07-15&depth=20"), "?date=2025-07-15&depth=20"), { date: true, depth: true });
+  assert.equal(ui.soilAsked(ui.soilSelection(manifest, "?date=2025-02-30"), "?date=2025-02-30").date, false, "a date that does not exist was not asked for");
 });

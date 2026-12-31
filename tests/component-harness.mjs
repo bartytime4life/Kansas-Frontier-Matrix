@@ -94,7 +94,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
       // How every lab opens, and its picture; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
       if (/^(\.\.?\/)+lab-frame\.jsx$/.test(name)) return new Proxy({}, { get: (_, key) => String(key) });
-      if (/^(\.\.?\/)+(dot-columns|air-year|rows-over-time)\.jsx$/.test(name)) return { default: name.match(/([a-z-]+)\.jsx$/)[1] };
+      if (/^(\.\.?\/)+(dot-columns|dots-over-time|air-year|rows-over-time)\.jsx$/.test(name)) return { default: name.match(/([a-z-]+)\.jsx$/)[1] };
       if (/^(\.\.?\/)+drought-words\.mjs$/.test(name)) return droughtWords;
       if (/^(\.\.?\/)+air-words\.mjs$/.test(name)) return airWords;
       if (/^(\.\.?\/)+(labs\/)?lab-tools\.jsx$/.test(name)) return { default: "lab-tools" };

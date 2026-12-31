@@ -4,6 +4,7 @@ import test from 'node:test';
 import { dotShape } from '../app/labs/dot-columns-model.mjs';
 import { catalogYears } from '../app/labs/earthquakes/catalog-model.mjs';
 import { dateAfterKey, dateMarks, dateUnder } from '../app/labs/rows-over-time-model.mjs';
+import { nearestDot, yearStarts } from '../app/labs/dots-over-time-model.mjs';
 import { DROUGHT, droughtStack } from '../app/labs/drought-words.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 
@@ -25,7 +26,7 @@ test('the earthquake picture counts every full year from the real catalog and le
 });
 
 test('no bar in these labs is drawn on a hidden scale', async () => {
-  for (const file of ['earthquakes/EarthquakeLab.jsx', 'tornado-season/TornadoSeason.jsx', 'daily-air-quality/daily-air-quality.jsx', 'dot-columns.jsx', 'rows-over-time.jsx', 'drought-replay/DroughtReplay.jsx']) assert.doesNotMatch(await readFile(`app/labs/${file}`, 'utf8'), /Math\.(log|sqrt|cbrt)/, file);
+  for (const file of ['earthquakes/EarthquakeLab.jsx', 'tornado-season/TornadoSeason.jsx', 'daily-air-quality/daily-air-quality.jsx', 'dot-columns.jsx', 'dots-over-time.jsx', 'rows-over-time.jsx', 'soil-profile/soil-profile.jsx', 'sunlight-and-sky/sunlight-and-sky.jsx', 'terrain/TerrainScience.jsx', 'water-chemistry/WaterChemistry.jsx', 'drought-replay/DroughtReplay.jsx']) assert.doesNotMatch(await readFile(`app/labs/${file}`, 'utf8'), /Math\.(log|sqrt|cbrt)/, file);
 });
 
 test('a picture over time marks its dates, follows a touch and the arrow keys, and never leaves its records', () => {
@@ -40,4 +41,9 @@ test('a picture over time marks its dates, follows a touch and the arrow keys, a
 test('drought levels stack to the share of land in drought, without counting any land twice', () => {
   const bars = droughtStack([100, 80, 30, 0]); assert.deepEqual(bars.map(([from, to]) => [from, to]), [[80, 100], [30, 80], [0, 30], [0, 0]]);
   assert.equal(new Set(DROUGHT.map(level => level.color)).size, 4);
+});
+
+test('a picture of samples finds the dot under a touch and names each calendar year', () => {
+  assert.equal(nearestDot([[10, 10], [50, 90], [60, 20]], 52, 80), 1); assert.equal(nearestDot([[10, 10], [50, 90]], 0, 0), 0);
+  assert.deepEqual(yearStarts('2019-01-01', '2022-12-31').map(year => year.from), ['2019-01-01', '2020-01-01', '2021-01-01', '2022-01-01']);
 });
