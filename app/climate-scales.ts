@@ -2,17 +2,17 @@
 // them without bundling the table. Both arms get lighter and more saturated toward the extremes so that, on the dark
 // page (#101923), a big departure stands out and a small one recedes toward the neutral gray midpoint.
 
-/** Temperature departure, deg F: cool blue arm, neutral gray, warm red arm. */
+/** Temperature departure, deg F: pale ice arm, neutral gray, orange arm, the colors of cold and heat in chart-colors.mjs. */
 export const TEMP_EDGES = [-2, -1, -0.3, 0.3, 1, 2] as const;
-export const TEMP_RAMP = ["#7fb2ee", "#2f73c4", "#2a4a6e", "#383838", "#6b3a34", "#c94b40", "#f4a08f"] as const;
+export const TEMP_RAMP = ["#d9e4ff", "#8b98bd", "#474e63", "#383838", "#6b4630", "#c46a2c", "#ff9a4d"] as const;
 export const TEMP_LABELS = ["2 °F or more cooler", "1 to 2 °F cooler", "0.3 to 1 °F cooler", "Within 0.3 °F", "0.3 to 1 °F warmer", "1 to 2 °F warmer", "2 °F or more warmer"] as const;
 
-/** Palmer Drought Severity Index, NOAA's usual classes: dry orange arm, neutral gray, wet teal arm. */
+/** Palmer Drought Severity Index, NOAA's usual classes: dry orange arm, neutral gray, wet blue arm, the color of water. */
 export const PDSI_EDGES = [-4, -3, -2, 2, 3, 4] as const;
-export const PDSI_RAMP = ["#f0b45a", "#b8741a", "#5a4020", "#383838", "#1f4f4a", "#14937f", "#5fd3bd"] as const;
+export const PDSI_RAMP = ["#f0b45a", "#b8741a", "#5a4020", "#383838", "#24495c", "#2f86b0", "#8ad4f7"] as const;
 export const PDSI_LABELS = ["Extreme drought (−4 or lower)", "Severe drought (−4 to −3)", "Moderate drought (−3 to −2)", "Near normal (−2 to 2)", "Moderately moist (2 to 3)", "Very moist (3 to 4)", "Extremely moist (4 or higher)"] as const;
 
-/** Precipitation as a share of the county's 1901–2000 average: dry orange arm, neutral gray, wet teal arm. */
+/** Precipitation as a share of the county's 1901–2000 average: dry orange arm, neutral gray, wet blue arm, the color of water. */
 export const RAIN_EDGES = [60, 80, 95, 105, 120, 140] as const;
 export const RAIN_RAMP = PDSI_RAMP;
 export const RAIN_LABELS = ["Under 60% of average", "60–80%", "80–95%", "95–105%", "105–120%", "120–140%", "140% or more"] as const;
@@ -50,7 +50,7 @@ export const FLOW_LABELS = ["Under 25% of its 1991–2020 median", "25–50%", "
  * falls run to 200 feet while rises stay small; the neutral gray midpoint is within 3 feet either way.
  */
 export const GROUNDWATER_EDGES = [-80, -40, -15, -3, 3, 10] as const;
-export const GROUNDWATER_RAMP = ["#f6d9a3", "#f0b45a", "#b8741a", "#5a4020", "#383838", "#1f4f4a", "#14937f"] as const;
+export const GROUNDWATER_RAMP = ["#f6d9a3", "#f0b45a", "#b8741a", "#5a4020", "#383838", "#24495c", "#2f86b0"] as const;
 export const GROUNDWATER_LABELS = ["Fell 80 ft or more", "Fell 40–80 ft", "Fell 15–40 ft", "Fell 3–15 ft", "Within 3 ft", "Rose 3–10 ft", "Rose 10 ft or more"] as const;
 /** Like pdsiClass: a fall of exactly 80, 40, 15 or 3 ft belongs to the larger-fall class its label names. */
 export function groundwaterClass(value: number) {

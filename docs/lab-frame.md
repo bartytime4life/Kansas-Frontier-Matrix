@@ -2,7 +2,8 @@
 
 Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. Heat and rain, Weather twin, County drought,
 2012 drought replay and River flow came next, then Water chemistry, Soil profile, Sunlight and sky, and Terrain, then
-Flint Hills fires, Kansas crops since 1866, Harvest ledger and the Cheyenne Bottoms pollen. The pieces are in `app/labs/lab-frame.jsx`.
+Flint Hills fires, Kansas crops since 1866, Harvest ledger and the Cheyenne Bottoms pollen, then
+Treaty lands, Kansans in Congress, Oil and gas, Boom and ghost towns, and Paper towns. The pieces are in `app/labs/lab-frame.jsx`.
 
 1. `LabOpening` holds the question, in plain words.
 2. `LabPicture` holds one large picture of the records. It keeps its height while the records load.
@@ -27,7 +28,20 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
   the days at or above the chosen level, so color is not the only sign.
 - Flint Hills fires opens on its map. `LabOpening beside` stands a tall map whole on the left of a wide screen; on a phone the map shows the middle and
   moves to the county being read. The arrow keys go from the county that burns most to the one that burns least.
-- `crop-colors.mjs` holds one color for each crop. Wheat is always gold.
+- `county-map.tsx` is the county map for Oil and gas and Paper towns. A touch picks a county, and the arrow keys go from the most to the least. It can print
+  a number on each county. Oil is copper and natural gas is teal. A county with nothing listed is dark gray, never the lowest color.
+- Treaty lands has its map with a line of dates below it, each at its real place in time. The arrow keys move from date to date.
+- Kansans in Congress draws one row for each seat. Populist bars are striped, so color is not the only sign.
+- Boom and ghost towns draws one line for each post office, from its opening to its closing. A dotted line has no closing year in the record.
+- `crop-colors.mjs` holds one color for each crop, from [chart-style.md](chart-style.md). Wheat is always gold.
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.
 - With no day in the address, the picture, the detail, the links and the report all start on the same standout day. Soil profile does the
   same with depth: the deepest one with readings on at least half of the days.
+- Where Kansans came from uses the county map for 1875 and 1880. Each county prints its place in two or three letters. People are rose, from
+  `people-color.mjs`, when one place is shown.
+- Newspaper words draws each page as a sheet of paper: the top half is the first word, the striped bottom half is the second.
+- Fort Larned opens on a photograph, with a small plan that fills in the side it stands on. A link to a building opens its part and its photograph.
+  `LabOpening beside="photo"` puts a wide photograph on the left of a wide screen.
+- Then and now opens on the two air pictures, one over the other, with the slider as its control. `beside="square"` keeps the whole square on a
+  wide screen; a phone trims the top and keeps the bridge.
+- County coverage colors each county by how many of its records there are. It opens on air quality, the only set with whole counties missing.

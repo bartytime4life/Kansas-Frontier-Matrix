@@ -13,9 +13,11 @@ type Props = {
   /** Readout text per stripe, e.g. "54.3 °F · 0.4 °F warmer than 1901–2000". */
   notes: string[];
   height?: number;
+  /** The one stripe worth pointing at, and the word for it. It is ringed and read out until somebody picks another. */
+  worth?: { index: number; word: string };
 };
 
-export function ClimateStripes({ label, first, colors, notes, height = 84 }: Props) {
+export function ClimateStripes({ label, first, colors, notes, height = 84, worth }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState<number | null>(null);
@@ -43,13 +45,13 @@ export function ClimateStripes({ label, first, colors, notes, height = 84 }: Pro
   return <figure className={styles.figure}>
     <div ref={box} className={styles.chartBox}>
       <svg width={width} height={height + axis} viewBox={`0 0 ${width} ${height + axis}`} className={styles.liveChart} role="img" aria-labelledby={titleId} tabIndex={0}
-        onPointerMove={pick} onPointerLeave={() => setActive(null)} onKeyDown={keys} onBlur={() => setActive(null)}>
+        onPointerDown={pick} onPointerMove={pick} onPointerLeave={event => { if (event.pointerType === "mouse") setActive(null); }} onKeyDown={keys} onBlur={() => setActive(null)}>
         <title id={titleId}>{`${label}. Use the arrow keys to read each year; the table below the section has decade averages.`}</title>
         {colors.map((color, i) => <rect key={i} x={i * slot} y={0} width={slot + 0.6} height={height} fill={color} />)}
-        {active !== null && <rect x={active * slot - 1} y={-1} width={slot + 2} height={height + 2} className={styles.stripeActive} />}
+        {(active ?? worth?.index) !== undefined && <rect x={(active ?? worth!.index) * slot - 1} y={-1} width={slot + 2} height={height + 2} className={styles.stripeActive} />}
         {ticks.map(year => <text key={year} x={(year - first + 0.5) * slot} y={height + 14} textAnchor="middle" className={styles.axis}>{year}</text>)}
       </svg>
-      <p className={styles.stripeReadout} role="status" aria-live="polite">{active === null ? "Point at a stripe, or focus the chart and use the arrow keys, to read a year." : <><strong>{first + active}</strong> {notes[active]}</>}</p>
+      <p className={styles.stripeReadout} role="status" aria-live="polite">{active === null ? worth ? <>{worth.word}: <strong>{first + worth.index}</strong> {notes[worth.index]}</> : "Touch a stripe, or use the arrow keys, to read a year." : <><strong>{first + active}</strong> {notes[active]}</>}</p>
     </div>
   </figure>;
 }

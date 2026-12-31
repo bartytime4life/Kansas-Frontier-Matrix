@@ -1,0 +1,13 @@
+.opening { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; }
+.opening .read.read { margin: 0; min-height: 21px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 15px/1.35 var(--kfm-font); color: var(--kfm-gold); font-variant-numeric: tabular-nums; }
+.board { flex: 1; min-height: 0; touch-action: pan-y; border-radius: 4px; } .board:focus-visible { outline: 2px solid var(--kfm-gold); outline-offset: 2px; }
+.map { display: block; width: 100%; height: 100%; }
+.county { stroke: #101923; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.here { fill: none; stroke: #fff; stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mark { fill: #fff; font-weight: 700; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #101923; stroke-width: 6px; stroke-linejoin: round; }
+.name { fill: #fff; font-weight: 700; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #101923; stroke-linejoin: round; }
+.key { display: flex; flex-wrap: wrap; gap: 2px 10px; } .key > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .key i { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .28); }
+/* What waits in the closed parts of a map lab. */
+.lab { max-width: 1180px; margin: 0 auto; }
+.part { display: grid; gap: 12px; min-width: 0; } .part > * { min-width: 0; margin: 0; }
+.words { max-width: 760px; } .words p, .words li { line-height: 1.6; color: var(--kfm-soft); } .words.words > :is(p, h3, ul) { margin: 0 0 12px; } .words.words > h3 { margin-top: 20px; } .words.words > h3:first-child { margin-top: 0; }

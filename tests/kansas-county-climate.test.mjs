@@ -88,7 +88,7 @@ test('stripes read each year from the keyboard', async () => {
   const props = { label: 'Test stripes', first: 1895, colors: ['#111111', '#222222', '#333333'], notes: ['a', 'b', 'c'] };
   let tree = h.render(h.exports.ClimateStripes, props);
   assert.equal(all(tree, node => node.type === 'rect').length, 3);
-  assert.match(text(tree), /Point at a stripe/);
+  assert.match(text(tree), /Touch a stripe/);
   findNode(tree, node => node.type === 'svg').props.onKeyDown({ key: 'End', preventDefault() {} });
   tree = h.render(h.exports.ClimateStripes, props);
   assert.match(text(tree), /1897 c/);

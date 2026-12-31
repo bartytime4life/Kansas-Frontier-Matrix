@@ -41,7 +41,7 @@ export function answerFor(fips: string, facts: Facts): Answer {
   if (look && table) {
     const value = table.by[fips][at], from = { source: look.source, href: look.href }, year = table.years[at];
     if (value === null) return { ...own, ...from, lead: "No figure", text: `None was published for ${year}. That does not mean zero.` };
-    const [lead, unit] = cut(look.say(value)); return { ...from, value, lead, unit, text: `${look.basis}, ${year}. ${standing(fips, facts)}`.trim() };
+    const [lead, unit] = cut(look.say(value)); return { ...from, value, lead, unit, text: [`${look.basis}, ${year}.`, standing(fips, facts), table.notes?.[fips]].filter(Boolean).join(" ") };
   }
   if (topic === "history") {
     if (!facts.eras.length) return { ...own, lead: "No answer", text: "The older maps didn’t load.", ...sourceOf(facts) };

@@ -18,7 +18,7 @@ const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFracti
 const dayLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 const shareOf = (count, total) => total > 0 ? count / total : 0;
 const pageSize = 10;
-const SPRING = '#ffbd81', REST = '#7fb9c4';
+const SPRING = '#b99bf0', REST = '#7d90a3';
 
 function Share({ count, total, kind }) {
   const share = shareOf(count, total);

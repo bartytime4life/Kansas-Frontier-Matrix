@@ -17,3 +17,6 @@ export function areaState(area: TreatyArea, date: string): AreaState {
 }
 
 export const longDate = (date: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+/** With no date in the address, the lab opens here: the Shawnee treaty its own words explain, in the year with the most dates. */
+export const STANDOUT_DATE = "1854-05-10";

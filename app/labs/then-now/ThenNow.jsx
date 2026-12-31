@@ -5,11 +5,11 @@ import { imageryGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import styles from './then-now.module.css';
-import LabTools from '../lab-tools.jsx';
+import { LabChoice, LabControls, LabEnd, LabOpening, LabPart, LabPicture, LabSay } from '../lab-frame.jsx';
 
 const viewDescriptions = {
-  2021: 'A road and bridge form a continuous crossing of the Arkansas River beside the ballfields.',
-  2024: 'The crossing is interrupted where the road meets the river. The ballfields remain visible north of the work area.',
+  2021: 'The road and its bridge cross the Arkansas River without a break, just south of the ballfields.',
+  2024: 'The road stops where it meets the river. The ballfields are still there, north of the work.',
 };
 
 function EditionImage({ edition, footprint, setUnavailable, alt = '' }) {
@@ -28,78 +28,49 @@ export default function ThenNow({ pair, crossing, marker, inventoryHref }) {
   const [mode, setMode] = useState('swipe');
   const [split, setSplit] = useState(50);
   const [unavailable, setUnavailable] = useState(false);
-  const [showMarker, setShowMarker] = useState(false);
+  const [showMarker, setShowMarker] = useState(true);
   const bridgeMarker = showMarker && <span className={styles.marker} style={marker} aria-hidden="true"/>;
 
   return <main className={styles.page}>
-    <div className={styles.frame}>
-      <header className={styles.header}>
-        <p>Kansas Then &amp; Now · Finney County</p>
-        <h1>Garden City then and now</h1>
-        <p>Compare the Arkansas River crossing in two aerial pictures, 2021 and 2024. Look south of the ballfields to see what changed.</p>
-        <LabTools/>
-      </header>
+    <LabOpening beside="square" question="Where did the bridge go?">
+      <LabPicture note="Arkansas River at Garden City, from the air. The ring marks the bridge.">
+        {unavailable ? <p className={styles.unavailable} role="status">A picture did not load. The words and the source links below still work.</p>
+          : mode === 'swipe' ? <div className={styles.stage} style={{ '--split': `${split}%` }}>
+            <div className={styles.newer} aria-hidden="true"><EditionImage edition={newer} footprint={pair.footprint} setUnavailable={setUnavailable}/></div>
+            <div className={styles.older} aria-hidden="true"><EditionImage edition={older} footprint={pair.footprint} setUnavailable={setUnavailable}/></div>
+            <b className={styles.left} aria-hidden="true">{older.year}</b><b className={styles.right} aria-hidden="true">{newer.year}</b>
+            <div className={styles.divider} aria-hidden="true"><span>‹ ›</span></div>
+            <div className={styles.ground}>{bridgeMarker}</div>
+            <input className={styles.range} type="range" min="0" max="100" step="1" value={split} aria-label={`Slide between ${older.year} and ${newer.year}`} aria-valuetext={`${split} percent shows ${older.year}, ${100 - split} percent shows ${newer.year}`} onChange={event => setSplit(Number(event.target.value))}/>
+          </div> : <div className={styles.duo}>{pair.editions.map(edition => <figure key={edition.year}>
+            <EditionImage edition={edition} footprint={pair.footprint} setUnavailable={setUnavailable} alt={viewDescriptions[edition.year]}/>{bridgeMarker}<figcaption>{edition.year}</figcaption>
+          </figure>)}</div>}
+      </LabPicture>
+      <LabSay>In <strong>{older.year}</strong> the road crosses the river. In <strong>{newer.year}</strong> it stops at the bank, while a new bridge is built.</LabSay>
+      <LabControls>
+        <LabChoice label="How to compare" value={mode} options={[['swipe', 'Slide'], ['side-by-side', 'Side by side']]} onChange={setMode}/>
+        <label className={styles.markBridge}><input type="checkbox" checked={showMarker} disabled={unavailable} onChange={event => setShowMarker(event.target.checked)}/> Mark the bridge</label>
+      </LabControls>
+    </LabOpening>
 
-      <div className={styles.layout}>
-        <section className={styles.viewer} aria-labelledby="imagery-title">
-          <div className={styles.viewerHeading}>
-            <h2 id="imagery-title">Compare the aerial views</h2>
-            <div className={styles.viewerTools}>
-              <label className={styles.markBridge}><input type="checkbox" checked={showMarker} disabled={unavailable} aria-describedby="marker-help" onChange={event => setShowMarker(event.target.checked)}/> Mark the bridge</label>
-              <div className={styles.modes} role="group" aria-label="Comparison layout">
-                <button type="button" aria-pressed={mode === 'swipe'} onClick={() => setMode('swipe')}>Swipe</button>
-                <button type="button" aria-pressed={mode === 'side-by-side'} onClick={() => setMode('side-by-side')}>Side by side</button>
-              </div>
-            </div>
-          </div>
-          {unavailable ? <p className={styles.unavailable} role="status">An image preview could not load. The descriptions and source links remain available.</p>
-            : mode === 'swipe' ? <>
-              <div className={styles.editionRow}><span>{older.year} edition</span><span>{newer.year} edition</span></div>
-              <div className={styles.stage} style={{ '--split': `${split}%` }}>
-                <div className={styles.newer} aria-hidden="true"><EditionImage edition={newer} footprint={pair.footprint} setUnavailable={setUnavailable}/></div>
-                <div className={styles.older} aria-hidden="true"><EditionImage edition={older} footprint={pair.footprint} setUnavailable={setUnavailable}/></div>
-                <div className={styles.divider} aria-hidden="true"><span>‹ ›</span></div>
-                {bridgeMarker}
-                <input className={styles.range} type="range" min="0" max="100" step="1" value={split} aria-label="Compare imagery editions" aria-valuetext={`${older.year} covers ${split} percent. ${newer.year} covers ${100 - split} percent.`} aria-describedby="divider-help" onChange={event => setSplit(Number(event.target.value))}/>
-              </div>
-              <p className={styles.help} id="divider-help">Drag the divider or use the arrow keys. Home shows {newer.year} and End shows {older.year}.</p>
-            </> : <div className={styles.duo}>{pair.editions.map(edition => <figure key={edition.year}>
-              <div className={styles.editionImage}>
-                <EditionImage edition={edition} footprint={pair.footprint} setUnavailable={setUnavailable} alt={viewDescriptions[edition.year]}/>
-                {bridgeMarker}
-              </div>
-              <figcaption>{edition.year} edition</figcaption>
-            </figure>)}</div>}
-          <p id="marker-help" className={styles.help} hidden={!showMarker || unavailable}>The ring marks the KDOT inventory point south of the ballfields.</p>
-        </section>
-
-        <aside className={styles.context} aria-labelledby="crossing-title">
-          <h2 id="crossing-title">What changed at the crossing?</h2>
-          <dl>{pair.editions.map(edition => <div key={edition.year}><dt>{edition.year} edition</dt><dd>{viewDescriptions[edition.year]}</dd></div>)}</dl>
-          <div className={styles.bridgeRecord}>
-            <h3>Follow the bridge record</h3>
-            <p>The 2023 letting lists the U.S. 83 Business replacement as project {crossing.project} at bridge #004. KDOT’s annual report dates completion to late 2024. The state inventory lists the replacement as {crossing.structure}.</p>
-            {inventoryHref && <Link className={styles.recordLink} href={inventoryHref} prefetch={false}>Inspect {crossing.structure} in Built Kansas <span aria-hidden="true">→</span></Link>}
-            <ul>
-              <li><a href={crossing.notice}>2023 letting notice</a></li>
-              <li><a href={pair.project}>KDOT completion report</a></li>
-              <li><a href={crossing.inventoryQuery}>KDOT inventory query</a></li>
-            </ul>
-          </div>
-        </aside>
-      </div>
-
-      <GuidedReportActions ready={!unavailable} capture={()=>imageryGuideReport(pair,mode,split,showMarker)} label="Put this comparison in a report" description="Record the two source editions and your comparison presentation without claiming a measurement of change."/>
-        <section className={styles.sources} aria-labelledby="source-title">
-        <h2 id="source-title">Imagery sources and dates</h2>
-        <p>The date labels identify statewide editions. Exact flight dates at the crossing remain unconfirmed. Image color and shadows can vary with acquisition and processing.</p>
-        <div className={styles.sourceList}>{pair.editions.map(edition => <article key={edition.year}>
-          <h3>{edition.year} natural color</h3>
-          <p>{edition.window}</p>
-          <a href={edition.catalog}>Catalog and reuse terms</a><a href={edition.export}>Open source PNG</a>
-        </article>)}</div>
-        <p className={styles.credit}>{pair.source} · {pair.license}. Both previews use the same {pair.footprint.width} × {pair.footprint.height} pixel footprint. Each WebP is a compressed view of its source export.</p>
-      </section>
-    </div>
+    <LabPart title="What to look for" hint="In each picture"><section id="crossing-title" className={styles.words}>
+      <dl>{pair.editions.map(edition => <div key={edition.year}><dt>{edition.year}</dt><dd>{viewDescriptions[edition.year]}</dd></div>)}</dl>
+      <p>Drag the line across the picture, or use the arrow keys. Home shows {newer.year} and End shows {older.year}.</p>
+    </section></LabPart>
+    <LabPart title="The bridge’s own record" hint="Finished in late 2024"><section id="crossing-bridge" className={styles.words}>
+      <p>In 2023 the state asked for bids to replace the U.S. 83 Business bridge, number 004, as project {crossing.project}. The Kansas Department of Transportation’s yearly report says the work was finished in late 2024. Its bridge list has the new one as {crossing.structure}.</p>
+      <ul>
+        {inventoryHref && <li><Link href={inventoryHref} prefetch={false}>See {crossing.structure} among Kansas bridges</Link></li>}
+        <li><a href={crossing.notice}>The 2023 call for bids</a></li>
+        <li><a href={pair.project}>The state’s report that it was finished</a></li>
+        <li><a href={crossing.inventoryQuery}>The state’s bridge list</a></li>
+      </ul>
+    </section></LabPart>
+    <LabPart title="Sources and method"><section id="source-title" className={styles.words}>
+      <p>Each year names a statewide set of pictures. The exact day each was taken here is not recorded. Colors and shadows differ from set to set, so only the shapes should be compared.</p>
+      {pair.editions.map(edition => <div key={edition.year}><h3>{edition.year}</h3><p>{edition.window}</p><p><a href={edition.catalog}>Catalog and terms of use</a> · <a href={edition.export}>Open the original picture</a></p></div>)}
+      <p>{pair.source}, {pair.license}. Both pictures cover the same ground, {pair.footprint.width} by {pair.footprint.height} dots, and are smaller copies of the originals. The ring is the point the state’s bridge list gives.</p>
+    </section></LabPart>
+    <LabEnd><GuidedReportActions small ready={!unavailable} capture={() => imageryGuideReport(pair, mode, split, showMarker)}/></LabEnd>
   </main>;
 }

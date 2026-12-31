@@ -7,20 +7,22 @@
 .answer strong { color: #e6edf5; }
 .five { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
 .five button { width: 100%; height: 100%; min-height: 44px; padding: 12px 14px; text-align: left; border-radius: 10px; border: 1px solid #2c3b4c; background: #131e2a; color: #c8d4df; font: inherit; font-size: 0.88rem; line-height: 1.45; cursor: pointer; }
-.five button[aria-pressed="true"] { border-color: #519ced; box-shadow: inset 0 0 0 1px #519ced; }
+.five button[aria-pressed="true"] { border-color: var(--kfm-second); box-shadow: inset 0 0 0 1px var(--kfm-second); }
 .five strong { display: block; font-size: 1.3rem; color: #e6edf5; font-variant-numeric: tabular-nums; }
 .small { margin: 4px 0 -6px; font-size: 0.95rem; color: #e6edf5; }
-.chosen { color: #e5c887; }
-.twin { color: #519ced; }
+.chosen { color: var(--kfm-first); }
+.twin { color: var(--kfm-second); }
+.months { margin: 4px 0 18px; } .months svg { display: block; width: 100%; height: auto; }
 .line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
+.twin .line { stroke-dasharray: 7 3; }
 .point { fill: currentColor; stroke: #101923; stroke-width: 1.5; }
 .bar { fill: currentColor; }
 .band { fill: #2b3a4a; }
 .dot { fill: #7f93a7; }
-.dotOn { fill: #519ced; stroke: #101923; stroke-width: 2; }
-.stem { stroke: #519ced; stroke-width: 1.5; }
-.keyChosen { background: #e5c887; }
-.keyTwin { background: #519ced; }
+.dotOn { fill: var(--kfm-second); stroke: #101923; stroke-width: 2; }
+.stem { stroke: var(--kfm-second); stroke-width: 1.5; }
+.keyChosen { background: var(--kfm-first); }
+.keyTwin { background: var(--kfm-second); }
 .keyBand { background: #2b3a4a; }
 @media (max-width: 640px) { .five { grid-template-columns: 1fr; gap: 8px; } .five button { display: flex; align-items: baseline; gap: 14px; } }
 .lab { width: min(1120px, 100%); margin: 0 auto; padding: 0 0 24px; }

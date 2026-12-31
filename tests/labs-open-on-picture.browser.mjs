@@ -25,13 +25,23 @@ const LABS = [
   { path: '/labs/harvest-since-1866', says: /1917: wheat 3.7 · corn 9.2/, next: /1918: wheat/, link: 'crop-table' },
   { path: '/labs/harvest-history', says: /2003: 480 million bushels/, next: /2004: 314.5 million bushels/, link: 'harvest-record' },
   { path: '/labs/pollen-core', says: /45 feet down, about 27,300 years old: 40%/, next: /27,300 years old: 35%/, link: 'pollen-chronology' },
+  { path: '/labs/black-gold', says: /Ellis County, 2025: 2.0 million barrels/, next: /, 2025: 1/, link: 'oil-gas-table' },
+  { path: '/labs/paper-towns', says: /Douglas County: 9 towns/, next: /Doniphan County: 8 towns/, link: 'paper-town-list' },
+  { path: '/labs/treaty-lands', says: /May 10, 1854: Shawnee/, next: /May 17, 1854: Iowa/, link: 'treaty-date' },
+  { path: '/labs/kansas-in-congress', says: /1898: 7 Populists, 3 Republicans/, next: /1899: /, link: 'congress-people' },
+  { path: '/labs/ghost-towns', says: /Bloomington: 1855 to 1858/, next: /1855/, link: 'postal-records' },
+  { path: '/labs/where-from-1875', says: /Leavenworth County, 1875: Missouri/, next: /County, 1875: /, link: 'origins-table' },
+  { path: '/labs/newspaper-pulse', says: /January 2, 1890, page 1: /, next: /January 2, 1890, page 2: /, link: 'pulse-source-pages' },
+  { path: '/labs/then-now', at: 'main header input[type=range][aria-valuetext]', says: /50 percent shows 2021/, next: /51 percent shows 2021/, link: 'source-title' },
+  { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
   const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
-  for (const { path, says, next, link } of LABS) {
+  for (const { path, says, next, link, at } of LABS) {
     const page = await context.newPage(), errors = []; page.on('pageerror', error => errors.push(error.message)); page.setDefaultTimeout(15000);
-    await page.goto(new URL(path, origin).href); const picture = page.locator(PICTURE); await picture.waitFor();
+    await page.goto(new URL(path, origin).href); const picture = page.locator(at ?? PICTURE); await picture.waitFor();
+    assert.ok(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('main header').scrollWidth) <= innerWidth), `${path} is wider than a phone`);
     const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20, `${path}: the opening ends at ${Math.round(box.y + box.height)}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight) <= 5, `${path}: at most five screens before anything is opened`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
@@ -71,4 +81,80 @@ test('a chosen day stays when the mouse leaves, and a nitrate bar opens its samp
   }
   await page.goto(new URL('/labs/water-chemistry', origin).href); await picture.waitFor(); await page.locator('#water-comparison').evaluate(part => { part.closest('details').open = true; });
   await page.locator('#water-comparison [role=button], #water-comparison button').first().click(); await page.locator('#water-records').waitFor({ state: 'visible' }); assert.match(await page.locator('#water-records [role=status]').innerText(), /milligrams a liter/);
+});
+
+test('Fort Larned opens on its photograph, and a link to a building shows that building', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/fort-larned', origin).href); const photo = page.locator('main header img'); await photo.waitFor(); assert.match(await photo.getAttribute('src'), /barracks/);
+  const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20, `the opening ends at ${Math.round(box.y + box.height)}`); assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight) <= 5);
+  await page.getByRole('button', { name: 'Old commissary' }).click(); assert.match(await photo.getAttribute('src'), /commissary/);
+  await page.goto(new URL('/labs/fort-larned#quarters', origin).href); await page.reload(); await page.locator('#quarters').waitFor({ state: 'visible' }); await page.waitForFunction(() => /quarters/.test(document.querySelector('main header img').src));
+});
+
+test('the month charts of the weather twin stand clear of the words around them', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/weather-twin', origin).href); await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.querySelectorAll('main details').forEach(part => { part.open = true; }));
+  await page.waitForFunction(() => { const charts = [...document.querySelectorAll('main details svg[role=img]')]; return charts.length === 2 && charts.every(chart => chart.parentElement.getBoundingClientRect().height > 150); });
+});
+
+test('the arrow keys cross the missing mud in both directions', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/pollen-core', origin).href);
+  const picture = page.locator(PICTURE); await picture.waitFor(); await picture.focus(); const now = async () => Number(await picture.getAttribute('aria-valuenow'));
+  const last = Number(await picture.getAttribute('aria-valuemax')); await page.keyboard.press('Home');
+  for (let i = 0; i < last && await now() < last; i += 1) await page.keyboard.press('ArrowRight'); assert.equal(await now(), last);
+  for (let i = 0; i < last && await now() > 1; i += 1) await page.keyboard.press('ArrowLeft'); assert.equal(await now(), 1);
+});
+
+test('the slider handle of the two photographs sits on the line between them', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/then-now', origin).href);
+  const slider = page.locator('main header input[type=range]'); await slider.waitFor(); const track = await slider.boundingBox(), stage = await slider.locator('..').boundingBox();
+  assert.ok(Math.abs((track.x + track.width / 2) - (stage.x + stage.width / 2)) < 2, 'the track is centered on the picture'); assert.ok(track.width > stage.width + 30);
+});
+
+test('a picture beside its words leaves room for them on a narrow computer screen', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } }); page.setDefaultTimeout(15000);
+  for (const path of ['/labs/then-now', '/labs/fort-larned', '/labs/flint-hills-fires']) {
+    await page.goto(new URL(path, origin).href); await page.locator('main header h1').waitFor();
+    const edge = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main header *')].filter(node => node.checkVisibility() && !node.matches('input[type=range]')).map(node => node.getBoundingClientRect().right)));
+    const heading = await page.locator('main header h1').boundingBox();
+    const frame = await page.locator('main header h1 + div > div').first().boundingBox();
+    assert.ok(frame.x + frame.width + 40 <= heading.x, `${path} needs room between the picture and heading`);
+    assert.ok(edge <= 900, `${path} reaches ${Math.round(edge)}`);
+  }
+});
+
+test('a year when one member is listed under two parties counts that person once', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  for (const year of [1887, 1889]) {
+    await page.goto(new URL(`/labs/kansas-in-congress?year=${year}`, origin).href);
+    await page.getByText(new RegExp(`${year}, 10 people served: .*One is counted under two parties`)).waitFor();
+  }
+});
+
+test('a recorded zero, an absent county figure and a small gas reading stay distinct', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  for (const [query, value, summary] of [
+    ['year=2001&county=20021', '0 barrels', /recorded 0 barrels\.$/],
+    ['year=2025&county=20209', 'none listed', /no oil is listed/],
+    ['year=2025&county=20035&product=gas', '3,611 thousand cubic feet', /3,611 thousand cubic feet/],
+  ]) {
+    await page.goto(new URL(`/labs/black-gold?${query}`, origin).href);
+    await page.locator('main header [role=status]').filter({ hasText: summary }).waitFor();
+    assert.ok((await page.locator(PICTURE).getAttribute('aria-valuetext')).endsWith(`: ${value}`));
+  }
+});
+
+test('selecting a post office with no recorded closing year preserves the dotted line', async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  await page.goto(new URL('/labs/ghost-towns', origin).href);
+  await page.getByRole('combobox', { name: 'Post office', exact: true }).selectOption('145407');
+  const line = page.locator('main header b[data-here][data-open]');
+  assert.match(await line.evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
 });

@@ -3,6 +3,7 @@
 // The /counties map: pick a measure to shade all 105 counties, or play the county boundaries from 1855 to 2000.
 // Every county is a link to its page. The ranked table under the map holds every value the tooltip shows.
 // A link can bring its own measure: /counties?by=wheat#county-atlas. The chat's answers link here this way.
+import { RAMP, THING } from "../chart-colors.mjs";
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { oneOf, useKept, wholeNumber } from "../kept-in-address";
 import type { AtlasCounty, AtlasFormat, AtlasMetric } from "../county-atlas";
@@ -12,20 +13,21 @@ import styles from "./counties.module.css";
 
 type Props = { counties: AtlasCounty[]; metrics: AtlasMetric[]; map: { width: number; height: number; counties: MapCounty[] }; eras: MapEra[]; through: string };
 
-// Sequential blue, dark surface: the low end recedes toward the page, the high end is brightest.
-export const SEQUENTIAL = ["#123f78", "#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"] as const;
-// Loss from the census peak, small to large, and the county still at its peak in 2020.
-export const LOSS = ["#6b3138", "#94393c", "#c04a45", "#e2675c", "#f4a08f"] as const;
-export const AT_PEAK = "#338ced";
+// Little to much. Dark recedes toward the page and light is most. A thing with a color of its own keeps it here.
+export const SEQUENTIAL = RAMP.plain;
+const OWN: Readonly<Record<string, readonly string[]>> = { population: RAMP.people, age: RAMP.people, wheat: RAMP.wheat, corn: RAMP.corn, sorghum: RAMP.sorghum, soybeans: RAMP.soybeans, rain: RAMP.water, temperature: RAMP.heat, warming: RAMP.heat, tornadoes: RAMP.shaken, hail: RAMP.shaken, earthquakes: RAMP.shaken };
+// People lost are slate, small to large. The county still at its peak in 2020 is in the color of people.
+export const LOSS = ["#48596a", "#64788c", "#8699ab", "#a9bccd", "#e3eaf1"] as const;
+export const AT_PEAK = THING.people;
 const LOSS_EDGES = [-10, -25, -50, -75];
 // Loss and growth around zero: dark on both sides of it, brighter the more a county changed.
 export const CHANGE = [
-  { from: 4, color: "#c4dffb", text: "Grew 4% or more" },
-  { from: 2, color: "#519ced", text: "Grew 2 to 4%" },
-  { from: 0, color: "#1b5fb4", text: "Same, or grew up to 2%" },
-  { from: -2, color: "#7d3a42", text: "Lost up to 2%" },
-  { from: -4, color: "#d25a52", text: "Lost 2 to 4%" },
-  { from: -Infinity, color: "#f8b3a4", text: "Lost more than 4%" },
+  { from: 4, color: "#fad3e2", text: "Grew 4% or more" },
+  { from: 2, color: "#e58fb1", text: "Grew 2 to 4%" },
+  { from: 0, color: "#985873", text: "Same, or grew up to 2%" },
+  { from: -2, color: "#48596a", text: "Lost up to 2%" },
+  { from: -4, color: "#8699ab", text: "Lost 2 to 4%" },
+  { from: -Infinity, color: "#e3eaf1", text: "Lost more than 4%" },
 ] as const;
 const SIDE_LIST = 8;
 
@@ -69,7 +71,8 @@ export function shade(metric: AtlasMetric, breaks: number[], value: number | nul
   }
   const index = breaks.findIndex(edge => value < edge);
   const steps = breaks.length + 1, at = index === -1 ? steps - 1 : index;
-  return SEQUENTIAL[Math.round((at / Math.max(1, steps - 1)) * (SEQUENTIAL.length - 1))];
+  const ramp = OWN[metric.id] ?? SEQUENTIAL;
+  return ramp[Math.round((at / Math.max(1, steps - 1)) * (ramp.length - 1))];
 }
 
 /** The place of every county, best first. Counties with the same figure share a place, and the next place is skipped. */

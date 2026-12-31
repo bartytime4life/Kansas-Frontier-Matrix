@@ -8,7 +8,7 @@ export const OPENING_STRETCH = 34, COUNTY_STRETCH = 56;
 /** How far south and up the camera stands, how thick the block of land is, and the shape of the box it fills, width over height. A phone sees it from higher up. */
 export const FRAMES = {
   wide: { at: [0, -1090, 708], thick: 26, ratio: 3.4406 },
-  tall: { at: [0, -1023, 1358], thick: 54, ratio: 2.3415 },
+  tall: { at: [0, -720, 1400], thick: 130, ratio: 2.074 },
 } as const satisfies Record<FrameShape, { at: Vec; thick: number; ratio: number }>;
 /** The finished picture is larger than the box, for the shadow around the land: this much on each side, as a share of the box's width and height. */
 export const MARGIN = { x: 0.06, y: 0.16 } as const;

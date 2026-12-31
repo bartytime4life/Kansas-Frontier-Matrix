@@ -18,7 +18,7 @@ export function CountyFarmsSection({ fips, name }: { fips: string; name: string 
       : <>Farms sold {salesFromThousands(farms.cropSalesK!)} in crops and {salesFromThousands(farms.livestockSalesK!)} in livestock and livestock products.</>} {name} is in the {farms.district} crop-reporting district.</p>
     <CountyChart
       kind="line" format="percent" label={`Line chart of the share of ${name}'s land in farms, ${first[0]} to ${last[0]}, with Kansas for comparison`}
-      series={[{ key: "county", label: name }, { key: "state", label: "All of Kansas" }]}
+      series={[{ key: "county", label: name }, { key: "state", label: "All of Kansas", short: "Kansas", beside: true }]} high="Highest"
       rows={farms.percentInFarms.map(([census, percent]) => ({ x: String(census), values: [percent, KANSAS_FARMS_STATE.percentInFarms[String(census) as keyof typeof KANSAS_FARMS_STATE.percentInFarms] ?? null] }))}
       height={220}
     />

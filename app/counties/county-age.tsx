@@ -1,14 +1,12 @@
 import { AGE_COUNTIES, AGE_FIRST, AGE_GROUPS, AGE_LAST, KANSAS_AGE, KANSAS_AGE_DOWNLOADS, KANSAS_AGE_SOURCE, MEDIAN_FIRST, countyAge, pyramidShares } from "../kansas-county-age";
 import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
+import { THING } from "../chart-colors.mjs";
 import { CountyChart } from "./county-charts";
 import { CountyFold } from "./county-fold";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
-// The third and fourth county chart series colors (SERIES_COLORS in county-charts): the line chart below uses the
-// first two for its age groups, so men and women never share a color with them.
-const MEN = "#00a888", WOMEN = "#d28e05";
 
 /** Age-and-sex pyramid: the last year as bars, the first year as an outline, both as shares of the county's people. */
 export function AgePyramid({ name, groups, before, first, last }: { name: string; groups: [number, number][]; before: [number, number][]; first: number; last: number }) {
@@ -30,8 +28,8 @@ export function AgePyramid({ name, groups, before, first, last }: { name: string
       {AGE_GROUPS.map((label, i) => {
         const [men, women] = now[i], [m0, f0] = groups[i];
         return <g key={label}>
-          <rect x={half - w(men)} y={y(i) + 2} width={w(men)} height={rowH - 2} rx={2} fill={MEN}><title>{`${label}, men, ${last}: ${NUMBER.format(m0)} (${men.toFixed(1)}%); ${first}: ${NUMBER.format(before[i][0])} (${then[i][0].toFixed(1)}%)`}</title></rect>
-          <rect x={half + mid} y={y(i) + 2} width={w(women)} height={rowH - 2} rx={2} fill={WOMEN}><title>{`${label}, women, ${last}: ${NUMBER.format(f0)} (${women.toFixed(1)}%); ${first}: ${NUMBER.format(before[i][1])} (${then[i][1].toFixed(1)}%)`}</title></rect>
+          <rect x={half - w(men)} y={y(i) + 2} width={w(men)} height={rowH - 2} rx={2} fill={THING.people}><title>{`${label}, men, ${last}: ${NUMBER.format(m0)} (${men.toFixed(1)}%); ${first}: ${NUMBER.format(before[i][0])} (${then[i][0].toFixed(1)}%)`}</title></rect>
+          <rect x={half + mid} y={y(i) + 2} width={w(women)} height={rowH - 2} rx={2} fill={THING.people}><title>{`${label}, women, ${last}: ${NUMBER.format(f0)} (${women.toFixed(1)}%); ${first}: ${NUMBER.format(before[i][1])} (${then[i][1].toFixed(1)}%)`}</title></rect>
           <text x={half + mid / 2} y={y(i) + rowH - 3} textAnchor="middle" className={`${styles.axis} ${i % 2 ? styles.ageBetween : ""}`}>{label}</text>
         </g>;
       })}
@@ -43,9 +41,8 @@ export function AgePyramid({ name, groups, before, first, last }: { name: string
       </g>)}
     </svg>
     <figcaption className={styles.legend}>
-      <span><i className={styles.legendSwatch} style={{ background: MEN }} aria-hidden="true" />Men, {last}</span>
-      <span><i className={styles.legendSwatch} style={{ background: WOMEN }} aria-hidden="true" />Women, {last}</span>
-      <span><i className={styles.legendLine} style={{ borderColor: "#e6edf5", borderStyle: "solid" }} aria-hidden="true" />{first}</span>
+      <span><i className={styles.legendSwatch} style={{ background: THING.people }} aria-hidden="true" />Bars, {last}</span>
+      <span><i className={styles.legendLine} style={{ borderColor: "#e6edf5", borderStyle: "solid" }} aria-hidden="true" />White line, {first}</span>
     </figcaption>
   </figure>;
 }
@@ -76,7 +73,7 @@ export function CountyAgeSection({ fips, name }: { fips: string; name: string })
     <CountyChart
       kind="line" format="percent" dots={false} labelEvery={5} height={220}
       label={`Line chart of the share of ${name}'s people under 20 and 65 or older each year from ${AGE_FIRST} to ${AGE_LAST}: under 20 went from ${county.young[0].toFixed(1)}% to ${young.toFixed(1)}%, 65 and older from ${county.older[0].toFixed(1)}% to ${older.toFixed(1)}%`}
-      series={[{ key: "young", label: "Under 20" }, { key: "older", label: "65 and older" }]}
+      series={[{ key: "young", label: "Under 20", color: "#fad3e2" }, { key: "older", label: "65 and older", color: THING.people }]} high="Highest"
       rows={years.map((year, i) => ({ x: String(year), values: [county.young[i], county.older[i]] }))}
     />
 

@@ -49,7 +49,7 @@ export function CountyHousingSection({ fips, name }: { fips: string; name: strin
     <CountyChart
       kind="stacked" format="count" labelEvery={5} height={220}
       label={`Stacked bar chart of new homes permitted in ${name} each year from ${HOUSING_FIRST} to ${HOUSING_LAST}, split into single-family homes, buildings of two to four homes, and buildings of five or more${missing.length ? `; no bar in ${missing.join(", ")}, when no permit place reported` : ""}`}
-      series={[{ key: "single", label: "Single-family" }, { key: "small", label: "2 to 4 homes" }, { key: "apartments", label: "5 or more" }]}
+      series={[{ key: "single", label: "Single-family" }, { key: "small", label: "2 to 4 homes", color: "#7489a0" }, { key: "apartments", label: "5 or more", color: "#e3eaf1" }]}
       rows={years.map((year, i) => ({ x: String(year), values: [county.single[i], county.small[i], county.apartments[i]], ...(county.units[i] === null ? { note: "no permit data" } : {}) }))}
     />
     {source}

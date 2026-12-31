@@ -2,6 +2,7 @@ import { CROP_LABELS, CROP_ORDER, CROPS_FIRST, CROPS_LAST, KANSAS_CROPS_DOWNLOAD
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -13,12 +14,14 @@ function listCrops(items: { crop: CropId; acres: number }[]) {
   return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }
 
+const SHORT = { winter_wheat: ["Wheat", THING.wheat], corn: ["Corn", THING.corn], sorghum: ["Sorghum", THING.sorghum], soybeans: ["Soybeans", THING.soybeans] } as const;
+
 export function CountyCropsSection({ fips, name }: { fips: string; name: string }) {
   const county = countyCrops(fips);
   if (!county) return null;
   const years = Array.from({ length: CROPS_LAST - CROPS_FIRST + 1 }, (_, k) => CROPS_FIRST + k);
   // Every crop keeps its own color and place in every county, even in years it has no value.
-  const series = CROP_ORDER.map(crop => ({ key: crop, label: CROP_LABELS[crop] }));
+  const series = CROP_ORDER.map(crop => ({ key: crop, label: CROP_LABELS[crop], short: SHORT[crop][0], color: SHORT[crop][1] }));
   const rowsFor = (field: "harvested" | "yield") => years.map(year => ({
     x: String(year), values: CROP_ORDER.map(crop => cropValue(county.crops[crop], crop, field, year)),
   }));

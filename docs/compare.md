@@ -19,7 +19,7 @@ Do not rename the keys in saved views or the names of the download files: work s
 
 ## The order of the page
 
-1. The three choices, then the picks. The first of the two is always gold and the second always blue.
+1. The three choices, then the picks. The first of the two is always cream and the second always violet, with a broken line. See [chart-style.md](chart-style.md).
 2. The answer: a heading that names the two, one plain sentence where it can be said, then the figures.
 3. Copy a link, download, print.
 4. Closed parts (`app/compare/fold.tsx`). What is inside is drawn when it is opened. A link sent for one part opens it.

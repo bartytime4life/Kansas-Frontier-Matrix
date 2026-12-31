@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { Legend, Readout, Segmented, Summary, clamp, decodeGridPath, distanceToSegment, drawGrain, ease, fillTabular, fmt, glow, hitGrid, kansasPath, kansasProjection, magma, useStoryCanvas } from './story-kit.mjs';
 
-const GROUND = '#0f1720', LIGHT = '#f2b134', EMBER = '#e05d3a';
+const GROUND = '#0f1720', LIGHT = '#f1ede2', EMBER = '#8496a8';
 const DEFAULTS = Object.freeze({ color: 'year', extent: 'kansas' });
 // Wide enough for the lines that reach past the state line.
 const WIDE_BOUNDS = Object.freeze({ west: -102.6, east: -93.9, south: 36.45, north: 40.55 });
@@ -38,7 +38,7 @@ function pathLength(points, projection) {
   return total;
 }
 
-// --- The card: track draws itself in warm light, one benchmark at a time ---------------------------------------
+// --- The card: track draws itself in pale light, one benchmark at a time ---------------------------------------
 const SECONDS_PER_BENCHMARK = .95, HOLD_SECONDS = 3.2;
 
 function cardScene(model, w, h, dpr) {
@@ -88,7 +88,7 @@ function drawCard(ctx, model, scene, { t, still }) {
     // far too much per frame on a phone.
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalCompositeOperation = 'lighter';
-    for (const [style, width] of [[`${EMBER}55`, 4], ['#ffd98a', 1.4]]) {
+    for (const [style, width] of [[`${EMBER}55`, 4], ['#ffffff', 1.4]]) {
       ctx.strokeStyle = style; ctx.lineWidth = width;
       for (const line of scene.years[index] || []) { ctx.setLineDash([line.length * progress, line.length]); ctx.stroke(line.path); }
     }

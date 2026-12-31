@@ -131,6 +131,7 @@ test('map classes, shading and labels', async () => {
   assert.equal(shade(diverging, [], 0), AT_PEAK);
   assert.equal(shade(diverging, [], -5), LOSS[0]);
   assert.equal(shade(diverging, [], -90), LOSS.at(-1));
+  assert.notEqual(shade({ ...sequential, id: 'corn' }, breaks, 59), shade({ ...sequential, id: 'rain' }, breaks, 59), 'corn and rain keep their own colors');
   assert.deepEqual([...quantileBreaks([5, 5, 5, 5, 9])], [9], 'repeated values make fewer classes, never an empty one');
   const zeros = quantileBreaks([0, 0, 0, 0, 0, 0, 0, 1, 3, 7, 40, 2723]);
   assert.ok(zeros[0] > 0, 'no class boundary at the minimum');
@@ -210,7 +211,7 @@ test('chart helpers: rounded axis steps and baseline-anchored bars', async () =>
   assert.equal(svg.props.tabIndex, 0, 'the chart is reachable by keyboard');
   assert.equal(svg.props.role, 'img');
   assert.match(text(findNode(chart, node => node.type === 'title')), /arrow keys/);
-  assert.match(text(findNode(chart, node => node.type === 'figcaption')), /AB/, 'two series get a legend');
+  assert.match(text(svg), /AB|BA|A.*B|B.*A/, 'two series are named on the bars, with no legend');
 });
 
 test('the county page keeps its locator map and names its topics and sections', async () => {

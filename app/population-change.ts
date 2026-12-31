@@ -16,12 +16,12 @@ export const populationChangeApiPath = `/api/event-atlas/counties?edition=${POPU
 
 /** Percent-change classes, losses brown and gains blue-green (ColorBrewer BrBG); each lower bound is inclusive. */
 export const CHANGE_CLASSES = Object.freeze([
-  Object.freeze({ min: -Infinity, label: "Lost 10% or more", color: "#8c510a" }),
-  Object.freeze({ min: -10, label: "Lost 5 to 10%", color: "#d8b365" }),
-  Object.freeze({ min: -5, label: "Lost under 5%", color: "#f6e8c3" }),
-  Object.freeze({ min: 0, label: "Grew under 5%", color: "#c7eae5" }),
-  Object.freeze({ min: 5, label: "Grew 5 to 10%", color: "#5ab4ac" }),
-  Object.freeze({ min: 10, label: "Grew 10% or more", color: "#01665e" }),
+  Object.freeze({ min: -Infinity, label: "Lost 10% or more", color: "#4c5f70" }),
+  Object.freeze({ min: -10, label: "Lost 5 to 10%", color: "#93a5b5" }),
+  Object.freeze({ min: -5, label: "Lost under 5%", color: "#dfe5ea" }),
+  Object.freeze({ min: 0, label: "Grew under 5%", color: "#f6d9e5" }),
+  Object.freeze({ min: 5, label: "Grew 5 to 10%", color: "#dc89ab" }),
+  Object.freeze({ min: 10, label: "Grew 10% or more", color: "#96385f" }),
 ] as const);
 export const changeColor = (percent: number) => [...CHANGE_CLASSES].reverse().find(entry => percent >= entry.min)?.color ?? CHANGE_CLASSES[0].color;
 

@@ -8,6 +8,7 @@ import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
 import { FlowStripes } from "./flow-stripes";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 /** Water years compared on the page: the oldest stretch most long records share, and the last 30 complete years. */
@@ -16,6 +17,14 @@ export const LATE_PERIOD: [number, number] = [FLOW_LAST_YEAR - 29, FLOW_LAST_YEA
 const MAX_STRIPE_ROWS = 8;
 const PERCENT = new Intl.NumberFormat("en-US");
 const lowNote = (value: number) => value === 0 ? "no flow all year" : `${cfsShort(value)} on average`;
+
+/** The leanest year at the first gauge that has one, against its own usual flow. */
+const driest = (gauges: (number | null)[][]) => {
+  const row = gauges.findIndex(shares => shares.some(share => share !== null));
+  if (row < 0) return undefined;
+  const known = gauges[row].filter(share => share !== null);
+  return { row, year: gauges[row].indexOf(Math.min(...known)), word: "Leanest" };
+};
 
 export function riverChange(gauge: Parameters<typeof periodMean>[0]) {
   const early = periodMean(gauge, ...EARLY_PERIOD), late = periodMean(gauge, ...LATE_PERIOD);
@@ -42,7 +51,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
     <h4>{leadName}, each water year</h4>
     <CountyChart
       kind="bars" format="cfs" label={`Bar chart of the yearly mean flow of the ${leadName}, water years ${FLOW_FIRST_YEAR} to ${FLOW_LAST_YEAR}; years without a complete record have no bar`}
-      series={[{ key: "flow", label: "Mean flow" }]}
+      series={[{ key: "flow", label: "Average flow", color: THING.water }]} high="Fullest"
       rows={years.map((year, i) => ({ x: String(year), values: [lead.flow[i]], note: lead.flow[i] === null ? "No complete record this year" : lead.median ? `${PERCENT.format(Math.round((lead.flow[i]! / lead.median) * 100))}% of the ${n0}–${n1} median` : undefined }))}
       labelEvery={20} height={220}
     />
@@ -51,7 +60,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
       <h4>Wet and dry years at each gauge</h4>
       <FlowStripes
         label={`Stripes for each water year ${FLOW_FIRST_YEAR} to ${FLOW_LAST_YEAR} at ${striped.length} ${striped.length === 1 ? "gauge" : "gauges"} in ${name}, colored by flow as a share of each gauge's ${n0}–${n1} median`}
-        first={FLOW_FIRST_YEAR}
+        first={FLOW_FIRST_YEAR} worth={driest(striped.map(flowShares))}
         rows={striped.map(gauge => {
           const shares = flowShares(gauge);
           return {

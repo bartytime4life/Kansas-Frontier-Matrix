@@ -2,12 +2,18 @@
 // rules can be tested without a graphics card. Nothing here changes a figure; it only says how tall to draw it.
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { Standing, Tone } from "./time-scene";
+import { RAMP } from "../chart-colors.mjs";
 
 type Stop = readonly [number, Tone];
 /** Colors run from the usual (0) out to the most the record holds (1), and down to the least (-1). */
-const HEAT: readonly Stop[] = [[-1, [0.66, 0.9, 1]], [-0.55, [0.2, 0.52, 0.92]], [-0.15, [0.13, 0.25, 0.42]], [0, [0.34, 0.27, 0.22]], [0.18, [0.6, 0.22, 0.13]], [0.5, [0.88, 0.24, 0.08]], [0.8, [0.98, 0.42, 0.1]], [1, [1, 0.62, 0.2]]];
-const WET: readonly Stop[] = [[-1, [1, 0.8, 0.42]], [-0.5, [0.86, 0.5, 0.16]], [-0.15, [0.45, 0.29, 0.15]], [0, [0.33, 0.29, 0.23]], [0.2, [0.1, 0.36, 0.33]], [0.55, [0.07, 0.58, 0.52]], [1, [0.32, 0.88, 0.76]]];
+const HEAT: readonly Stop[] = [[-1, [0.85, 0.9, 1]], [-0.55, [0.53, 0.6, 0.76]], [-0.15, [0.26, 0.29, 0.37]], [0, [0.34, 0.27, 0.22]], [0.18, [0.6, 0.22, 0.13]], [0.5, [0.88, 0.24, 0.08]], [0.8, [0.98, 0.42, 0.1]], [1, [1, 0.62, 0.2]]];
+const WET: readonly Stop[] = [[-1, [0.88, 0.68, 0.5]], [-0.5, [0.66, 0.42, 0.26]], [-0.15, [0.4, 0.28, 0.2]], [0, [0.31, 0.29, 0.27]], [0.2, [0.12, 0.3, 0.42]], [0.55, [0.16, 0.49, 0.71]], [1, [0.42, 0.78, 0.95]]];
 const WHEAT: readonly Stop[] = [[0, [0.27, 0.17, 0.1]], [0.12, [0.5, 0.29, 0.11]], [0.35, [0.82, 0.5, 0.15]], [0.7, [1, 0.75, 0.33]], [1, [1, 0.92, 0.7]]];
+/** Little to much of one thing, in that thing's own color. The first stop is nearly the ground, so a small count stays quiet. */
+const shades = (ramp: readonly string[]): readonly Stop[] => ramp.map((hex, i) => [i / (ramp.length - 1), [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255) as unknown as Tone]);
+const PEOPLE = shades(RAMP.people), CORN = shades(RAMP.corn), SHAKEN = shades(RAMP.shaken), PLAIN = shades(RAMP.plain);
+/** People leaving are slate, people arriving are rose. */
+const CHANGE: readonly Stop[] = [...PLAIN.slice(1).map(([at, tone]): Stop => [-at, tone]).reverse(), [0, [0.29, 0.27, 0.29]], ...PEOPLE.slice(1)];
 export const NOTHING: Tone = [0.115, 0.115, 0.12];
 
 export function toneAt(stops: readonly Stop[], at: number): Tone {
@@ -30,21 +36,22 @@ type Rule = {
 };
 type Words = Pick<Rule, "says" | "key" | "higher">;
 const against = (usual: number, perUnit: number, full: number, colors: readonly Stop[], rungUnits: number, words: Words, middle = 0): Rule => ({ usual, rise: value => usual + (value - middle) * perUnit, share: value => (value - middle) / full, colors, rung: rungUnits * perUnit, ...words });
-const count = (says: string, higher?: string): Rule => ({ usual: 0, rise: (value, most) => 4 + Math.sqrt(Math.max(0, value) / most) * 176, share: (value, most) => Math.sqrt(Math.max(0, value) / most), colors: WHEAT, rung: 0, says, higher, key: "Heights use a square-root scale, so small counties still show." });
-const percent = (says: string): Rule => ({ usual: 0, rise: (value, most) => 4 + (value / most) * 150, share: (value, most) => value / most, colors: WHEAT, rung: 0, says, key: "Heights are drawn from zero." });
+/** Heights are on an ordinary scale from zero. Color climbs faster than height, so a small count still shows. */
+const count = (says: string, colors: readonly Stop[], higher?: string): Rule => ({ usual: 0, rise: (value, most) => 4 + (Math.max(0, value) / most) * 176, share: (value, most) => Math.sqrt(Math.max(0, value) / most), colors, rung: 0, says, higher, key: "Twice the height is twice as many. Color helps the small counts show." });
+const percent = (says: string, colors: readonly Stop[]): Rule => ({ usual: 0, rise: (value, most) => 4 + (value / most) * 150, share: (value, most) => value / most, colors, rung: 0, says, key: "Heights are drawn from zero." });
 
 export const RULES: Record<TimeLayerId, Rule> = {
   temp: against(64, 15, 4.6, HEAT, 1, { says: "Warm years stand up. Cold years sink.", key: "The gold line is each county’s 1901–2000 average. Each line is 1 °F.", higher: "Warmer" }),
   rain: against(84, 0.95, 72, WET, 20, { says: "Wet years stand up. Dry years sink.", key: "The gold line is each county’s 1901–2000 average. Each line is 20% of it.", higher: "Wetter" }, 100),
   drought: against(84, 11.5, 6.5, WET, 1, { says: "Wet ground stands up. Drought sinks.", key: "The gold line is normal soil moisture. Each line is one point on the Palmer index.", higher: "Wetter ground" }),
-  rivers: { usual: 84, rise: value => 84 + Math.max(-2.7, Math.min(4, Math.log2(Math.max(value, 0.1) / 100))) * 24, share: value => Math.log2(Math.max(value, 0.1) / 100) / 3, colors: WET, rung: 24, says: "Full rivers stand up. Low rivers sink.", key: "The gold line is the usual flow. Each line up is double, each line down is half, and columns stop at 16 times.", higher: "More water" },
+  rivers: { usual: 50, rise: value => 50 + (Math.max(0, Math.min(400, value)) - 100) * 0.46, share: value => Math.max(-1, Math.min(1, Math.log2(Math.max(value, 0.1) / 100) / 2)), colors: WET, rung: 23, says: "Full rivers stand up. Low rivers sink.", key: "The gold line is the usual flow. Each line is half the usual flow more or less, and columns stop at 4 times.", higher: "More water" },
   groundwater: against(120, 0.72, 130, WET, 25, { says: "As the water in the wells falls, the land sinks.", key: "The gold line is the 1961–1970 level. Each line is 25 feet.", higher: "More water in the wells" }),
-  growth: against(70, 0.8, 110, WET, 25, { says: "Growing counties rise. Shrinking ones sink.", key: "The gold line is the 1980 census. Each line is 25%.", higher: "More people" }),
-  people: count("Taller means more people.", "More people"), density: count("Taller means more crowded.", "More crowded"),
-  storms: count("Taller means more storm records that decade."), quakes: count("Taller means more earthquakes that year."),
-  wheat: count("Taller means more wheat.", "More wheat"), corn: count("Taller means more corn.", "More corn"), cattle: count("Taller means more cattle.", "More cattle"),
-  jobs: count("Taller means more jobs.", "More jobs"), homes: count("Taller means more new homes.", "More new homes"),
-  poverty: percent("Taller means more people in poverty."), older: percent("Taller means a larger share of people 65 and older."), uninsured: percent("Taller means more people without health insurance."),
+  growth: against(70, 0.8, 110, CHANGE, 25, { says: "Growing counties rise. Shrinking ones sink.", key: "The gold line is the 1980 census. Each line is 25%.", higher: "More people" }),
+  people: count("Taller means more people.", PEOPLE, "More people"), density: count("Taller means more crowded.", PEOPLE, "More crowded"),
+  storms: count("Taller means more storm records that decade.", SHAKEN), quakes: count("Taller means more earthquakes that year.", SHAKEN),
+  wheat: count("Taller means more wheat.", WHEAT, "More wheat"), corn: count("Taller means more corn.", CORN, "More corn"), cattle: count("Taller means more cattle.", PLAIN, "More cattle"),
+  jobs: count("Taller means more jobs.", PLAIN, "More jobs"), homes: count("Taller means more new homes.", PLAIN, "More new homes"),
+  poverty: percent("Taller means more people in poverty.", PEOPLE), older: percent("Taller means a larger share of people 65 and older.", PEOPLE), uninsured: percent("Taller means more people without health insurance.", PEOPLE),
 };
 
 /** The largest figure any county has on a measure in any year; it sets the scale, so a height means the same thing in every year. */

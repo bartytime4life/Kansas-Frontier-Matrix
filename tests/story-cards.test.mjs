@@ -171,7 +171,7 @@ test('an effect remount starts a fresh request after the previous consumer abort
 
 test('the kit: colour scales, projection, grid paths, numbers and CSV', reactOnly, async () => {
   const kit = await import('../app/living-welcome/stories/story-kit.mjs');
-  for (const scale of [kit.viridis, kit.magma, kit.cividis, kit.divergingBlueRed, kit.divergingBrownTeal]) {
+  for (const scale of [kit.viridis, kit.magma, kit.cividis, kit.coldToWarm, kit.dryToWet]) {
     for (const t of [-1, 0, .25, .5, 1, 2, NaN]) assert.match(scale(t), /^rgb\(\d+,\d+,\d+\)$/);
   }
   const p = kit.kansasProjection(320, 200, { padding: 10 }), { west, east, south, north } = kit.KANSAS_BOUNDS;

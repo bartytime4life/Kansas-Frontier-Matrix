@@ -32,9 +32,9 @@
 .seat { fill: #e6edf5; font-size: 13px; }
 .grid { stroke: rgba(230, 237, 245, 0.12); stroke-width: 1; }
 .cursor { stroke: #e5c887; stroke-width: 2; pointer-events: none; }
-.line { fill: none; stroke: #519ced; stroke-width: 2; }
+.line { fill: none; stroke: #a9bccd; stroke-width: 2; }
 .dot { fill: #e5c887; stroke: #101923; stroke-width: 2; }
-.stem { stroke: #519ced; stroke-width: 4; stroke-linecap: round; }
+.stem { stroke: #a9bccd; stroke-width: 4; stroke-linecap: round; }
 .stemOn { stroke: #e5c887; }
 .hit { fill: transparent; cursor: pointer; }
 .bar { cursor: pointer; }

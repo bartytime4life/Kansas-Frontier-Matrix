@@ -1,8 +1,10 @@
 /* The shared opening of every lab. All of it fits the first screen of a phone. */
-.opening.opening { display: grid; gap: 10px; padding: 14px 0 18px; border: 0; }
+.opening.opening { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0 18px; border: 0; }
 .opening h1 { order: 1; margin: 0; max-width: 24ch; font: 700 clamp(27px, 4.2vw, 46px)/1.06 var(--kfm-font); letter-spacing: -.03em; text-wrap: balance; }
 .picture { order: 2; min-width: 0; margin: 0; }
 .frame { position: relative; height: clamp(220px, 39svh, 460px); }
+.frame.kansas { height: min(calc((100vw - 32px) * .522 + 28px), max(260px, 54svh)); }
+.frame.dated { height: min(calc((100vw - 32px) * .522 + 72px), max(260px, 58svh)); }
 .frame > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .opening .note { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--kfm-quiet); }
 .opening .say { order: 3; margin: 0; max-width: 62ch; font-size: clamp(17px, 1.9vw, 21px); line-height: 1.38; color: var(--kfm-ink); }
@@ -11,11 +13,12 @@
 .controls > * { flex: 1 1 150px; min-width: 0; max-width: 340px; }
 .controls label { display: grid; gap: 4px; margin: 0; font-size: 14px; font-weight: 600; color: var(--kfm-quiet); }
 .controls label > span { display: flex; justify-content: space-between; gap: 8px; } .controls label b { color: var(--kfm-ink); font-variant-numeric: tabular-nums; }
-.opening :is(select, input[type=number]) { width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 12px; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-field); background: var(--kfm-panel); color: var(--kfm-ink); font: 600 16px/1.2 var(--kfm-font); }
+.opening :is(select, input:is([type=number], [type=search])) { width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 12px; border: 1px solid var(--kfm-edge); border-radius: var(--kfm-field); background: var(--kfm-panel); color: var(--kfm-ink); font: 600 16px/1.2 var(--kfm-font); }
 .opening input[type=range] { width: 100%; min-height: 46px; margin: 0; accent-color: var(--kfm-gold); cursor: pointer; }
 .choice { display: flex; gap: 6px; } .opening .choice.choice button { flex: 1 1 0; min-height: 46px; min-width: 0; padding: 4px 6px; border: 1px solid var(--kfm-edge); border-radius: 999px; background: none; color: var(--kfm-ink); font: 600 15px/1.2 var(--kfm-font); cursor: pointer; }
 .opening .choice.choice button[aria-pressed=true] { background: var(--kfm-gold); border-color: var(--kfm-gold); color: var(--kfm-bg); }
-@media (min-width: 900px) { .opening.beside { grid-template-columns: auto minmax(300px, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 44px; } .beside > * { grid-column: 2; } .beside > .picture { grid-column: 1; grid-row: 1 / span 5; } .beside .frame { height: min(74svh, 780px); aspect-ratio: 2 / 3; } .beside .note { max-width: calc(min(74svh, 780px) * 2 / 3); } }
+@media (min-width: 900px) { .opening.opening.beside { grid-template-columns: auto minmax(300px, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 44px; } .beside > * { grid-column: 2; } .beside > .picture { grid-column: 1; grid-row: 1 / span 5; } .opening.beside { container-type: inline-size; --room: calc(100cqi - 344px); } .beside .frame { height: min(74svh, 780px, var(--room) * 1.5); aspect-ratio: 2 / 3; } .beside .note { max-width: calc(min(74svh, 780px, var(--room) * 1.5) * 2 / 3); } .square .frame { height: min(70svh, 700px, var(--room)); aspect-ratio: 1; } .square .note { max-width: min(70svh, 700px, var(--room)); } .photo .frame { height: min(62svh, 560px, var(--room) * 733 / 1024); aspect-ratio: 1024 / 733; } .photo .note { max-width: none; } }
+@media (max-width: 899px) { .square .frame { height: min(calc(100vw - 32px), 47svh); } }
 .more { order: 5; } .more > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--kfm-link); text-decoration: underline; text-underline-offset: 4px; }
 .more > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; align-items: end; padding: 4px 0 10px; }
 
@@ -30,7 +33,6 @@
 .end :is(button, summary), .end > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--kfm-link); font: 600 15px/1.35 var(--kfm-font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .end button:disabled { opacity: .55; cursor: default; }
 .end :global(.kfm-lab-tools) > button { display: none; }
 .end > :is(details[open], div, p) { flex-basis: 100%; }
-@media (max-width: 38rem) { .opening.opening { gap: 8px; padding: 8px 0; } .controls { gap: 8px 12px; } .controls > label { flex-basis: 110px; } .controls > .choice { flex-basis: 184px; } .opening .choice.choice button { flex: 1 1 auto; font-size: 14px; padding-inline: 8px !important; } .controls > * { flex-basis: 130px; } }
 @media (max-width: 38rem) { .opening.opening { gap: 8px; padding: 8px 0; } .controls { gap: 8px 12px; } .controls > label { flex-basis: 110px; } .controls > .choice { flex-basis: 184px; } .opening .choice.choice button { flex: 1 1 auto; font-size: 14px; padding-inline: 8px !important; } .controls > * { flex-basis: 130px; } }
 @media (prefers-reduced-motion: reduce) { .part > summary::after { transition: none; } }
 @media print { .controls, .more, .end { display: none; } }

@@ -28,6 +28,7 @@ let javascript = ts.transpileModule(source, {
 }).outputText;
 for (const name of ["react", "react/jsx-runtime"]) javascript = javascript.replaceAll(`from "${name}"`, `from ${JSON.stringify(import.meta.resolve(name))}`);
 for (const name of ["climate-model.mjs", "climate-events.mjs", "snapshot-loader.mjs"]) javascript = javascript.replaceAll(`from "./${name}"`, `from ${JSON.stringify(new URL(name, route).href)}`);
+javascript = javascript.replaceAll(/from ['"]\.\.\/\.\.\/chart-colors\.mjs['"]/g, `from ${JSON.stringify(new URL('../../chart-colors.mjs', route).href)}`);
 const ui = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 const render = (component, props) => renderToStaticMarkup(createElement(component, props));
 const snapshots = await Promise.all(manifest.stations.map(async (descriptor) => {

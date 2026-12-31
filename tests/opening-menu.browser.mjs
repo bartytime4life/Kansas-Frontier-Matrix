@@ -32,7 +32,7 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     assert.equal(sideways, false);
     // Eight things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
     const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input, select)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
-    assert.equal(press.length, width < 380 || height < 560 || width <= 760 && height <= 760 ? 9 : 16, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
+    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 9 : 16, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
@@ -124,4 +124,20 @@ test('on a small phone one list holds the kinds of work, and the tools open when
   await page.getByLabel('Kansas for your work').locator('visible=true').selectOption('archaeologist'); await page.locator('h1', { hasText: 'The shape of the land' }).waitFor();
   assert.equal(await page.locator('[data-kit]').count(), 0); await page.getByRole('button', { name: 'Tools and data' }).click();
   await page.locator('[data-kit]', { hasText: 'left out on purpose' }).waitFor(); await page.getByRole('button', { name: 'How were the first counties drawn?' }).locator('visible=true').click(); await page.locator('h1', { hasText: 'The counties of 1855' }).waitFor(); assert.equal(await page.locator('[data-kit]').count(), 0, 'the card makes way for the answer'); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
+test('a landscape phone can open the questions above a timeline and focus the answer', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 568, height: 320 });
+  await page.goto(origin + '/kansas?for=farmer&place=sumner'); await ready(page);
+  await page.getByRole('button', { name: 'Close Sumner County' }).click();
+  await page.locator('h1:focus').waitFor();
+  const tools = page.getByRole('button', { name: 'Tools and data' });
+  await tools.click(); await page.keyboard.press('Escape');
+  await page.locator('h1:focus').waitFor();
+  await tools.click();
+  await page.getByRole('button', { name: 'Who grew the most corn in 2012?' }).click();
+  await page.locator('h1:focus', { hasText: 'The 2012 corn harvest' }).waitFor();
+  assert.equal(await page.locator('[data-kit]').count(), 0);
+  await page.getByRole('button', { name: 'Change work' }).click();
+  await page.locator('h1:focus', { hasText: 'This is Kansas, right now.' }).waitFor();
 });

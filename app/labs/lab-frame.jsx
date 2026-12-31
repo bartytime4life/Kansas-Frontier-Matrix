@@ -6,12 +6,14 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './lab-frame.module.css';
 
-/** `beside` is for a tall map: on a wide screen it stands whole on the left, with the words on the right. */
+/** `beside="square"` and `beside="photo"` do the same for a square picture and a wide photograph. `beside` is for a tall map: on a wide screen it stands whole on the left, with the words on the right. */
+/** @param {{ question: string, children: any, busy?: boolean, beside?: boolean | 'square' | 'photo' }} props */
 export function LabOpening({ question, children, busy = false, beside = false }) {
-  return <header className={beside ? `${styles.opening} ${styles.beside}` : styles.opening} aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;
+  return <header className={beside ? `${styles.opening} ${styles.beside} ${beside === true ? '' : styles[beside]}` : styles.opening} aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;
 }
-/** The picture keeps its height while the records load, so nothing jumps. */
-export const LabPicture = ({ children, note }) => <div className={styles.picture}><div className={styles.frame}>{children}</div>{note && <p className={styles.note}>{note}</p>}</div>;
+/** The picture keeps its height while the records load, so nothing jumps. `kansas` gives it the shape of the state, for a county map; 'dates' leaves room for a line of dates below.
+ * @param {{ children: any, note?: any, kansas?: boolean | 'dates' }} props */
+export const LabPicture = ({ children, note, kansas = false }) => <div className={styles.picture}><div className={kansas ? `${styles.frame} ${kansas === 'dates' ? styles.dated : styles.kansas}` : styles.frame}>{children}</div>{note && <p className={styles.note}>{note}</p>}</div>;
 /** One sentence. A second, shorter one can say what to be careful about. */
 export const LabSay = ({ children }) => <p className={styles.say} role="status">{children}</p>;
 export const LabControls = ({ children }) => <div className={styles.controls}>{children}</div>;

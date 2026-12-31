@@ -78,7 +78,7 @@ test('a county’s age section shows shares, a pyramid with both years and the f
   const svg = h.render(h.exports.AgePyramid, pyramid.props);
   assert.equal(all(svg, node => node.type === 'rect').length, 36, 'one bar for each sex in each age group');
   assert.equal(all(svg, node => node.type === 'path').length, 2, 'the 1990 outline on both sides');
-  assert.match(text(svg), /Men, 2025.*Women, 2025.*1990/);
+  assert.match(text(svg), /Men.*Women.*men, 2025: .*1990: /);
   const chart = all(tree, node => node.type === 'county-chart')[0];
   assert.equal(chart.props.format, 'percent');
   assert.equal(chart.props.rows.length, 36);

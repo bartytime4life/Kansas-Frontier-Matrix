@@ -45,14 +45,14 @@ a.small.small { width: auto; background: rgb(12 20 28 / 82%); pointer-events: au
 @media (max-width: 900px) { .bar .choices a { padding: 0 8px; } .bar .askBar { padding: 0 6px; } }
 @media (max-width: 760px) {
   /* Search is its picture here, so that Ask KFM stays in the bar on every phone. */
-  .bar { gap: 10px; }
+  .bar { gap: 8px; }
   .tools { gap: 2px; }
   .bar .find { justify-content: center; width: 44px; padding: 0; gap: 0; }
   .find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bar .askBar { padding: 0 8px; font-weight: 600; }
-  .bar .button { padding: 0 13px; }
+  .bar .askBar { padding: 0 5px; font-weight: 600; }
+  .bar .button { padding: 0 11px; }
   .choices { display: none; }
-  .here { display: block; }
+  .here { display: block; font-size: 15px; }
   /* The word stands beside its places, so the whole menu fits a phone with little scrolling. */
   .lists { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .lists > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); border-top: 1px solid #344151; padding: 4px 0; }

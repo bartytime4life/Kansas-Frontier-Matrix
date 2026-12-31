@@ -4,7 +4,8 @@ import { readFile, stat } from 'node:fs/promises';
 import ts from 'typescript';
 import { componentHarness, findNode } from './component-harness.mjs';
 
-const compile = async (path, modules = {}) => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
+const colors = await import('../app/chart-colors.mjs');
+const compile = async (path, given = {}) => { const modules = { '../chart-colors.mjs': colors, ...given }; const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
 const json = async path => ({ __esModule: true, default: JSON.parse(await readFile(path, 'utf8')) });
 const pages = await compile('app/county-pages.ts', { './county-facts.generated.json': await json('app/county-facts.generated.json') });
 const history = await compile('app/county-history.ts', { './county-history.generated.json': await json('app/county-history.generated.json') });
@@ -155,7 +156,7 @@ test('the rivers layer shows each county’s gauges against their own medians, a
   assert.match(text(tree), /water year \d{4} · median of the \d+ counties with a gauge: \d+% of each gauge’s 1991–2020 median flow/);
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'rivers', year: 1951, onPick: () => {} });
   const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
-  assert.match(text(inner), /ratio scale/);
+  assert.doesNotMatch(text(inner), /ratio scale/, 'river bars use an ordinary scale');
 });
 
 test('the groundwater layer shows each county’s wells against their 1960s levels, and leaves counties without one gray', () => {
@@ -189,7 +190,7 @@ test('the groundwater layer shows each county’s wells against their 1960s leve
 });
 
 test('the wheat and corn layers show NASS harvested acres, and leave unpublished counties unshaded', () => {
-  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging, RAMP } = explorer.exports;
+  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging } = explorer.exports;
   assert.deepEqual(data.cropYears, [1926, 2025]);
   assert.equal(valueAt(data, 'wheat', '20191', 1997).value, crops.cropValue(crops.countyCrops('20191').crops.winter_wheat, 'winter_wheat', 'harvested', 1997));
   assert.equal(valueAt(data, 'wheat', '20191', 1925), null);
@@ -199,7 +200,7 @@ test('the wheat and corn layers show NASS harvested acres, and leave unpublished
   assert.equal(data.totals.wheat[2024 - 1926], 0);
   const layer = LAYERS.find(item => item.id === 'wheat');
   assert.equal(shadeOf(layer, null), NO_COUNT);
-  assert.equal(shadeOf(layer, 300000), RAMP.at(-1));
+  assert.equal(shadeOf(layer, 300000), colors.RAMP.wheat.at(-1), 'wheat is gold');
   assert.equal(format('wheat', null), 'Not published'); assert.equal(format('corn', 12000), '12,000');
   assert.ok(!isDiverging('wheat'), 'acres stand as columns in the 3D view');
   let tree = draw(explorer, { data, map: time.THROUGH_TIME_MAP, stories: stories.KANSAS_STORIES });
@@ -228,7 +229,9 @@ test('every county stands at a height that follows its own figure, and one witho
   // Above the usual line means above normal, and one line is what the page says it is.
   assert.equal(standing('temp', 0, 1).z, RULES.temp.usual); assert.equal(standing('rain', 100, 1).z, RULES.rain.usual); assert.equal(standing('rivers', 100, 1).z, RULES.rivers.usual);
   assert.equal(standing('temp', 2, 1).z - standing('temp', 1, 1).z, RULES.temp.rung); assert.ok(Math.abs(standing('rain', 140, 1).z - standing('rain', 120, 1).z - RULES.rain.rung) < 1e-9);
-  assert.equal(standing('rivers', 200, 1).z - standing('rivers', 100, 1).z, RULES.rivers.rung);
+  assert.ok(Math.abs(standing('rivers', 150, 1).z - standing('rivers', 100, 1).z - RULES.rivers.rung) < 1e-9);
+  const tall = people => standing('people', people, 600000).z - 4;
+  assert.ok(Math.abs(tall(400000) - 2 * tall(200000)) < 1e-9, 'twice the people stand twice as tall');
   assert.equal(RULES.storms.higher, undefined, 'storms are never played as sound'); assert.equal(RULES.quakes.higher, undefined);
   const outlines = await componentHarness('app/kansas-through-time/skyline-3d.tsx', {});
   assert.deepEqual(JSON.parse(JSON.stringify(outlines.exports.pathRings('M1 2L3 4L5 6ZM7 8L9 10L11 12Z'))), [[[1, 2], [3, 4], [5, 6]], [[7, 8], [9, 10], [11, 12]]]);
@@ -307,7 +310,7 @@ test('the page is public, linked and honest about what it shows', async () => {
 });
 
 test('the cattle layer shows NASS January 1 cattle, stops at the slider’s last year and leaves unpublished counties unshaded', () => {
-  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging, RAMP } = explorer.exports;
+  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging } = explorer.exports;
   assert.deepEqual(data.cattleYears, [1975, 2026]);
   assert.deepEqual({ ...valueAt(data, 'cattle', '20081', 1975) }, { value: 116000, period: 'January 1, 1975' });
   assert.equal(valueAt(data, 'cattle', '20081', 1974), null, 'no cattle layer before 1975');
@@ -315,7 +318,7 @@ test('the cattle layer shows NASS January 1 cattle, stops at the slider’s last
   const layer = LAYERS.find(item => item.id === 'cattle');
   assert.equal(layer.to(data), data.last, 'the slider ends where the map ends');
   assert.equal(shadeOf(layer, null), NO_COUNT);
-  assert.equal(shadeOf(layer, 395000), RAMP.at(-1));
+  assert.equal(shadeOf(layer, 395000), colors.RAMP.plain.at(-1));
   assert.equal(format('cattle', null), 'Not published');
   assert.ok(!isDiverging('cattle'), 'head counts stand as columns in the 3D view');
   let tree = draw(explorer, { data, map: time.THROUGH_TIME_MAP, stories: stories.KANSAS_STORIES });

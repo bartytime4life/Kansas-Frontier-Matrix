@@ -33,7 +33,7 @@ test('each county is compared with itself, and only a complete join of all 105 i
 });
 
 test('classes diverge at zero, losses brown and gains blue-green, each lower bound inclusive',()=>{
- assert.deepEqual([-70,-10.01,-10,-5,-0.1,0,4.9,5,10,30].map(pc.changeColor),['#8c510a','#8c510a','#d8b365','#f6e8c3','#f6e8c3','#c7eae5','#c7eae5','#5ab4ac','#01665e','#01665e']);
+ assert.deepEqual([-70,-10.01,-10,-5,-0.1,0,4.9,5,10,30].map(pc.changeColor),['#4c5f70','#4c5f70','#93a5b5','#dfe5ea','#dfe5ea','#f6d9e5','#f6d9e5','#dc89ab','#96385f','#96385f']);
  const key=pc.populationChangeKey();
  assert.equal(key.title,'Population change by county · 2010–2020');assert.equal(key.items.length,6);
  assert.deepEqual(key.items.map(i=>i.label),['Lost 10% or more','Lost 5 to 10%','Lost under 5%','Grew under 5%','Grew 5 to 10%','Grew 10% or more']);
@@ -55,8 +55,8 @@ test('the choropleth sits under the site overlays, coloured by class, with the p
  const change=pc.populationChange(now,then);
  const collection=pc.populationChangeCollection(now,change);
  assert.equal(collection.features.length,105);
- assert.deepEqual(plain(collection.features[0].properties),{geoid:'20001',name:'C0',percent:-70,change:-1400,color:'#8c510a'});
- assert.equal(collection.features[104].properties.color,'#5ab4ac');
+ assert.deepEqual(plain(collection.features[0].properties),{geoid:'20001',name:'C0',percent:-70,change:-1400,color:'#4c5f70'});
+ assert.equal(collection.features[104].properties.color,'#dc89ab');
  const layers=[{id:'background'},{id:'external-census-counties-line'},{id:'kfm-roads'}],sources={},filters={};
  const map={getSource:id=>sources[id]&&{setData(){}},addSource:(id,s)=>{sources[id]=s;},removeSource:id=>{delete sources[id];},setFilter:(id,f)=>{filters[id]=f;},
   getLayer:id=>layers.find(l=>l.id===id),removeLayer:id=>{layers.splice(layers.findIndex(l=>l.id===id),1);},
@@ -91,7 +91,7 @@ test('the People dock offers the change beside the prisms: chart, list and the p
  const figure=chart.type(chart.props);
  assert.equal(figure.props['aria-label'],'Percent change in people, 2010–2020, for 105 Kansas counties from C104 (+5.5%) to C0 (−70.0%); 70 below zero');
  const svg=JSON.stringify(figure);
- assert.match(svg,/"fill":"#8c510a"/);assert.match(svg,/"fill":"#5ab4ac"/);assert.match(svg,/C104 \+5\.5%/);
+ assert.match(svg,/"fill":"#4c5f70"/);assert.match(svg,/"fill":"#dc89ab"/);assert.match(svg,/C104 \+5\.5%/);
  findNode(figure,n=>n.type==='g'&&n.props['data-county']==='20001').props.onClick();
  assert.equal(findNode(figure,n=>n.type==='line'&&n.props['data-picked']==='20141').props.x1,35*4-2,'a marker at the picked county, 35th by percent change');
  const list=findNode(tree,n=>n.props?.label==='Kansas counties by percent change in people, 2010–2020, largest gain first');

@@ -18,7 +18,7 @@ export const OFFICE_CHECKS: Record<OfficeCheck, { label: string; about: string }
   unsure: { label: "Not certain", about: "There is an office of the same or a similar name in this county, but it may have served a different place." },
   "not-checked": { label: "Not checked", about: "The 1912 list gives no usable county, so a match on the name alone would mean little." },
 };
-export const RAMP = ["#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"], NONE = "#1c2733";
+export const RAMP = ["#3a3553", "#544c7c", "#7168a6", "#958bd0", "#c0b8f0"];
 export const EDGES = [2, 3, 4, 6], CLASS_LABELS = ["1", "2", "3", "4–5", "6 or more"];
 export const shadeClass = (count: number) => count === 0 ? null : EDGES.filter(edge => count >= edge).length;
 export const officeCheck = (town: Town): OfficeCheck => town.counties.length === 0 ? "not-checked" : town.offices.length === 0 ? "none" : town.offices[0].match;
