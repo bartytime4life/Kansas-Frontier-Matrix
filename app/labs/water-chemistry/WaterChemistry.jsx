@@ -129,6 +129,8 @@ export default function WaterChemistry({ snapshot }) {
   }, [selectedId]);
 
   function openRange(index) {
+    // The samples are in a part of their own, so choosing a bar opens it and goes there.
+    if (interval !== index) { const records = document.getElementById('water-records'); records.closest('details').open = true; requestAnimationFrame(() => records.scrollIntoView({ block: 'start' })); }
     setInterval(current => current === index ? null : index);
     setPeriod('all');
     setDetection('all');
