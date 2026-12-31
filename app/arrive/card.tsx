@@ -11,9 +11,10 @@ import type { Table } from "./topics";
 import styles from "./model.module.css";
 
 type County = Readonly<{ fips: string; name: string; slug: string }>;
-export type CardPanel = "compare" | "save" | null;
-type Props = { /** The address of the Drill at this county, where the topic is about the ground below. */ drill: string | null; county: County; other: County | null; town: string | null; shown: string; table: Table | null; at: number; zero: boolean; answer: Answer; /** The part of the county page to open, for the visitor's kind of work. */ part: string; second: Answer | null; counties: readonly County[]; towns: readonly Town[]; focus: boolean; /** Which small panel is open under the figure. The model holds it, because a tap on the land can answer "compare with". */ open: CardPanel; onOpen: (panel: CardPanel) => void; onOther: (fips: string | null) => void; onLeave: () => void; onClose: () => void };
-export function Card({ drill, county, other, town, shown, table, at, zero, answer, part, second, counties, towns, focus, open, onOpen: setOpen, onOther, onLeave, onClose }: Props) {
+/** "tools" puts the tools for the visitor's kind of work in the card's place. */
+export type CardPanel = "compare" | "save" | "tools" | null;
+type Props = { /** The address of the Drill at this county, where the topic is about the ground below. */ drill: string | null; county: County; other: County | null; town: string | null; shown: string; table: Table | null; at: number; zero: boolean; answer: Answer; /** The part of the county page to open, for the visitor's kind of work. */ part: string; /** "farmers", when a kind of work is chosen. */ work: string | null; second: Answer | null; counties: readonly County[]; towns: readonly Town[]; focus: boolean; /** Which small panel is open under the figure. The model holds it, because a tap on the land can answer "compare with". */ open: CardPanel; onOpen: (panel: CardPanel) => void; onOther: (fips: string | null) => void; onLeave: () => void; onClose: () => void };
+export function Card({ drill, county, other, town, shown, table, at, zero, answer, part, work, second, counties, towns, focus, open, onOpen: setOpen, onOther, onLeave, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), known = !/^(No |One moment)/.test(answer.lead);
   // A county chosen by the visitor takes the focus. One that came with the address leaves it at the top of the page.
   const [taken] = useState(focus);
@@ -34,6 +35,7 @@ export function Card({ drill, county, other, town, shown, table, at, zero, answe
     {open === "save" && <Keep county={county} shareTitle={`${county.name}${known ? `: ${answer.lead} ${answer.unit}` : ""}`} />}
     <p className={styles.acts}>
       <a className={styles.main} href={`/counties/${county.slug}${part}`} onClick={onLeave}>See the county</a>
+      {work && <button type="button" data-tools onClick={() => setOpen("tools")}>Tools for {work} here</button>}
       {other ? <button type="button" onClick={() => { onOther(null); heading.current?.focus({ preventScroll: true }); }}>End comparing</button> : <button type="button" aria-expanded={open === "compare"} onClick={() => setOpen(open === "compare" ? null : "compare")}>Compare</button>}
       <button type="button" aria-expanded={open === "save"} onClick={() => setOpen(open === "save" ? null : "save")}>Save or share</button>
     </p>

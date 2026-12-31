@@ -1535,7 +1535,9 @@ At a selected crop point, compare a target April–October season with the ten p
 
 **Grain Markets & Freight.** The Agriculture & Soils topic and field instrument link to
 the standalone market view at `/science/wheat-trade`, alongside the Science entry.
-Load reviewed prices to pick the active or an earlier released report. The release
+It opens on bushels an acre in one county, in a crop the visitor picks. The site holds no
+prices or freight charges to draw. Nothing about reviewed bids is shown until a release
+really arrives. Then the page lets the reader pick the active or an earlier released report. The release
 menu uses KFM publication times. The source panel shows the USDA report date and uses
 the existing release-specific download. The north-up grid depicts USDA reporting
 names, with gaps visible for crops that lack a regional bid. Its cells have no county

@@ -118,6 +118,25 @@ test('a kind of work brings its own maps, pages and tables, and Back leaves it',
   await page.goBack(); await kit.waitFor();
 });
 
+test('a county keeps the tools of the chosen work, set to that county', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 390, height: 664 }), kit = page.locator('[data-kit]');
+  await page.goto(origin + '/kansas?for=farmer&topic=water&show=levels&place=thomas'); await ready(page);
+  await page.locator('[data-card] h2', { hasText: 'Thomas County' }).waitFor();
+  assert.deepEqual(await page.locator('[data-card] [data-tools], [data-card] [data-tools] ~ button').evaluateAll(buttons => buttons.filter(button => button.scrollWidth > button.clientWidth + 1 || button.clientWidth < 60).map(button => button.textContent)), [], 'every word fits its button');
+  await page.getByRole('button', { name: 'Tools for farmers here' }).click();
+  await kit.locator('h2:focus', { hasText: 'For farmers in Thomas County' }).waitFor(); assert.equal(await page.locator('[data-card]').count(), 1, 'never two cards');
+  assert.deepEqual(await kit.locator('a').evaluateAll(links => links.slice(0, 4).map(link => link.getAttribute('href'))), ['/farm-season?county=thomas', '/science/wheat-trade?county=thomas', '/labs/harvest-since-1866', '/datasets?set=crops&county=thomas']);
+  await kit.getByRole('button', { name: 'Who grew the most corn in 2012?' }).click(); await page.locator('h1', { hasText: 'The 2012 corn harvest' }).waitFor(); await page.locator('[data-card] h2:focus', { hasText: 'Thomas County' }).waitFor();
+  await page.getByRole('button', { name: 'Tools for farmers here' }).click(); await page.keyboard.press('Escape'); await page.locator('[data-card] h2:focus', { hasText: 'Thomas County' }).waitFor(); assert.equal(await kit.count(), 0);
+});
+
+test('a topic pressed before the page is ready is answered', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 390, height: 844 }); let release; const gate = new Promise(resolve => { release = resolve; });
+  await page.route(url => url.pathname.endsWith('.js'), async route => { await gate; await route.continue(); }); await page.goto(origin + '/', { waitUntil: 'commit' });
+  await page.getByRole('button', { name: 'Water' }).click(); assert.equal(new URL(page.url()).pathname, '/'); release();
+  await page.waitForURL('**/kansas?topic=water'); await page.locator('h1', { hasText: /river|water/i }).waitFor();
+});
+
 test('on a small phone one list holds the kinds of work, and the tools open when asked for', { timeout: 60000 }, async t => {
   const page = await visit(t, { width: 320, height: 568 });
   await page.goto(origin + '/'); await ready(page);

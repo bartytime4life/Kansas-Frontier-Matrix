@@ -48,7 +48,10 @@ const field = (tree, id) => {
 const cards = tree => nodes(tree, node => node.type === 'article');
 const question = tree => field(tree, 'civic-question').props.value;
 
-async function atlas(t, globals = {}) {
+// Invented counties, not real geography.
+const counties = [{ fips: '20001', slug: 'first', title: 'First County', center: [-98.75, 38.25], people: 4000 }, { fips: '20003', slug: 'second', title: 'Second County', center: [-97, 38], people: 60000 }];
+
+async function atlas(t, globals = {}, start = null) {
   const h = await componentHarness(new URL('../app/civic/civic-atlas.tsx', import.meta.url), {
     'next/link': { default: 'a' }, '../civic-sources': { CIVIC_SOURCES: fixtureSources },
     '../civic-model': civic, './civic.module.css': { default: {} },
@@ -61,19 +64,9 @@ async function atlas(t, globals = {}) {
   t.after(() => h.dispose());
   return {
     h,
-    render() { const tree = h.render(h.exports.default, {}); h.commit(); return tree; },
+    render() { const tree = h.render(h.exports.default, { counties, shapes: [], width: 100, height: 50, year: 2025, start }); h.commit(); return tree; },
   };
 }
-
-// Repeated boxes and invented county names test the adapter contract, not real geography.
-const countyInventory = () => ({ edition: '2020', data: { type: 'FeatureCollection',
-  features: Array.from({ length: 105 }, (_, index) => {
-    const geoid = `20${String(index * 2 + 1).padStart(3, '0')}`;
-    return { type: 'Feature', properties: { geoid, featureId: `us-census-county-${geoid}`,
-      name: `Synthetic ${String(index).padStart(3, '0')}`, vintage: '2020' },
-    geometry: { type: 'Polygon', coordinates: [[[-99, 38], [-98.5, 38], [-98.5, 38.5], [-99, 38.5], [-99, 38]]] } };
-  }),
-} });
 
 test('source cards expand without omissions and collapse to a useful focus target', async t => {
   const ui = await atlas(t);
@@ -114,52 +107,35 @@ test('subject and search filters compose, reset an expanded window, and recover 
   assert.match(textOf(tree), /Showing 1 of 1 matching source/);
   button(tree, 'Laws & decisions').props.onClick(); tree = ui.render();
   assert.equal(cards(tree).length, 0);
-  assert.ok(findNode(tree, node => node.type === 'h3' && textOf(node) === 'No source matches those filters'));
+  assert.ok(findNode(tree, node => node.type === 'h4' && textOf(node) === 'No source matches those filters'));
   button(tree, 'Reset filters').props.onClick(); tree = ui.render();
   assert.equal(cards(tree).length, 12);
   assert.equal(button(tree, 'All sources').props['aria-pressed'], true);
   assert.equal(findNode(tree, node => node.type === 'input' && node.props.type === 'search').props.value, '');
 });
 
-test('county loading is deliberate, retryable, and scopes only map framing and the prepared question', async t => {
-  const requests = [];
-  const ui = await atlas(t, { fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve })) });
+test('choosing a county changes the question, the map link and the prepared question, never the source desk', async t => {
+  const ui = await atlas(t);
   let tree = ui.render();
-  assert.equal(requests.length, 0);
-  const first = button(tree, 'Load county choices').props.onClick(); tree = ui.render();
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, '/api/event-atlas/counties?edition=2020');
-  assert.equal(button(tree, 'Loading county choices…').props.disabled, true);
-  requests[0].resolve({ ok: false }); await first; tree = ui.render();
-  assert.match(textOf(tree), /County choices are unavailable/);
-  assert.equal(findNode(tree, node => node.type === 'select'), undefined);
-  assert.equal(cards(tree).length, 12, 'statewide source navigation remains available');
-  const retry = button(tree, 'Retry county choices').props.onClick(); tree = ui.render();
-  assert.equal(requests.length, 2); assert.equal(requests[0].options.signal.aborted, true);
-  requests[1].resolve({ ok: true, json: async () => countyInventory() }); await retry; tree = ui.render();
-  const select = field(tree, 'civic-county');
-  assert.equal(nodes(select, node => node.type === 'option').length, 106);
-  select.props.onChange({ target: { value: '20001' } }); tree = ui.render();
-  assert.match(question(tree), /^For Synthetic 000 County, Kansas:/);
-  const map = findNode(tree, node => node.type === 'a' && textOf(node) === 'View Synthetic 000 County on the map↗');
-  assert.ok(map);
+  const opening = () => findNode(tree, node => node.type === 'LabOpening').props.question;
+  assert.equal(opening(), 'Who do I ask in my county?');
+  assert.equal(nodes(field(tree, 'civic-county'), node => node.type === 'option').length, 3);
+  field(tree, 'civic-county').props.onChange({ target: { value: 'first' } }); tree = ui.render();
+  assert.equal(opening(), 'Who do I ask in First County?');
+  assert.match(question(tree), /^For First County, Kansas:/);
+  const map = findNode(tree, node => node.type === 'a' && textOf(node) === 'First County on the map');
   const params = new URL(map.props.href, 'https://example.test').searchParams;
-  assert.deepEqual([...params.keys()].sort(), ['c', 'ctx', 'z']);
-  assert.equal(params.get('ctx'), 'census-counties'); assert.equal(params.get('c'), '-98.75000,38.25000');
+  assert.deepEqual([...params.keys()].sort(), ['c', 'ctx', 'z']); assert.equal(params.get('c'), '-98.75000,38.25000');
   assert.equal(cards(tree).length, 12, 'county selection does not silently filter the statewide source desk');
+  findNode(tree, node => node.type === 'county-map').props.onPick('20003'); tree = ui.render();
+  assert.equal(opening(), 'Who do I ask in Second County?');
   field(tree, 'civic-county').props.onChange({ target: { value: '' } }); tree = ui.render();
   assert.match(question(tree), /^For Kansas:/);
-  assert.ok(findNode(tree, node => node.type === 'a' && node.props.href === '/?ctx=census-counties'));
 });
 
-test('an incomplete county response cannot present a successful county picker', async t => {
-  const incomplete = countyInventory(); incomplete.data.features.pop();
-  const ui = await atlas(t, { fetch: async () => ({ ok: true, json: async () => incomplete }) });
-  let tree = ui.render();
-  await button(tree, 'Load county choices').props.onClick(); tree = ui.render();
-  assert.ok(button(tree, 'Retry county choices'));
-  assert.equal(findNode(tree, node => node.type === 'select'), undefined);
-  assert.match(question(tree), /^For Kansas:/);
+test('a county in the address opens the page on that county', async t => {
+  const tree = (await atlas(t, {}, 'second')).render();
+  assert.match(question(tree), /^For Second County, Kansas:/); assert.equal(field(tree, 'civic-county').props.value, 'second');
 });
 
 test('private reflection and chosen values never enter the copied question and clear together', async t => {

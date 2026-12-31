@@ -4,7 +4,7 @@ Status: implemented source-discovery and offline-intake foundation; dataset qual
 
 ## What this change delivers
 
-`/civic` gives visitors a searchable, grouped directory of 48 civic/economic source notes, an explicit county-context loader using the existing Census endpoint, a link back to the map, neutral research-question drafting, and a private values-reflection worksheet. It is reachable from Topics and the People & communities map guide. Page checks are visibly different from dataset availability. Candidate, disclosure, budget and happiness records are not fabricated to fill empty views.
+`/civic` gives visitors a searchable, grouped directory of 48 civic/economic source notes, a county map and menu that set the map link and the prepared question (`?county=`), three doors to the voting, budget and law records, neutral research-question drafting, and a private values-reflection worksheet. It is reachable from Topics and the People & communities map guide. Page checks are visibly different from dataset availability. Candidate, disclosure, budget and happiness records are not fabricated to fill empty views.
 
 The offline `scripts/pc-pipeline/civic-intake.mjs` adapter validates local research packets into an in-memory SQLite workspace. Source observations, county reference points and county-directory candidates stay `research_only`/held. This is an executable intake contract and reproducible local experiment, not a migration of the hosting database, an importer into released knowledge, or an installed pipeline schedule.
 

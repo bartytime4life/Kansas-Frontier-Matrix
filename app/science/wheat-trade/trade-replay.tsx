@@ -43,7 +43,7 @@ export default function TradeReplay() {
   return (
     <>
       <section className={styles.section} aria-labelledby="wheat-replay">
-        <h2 id="wheat-replay">Replay the reporting timeline</h2>
+        <h3 id="wheat-replay">Replay the reporting timeline</h3>
         <div className={styles.controls}>
           <label>Case study<select value={replayIndex} onChange={(event) => {
             const next = Number(event.target.value);
@@ -73,7 +73,7 @@ export default function TradeReplay() {
               </p>}
             </div>
             <div>
-              <h3>{entry.title}</h3>
+              <h4>{entry.title}</h4>
               <p>{entry.detail}</p>
               <a href={entry.source}>Open the original source</a>
             </div>
@@ -83,7 +83,7 @@ export default function TradeReplay() {
 
       {report?.observations && (
         <section className={styles.section} aria-labelledby="wheat-comparison">
-          <h2 id="wheat-comparison">Compare two published weeks</h2>
+          <h3 id="wheat-comparison">Compare two published weeks</h3>
           <label className={styles.report}>USDA report date<select value={report.published} onChange={(event) => setReportSelection(event.target.value)}>
             {reports.map((entry) => <option key={entry.published}>{entry.published}</option>)}
           </select></label>
@@ -91,14 +91,14 @@ export default function TradeReplay() {
           <SpreadComparison key={`${replay.id}:${cutoff}:${report.published}`} dates={report.observations} />
         </section>
       )}
-
-      <section className={styles.section} aria-labelledby="wheat-sources">
-        <h2 id="wheat-sources">Trace the next signal</h2>
-        <p>These catalogs can contain newer releases than the replay date. When evaluating a Kansas price change, check whether shipping, local demand and harvest timing all fit the evidence.</p>
-        <ul className={styles.guides}>
-          {sourceGuides.map(({ title, href, description }) => <li key={href}><a href={href}>{title}</a><p>{description}</p></li>)}
-        </ul>
-      </section>
     </>
   );
 }
+
+export const FreightSources = () => <section aria-labelledby="wheat-sources">
+    <h3 id="wheat-sources">Trace the next signal</h3>
+    <p>These catalogs can contain newer releases than the replay date. When evaluating a Kansas price change, check whether shipping, local demand and harvest timing all fit the evidence.</p>
+    <ul className={styles.guides}>
+      {sourceGuides.map(({ title, href, description }) => <li key={href}><a href={href}>{title}</a><p>{description}</p></li>)}
+    </ul>
+  </section>;

@@ -8,7 +8,9 @@ test('built civic route renders discovery tools without a configured database or
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   const html = await response.text();
-  for (const label of ['Your civic source desk', 'Load county choices', 'Your moral compass', 'Copy question', 'Source check &amp; limitations']) assert.ok(html.includes(label), label);
+  for (const label of ['Your civic source desk', 'Who do I ask in my county?', 'Your moral compass', 'Copy question', 'Source check &amp; limitations']) assert.ok(html.includes(label), label);
+  const finney = await (await handler(new Request('https://kansasfrontiermatrix.com/civic?county=finney'))).text();
+  assert.ok(finney.includes('Who do I ask in Finney County?'));
   assert.match(html, /not establish that records are loaded into KFM/);
   assert.match(html, /No candidate ranking or candidate records are loaded here/);
   assert.match(html, /href="\/assistant"[^>]*>Ask KFM</);

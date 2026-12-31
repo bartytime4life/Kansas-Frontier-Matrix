@@ -8,17 +8,18 @@ import styles from './rows-over-time.module.css';
 
 const FONT = 'Inter, ui-sans-serif, system-ui, sans-serif';
 /** For a line across the land, dates are the places along it and marks: { i, text } names some of them.
-    rows: { name, items: ([from, to, color][] | null)[] }, one item for each date. lines: { at, label }. */
-export default function RowsOverTime({ dates, rows, min = 0, max, lines, marks = null, chosen, name, tell, onPick }) {
+    rows: { name, items: ([from, to, color][] | null)[] }, one item for each date. solid: no gaps between dates, for one body such as the ground. lines: { at, label }.
+ * @param {any} props */
+export default function RowsOverTime({ dates, rows, min = 0, max, lines, marks = null, chosen, name, tell, onPick, solid = false }) {
   const canvas = useRef(null), latest = useRef(null), wake = useRef(() => {}), [spot, setSpot] = useState(null), [over, setOver] = useState(null);
   const seen = over ?? spot, found = seen === null ? -1 : dates.indexOf(seen), at = found < 0 ? Math.max(0, Math.min(dates.length - 1, chosen)) : found;
-  useEffect(() => { latest.current = { dates, rows, min, max, lines, marks, at }; wake.current(); });
+  useEffect(() => { latest.current = { dates, rows, min, max, lines, marks, at, solid }; wake.current(); });
   useEffect(() => {
     const board = canvas.current, draw = board.getContext('2d'); let frame = 0, gone = false;
     const paint = () => {
       frame = 0; if (gone) return; const now = latest.current, width = board.clientWidth, height = board.clientHeight; if (!width || !height || !now.dates.length) return;
       const ratio = Math.min(2, devicePixelRatio || 1); if (board.width !== Math.round(width * ratio) || board.height !== Math.round(height * ratio)) { board.width = Math.round(width * ratio); board.height = Math.round(height * ratio); } draw.setTransform(ratio, 0, 0, ratio, 0, 0); draw.clearRect(0, 0, width, height);
-      const left = 0, right = width, slot = (right - left) / now.dates.length, bar = Math.max(1, slot > 6 ? slot * 0.84 : slot + 0.35), foot = 22, each = (height - foot) / now.rows.length;
+      const left = 0, right = width, slot = (right - left) / now.dates.length, bar = Math.max(1, slot > 6 && !now.solid ? slot * 0.84 : slot + 0.35), foot = 22, each = (height - foot) / now.rows.length;
       now.rows.forEach((row, r) => {
         const top = r * each + (row.name ? 26 : 9), ground = (r + 1) * each - 4, y = value => ground - ((value - now.min) / (now.max - now.min)) * (ground - top);
         draw.fillStyle = '#131e2a'; draw.fillRect(left, top, right - left, ground - top);

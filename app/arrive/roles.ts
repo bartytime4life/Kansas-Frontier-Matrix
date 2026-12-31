@@ -8,7 +8,7 @@ export type RoleView = Readonly<{ topic: TopicId; shown: string; label: string }
 /** A question, and the map and year that answer it. No year means the latest. */
 export type RoleAsk = Readonly<{ words: string; topic: TopicId; shown: string; year: number | null }>;
 export type Role = Readonly<{
-  id: string; /** "Farmer" */ name: string; /** For a small button. */ brief?: string; /** "farmers" */ many: string; about: string;
+  id: string; /** "Farmer" */ name: string; /** For a small button. */ brief?: string; /** "farmers" */ many: string; /** For the button on a county's card, where `many` is too long. */ few?: string; about: string;
   /** At most six. The first is the one the role opens with. */ views: readonly RoleView[];
   /** Questions the map answers by itself, in its heading, its first line or its colors. */ asks: readonly RoleAsk[];
   /** Pages of the site, with what each does for this work. */ open: readonly Readonly<{ href: string; name: string; why: string }>[];
@@ -42,7 +42,7 @@ export const ROLES: readonly Role[] = [
     asks: [ask("Where are new homes going up?", "people", "homes"), ask("Which county has the most cattle?", "farms", "cattle"), ask("Where were the jobs in 2009?", "people", "jobs", 2009)],
     open: [{ href: "/compare", name: "Compare", why: "Two counties or two years" }, { href: "/science/wheat-trade", name: "Grain markets and freight", why: "Prices, routes and trade" }, { href: "/labs/black-gold", name: "Oil and gas by county", why: "Yearly production" }],
     data: ["jobs", "income", "housing", "population", "farms"], limit: "Job counts leave out farm work, government and the self-employed." },
-  { id: "official", name: "Government official", brief: "Government", many: "government officials", about: "Who lives where, what is being built, and what the weather is doing.", county: "people",
+  { id: "official", name: "Government official", brief: "Government", many: "government officials", few: "officials", about: "Who lives where, what is being built, and what the weather is doing.", county: "people",
     views: [view("people", "people", "People"), view("people", "homes", "New homes"), view("people", "jobs", "Jobs"), view("weather", "now", "Alerts"), view("water", "drought", "Drought"), view("water", "levels", "Wells")],
     asks: [ask("Is a weather alert in force?", "weather", "now"), ask("Where is it dry now?", "water", "drought"), ask("Where are new homes going up?", "people", "homes")],
     open: [{ href: "/latest", name: "Latest Kansas numbers", why: "Road work, fires, crime and more" }, { href: "/civic", name: "Civic atlas", why: "Government, elections and budgets" }, { href: map("census-counties", "kdot-roads", "usgs-wbd-watersheds", "fema-flood-zones"), name: "Community planning map", why: "Roads, watersheds and flood zones" }],

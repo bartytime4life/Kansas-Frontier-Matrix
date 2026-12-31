@@ -19,7 +19,7 @@ const report = {
   ],
 };
 
-async function market(t, { standalone = false } = {}) {
+async function market(t, { standalone = false, first = report } = {}) {
   const calls = [];
   const timers = new Map();
   const document = new EventTarget();
@@ -67,13 +67,13 @@ async function market(t, { standalone = false } = {}) {
   render();
   assert.equal(calls.length, standalone ? 2 : 1);
   assert.equal(calls[0].cache, "no-store");
-  calls[0].resolve(Response.json(report));
+  calls[0].resolve(Response.json(first));
   if (standalone) calls[1].resolve(Response.json({
     sourceId: report.sourceId, limit: 20,
     items: [{ releaseId: "c".repeat(64), publishedAt: "2026-11-24T12:00:00.000Z" }],
   }));
   await settle();
-  assert.equal(hasRelease(render()), true);
+  assert.equal(hasRelease(render()), first === report);
   return { calls, timers, document, window, render, toggle, hasRelease, recheck };
 }
 
@@ -191,7 +191,7 @@ test("historical selection requests an exact release and refuses another release
   assert.equal(view.hasRelease(view.render()), true);
 });
 
-test("show only reviewed prices, explain missing setup and recover on automatic check", async t => {
+test("show only reviewed prices, say when they stop and recover on automatic check", async t => {
   const view = await market(t);
   const price = tree => findNode(tree, node => node.type === "td" && node.props.children === "4.5000");
   assert.ok(price(view.render()));
@@ -201,10 +201,18 @@ test("show only reviewed prices, explain missing setup and recover on automatic 
   await settle();
   const pending = view.render();
   assert.equal(price(pending), undefined);
-  assert.ok(findNode(pending, node => node.type === "p" && String(node.props.children).includes("not connected")));
+  assert.ok(findNode(pending, node => node.type === "p" && String(node.props.children).includes("Reviewed bids unavailable")));
   view.recheck();
   view.render();
   view.calls[2].resolve(Response.json(report));
   await settle();
   assert.ok(price(view.render()));
+});
+
+test("says nothing about reviewed bids until a release has arrived", async t => {
+  for (const standalone of [true, false]) {
+    const view = await market(t, { standalone, first: { state: "withheld", reason: "PIPELINE_NOT_CONFIGURED" } }), words = tree => JSON.stringify(tree, (key, value) => typeof value === "function" ? undefined : value);
+    assert.doesNotMatch(words(view.render()), /reviewed (Kansas )?bids|Reviewed release|every minute/i);
+    assert.match(words(view.render()), /My cash bid/);
+  }
 });

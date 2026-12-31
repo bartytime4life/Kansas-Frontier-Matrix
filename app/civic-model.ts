@@ -1,5 +1,3 @@
-import type { Feature, Geometry } from "geojson";
-import { countySearchGeometry } from "./county-search";
 import type { CivicCategory, CivicSource } from "./civic-sources";
 
 /** Discovery navigation and private reflection only; not a released evidence model. */
@@ -41,38 +39,14 @@ export function civicSourcePage<T>(sources: readonly T[], filterKey: string, win
   return { items: sources.slice(0, shown), total: sources.length, shown, hasMore: shown < sources.length, nextLimit: shown + 12 };
 }
 
-export type CivicCounty = Readonly<{ geoid: string; title: string; center: readonly [number, number]; zoom: number; edition: "2020" }>;
-const object = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-
-/** Checks the existing adapter's expected row count and unique identities, not independent completeness or electoral authority. */
-export function civicCounties(value: unknown): CivicCounty[] {
-  if (!object(value) || value.edition !== "2020" || !object(value.data) || value.data.type !== "FeatureCollection"
-    || !Array.isArray(value.data.features) || value.data.features.length !== 105) return [];
-  const result: CivicCounty[] = [], seen = new Set<string>();
-  for (const feature of value.data.features) {
-    if (!object(feature) || !object(feature.properties) || !object(feature.geometry)) return [];
-    const p = feature.properties;
-    if (typeof p.geoid !== "string" || !/^20\d{3}$/.test(p.geoid) || seen.has(p.geoid)
-      || p.featureId !== `us-census-county-${p.geoid}` || p.vintage !== "2020"
-      || typeof p.name !== "string" || !p.name.trim() || p.name.length > 100 || /[\x00-\x1f\x7f]/.test(p.name)) return [];
-    const frame = countySearchGeometry(feature as unknown as Feature<Geometry>);
-    if (!frame || frame.bounds[0][0] < -103 || frame.bounds[1][0] > -94 || frame.bounds[0][1] < 36 || frame.bounds[1][1] > 41) return [];
-    seen.add(p.geoid);
-    const span = Math.max(frame.bounds[1][0] - frame.bounds[0][0], (frame.bounds[1][1] - frame.bounds[0][1]) * 1.5);
-    result.push({ geoid: p.geoid, title: /\bcounty$/i.test(p.name.trim()) ? p.name.trim() : `${p.name.trim()} County`, center: frame.focus,
-      zoom: Math.max(5, Math.min(9, Math.log2(180 / span))), edition: "2020" });
-  }
-  return result.sort((a, b) => a.title.localeCompare(b.title, "en-US"));
-}
+export type CivicCounty = Readonly<{ fips: string; slug: string; title: string; center: readonly [number, number]; people: number }>;
 
 /** Only existing Explorer camera/context parameters; never an electoral assignment. */
 export function civicMapHref(county: CivicCounty | null): string {
   const params = new URLSearchParams({ ctx: "census-counties" });
-  if (county && /^20\d{3}$/.test(county.geoid) && county.edition === "2020" && county.center.length === 2
-    && county.center.every(Number.isFinite) && county.center[0] >= -103 && county.center[0] <= -94
-    && county.center[1] >= 36 && county.center[1] <= 41 && Number.isFinite(county.zoom) && county.zoom >= 5 && county.zoom <= 9) {
+  if (county?.center.every(Number.isFinite) && county.center[0] >= -103 && county.center[0] <= -94 && county.center[1] >= 36 && county.center[1] <= 41) {
     params.set("c", county.center.map(value => value.toFixed(5)).join(","));
-    params.set("z", county.zoom.toFixed(2));
+    params.set("z", "8.5");
   }
   return `/?${params.toString()}`;
 }

@@ -39,6 +39,7 @@ function useOpenedByLink(asked = null) {
   useEffect(() => { if (words.current?.test(window.location.search)) part.current.open = true; }, []);
   return part;
 }
+/** @param {{ title: string, hint?: string, open?: boolean, asked?: RegExp | null, onToggle?: (open: boolean) => void, children: any }} props `asked` is what an address must hold for the part to start open. */
 export function LabPart({ title, hint = '', open = false, asked = null, onToggle = undefined, children }) {
   // Only the start is ours: later the visitor opens and closes it, and Back must not close it for them.
   const part = useOpenedByLink(asked), [first] = useState(open);
