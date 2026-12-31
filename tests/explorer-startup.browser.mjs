@@ -6214,7 +6214,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       }
       await p.wait(`document.querySelector('main [role="alert"]')===null`, 'both native downloads finish without an error');
       assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
-      await capture('river-investigation-exports', '[aria-labelledby="evidence-title"]');
+      await capture('river-investigation-exports', '#evidence-title');
     } catch (error) { await capture('river-investigation-failure').catch(() => {}); throw error; }
   });
 }
