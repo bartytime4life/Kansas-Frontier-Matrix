@@ -90,3 +90,10 @@ test('Fort Larned opens on its photograph, and a link to a building shows that b
   await page.getByRole('button', { name: 'Old commissary' }).click(); assert.match(await photo.getAttribute('src'), /commissary/);
   await page.goto(new URL('/labs/fort-larned#quarters', origin).href); await page.reload(); await page.locator('#quarters').waitFor({ state: 'visible' }); await page.waitForFunction(() => /quarters/.test(document.querySelector('main header img').src));
 });
+
+test('the month charts of the weather twin stand clear of the words around them', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/weather-twin', origin).href); await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.querySelectorAll('main details').forEach(part => { part.open = true; }));
+  await page.waitForFunction(() => { const charts = [...document.querySelectorAll('main details svg[role=img]')]; return charts.length === 2 && charts.every(chart => chart.parentElement.getBoundingClientRect().height > 150); });
+});
