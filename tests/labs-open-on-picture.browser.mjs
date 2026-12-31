@@ -97,3 +97,35 @@ test('the month charts of the weather twin stand clear of the words around them'
   await page.evaluate(() => document.querySelectorAll('main details').forEach(part => { part.open = true; }));
   await page.waitForFunction(() => { const charts = [...document.querySelectorAll('main details svg[role=img]')]; return charts.length === 2 && charts.every(chart => chart.parentElement.getBoundingClientRect().height > 150); });
 });
+
+test('the arrow keys cross the missing mud in both directions', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/pollen-core', origin).href);
+  const picture = page.locator(PICTURE); await picture.waitFor(); await picture.focus(); const now = async () => Number(await picture.getAttribute('aria-valuenow'));
+  const last = Number(await picture.getAttribute('aria-valuemax')); await page.keyboard.press('Home');
+  for (let i = 0; i < last && await now() < last; i += 1) await page.keyboard.press('ArrowRight'); assert.equal(await now(), last);
+  for (let i = 0; i < last && await now() > 1; i += 1) await page.keyboard.press('ArrowLeft'); assert.equal(await now(), 1);
+});
+
+test('the slider handle of the two photographs sits on the line between them', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/then-now', origin).href);
+  const slider = page.locator('main header input[type=range]'); await slider.waitFor(); const track = await slider.boundingBox(), stage = await slider.locator('..').boundingBox();
+  assert.ok(Math.abs((track.x + track.width / 2) - (stage.x + stage.width / 2)) < 2, 'the track is centered on the picture'); assert.ok(track.width > stage.width + 30);
+});
+
+test('a picture beside its words leaves room for them on a narrow computer screen', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } }); page.setDefaultTimeout(15000);
+  for (const path of ['/labs/then-now', '/labs/fort-larned', '/labs/flint-hills-fires']) {
+    await page.goto(new URL(path, origin).href); await page.locator('main header h1').waitFor();
+    const edge = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main header *')].filter(node => node.checkVisibility() && !node.matches('input[type=range]')).map(node => node.getBoundingClientRect().right)));
+    assert.ok(edge <= 900, `${path} reaches ${Math.round(edge)}`);
+  }
+});
+
+test('a year when one member is listed under two parties counts that person once', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/kansas-in-congress?year=1887', origin).href);
+  await page.getByText(/10 people served: .*One is counted under two parties/).waitFor();
+});
