@@ -21,14 +21,14 @@ Every chart follows these rules. The colors live in `app/chart-colors.mjs`, and 
 
 - Two places or two records side by side are cream (`FIRST`) and violet (`SECOND`). The second line is broken.
 - A map shaded from little to much uses the thing's own `RAMP`. Storms and earthquakes share a violet one. Dark is little, light is much.
-- Dry is brown and wet is blue. People leaving are slate and people arriving are rose.
+- Drought runs from dry orange to wet blue. The Journey and Kansas Through Time share `GROWTH_RAMP` for population change since 1980. Slate shows losses, gray shows little change and rose shows gains.
 - Never tell two things apart by color alone. Put a name on each, and break the lines with `DASHES`.
 - Before adding a color, test the whole set for people who are color-blind. Wheat, corn, sorghum and soybeans pass only because they also carry names and different dashes.
 
 ## The rules
 
 1. **Bars start at zero and use an ordinary scale.** Twice the height is twice as much. If small counts disappear, print the number, let the color show them, or draw a second picture. Never bend the bars.
-2. **Names sit on the lines and bars.** Use a legend only when they can't.
+2. **Names sit on the lines and bars.** Keep line label strokes outside the plot. When a line ends early, its label title gives the last recorded year. A series without observations has no endpoint label.
 3. **Point out the one thing worth seeing,** in words, on the chart, with its date.
 4. **Touch or the arrow keys give the exact figure,** with its date. A touch keeps the reading on screen.
 5. **A missing year is a gap,** never a zero. In bars it is hatched and says "Not recorded".

@@ -8,7 +8,7 @@ import { inAddress, keepInAddress, wholeNumber } from "../kept-in-address";
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
-import { RAMP as SHADES } from "../chart-colors.mjs";
+import { GROWTH_RAMP, RAMP as SHADES } from "../chart-colors.mjs";
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_EDGES, GROUNDWATER_LABELS, GROUNDWATER_RAMP, PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, groundwaterClass, pdsiClass, pdsiText } from "../climate-scales";
 import type { KansasStory } from "../kansas-stories";
 import { comesLater, LATER_HREF, type LaterFigures } from "./later";
@@ -18,10 +18,8 @@ import styles from "./through-time.module.css";
 
 export type TimeMap = { width: number; height: number; counties: MapCounty[]; eras: MapEra[]; through: string };
 
-// Sequential blue on the dark page; the lowest class recedes toward the surface (validated with the county pages).
 /** Layers about people. The others name their own, so that a color always means the same thing. */
 export const RAMP = SHADES.people;
-const GROWTH_RAMP = ["#dfe8f0", "#9aacbd", "#5a6a79", "#383838", "#704058", "#bf7292", "#fad3e2"] as const;
 export const NO_COUNT = "#1c2733";
 
 type Layer = {
@@ -53,7 +51,7 @@ export const LAYERS: Layer[] = [
   { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], ramp: SHADES.corn, from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
   { id: "cattle", label: "Cattle", unit: "cattle and calves on hand January 1", edges: [10000, 25000, 50000, 100000, 200000], ramp: SHADES.plain, from: 1975, to: data => Math.min(data.cattleYears[1], data.last), note: "USDA NASS county estimates of all cattle and calves on hand each January 1, feedlot cattle included. Dark, unshaded counties are years NASS did not publish separately, not zero. The southwest's big numbers are its feedlots, which grew beside the irrigated corn and sorghum that feed them." },
   { id: "poverty", label: "Poverty", unit: "of people in poverty (estimate)", edges: [8, 10, 12, 14, 17], from: 1993, to: data => data.povertyYears[1], note: "The Census Bureau's Small Area Income and Poverty Estimates: the share of each county's people living below the poverty line. These are model estimates with a 90% range, not counts; small counties' ranges are wide. Dark, unshaded counties in 1994 and 1996 are years with no county estimates, not zero. Counties with a university read higher, because poverty counts students living off campus." },
-  { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: GROWTH_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, Vintage 2025 after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Brown counties have fewer people than in 1980, teal more." },
+  { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: GROWTH_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, Vintage 2025 after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Slate shows population loss, gray shows little change and rose shows growth." },
   { id: "older", label: "Age 65 and older", unit: "of people 65 or older (estimate)", edges: [12, 15, 18, 21, 25], from: 1990, to: data => Math.min(data.olderYears[1], data.last), note: "The share of each county's people who were 65 or older on July 1, from the Census Bureau's age estimates (intercensal to 2019, Vintage 2025 after). Estimates, not counts. A county shades lighter as its older share grows, which can mean more older people or fewer young ones; the county pages show both." },
   { id: "homes", label: "New homes", unit: "new homes permitted", edges: [10, 50, 200, 1000, 3000], ramp: SHADES.plain, from: 1990, to: data => Math.min(data.homesYears[1], data.last), note: "New housing units authorized by building permits each year, from the Census Bureau's Building Permits Survey, with its estimates for permit offices that did not answer. Only places that issue permits report, and much of rural Kansas has none, so a county's count is the homes permitted in its permit places. Dark, unshaded counties had no reporting permit place that year, which is not the same as no building. A permit is permission to build, not a finished home." },
   { id: "uninsured", label: "Uninsured", unit: "of people under 65 uninsured (estimate)", edges: [6, 8, 10, 12, 15], from: 2008, to: data => data.uninsuredYears[1], note: "The Census Bureau's Small Area Health Insurance Estimates: the share of each county's people under 65 with no health insurance when surveyed. These are model estimates with a 90% range, not counts; small counties' ranges are wide. People 65 and older are not estimated, because nearly all have Medicare." },

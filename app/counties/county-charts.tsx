@@ -128,13 +128,15 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
   const tipStyle = active === null ? undefined : flip ? { right: width - (centre(active) - (kind === "line" ? 10 : slot / 2 + 6)), top: pad.top } : { left: edge, top: pad.top };
   // Names sit at the end of each line, or beside the last bar, so nobody has to match colors with a key.
   const lastRow = rows.findLastIndex(item => item.values.some(value => value !== null && value > 0));
-  const ends = !named ? [] : series.map((_, s) => {
+  const ends = !named ? [] : series.flatMap((_, s) => {
     if (kind === "stacked") {
       const under = (rows[lastRow]?.values ?? []).slice(0, s).reduce<number>((sum, value) => sum + (value ?? 0), 0);
-      return { x: centre(lastRow) + barW / 2, y: y(under + (rows[lastRow]?.values[s] ?? 0) / 2) };
+      return [{ s, x: centre(lastRow) + barW / 2, y: y(under + (rows[lastRow]?.values[s] ?? 0) / 2), through: null }];
     }
     const index = rows.findLastIndex(item => item.values[s] !== null);
-    return index < 0 ? { x: pad.left + plotW, y: y(0) } : { x: centre(index), y: y(rows[index].values[s]!) };
+    if (index < 0) return [];
+    // Keep label strokes outside the plot so they cannot extend a series across unpublished years.
+    return [{ s, x: pad.left + plotW, y: y(rows[index].values[s]!), through: index < rows.length - 1 ? rows[index].x : null }];
   });
   const nameY = spread(ends.map(end => end.y), 15, pad.top, pad.top + plotH);
   // The one thing worth seeing: the highest value of the place itself, never of what it is held against.
@@ -200,9 +202,10 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
           </g>;
         })}
         {kind === "line" && active !== null && <line x1={centre(active)} x2={centre(active)} y1={pad.top} y2={pad.top + plotH} className={styles.crosshair} />}
-        {ends.map((end, s) => <g key={series[s].key} className={styles.endName}>
-          <path d={`M${end.x + 5} ${end.y}L${pad.left + plotW + 9} ${nameY[s]}h6`} stroke={colorOf(series[s])} />
-          <text x={pad.left + plotW + 19} y={nameY[s] + 4}>{names[s]}</text>
+        {ends.map(({ s, x, y, through }, i) => <g key={series[s].key} className={styles.endName}>
+          {through && <title>{`${series[s].label} last recorded in ${through}`}</title>}
+          <path d={`M${x + 5} ${y}L${pad.left + plotW + 9} ${nameY[i]}h6`} stroke={colorOf(series[s])} />
+          <text x={pad.left + plotW + 19} y={nameY[i] + 4}>{names[s]}</text>
         </g>)}
         {best && say && <g className={styles.said} data-said>
           {kind === "line" && <circle cx={centre(best.index)} cy={y(best.value)} r={5} className={styles.saidRing} />}
