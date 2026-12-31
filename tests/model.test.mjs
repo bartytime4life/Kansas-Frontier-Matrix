@@ -23,6 +23,10 @@ async function load(path) {
 const { fromAddress, toAddress, START } = await load('app/arrive/model-address.ts');
 const { TOPICS, LOOKS, stepOf, isLive } = await load('app/arrive/topics.ts');
 const { figures, borders, gaugeNames } = await load('app/arrive/figures.ts');
+const { ROLES, roleTables } = await load('app/arrive/roles.ts');
+const { DATASET_GROUPS } = await load('app/dataset-downloads.ts');
+const { SITE_PAGES } = await load('app/site-pages.ts');
+const { OFFICIAL_CONTEXT_SOURCES } = await load('app/live-context.ts');
 const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { COUNTY_PAGES } = await load('app/county-pages.ts');
@@ -30,10 +34,10 @@ const { tables, edition } = figures(), fipsOf = slug => COUNTY_PAGES.find(item =
 const facts = change => ({ topic: null, shown: 'now', table: null, at: 0, live: null, liveDay: null, stale: false, waiting: false, near: null, warnings: [], alertsKnown: true, flow: null, gauges: null, feet: 1500, eras: [], ...change });
 
 test('an address says exactly what is shown, and nothing it does not know', () => {
-  for (const address of ['', '?topic=farms', '?topic=farms&show=corn&year=1988&place=finney&with=ford', '?topic=weather', '?topic=water&show=drought&place=riley', '?place=sumner', '?topic=history&year=1868'])
+  for (const address of ['', '?topic=farms', '?topic=farms&show=corn&year=1988&place=finney&with=ford', '?topic=weather', '?topic=water&show=drought&place=riley', '?place=sumner', '?topic=history&year=1868', '?for=farmer', '?for=farmer&place=sumner', '?for=farmer&year=1990', '?for=scientist&topic=water&show=levels', '?for=historian&topic=farms'])
     assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), address);
   assert.equal(toAddress(START, COUNTY_PAGES), '');
-  for (const [address, tidy] of [['?topic=nope&place=nowhere', ''], ['?topic=farms&show=people', '?topic=farms'], ['?year=1990', ''], ['?topic=farms&year=0', '?topic=farms'], ['?with=ford', ''], ['?place=ford&with=ford', '?place=ford'], ['?topic=farms&show=__proto__&year=1e9', '?topic=farms']])
+  for (const [address, tidy] of [['?topic=nope&place=nowhere', ''], ['?for=nobody', ''], ['?for=farmer&topic=farms', '?for=farmer'], ['?for=__proto__', ''], ['?topic=farms&show=people', '?topic=farms'], ['?year=1990', ''], ['?topic=farms&year=0', '?topic=farms'], ['?with=ford', ''], ['?place=ford&with=ford', '?place=ford'], ['?topic=farms&show=__proto__&year=1e9', '?topic=farms']])
     assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), tidy, address);
 });
 
@@ -99,4 +103,15 @@ test('the history years are exactly the ones whose last day shows new county lin
 
 test('the warmth sentence fits a cold year as well as a warm one', () => {
   assert.doesNotMatch(LOOKS.warmth.most, /above|below/);
+});
+
+test('each kind of work offers only maps, pages, layers and tables the site has', () => {
+  const tables = roleTables(DATASET_GROUPS).map(item => item.id), pages = SITE_PAGES.map(item => item.href), layers = OFFICIAL_CONTEXT_SOURCES.map(item => item.id);
+  assert.equal(new Set(ROLES.map(role => role.id)).size, ROLES.length);
+  for (const { id, views, open, data, county } of ROLES) {
+    assert.ok(views.length >= 3 && views.length <= 6, id); assert.equal(open.length, 3, id); assert.ok(TOPICS.some(topic => topic.id === county), id);
+    for (const { topic, shown } of views) assert.ok(TOPICS.find(item => item.id === topic).options.includes(shown), `${id} ${topic} ${shown}`);
+    for (const set of data) assert.ok(tables.includes(set), `${id} ${set}`);
+    for (const { href } of open) { const url = new URL(href, 'http://x'); if (url.pathname === '/') { for (const layer of url.searchParams.get('ctx').split(',')) assert.ok(layers.includes(layer), `${id} ${layer}`); } else assert.ok(pages.includes(url.pathname), `${id} ${href}`); }
+  }
 });

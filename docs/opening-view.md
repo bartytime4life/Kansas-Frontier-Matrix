@@ -11,7 +11,7 @@ The front door is one screen: Kansas as one solid block of land, with three cont
 | `/?map=expert`, `/explorer` | The expert map (`app/page.tsx`) |
 | `/?` and anything after it: saved, shared and embedded views of the older map | The expert map, exactly as before |
 
-The model keeps what it shows in its address: `topic`, `show` (the choice inside a topic), `year`, `place` and `with` (the county it is compared with). `app/arrive/model-address.ts` reads and writes it. A latest year is left out, so a kept link moves on when new figures come out. A word it doesn't know is ignored. People keep these addresses, so the ids in `app/arrive/topics.ts` must not change. A step inside the model at `/` first gives that step the address `/kansas`, because Back to a bare `/` could otherwise be answered with the expert map's data.
+The model keeps what it shows in its address: `for` (a kind of work), `topic`, `show` (the choice inside a topic), `year`, `place` and `with` (the county it is compared with). `app/arrive/model-address.ts` reads and writes it. A latest year is left out, so a kept link moves on when new figures come out. A word it doesn't know is ignored. People keep these addresses, so the ids in `app/arrive/topics.ts` and `app/arrive/roles.ts` must not change. A step inside the model at `/` first gives that step the address `/kansas`, because Back to a bare `/` could otherwise be answered with the expert map's data.
 
 ## The six topics
 
@@ -37,6 +37,15 @@ Rules the words and colors keep:
 - A color belongs to the legend. The hills shade it a little; the time of day does not change it.
 
 `node scripts/prepare-well-records.mjs` rebuilds the well records per county and year from the Kansas Geological Survey's WWC5 file.
+
+## Kansas for your work
+
+The first screen offers eight kinds of work: farmer, engineer, scientist, economist, government official, historian, archaeologist and teacher. Choosing one replaces the six topics with up to six maps picked for it, and opens a card with three pages, the tables to download and, where needed, what the records can't do. "See the county" then opens the part of the county page that fits. "Change work" goes back.
+
+- `app/arrive/roles.ts` holds all of it. A new kind of work is one more entry, made only of maps, pages, map layers and tables the site already has; `tests/model.test.mjs` checks each one.
+- A role changes what is offered first. It hides nothing, asks for nothing and is kept only in the address (`/kansas?for=farmer`), not on the device or the server.
+- Where eight buttons don't fit, one list holds them, and the card opens from "Tools and data".
+- Archaeologists are told that places of archaeological sites are left out on purpose. No role may offer them.
 
 ## The card
 
