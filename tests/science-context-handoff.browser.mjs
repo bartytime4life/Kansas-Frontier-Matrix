@@ -151,8 +151,8 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     await capture('directory');
     await openLink(sunlight);
     await p.wait(`location.pathname==='/labs/sunlight-and-sky' && document.querySelector('#sunlight-day input[type=date]')?.value==='2024-02-29'`, 'the NASA inspector consumes its same calendar label');
-    assert.equal(await p.evaluate(`(${setting('Primary area')}).value`), 'wichita');
-    assert.equal(await p.evaluate(`(${setting('Comparison area')}).value`), 'wichita');
+    assert.equal(await p.evaluate(`(${setting('First area')}).value`), 'wichita');
+    assert.equal(await p.evaluate(`(${setting('Second area')}).value`), 'wichita');
     await chooseDestination('soil', 2);
     await p.wait(`document.querySelector('#science-handoff-note')?.textContent.includes('choose a soil station')`, 'the unmatched soil site is explicit before navigation');
     assert.equal(await p.evaluate(`new URL((${open}).href).searchParams.has('station')`), false);
