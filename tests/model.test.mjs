@@ -61,8 +61,17 @@ test('every table has all 105 counties, only years with figures, and never a zer
 test('wells and mines counts the Drill\'s own holes, says what has no date, and keeps people out of old mines', () => {
   const { years, by, state } = tables.deep, at = years.length - 1, holes = fips => answerFor(fips, facts({ topic: 'ground', shown: 'deep', table: tables.deep }));
   assert.equal(years[0], 1900); assert.ok(state[at] > 330_000 && state[at] < 435_713); assert.equal(state[at], Object.values(by).reduce((sum, row) => sum + row[at], 0));
+  const { source, counties } = native('../app/arrive/deep-wells.generated.json');
+  const undated = Object.values(counties).reduce((sum, row) => sum + row.undated, 0);
+  assert.equal(Object.keys(counties).length, 105);
+  assert.equal(state[0], 136, 'the first cumulative point includes 63 earlier holes');
+  assert.equal(source.earlier, 63);
+  assert.equal(state[at], 339766);
+  assert.equal(state[at] + undated + source.thisYear + source.outside, source.holes);
   for (const row of Object.values(by)) assert.ok(row.every((value, i) => !i || value >= row[i - 1]), 'a hole stays drilled');
-  const crawford = holes(fipsOf('crawford')).text; assert.match(crawford, /no date\. The state’s maps also show about 265 old coal mines and \d+ pits\. Old mines are dangerous\. Stay out\./);
+  const crawford = holes(fipsOf('crawford')).text;
+  assert.match(crawford, /by year-end, 1900\./);
+  assert.match(crawford, /no date\. Maps copied in 2026 show about 265 old coal mines and \d+ pits\. Old mines are dangerous\. Stay out\./);
   assert.doesNotMatch(holes(fipsOf('barton')).text, /coal/); assert.doesNotMatch(JSON.stringify(tables.deep), /lease|operator|compan/i);
 });
 

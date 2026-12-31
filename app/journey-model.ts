@@ -1,6 +1,6 @@
 // The Kansas journey: eleven chapters, what the 3D map shows at each point of a chapter, and what each one says about the
 // visitor's county. Pure functions over the released figures, shared by the page, the scene and the tests.
-import { RAMP } from "./chart-colors.mjs";
+import { GROWTH_RAMP, RAMP } from "./chart-colors.mjs";
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_RAMP, PDSI_RAMP, divergingClass, groundwaterClass, pdsiClass, PDSI_LABELS } from "./climate-scales";
 
 export const DUST = [1930, 1940] as const, FLOOD = [1949, 1953] as const;
@@ -95,7 +95,7 @@ export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
   }
   if (id === "dust") {
     const i = stepAt(t, DUST[1] - DUST[0] + 1);
-    return frame(i, String(DUST[0] + i), "Color: drought for the year (orange is dry, teal is wet)", ({ drought }) => {
+    return frame(i, String(DUST[0] + i), "Color: drought for the year (orange is dry, blue is wet)", ({ drought }) => {
       const kind = pdsiClass(drought[i]);
       return [6, PDSI_RAMP[kind], PDSI_LABELS[kind].replace(/ \(.*/, "").toLowerCase()];
     });
@@ -123,7 +123,7 @@ export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
   if (id === "now") return frame("", "", "", quiet);
   if (id === "yours") return frame("", "", "", quiet, { lines: "1890-12-31" });
   return frame(i, String(data.growthYears[0] + i), "Up: more people than in 1980. Down: fewer", ({ growth }) =>
-    [Math.abs(growth[i]) < 1 ? 1 : growth[i] * 1.5, PDSI_RAMP[divergingClass(GROWTH_EDGES, growth[i])], `${signed(growth[i])} since 1980`]);
+    [Math.abs(growth[i]) < 1 ? 1 : growth[i] * 1.5, GROWTH_RAMP[divergingClass(GROWTH_EDGES, growth[i])], `${signed(growth[i])} since 1980`]);
 }
 
 const highest = <T,>(rows: readonly T[], value: (row: T) => number) => rows.reduce((best, row) => value(row) > value(best) ? row : best);

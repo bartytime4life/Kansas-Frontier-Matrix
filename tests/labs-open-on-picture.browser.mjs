@@ -120,12 +120,41 @@ test('a picture beside its words leaves room for them on a narrow computer scree
   for (const path of ['/labs/then-now', '/labs/fort-larned', '/labs/flint-hills-fires']) {
     await page.goto(new URL(path, origin).href); await page.locator('main header h1').waitFor();
     const edge = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main header *')].filter(node => node.checkVisibility() && !node.matches('input[type=range]')).map(node => node.getBoundingClientRect().right)));
+    const heading = await page.locator('main header h1').boundingBox();
+    const frame = await page.locator('main header h1 + div > div').first().boundingBox();
+    assert.ok(frame.x + frame.width + 40 <= heading.x, `${path} needs room between the picture and heading`);
     assert.ok(edge <= 900, `${path} reaches ${Math.round(edge)}`);
   }
 });
 
 test('a year when one member is listed under two parties counts that person once', { timeout: 60000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
-  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/kansas-in-congress?year=1887', origin).href);
-  await page.getByText(/10 people served: .*One is counted under two parties/).waitFor();
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  for (const year of [1887, 1889]) {
+    await page.goto(new URL(`/labs/kansas-in-congress?year=${year}`, origin).href);
+    await page.getByText(new RegExp(`${year}, 10 people served: .*One is counted under two parties`)).waitFor();
+  }
+});
+
+test('a recorded zero, an absent county figure and a small gas reading stay distinct', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  for (const [query, value, summary] of [
+    ['year=2001&county=20021', '0 barrels', /recorded 0 barrels\.$/],
+    ['year=2025&county=20209', 'none listed', /no oil is listed/],
+    ['year=2025&county=20035&product=gas', '3,611 thousand cubic feet', /3,611 thousand cubic feet/],
+  ]) {
+    await page.goto(new URL(`/labs/black-gold?${query}`, origin).href);
+    await page.locator('main header [role=status]').filter({ hasText: summary }).waitFor();
+    assert.ok((await page.locator(PICTURE).getAttribute('aria-valuetext')).endsWith(`: ${value}`));
+  }
+});
+
+test('selecting a post office with no recorded closing year preserves the dotted line', async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000);
+  await page.goto(new URL('/labs/ghost-towns', origin).href);
+  await page.getByRole('combobox', { name: 'Post office', exact: true }).selectOption('145407');
+  const line = page.locator('main header b[data-here][data-open]');
+  assert.match(await line.evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
 });

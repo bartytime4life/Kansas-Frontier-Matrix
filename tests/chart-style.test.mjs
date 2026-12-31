@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { componentHarness, findNode } from './component-harness.mjs';
 import { DASHES, FIRST, RAMP, SECOND, THING } from '../app/chart-colors.mjs';
 import { CROP_COLORS } from '../app/labs/crop-colors.mjs';
 
@@ -33,4 +34,35 @@ test('no bar or column is drawn on a square-root or doubling scale', async () =>
   const stand = await read('app/kansas-through-time/time-stand.ts');
   for (const line of stand.split('\n').filter(line => line.includes('rise:'))) assert.doesNotMatch(line.match(/rise: .*?(?=, share:)/)?.[0] ?? '', /sqrt|log/);
   for (const path of ['app/journey-model.ts', 'app/counties/county-charts.tsx', 'app/kansas-through-time/time-explorer.tsx']) assert.doesNotMatch(await read(path), /Math\.(sqrt|log2?|log1p)\(/, path);
+});
+
+test('the Journey and Through Time agree on population change and describe the colors they show', async () => {
+  const scales = (await componentHarness('app/climate-scales.ts', {})).exports;
+  const { frameAt } = (await componentHarness('app/journey-model.ts', { './climate-scales': scales })).exports;
+  const { LAYERS, shadeOf } = (await componentHarness('app/kansas-through-time/time-explorer.tsx', {
+    '../climate-scales': scales, '../kansas-county-map-view': {}, './later': {}, './stories': {}, './time-stage': {}, './through-time.module.css': {},
+  })).exports;
+  const layer = LAYERS.find(item => item.id === 'growth');
+  const counties = [-46, -20, -10, 0, 10, 35, 100].map((value, i) => ({ fips: String(i), growth: [value], drought: [4] }));
+  const data = { counties, growthYears: [1980, 1980] };
+  const change = frameAt(data, 'split', 0), drought = frameAt(data, 'dust', 0);
+  for (const county of counties) assert.equal(change.colors[county.fips], shadeOf(layer, county.growth[0]));
+  assert.match(layer.note, /slate.*gray.*rose/i);
+  assert.match(drought.unit, /blue is wet/i);
+  assert.equal(drought.colors['0'], scales.PDSI_RAMP.at(-1));
+});
+
+test('county line labels leave trailing gaps open and never point to zero for an absent series', async () => {
+  const h = await componentHarness('app/counties/county-charts.tsx', { './counties.module.css': { default: { endName: 'endName', baseline: 'baseline' } } });
+  const tree = h.render(h.exports.CountyChart, {
+    label: 'Trailing gaps', kind: 'line', series: ['A', 'B', 'C'].map(key => ({ key, label: key })),
+    rows: [{ x: '1998', values: [1, null, 2] }, { x: '1999', values: [null, null, 1] }, { x: '2000', values: [null, null, 0] }],
+  });
+  const right = findNode(tree, node => node.type === 'line' && node.props.className === 'baseline').props.x2;
+  const label = name => findNode(tree, node => node.props?.className === 'endName' && findNode(node, child => child.type === 'text' && child.props.children === name));
+  const leader = findNode(label('A'), node => node.type === 'path');
+  assert.ok(Number(leader.props.d.match(/^M([\d.]+)/)[1]) >= right);
+  assert.match(findNode(label('A'), node => node.type === 'title').props.children, /1998/);
+  assert.equal(label('B'), undefined);
+  assert.ok(label('C'), 'a recorded zero is a real endpoint');
 });

@@ -21,7 +21,7 @@ The model keeps what it shows in its address: `for` (a kind of work), `topic`, `
 | Water | River gauges, drought | River flow since 1896, winter water levels in wells since 1961 |
 | Farms | | Wheat since 1926, soybeans since 1940, corn since 1958, cattle since 1975 |
 | People | | People since 1860, jobs since 1998, new homes since 1990 |
-| Ground | Hills | Water well records since 1975, holes drilled for oil and gas since 1900 (with pits, quarries and old coal mines), earthquakes since 1981 |
+| Ground | Hills | Water well records since 1975, cumulative oil and gas holes by year-end starting with 1900 (with separate pit, quarry and mine counts), earthquakes since 1981 |
 | History | Today's counties | County lines since 1855, and a link to Kansas through time |
 
 Only one topic is ever on the land. `app/arrive/topics.ts` holds each choice's colors, words and source. The yearly figures come from the site's released tables (`app/arrive/figures.ts`). The page carries only the table its address asks for; the others come one at a time from `/api/kansas-figures`, under an address that changes when a figure does.
@@ -36,9 +36,17 @@ Rules the words and colors keep:
 - History says when lines were drawn. It never says whose land a county was.
 - A color belongs to the legend. The hills shade it a little; the time of day does not change it.
 
-`node scripts/prepare-well-records.mjs` rebuilds the well records per county and year from the Kansas Geological Survey's WWC5 file. `node scripts/prepare-deep-wells.mjs` rebuilds "Wells and mines" from the Drill's own files, so the two always agree.
+`node scripts/prepare-well-records.mjs` rebuilds the well records per county and year from the Kansas Geological Survey's WWC5 file. `node scripts/prepare-deep-wells.mjs` rebuilds "Wells and mines" from the Drill’s own files and assigns records to the current county boundaries.
 
-"Wells and mines" adds up every dated oil and gas hole from the first to the year shown. The card says how many more have no date, and about how many old coal mines, pits and quarries the state has on its maps in the county. It gives no place for any of them and says to stay out of old mines. Its link opens the Drill, at the middle of the chosen county if there is one.
+"Wells and mines" counts dated holes in each county through the end of the selected year.
+The first point includes earlier holes. In the December 16, 2026 snapshot, 63 of the 136 holes
+in the 1900 total predate 1900. The 339,766 dated holes through 2025, 95,297 undated records,
+643 later records and 7 outside the county polygons reconcile to 435,713 source records.
+Mine and pit estimates come from maps in that snapshot and stay fixed as the year changes.
+The Kansas Geological Survey supplies well and quarry records. Coal mine outlines come from
+the Kansas Department of Health and Environment.
+
+The card lists undated holes separately and warns visitors to stay out of old mines. It shows only county totals. The Drill opens at the center of the selected county.
 
 ## Kansas for your work
 

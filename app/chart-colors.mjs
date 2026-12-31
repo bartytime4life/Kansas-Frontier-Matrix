@@ -16,6 +16,9 @@ export const FIRST = '#f1ede2', SECOND = '#a37bff';
 /** The second to sixth broken line, so a line is known without its color. The first is whole. */
 export const DASHES = Object.freeze([undefined, '7 4', '2 4', '11 4 2 4', '5 3', '1 5']);
 
+/** Population change since 1980. The middle class covers little change in either direction. */
+export const GROWTH_RAMP = Object.freeze(['#dfe8f0', '#9aacbd', '#5a6a79', '#383838', '#704058', '#bf7292', '#fad3e2']);
+
 /** Little to much of one thing, on a map. Each runs from near the page's own dark to light, so it reads without color. */
 export const RAMP = Object.freeze({
   people: ['#4a2c3b', '#704058', '#985873', '#bf7292', '#e58fb1', '#fad3e2'],
