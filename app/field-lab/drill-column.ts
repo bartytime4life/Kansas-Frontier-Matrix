@@ -27,12 +27,12 @@ const SHARED = `precision highp sampler2DArray; uniform sampler2DArray tiles; un
 const float TURNS = 3.0; const float PI = 3.14159265;
 vec2 tileAt(float turn, float feet) { return vec2(turn * TURNS, feet * TURNS / (2.0 * PI * radius)); }
 /** The feet, nudged a little so a contact between two layers looks like ground and not like a ruled line. */
-float nudged(float turn, float feet) { return clamp(feet + (textureLod(tiles, vec3(turn, feet / (radius * 9.0), 1.0), 3.0).a - 0.5) * radius * 0.13, 0.0, total * 0.99999); }
+float nudged(float turn, float feet) { return clamp(feet + (textureLod(tiles, vec3(turn, feet / (radius * 9.0), 1.0), 3.0).a - 0.5) * min(radius, total * 0.25) * 0.13, 0.0, total * 0.99999); }
 int layerOf(float feet) { return clamp(int(texelFetch(where, ivec2(int(feet / total * 2048.0), 0), 0).r + 0.5), 0, count - 1); }
 `;
 const VERTEX = `${SHARED} uniform float cap; out float turn; out float feet; out vec3 face; out vec3 spot;
 void main() { turn = uv.x + spin; feet = (1.0 - uv.y) * total; int at = layerOf(nudged(turn, feet)); vec4 row = texelFetch(layers, ivec2(0, at), 0);
-  float rough = row.z, bump = row.x < -0.5 ? -0.1 : (textureLod(tiles, vec3(tileAt(turn, feet), row.x), 2.0).g - 0.35) * rough; face = vec3(position.x, 0.0, position.z);
+  float rough = row.z, bump = row.x < -1.5 ? 0.0 : row.x < -0.5 ? -0.1 : (textureLod(tiles, vec3(tileAt(turn, feet), row.x), 2.0).g - 0.35) * rough; face = vec3(position.x, 0.0, position.z);
   vec3 p = vec3(position.x * radius * (1.0 + bump), -feet, position.z * radius * (1.0 + bump));
   if (cap > 0.5) { p = vec3(position.x * radius, -feet, position.z * radius); face = vec3(0.0, 1.0, 0.0); }
   vec4 world = modelMatrix * vec4(p, 1.0); spot = world.xyz; gl_Position = projectionMatrix * viewMatrix * world; }`;
@@ -43,6 +43,12 @@ void main() {
   float d = cap > 0.5 ? 0.0 : nudged(turn, feet); int at = layerOf(d); vec4 row = texelFetch(layers, ivec2(0, at), 0), first = texelFetch(layers, ivec2(1, at), 0), other = texelFetch(layers, ivec2(2, at), 0);
   vec2 place = cap > 0.5 ? spot.xz / radius * 0.55 : tileAt(turn, feet); vec2 dx = dFdx(place), dy = dFdy(place);
   vec3 up = cap > 0.5 ? vec3(0.0, 1.0, 0.0) : normalize(face), side = normalize(cross(vec3(0.0, 1.0, 0.0), up + vec3(1e-4, 0.0, 0.0))), down = cap > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, -1.0, 0.0);
+  // Plain rock: lit like the rest, with no grain, because nobody wrote down what it is.
+  if (row.x < -1.5) { vec3 key0 = normalize(vec3(-0.62, 0.5, 0.72)); float lit0 = max(0.0, dot(up, key0)), rim0 = pow(1.0 - max(0.0, dot(up, normalize(cameraPosition - spot))), 2.5), line = cap > 0.5 || first.a < 0.5 ? 1.0 : smoothstep(0.0, radius * 0.07, d - first.a);
+    vec3 plain = first.rgb * (vec3(1.0, 0.93, 0.82) * lit0 * 1.5 + vec3(0.16, 0.17, 0.2) + vec3(1.0, 0.72, 0.42) * rim0 * 0.5) * mix(0.4, 1.0, line); plain *= 1.0 + 0.7 * fresh * exp(-(reach - feet) / (radius * 0.5)); if (chosen > -0.5) plain *= abs(chosen - float(at)) < 0.5 ? 1.25 : 0.4; color = vec4(plain * shade, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+    return; }
   if (row.x < -0.5) { float dash = step(0.5, fract(place.y * 5.0)); color = vec4(vec3(0.012, 0.011, 0.010) * (1.0 + dash), 1.0); 
 #include <colorspace_fragment>
     return; }
@@ -66,7 +72,7 @@ const ROUGH: Record<Ground, number> = { soil: 0.16, clay: 0.05, sand: 0.05, silt
 export function groundColumn(THREE: Three, shelf: Shelf, log: DrillLog) {
   const { layers, depth } = log, rows = new Float32Array(layers.length * 3 * 4), linear = (color: readonly [number, number, number]) => new THREE.Color().setRGB(...color, THREE.SRGBColorSpace).toArray();
   layers.forEach((layer, i) => {
-    rows.set([layer.words === null ? -1 : groundIndex(layer.ground), layer.second ? groundIndex(layer.second) : -1, ROUGH[layer.ground], layer.hard, ...linear(layer.color), layer.top, ...linear(layer.secondColor), layer.bottom], i * 12);
+    rows.set([layer.bare ? -2 : layer.words === null ? -1 : groundIndex(layer.ground), layer.second ? groundIndex(layer.second) : -1, ROUGH[layer.ground], layer.hard, ...linear(layer.color), layer.top, ...linear(layer.secondColor), layer.bottom], i * 12);
   });
   const where = new Float32Array(2048); for (let i = 0, at = 0; i < 2048; i++) { while (at < layers.length - 1 && ((i + 0.5) / 2048) * depth >= layers[at].bottom) at++; where[i] = at; }
   const table = (data: Float32Array, width: number, height: number, format: typeof THREE.RGBAFormat | typeof THREE.RedFormat) => { const made = new THREE.DataTexture(data, width, height, format, THREE.FloatType); made.needsUpdate = true; return made; };

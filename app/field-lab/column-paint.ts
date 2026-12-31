@@ -17,6 +17,7 @@ export function columnPainter(draw: CanvasRenderingContext2D) {
       if (layer.top >= reach) break; const y = top + layer.top * scale, tall = (Math.min(reach, layer.bottom) - layer.top) * scale; if (y > height || y + tall < 0) continue;
       draw.save(); draw.beginPath(); draw.rect(x - half, y, half * 2, tall + 0.6); draw.clip();
       if (layer.words === null) { draw.fillStyle = "#0c0a08"; draw.fillRect(x - half, y, half * 2, tall); }
+      else if (layer.bare) { draw.fillStyle = `rgb(${layer.color.map(part => Math.round(part * 255)).join(" ")})`; draw.fillRect(x - half, y, half * 2, tall + 1); draw.fillStyle = "rgba(0, 0, 0, .5)"; if (i) draw.fillRect(x - half, y, half * 2, 1.4); }
       else { const fill = draw.createPattern(tileOf(layer.ground, layer.color, layer.second, layer.secondColor), "repeat")!, zoom = Math.max(0.35, (half * 2) / TILE); fill.setTransform(new DOMMatrix([zoom, 0, 0, zoom, x - half, top])); draw.fillStyle = fill; draw.fillRect(x - half, y, half * 2, tall + 1); draw.fillStyle = "rgba(0, 0, 0, .45)"; draw.fillRect(x - half, y, half * 2, 1.4); if (chosen !== null && chosen !== i) { draw.fillStyle = "rgba(5, 4, 3, .66)"; draw.fillRect(x - half, y, half * 2, tall + 1); } }
       draw.restore();
     }

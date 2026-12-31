@@ -1,13 +1,14 @@
 // The Drill without 3D graphics: the same steps, drawn flat, with the same ground tiles, clock and hands. It answers the
 // same calls as the 3D scene, so the page around it does not change.
 import { inside } from "./place";
+import { LONG_VIEW } from "./deep-model";
 import { feetAfter, GROUNDS, layerAt, planRun, secondsTo, type DrillLog, type Run } from "./drill-model";
 import { columnPainter } from "./column-paint";
 import { radiusOf, windowOf } from "./drill-size";
 import type { DrillScene, Inset, Layout, startDrill } from "./drill-scene";
 
 /** Where the visitor was when the 3D graphics stopped, so the flat drill carries on from there. */
-export type DrillMoment = Readonly<{ log: DrillLog; last: DrillLog | null; feet: number; table: "guess" | "last" | null; inset: Inset | null }>;
+export type DrillMoment = Readonly<{ log: DrillLog; last: DrillLog | null; feet: number; table: "guess" | "last" | null; /** The deep hole, when the visitor had gone on to it. */ far?: DrillLog | null; guessed?: number; inset: Inset | null }>;
 type Options = Omit<Parameters<typeof startDrill>[0], "onLost"> & { from?: () => DrillMoment | null };
 const clamp = (value: number) => Math.min(1, Math.max(0, value)), smooth = (t: number) => { const x = clamp(t); return x * x * (3 - 2 * x); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -21,12 +22,18 @@ export async function startFlatDrill({ host, map, ground, spots, cities, reduced
 
   const { tileOf, column: paintColumn } = columnPainter(draw), column = (log: DrillLog, x: number, top: number, half: number, scale: number, reach: number) => paintColumn(log, x, top, half, scale, reach, height, chosen);
 
-  let stage: Layout["stage"] = "map", aimed: { x: number; y: number } | null = null, now: DrillLog | null = null, last: DrillLog | null = null, run: Run = { seconds: 1, stops: [[0, 0]] }, ran = 0, feet = 0, lift = 0, held = false, beside: "guess" | "last" = "guess", chosen: number | null = null, inset: Inset = { top: 80, right: 20, bottom: 120, left: 20 }, width = 1, height = 1, frame = 0, before = 0, disposed = false;
+  let stage: Layout["stage"] = "map", aimed: { x: number; y: number } | null = null, now: DrillLog | null = null, last: DrillLog | null = null, run: Run = { seconds: 1, stops: [[0, 0]] }, ran = 0, feet = 0, lift = 0, held = false, beside: "guess" | "last" = "guess", chosen: number | null = null, inset: Inset = { top: 80, right: 20, bottom: 120, left: 20 }, width = 1, height = 1, frame = 0, before = 0, disposed = false, far: DrillLog | null = null, long = LONG_VIEW, guessed = 0;
   const paint = () => {
     const ratio = Math.min(2, devicePixelRatio || 1); draw.setTransform(ratio, 0, 0, ratio, 0, 0); draw.fillStyle = "#050403"; draw.fillRect(0, 0, width, height); const wide = Math.max(60, width - inset.left - inset.right), tall = Math.max(60, height - inset.top - inset.bottom), middle = inset.left + wide / 2;
     if (stage === "map" || !now) {
       const { zoom, x: left, y: top } = fit(); draw.drawImage(land, left, top, map.width * zoom, map.height * zoom); if (aimed) { draw.strokeStyle = "#fff3d6"; draw.lineWidth = 4; draw.beginPath(); draw.arc(left + aimed.x * zoom, top + aimed.y * zoom, 14, 0, 7); draw.stroke(); }
       onLayout({ stage: "map", feet, ring: null, ground: 0, yOf: () => 0, now: null, beside: null, settled: true, names: cities.map(([name, x, y]) => ({ name, x: left + x * zoom, y: top + y * zoom })) }); return;
+    }
+    if (stage === "deep" && far) {
+      const ground = inset.top + 14, scale = (tall - 14) / (long * 1.02), half = Math.max(7, Math.min(long * 0.036 * scale, wide / 11)), x = middle + half * 2, aside = half * 4.2;
+      draw.fillStyle = "#17120c"; draw.fillRect(0, ground - 2, width, 2); column(now, x - aside, ground, half, scale, 1e9); column(far, x, ground, half, scale, feet);
+      if (feet < far.depth) { draw.fillStyle = "#dfe5e9"; draw.fillRect(x - half * 1.25, ground + feet * scale - half * 0.5, half * 2.5, half * 0.5); draw.fillStyle = "#d8a24a"; for (let i = 0; i < 7; i++) draw.fillRect(x - half * 1.2 + (((i / 7 + ran * 0.4) % 1) * half * 2.3), ground + feet * scale - 1, half * 0.2, half * 0.16); }
+      const line = (at: number, bottom: number) => ({ x: at, top: ground, bottom, half }); onLayout({ stage, feet, ring: line(x, ground + feet * scale), ground, yOf: depth => ground + depth * scale, now: line(x, ground + far.depth * scale), beside: line(x - aside, ground + now.depth * scale), names: [], settled: true }); return;
     }
     const rise = smooth(lift), compared = stage === "table" && beside === "last" && last ? last : null, tallest = Math.max(now.depth, compared?.depth ?? 0), r = Math.max(radiusOf(now.depth), compared ? radiusOf(compared.depth) : 0), view = Math.max(windowOf(now.depth), (r * 2.9 * tall) / wide), seen = Math.max(tallest * 1.06, (r * 5.6 * tall) / wide), scale = tall / mix(view, seen, rise), begun = smooth(ran / 1.3), half = r * scale, apart = Math.max(r * 3.4 * scale, compared ? 128 : 0);
     const x = mix(middle, middle + apart / 2, rise), bit = mix(inset.top + tall * mix(0.24, 0.7, begun), inset.top + tall, rise), top = bit - feet * scale;
@@ -39,23 +46,29 @@ export async function startFlatDrill({ host, map, ground, spots, cities, reduced
   const tick = (time: number) => {
     frame = 0; if (disposed) return; const passed = before ? Math.min(0.1, (time - before) / 1000) : 1 / 60; before = time; let moving = false;
     if (stage === "hole" && now && held && feet < now.depth) { ran += passed; feet = Math.min(now.depth, feetAfter(run, ran)); moving = true; report(); }
+    if (stage === "deep" && far) {
+      if (held && feet < far.depth) { ran += passed; feet = Math.min(far.depth, feetAfter(run, ran)); moving = true; report(); }
+      const goal = feet >= far.depth - 1e-6 ? Math.max(far.depth, guessed, 400) * 1.08 : Math.max(LONG_VIEW, feet * 1.06); long = reduced || Math.abs(goal - long) < 4 ? goal : long + (goal - long) * (1 - Math.exp(-3 * passed)); if (long !== goal) moving = true;
+    }
     if (stage === "table" && lift < 1) { lift = reduced ? 1 : Math.min(1, lift + passed / 1.6); moving = lift < 1; }
     paint(); if (moving) frame = requestAnimationFrame(tick); else before = 0;
   };
-  const report = () => { const done = feet >= now!.depth - 1e-6; if (done) { feet = now!.depth; held = false; } onFeet(feet, layerAt(now!.layers, Math.max(0, feet - 1e-6)), done); };
+  const report = () => { const log = stage === "deep" ? far! : now!, done = feet >= log.depth - 1e-6; if (done) { feet = log.depth; held = false; } onFeet(feet, layerAt(log.layers, Math.max(0, feet - 1e-6)), done); };
   const wake = () => { if (!frame && !disposed) frame = requestAnimationFrame(tick); };
   const size = () => { width = Math.max(1, host.clientWidth); height = Math.max(1, host.clientHeight); const ratio = Math.min(2, devicePixelRatio || 1); canvas.width = width * ratio; canvas.height = height * ratio; wake(); }, watch = new ResizeObserver(size);
   const fit = () => { const wide = width - inset.left - inset.right, tall = height - inset.top - inset.bottom, zoom = Math.min(wide / map.width, tall / map.height); return { zoom, x: inset.left + (wide - map.width * zoom) / 2, y: inset.top + (tall - map.height * zoom) / 2 }; };
   canvas.addEventListener("click", event => { if (stage !== "map") return; const box = canvas.getBoundingClientRect(), { zoom, x: left, y: top } = fit(), x = (event.clientX - box.left - left) / zoom, y = (event.clientY - box.top - top) / zoom; if (map.counties.some(county => inside(county.path, x, y))) onPick(x, y); });
   const from = asked?.();
-  if (from) { now = from.log; last = from.last; run = planRun(now); if (from.inset) inset = from.inset; feet = from.table ? now.depth : Math.min(now.depth, from.feet); ran = secondsTo(run, feet); if (from.table) { stage = "table"; beside = from.table; lift = 1; } else stage = "hole"; }
+  if (from) { now = from.log; last = from.last; run = planRun(now); if (from.inset) inset = from.inset; feet = from.table ? now.depth : Math.min(now.depth, from.feet); ran = secondsTo(run, feet); if (from.table) { stage = "table"; beside = from.table; lift = 1; } else stage = "hole"; if (from.far) { far = from.far; run = planRun(far); feet = Math.min(far.depth, from.feet); ran = secondsTo(run, feet); guessed = from.guessed ?? 0; stage = "deep"; } }
   size(); watch.observe(host);
   return {
     aim(spot) { aimed = spot; wake(); },
-    async descend(log) { for (const layer of log.layers) if (GROUNDS.includes(layer.ground) && layer.words !== null) { tileOf(layer.ground, layer.color, layer.second, layer.secondColor); await new Promise(done => setTimeout(done)); } if (now) last = now; now = log; run = planRun(log); ran = feet = lift = 0; held = false; chosen = null; stage = "hole"; wake(); },
-    hold(on) { if (stage === "hole") { held = on; before = 0; wake(); } },
-    step() { if (stage !== "hole" || !now) return; const next = run.stops.find(([, depth]) => depth > feet + 1e-6); if (next) { [ran, feet] = next; report(); wake(); } },
-    table(what) { beside = what; if (stage !== "table") { stage = "table"; lift = 0; } wake(); }, choose(layer) { chosen = layer; wake(); }, map() { stage = "map"; aimed = null; held = false; wake(); }, inset(next) { inset = next; wake(); },
+    async descend(log) { for (const layer of log.layers) if (GROUNDS.includes(layer.ground) && layer.words !== null) { tileOf(layer.ground, layer.color, layer.second, layer.secondColor); await new Promise(done => setTimeout(done)); } far = null; if (now) last = now; now = log; run = planRun(log); ran = feet = lift = 0; held = false; chosen = null; stage = "hole"; wake(); },
+    hold(on) { if (stage === "hole" || stage === "deep") { held = on; before = 0; wake(); } },
+    deepen(log) { far = log; run = planRun(log); ran = feet = guessed = 0; long = LONG_VIEW; held = false; chosen = null; stage = "deep"; wake(); return Promise.resolve(); },
+    mark(next) { guessed = next; wake(); },
+    step() { if ((stage !== "hole" && stage !== "deep") || !now) return; const next = run.stops.find(([, depth]) => depth > feet + 1e-6); if (next) { [ran, feet] = next; report(); wake(); } },
+    table(what) { beside = what; if (stage !== "table") { stage = "table"; lift = 0; } wake(); }, choose(layer) { chosen = layer; wake(); }, map() { far = null; stage = "map"; aimed = null; held = false; wake(); }, inset(next) { inset = next; wake(); },
     dispose() { disposed = true; cancelAnimationFrame(frame); watch.disconnect(); canvas.remove(); },
   };
 }

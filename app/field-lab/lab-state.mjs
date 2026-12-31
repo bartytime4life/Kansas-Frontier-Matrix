@@ -1,6 +1,7 @@
 // Which instrument is in hand, and how it is set. The address bar, copied links and the notebook all use this one form.
 // A link never carries the answer: it opens the same place, months, mud, size or river and waits for a guess.
-/** @typedef {{ tool: 'drill', at: string }} DrillState */
+/** The Drill: a place, and whether to carry on down the deep hole beside it. */
+/** @typedef {{ tool: 'drill', at: string, deep?: true }} DrillState */
 /** @typedef {{ tool: 'rain', crop: string, from: number, to: number }} RainState */
 /** @typedef {{ tool: 'microscope', depth: number, deal: number }} MicroscopeState */
 /** @typedef {{ tool: 'seismograph', size: number }} SeismographState */
@@ -21,6 +22,7 @@ const place = /^-?\d{1,3}(\.\d{1,6})?,-?\d{1,2}(\.\d{1,6})?$/, month = value => 
 export function validateLabState(state) {
   const keys = Object.keys(state ?? {}).sort().join();
   if (state?.tool === 'drill' && keys === 'at,tool' && typeof state.at === 'string' && place.test(state.at)) return { tool: 'drill', at: state.at };
+  if (state?.tool === 'drill' && keys === 'at,deep,tool' && state.deep === true && typeof state.at === 'string' && place.test(state.at)) return { tool: 'drill', at: state.at, deep: true };
   if (state?.tool === 'rain' && keys === 'crop,from,to,tool' && ['wheat', 'corn'].includes(state.crop) && month(state.from) && month(state.to) && state.from <= state.to) return { tool: 'rain', crop: state.crop, from: state.from, to: state.to };
   if (state?.tool === 'microscope' && keys === 'deal,depth,tool' && whole(state.depth, 218, 1919) && whole(state.deal, 1, 999)) return { tool: 'microscope', depth: state.depth, deal: state.deal };
   if (state?.tool === 'seismograph' && keys === 'size,tool' && [3, 3.5, 4, 4.5].includes(state.size)) return { tool: 'seismograph', size: state.size };
@@ -30,14 +32,14 @@ export function validateLabState(state) {
   if (state?.tool === 'loom' && keys === 'a,b,place,tool' && typeof state.place === 'string' && /^20(\d{3})?$/.test(state.place) && thing(state.a) && thing(state.b) && state.a !== state.b) return { tool: 'loom', place: state.place, a: state.a, b: state.b };
   throw new Error('Unsupported Field Lab setting.');
 }
-/** @param {number} lon @param {number} lat @returns {DrillState} */
-export const placeState = (lon, lat) => ({ tool: 'drill', at: `${Number(lon.toFixed(6))},${Number(lat.toFixed(6))}` });
+/** @param {number} lon @param {number} lat @param {boolean} [deep] @returns {DrillState} */
+export const placeState = (lon, lat, deep = false) => ({ tool: 'drill', at: `${Number(lon.toFixed(6))},${Number(lat.toFixed(6))}`, ...(deep ? { deep: /** @type {const} */ (true) } : {}) });
 /** @param {{ at: string }} state @returns {[number, number]} */
 export const placeOf = state => { const [lon, lat] = state.at.split(',').map(Number); return [lon, lat]; };
 /** @param {LabState} state */
 export function labSearch(state) {
   switch (state.tool) {
-    case 'drill': return `?tool=drill&at=${state.at}`;
+    case 'drill': return `?tool=drill&at=${state.at}${state.deep ? '&deep=1' : ''}`;
     case 'rain': return `?tool=rain&crop=${state.crop}&months=${state.from}-${state.to}`;
     case 'microscope': return `?tool=microscope&depth=${state.depth}&deal=${state.deal}`;
     case 'seismograph': return `?tool=seismograph&size=${state.size}`;
@@ -53,7 +55,7 @@ export function readLab(search) {
   const params = new URLSearchParams(search), at = params.get('at'), asked = params.get('tool'), tool = LAB_TOOLS.find(item => item === asked) ?? (at ? 'drill' : null), months = /^(\d{1,2})-(\d{1,2})$/.exec(params.get('months') ?? '');
   const attempt = (/** @type {any} */ state) => { try { return validateLabState(state); } catch { return null; } };
   switch (tool) {
-    case 'drill': return { tool, state: attempt({ tool, at }) };
+    case 'drill': return { tool, state: attempt({ tool, at, ...(params.get('deep') === '1' ? { deep: true } : {}) }) };
     case 'rain': return { tool, state: attempt({ tool, crop: params.get('crop') ?? 'wheat', from: months ? Number(months[1]) : 6, to: months ? Number(months[2]) : 17 }) };
     case 'microscope': return { tool, state: attempt({ tool, depth: Number(params.get('depth') ?? NaN), deal: Number(params.get('deal') ?? 1) }) };
     case 'seismograph': return { tool, state: attempt({ tool, size: Number(params.get('size') ?? NaN) }) };
