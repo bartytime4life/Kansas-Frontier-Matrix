@@ -20,8 +20,8 @@ export const LabMore = ({ children }) => <details className={styles.more}><summa
 export const LabChoice = ({ label, value, options, onChange }) => <div className={styles.choice} role="group" aria-label={label}>{options.map(([id, name]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}>{name}</button>)}</div>;
 
 /** A link to anything inside a closed part opens it, also when the records arrive after the page does. */
-function useOpenedByLink() {
-  const part = useRef(null);
+function useOpenedByLink(asked = null) {
+  const part = useRef(null), words = useRef(asked);
   useEffect(() => {
     const here = part.current; let wanted = '';
     const find = () => {
@@ -32,11 +32,13 @@ function useOpenedByLink() {
     const arrivals = new MutationObserver(find), read = () => { arrivals.disconnect(); try { wanted = decodeURIComponent(window.location.hash.slice(1)); } catch { wanted = ''; } if (wanted) { arrivals.observe(here, { childList: true, subtree: true }); find(); } };
     read(); window.addEventListener('hashchange', read); return () => { arrivals.disconnect(); window.removeEventListener('hashchange', read); };
   }, []);
+  // An address that asks for something inside opens the part once, when the page arrives.
+  useEffect(() => { if (words.current?.test(window.location.search)) part.current.open = true; }, []);
   return part;
 }
-export function LabPart({ title, hint, open = false, children }) {
+export function LabPart({ title, hint = '', open = false, asked = null, children }) {
   // Only the start is ours: later the visitor opens and closes it, and Back must not close it for them.
-  const part = useOpenedByLink(), [first] = useState(open);
+  const part = useOpenedByLink(asked), [first] = useState(open);
   return <details ref={part} className={styles.part} open={first || undefined}><summary><h2>{title}</h2>{hint && <span>{hint}</span>}</summary><div className={styles.inside}>{children}</div></details>;
 }
 /** Something in the last row that opens, such as saving. */

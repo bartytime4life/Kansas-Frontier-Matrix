@@ -22,7 +22,7 @@ export function flowSettings(query = {}) {
     period: typeof query.period === 'string' && /^20\d{2}$/.test(query.period) ? query.period : BASELINE.id,
     frequency: Number.isInteger(frequency) && frequency >= 1 && frequency <= 100 ? frequency : 50,
     threshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 1000,
-    scale: query.scale === 'linear' ? 'linear' : 'compressed',
+    scale: query.scale === 'compressed' ? 'compressed' : 'linear',
   };
 }
 

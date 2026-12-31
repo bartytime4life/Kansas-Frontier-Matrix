@@ -16,6 +16,10 @@ const analysis = analyseDrought(snapshot);
 const source = (await readFile(new URL("county-drought.jsx", route), "utf8"))
   .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
   .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
+  // How every lab opens; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
+  .replace(/import \{ LabControls[^\n]+lab-frame\.jsx';/, "const Pass = ({ children, note }) => <>{children}{note}</>, LabControls = Pass, LabEnd = Pass, LabEndMore = Pass, LabMore = Pass, LabPart = Pass, LabPicture = Pass, LabSay = Pass, LabOpening = ({ question, busy, children }) => <header aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;")
+  .replace("import RowsOverTime from '../rows-over-time.jsx';", 'const RowsOverTime = () => null;')
+  .replace('from "../drought-words.mjs"', `from ${JSON.stringify(new URL("../drought-words.mjs", route).href)}`)
   .replace('import styles from "./county-drought.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import { fetchArchive } from "../../archive-layer-data";', 'const fetchArchive = async () => { throw new Error("No live relay in render tests"); };')
@@ -127,11 +131,11 @@ test("comparison metrics render actual county support and distinguish the DSCI s
   const html = render(ui.DroughtMetrics, { analysis });
   assert.ok(html.includes(analysis.primary.name));
   assert.ok(html.includes(analysis.comparison.name));
-  assert.ok(html.includes(`${analysis.primary.valid}/${analysis.primary.expected} assessments reported`));
-  assert.ok(html.includes(`${analysis.comparison.valid}/${analysis.comparison.expected} assessments reported`));
+  assert.ok(html.includes(`${analysis.primary.valid}/${analysis.primary.expected} weeks recorded`));
+  assert.ok(html.includes(`${analysis.comparison.valid}/${analysis.comparison.expected} weeks recorded`));
   assert.ok(html.includes(`<strong>${analysis.primary.thresholdWeeks}</strong>`));
   assert.ok(html.includes(`<strong>${analysis.comparison.thresholdWeeks}</strong>`));
-  assert.ok(html.includes("index points · 0–500"));
+  assert.ok(html.includes("points, from 0 to 500"));
   assert.doesNotMatch(html, /residents affected|drought days/);
 });
 
@@ -140,11 +144,11 @@ test("the selected assessment readout retains reported zero area and exclusive c
   assert.ok(selectedIndex >= 0);
   const html = render(ui.DroughtInspector, { analysis, selectedIndex, onSelectDate() {} });
   assert.ok(html.includes("0%"), "reported zero stays quantified");
-  assert.ok(html.includes("exclusive county-area percentages"));
-  assert.ok(html.includes("D2+ cumulative area"));
+  assert.ok(html.includes("share of the land"));
+  assert.ok(html.includes("Severe or worse, in all"));
   assert.ok(html.includes(`value="${analysis.primary.weeks[selectedIndex].date}" selected=""`));
-  assert.match(html, /aria-label="Previous Tuesday assessment"/);
-  assert.match(html, /aria-label="Next Tuesday assessment"/);
+  assert.match(html, /aria-label="Previous week"/);
+  assert.match(html, /aria-label="Next week"/);
   const selected = [];
   const element = ui.DroughtInspector({ analysis, selectedIndex: 0, onSelectDate: (date) => selected.push(date) });
   const select = findElement(element, "select");
@@ -155,10 +159,10 @@ test("the selected assessment readout retains reported zero area and exclusive c
 
 test("the severity strip uses exclusive shares rather than stacking cumulative percentages", () => {
   const html = render(ui.DroughtChart, { analysis, selectedIndex: 0 });
-  assert.ok(html.includes("Threshold ≥ 50%"));
+  assert.ok(html.includes("Your limit: 50%"));
   assert.equal((html.match(/class="plotScroll"/g) ?? []).length, 1, "both plots share one horizontal scroll canvas");
   assert.match(html, /aria-label="County drought chart and severity strip, horizontally scrollable together"/);
-  assert.ok(html.includes("Exclusive categories · approximately 100% per assessment, with source rounding"));
+  assert.ok(html.includes("Each week adds up to about 100%"));
   for (let category = 0; category < 6; category++) assert.equal((html.match(new RegExp(`data-category="${category}"`, "g")) ?? []).length, analysis.primary.weeks.length);
   const dateIndex = analysis.primary.weeks.findIndex((week) => week.categories.filter((value) => value > 0).length >= 3);
   assert.ok(dateIndex >= 0);
@@ -185,16 +189,16 @@ test("missing assessments break lines and keep missing values visible in the ins
 
 test("observed-run labels distinguish window clipping and missing boundaries", () => {
   const run = analysis.primary.longestRun;
-  assert.match(ui.droughtRunNote(run), /Consecutive observed Tuesday assessments/);
-  assert.match(ui.droughtRunNote({ ...run, leftBoundary: "window" }), /may extend beyond/);
-  assert.match(ui.droughtRunNote({ ...run, rightBoundary: "missing" }), /full episode length is unknown/);
+  assert.match(ui.droughtRunNote(run), /every one recorded/);
+  assert.match(ui.droughtRunNote({ ...run, leftBoundary: "window" }), /may have been longer/);
+  assert.match(ui.droughtRunNote({ ...run, rightBoundary: "missing" }), /A week with no record cuts it off/);
 });
 
 test("loading and retry states keep comparison exports and share unavailable until data is ready", () => {
   const html = render(ui.default, { manifest });
   assert.match(html, /Loading the county figures/);
   assert.match(html, /aria-busy="true"/);
-  assert.ok(html.includes('<label for="drought-threshold">County area threshold (%)</label>'));
+  assert.ok(html.includes('<label for="drought-threshold">Share of the county (%)</label>'));
   for (const label of ["Copy comparison link", "Download comparison CSV", "Download the details (JSON)"]) assert.match(html, new RegExp(`<button[^>]*disabled=""[^>]*>${label.replace(/[()]/g, "\\$&")}`));
   const element = ui.DroughtLoadState({ error: "Integrity check failed.", onRetry() {} });
   const errorHtml = renderToStaticMarkup(element);
@@ -233,14 +237,14 @@ test("winter wheat replay treats missing assessments separately from observed ze
 test("winter wheat panel exposes distinct harvest years, reported support and official context", () => {
   const county = manifest.counties.find((entry) => entry.id === "20055");
   const html = render(ui.WinterWheatReplay, { county, snapshot, loading: false });
-  assert.match(html, /Winter wheat drought replay/);
+  assert.match(html, /Drought while the wheat grew/);
   assert.match(html, /Finney County/);
   assert.match(html, /2021-09-01/);
   assert.match(html, /2023-07-31/);
   assert.match(html, /<dd>20<\/dd>/);
   assert.match(html, /<dd>46<\/dd>/);
   assert.match(html, /47\/47/);
-  assert.match(html, /County winter wheat estimates/);
+  assert.match(html, /What the wheat did/);
   assert.match(html, /Loading USDA county estimates/);
   assert.match(html, /bushels per acre/);
   assert.match(html, /records alone do not establish causes or crop losses/);

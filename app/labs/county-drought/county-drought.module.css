@@ -271,3 +271,5 @@
 .setupMore { composes: setupMore from "../lab-start.module.css"; }
 .analysis { composes: analysis from "../lab-start.module.css"; }
 .controls { composes: selects from "../lab-start.module.css"; }
+.key { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; } .key > span { display: inline-flex; align-items: center; gap: 7px; } .key i { width: 12px; height: 12px; border-radius: 3px; }
+.related { display: flex; flex-wrap: wrap; gap: 0 20px; } .related a { display: inline-flex; align-items: center; min-height: 44px; }

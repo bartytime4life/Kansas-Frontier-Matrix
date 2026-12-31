@@ -136,3 +136,4 @@
   .exports { justify-content: flex-start; }
   .values > div { padding: .65rem; }
 }
+.chartIntro label, .chartIntro select { min-width: 0; max-width: 100%; }

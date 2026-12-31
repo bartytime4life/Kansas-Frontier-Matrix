@@ -12,8 +12,13 @@ const LABS = [
   { path: '/labs/earthquakes', says: /2015: 706 earthquakes/, next: /2016: 294 earthquakes/, link: 'depth-chart' },
   { path: '/labs/tornado-season', says: /May: 627 tornadoes, 2008–2025/, next: /June: 212 tornadoes/, link: 'track-chart' },
   { path: '/labs/daily-air-quality', says: /September 6: 157, Unhealthy/, next: /September 7: 132/, link: 'air-day' },
+  { path: '/labs/heat-and-rain', says: /August 8, 2025: 77°F to 102°F/, next: /August 9, 2025: 75.9°F to 99°F/, link: 'corn-heat-heading' },
+  { path: '/labs/weather-twin', says: /1921: number 1 of 131/, next: /1922: number 50 of 131/ },
+  { path: '/labs/county-drought', says: /Jul 26, 2022: Finney 100% · Riley 0%/, next: /Aug 2, 2022: Finney 100%/, link: 'winter-wheat-replay' },
+  { path: '/labs/drought-replay', says: /August 7: 100% in exceptional drought/, next: /August 14: 100%/ },
+  { path: '/labs/river-flow', says: /Jun 1, 2022: Kansas 51,100 · Arkansas 3,870/, next: /Jun 2, 2022: Kansas 25,200/, link: 'evidence-title' },
 ];
-test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 90000 }, async t => {
+test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
   const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
   for (const { path, says, next, link } of LABS) {
@@ -24,8 +29,8 @@ test('a phone shows the question, the picture, the sentence and the controls bef
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     assert.match(await picture.getAttribute('aria-valuetext'), says); await picture.focus(); await page.keyboard.press('ArrowRight'); assert.match(await picture.getAttribute('aria-valuetext'), next);
     assert.ok(await page.locator('main .kfm-lab-tools').count()); assert.equal(await page.locator('main details[open]').count(), 0);
-    const linked = await context.newPage(); linked.setDefaultTimeout(15000); await linked.goto(new URL(`${path}#${link}`, origin).href); await linked.locator(`#${link}`).waitFor({ state: 'visible' });
-    assert.deepEqual(errors, []); await page.close(); await linked.close();
+    if (link) { const linked = await context.newPage(); linked.setDefaultTimeout(15000); await linked.goto(new URL(`${path}#${link}`, origin).href); await linked.locator(`#${link}`).waitFor({ state: 'visible' }); await linked.close(); }
+    assert.deepEqual(errors, []); await page.close();
   }
 });
 
@@ -36,8 +41,11 @@ test('choosing a day with the keyboard keeps the picture ready for the next arro
   await page.waitForFunction(() => /date=\d{4}-09-07/.test(location.search)); await page.keyboard.press('ArrowRight'); assert.match(await picture.getAttribute('aria-valuetext'), /September 8:/);
 });
 
-test('a link without a day starts every part of the air lab on the highest day', { timeout: 60000 }, async t => {
+test('a link without a day starts every part of a lab on the same day', { timeout: 60000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
   const page = await browser.newPage(PHONE); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/daily-air-quality?county=20173&year=2024', origin).href);
   const picture = page.locator(PICTURE); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /April 5: 180/); assert.equal(await page.locator('#air-day input').first().inputValue(), '2024-04-05');
+  await page.goto(new URL('/labs/heat-and-rain?view=rain&year=2024', origin).href); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /November 2, 2024: 3.13 in/); assert.equal(await page.locator('#climate-day').inputValue(), '2024-11-02');
+  await page.locator('main header label', { hasText: /^Year/ }).locator('select').selectOption('2025'); await page.waitForFunction(() => document.querySelector('#climate-day')?.value.startsWith('2025-')); assert.match(await picture.getAttribute('aria-valuetext'), /, 2025: [1-9]/, 'another year starts on its own wettest day');
+  await page.goto(new URL('/labs/county-drought', origin).href); await picture.waitFor(); assert.match(await picture.getAttribute('aria-valuetext'), /Jul 26, 2022/); assert.equal(await page.locator('#drought-assessment').inputValue(), '2022-07-26');
 });

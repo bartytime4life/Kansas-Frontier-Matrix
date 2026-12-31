@@ -1,6 +1,7 @@
 # How every lab opens
 
-Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. The pieces are in `app/labs/lab-frame.jsx`.
+Earthquakes, Tornado season and Daily air quality were the first three, on December 31, 2026. Heat and rain, Weather twin, County drought,
+2012 drought replay and River flow came next. The pieces are in `app/labs/lab-frame.jsx`.
 
 1. `LabOpening` holds the question, in plain words.
 2. `LabPicture` holds one large picture of the records. It keeps its height while the records load.
@@ -17,6 +18,9 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
 
 - `dot-columns.jsx` stacks one dot for each record, by year or by month. The scale is ordinary and starts at zero. A year or month with
   nothing recorded says 0. The unfinished year is left out. Touch, a mouse or the arrow keys give the exact number, with its year.
+- `rows-over-time.jsx` draws one bar for each day or week, in one or two rows on the same ordinary scale. Heat and rain, County drought,
+  2012 drought replay and River flow use it. A day with no reading is hatched, never a zero. The line above the picture gives the exact
+  figure and its date, by touch, mouse or arrow keys. Drought keeps the same four colors in every lab, from `drought-words.mjs`.
 - `daily-air-quality/air-year.jsx` draws a year as twelve rows of days. A day with no reading is an empty outline, never a zero. A dot marks
   the days at or above the chosen level, so color is not the only sign.
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.

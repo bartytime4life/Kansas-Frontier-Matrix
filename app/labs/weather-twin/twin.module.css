@@ -23,3 +23,8 @@
 .keyTwin { background: #519ced; }
 .keyBand { background: #2b3a4a; }
 @media (max-width: 640px) { .five { grid-template-columns: 1fr; gap: 8px; } .five button { display: flex; align-items: baseline; gap: 14px; } }
+.lab { width: min(1120px, 100%); margin: 0 auto; padding: 0 0 24px; }
+.years { position: absolute; inset: 0; } .years svg { display: block; }
+.named { fill: var(--kfm-gold); font: 700 18px/1 var(--kfm-font); paint-order: stroke; stroke: var(--kfm-bg); stroke-width: 4px; }
+.touch { position: absolute; inset: 0; border-radius: 8px; touch-action: pan-y; cursor: crosshair; } .touch:focus-visible { outline: 2px solid var(--kfm-gold); outline-offset: 3px; }
+.inside { display: grid; gap: 14px; line-height: 1.55; } .inside > * { min-width: 0; margin-block: 0; }

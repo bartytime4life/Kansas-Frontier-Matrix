@@ -15,6 +15,9 @@ const manifest = JSON.parse(await readFile(new URL("snapshot-manifest.json", rou
 const source = (await readFile(new URL("heat-and-rain.jsx", route), "utf8"))
   .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
   .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
+  // How every lab opens; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
+  .replace(/import \{ LabControls[^\n]+lab-frame\.jsx';/, "const Pass = ({ children, note }) => <>{children}{note}</>, LabControls = Pass, LabEnd = Pass, LabEndMore = Pass, LabMore = Pass, LabPart = Pass, LabPicture = Pass, LabSay = Pass, LabOpening = ({ question, busy, children }) => <header aria-busy={busy || undefined}><h1>{question}</h1>{children}</header>;")
+  .replace("import RowsOverTime from '../rows-over-time.jsx';", 'const RowsOverTime = () => null;')
   .replace('import styles from "./heat-and-rain.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
@@ -75,12 +78,12 @@ test("shared links replay the inspected observation and chart while normalizing 
 test("rendered metrics keep separate support denominators and precise Fahrenheit heat threshold", () => {
   for (const { analysis } of snapshots) {
     const html = render(ui.ClimateMetrics, { analysis, units: "imperial" });
-    assert.ok(html.includes("Maximum ≥ 89.96 °F"));
-    assert.ok(html.includes(`${analysis.valid.tmax}/${analysis.expected} days with valid maximum`));
-    assert.ok(html.includes(`${analysis.valid.tmin}/${analysis.expected} days with valid minimum`));
-    assert.ok(html.includes(`${analysis.valid.prcp}/${analysis.expected} days with quantified precipitation`));
-    assert.ok(html.includes(`${analysis.traceDays} trace days`));
-    assert.match(html, /Days at or below freezing/);
+    assert.ok(html.includes("High of 89.96 °F or more"));
+    assert.ok(html.includes(`${analysis.valid.tmax}/${analysis.expected} days with a high`));
+    assert.ok(html.includes(`${analysis.valid.tmin}/${analysis.expected} days with a low`));
+    assert.ok(html.includes(`${analysis.valid.prcp}/${analysis.expected} days with a measured amount`));
+    assert.ok(html.includes(`${analysis.traceDays} days with too little to measure`));
+    assert.match(html, /Freezing days/);
     assert.doesNotMatch(html, /frost night|total rainfall/i);
   }
 });
@@ -105,7 +108,7 @@ test("corn heat renders dated, source-linked subtotals when a NOAA day is withhe
   snapshot.records.find(row => row.date === "2025-04-29").tmax = null;
   const analysis = analyseCornHeat(snapshot, { year: 2025, from: "2025-04-29", to: "2025-05-04" });
   const html = render(ui.CornHeatPanel, { analysis, units: "imperial" });
-  assert.match(html, /Corn growing degree days/);
+  assert.match(html, /Heat for corn/);
   assert.match(html, /name="cornFrom"[^>]*value="2025-04-29"/);
   assert.match(html, /name="cornTo"[^>]*value="2025-05-04"/);
   assert.match(html, /°F·days · observed subtotal/);
@@ -115,7 +118,7 @@ test("corn heat renders dated, source-linked subtotals when a NOAA day is withhe
   assert.match(html, /Download corn GDD CSV/);
   const noData = analyseCornHeat(snapshot, { year: 2025, from: "2025-04-29", to: "2025-04-29" });
   const unavailable = render(ui.CornHeatPanel, { analysis: noData, units: "metric" });
-  assert.match(unavailable, /Growing degree days unavailable/);
+  assert.match(unavailable, /No heat total for these dates/);
   assert.doesNotMatch(unavailable, /class="cornBar"/);
 });
 
@@ -133,7 +136,7 @@ test("day inspector renders actual zero, trace and quantified precipitation usin
       for (const element of ["tmax", "tmin", "prcp"]) assert.ok(html.includes(readingLabel(day[element], element, units)));
       assert.ok(html.includes(`value="${day.date}"`));
       assert.match(html, /aria-label="Previous observation day"/);
-      assert.match(html, /Raw .* · M .* · Q .* · S /);
+      assert.doesNotMatch(html, /Raw .* · M /, "file codes stay in Sources and method");
     }
   }
 });
@@ -174,7 +177,7 @@ test("the Topeka blizzard-day PRCP is displayed as precipitation rather than rai
   const selectedIndex = analysis.days.findIndex(day => day.date === "2025-01-05");
   assert.equal(analysis.days[selectedIndex].prcp.value, 20.6);
   const day = render(ui.ClimateDayInspector, { days: analysis.days, selectedIndex, units: "metric", onSelectDate() {} });
-  assert.match(day, /Daily precipitation/);
+  assert.match(day, /Rain or snow/);
   assert.match(day, /20\.6 mm/);
   assert.doesNotMatch(day, /Daily rain|snowfall depth/);
 });
@@ -257,57 +260,56 @@ test("event panel shows dated confirmed runs, coverage, partial boundaries and i
   const analysis = eventFixture();
   const html = render(ui.ClimateEventPanel, { analysis, units: "imperial" });
   assert.match(html, /Find a run of weather/);
-  assert.match(html, /Daily maximum ≥ 89\.96 °F/);
-  assert.match(html, /Eligible days<\/dt><dd>30<span> \/ 31/);
-  assert.match(html, /Unavailable days<\/dt><dd>1/);
-  assert.match(html, /Matching days<\/dt><dd>3/);
-  assert.match(html, /Runs returned<\/dt><dd>1/);
+  assert.match(html, /High of 89\.96 °F or more/);
+  assert.match(html, /Days with a reading<\/dt><dd>30<span> \/ 31/);
+  assert.match(html, /Days without one<\/dt><dd>1/);
+  assert.match(html, /Days that fit<\/dt><dd>3/);
+  assert.match(html, /Runs found<\/dt><dd>1/);
   assert.match(html, /dateTime="2025-01-01"/i);
   assert.match(html, /dateTime="2025-01-03"/i);
   assert.match(html, /3 <span>days/);
   assert.match(html, /98\.6 °F/);
-  assert.match(html, /Before: selection edge · continuation unknown · After: unavailable day · continuation unknown/);
+  assert.match(html, /Before: your dates end here, so it may be longer · After: a day with no reading, so it may be longer/);
   assert.match(html, /the end of your period ends the run/);
   assert.match(html, /A missing day .* though the weather may have gone on/);
-  assert.match(html, /A qualified nonmatching day is an observed threshold failure/);
-  assert.match(html, /Only qualified daily maximum temperatures extend these runs; precipitation flags do not affect them/);
-  assert.doesNotMatch(html, /traces, partial-period amounts/);
-  assert.match(html, /aria-label="Inspect 2025-01-01 maximum temperature readings"/);
+  assert.match(html, /Only a day with a checked high can be part of a run/);
+  assert.doesNotMatch(html, /too little to measure/);
+  assert.match(html, /aria-label="See the first day, 2025-01-01, high"/);
   assert.match(html, /Download events CSV/);
   assert.match(html, /Download the runs \(JSON\)/);
-  assert.match(html, /not formal heatwave/);
+  assert.match(html, /not official heat waves/);
 });
 
 test("event panel distinguishes zero matching events from unavailable observations and keeps support independent of duration", () => {
   const noData = render(ui.ClimateEventPanel, { analysis: eventFixture({ unavailable: true }), units: "metric" });
-  assert.match(noData, /No eligible daily readings/);
-  assert.match(noData, /unavailable weather is not counted as zero/);
-  assert.match(noData, /Unavailable days<\/dt><dd>31/);
+  assert.match(noData, /No readings for these dates/);
+  assert.match(noData, /A missing reading is not counted as zero/);
+  assert.match(noData, /Days without one<\/dt><dd>31/);
   const zero = render(ui.ClimateEventPanel, { analysis: eventFixture({ zero: true }), units: "metric" });
-  assert.match(zero, /No runs reach 2 confirmed days/);
-  assert.match(zero, /0 eligible days meet the threshold/);
-  assert.match(zero, /Eligible days<\/dt><dd>31<span> \/ 31/);
-  assert.doesNotMatch(zero, /No eligible daily readings/);
+  assert.match(zero, /No runs reach 2 days/);
+  assert.match(zero, /0 days fit/);
+  assert.match(zero, /Days with a reading<\/dt><dd>31<span> \/ 31/);
+  assert.doesNotMatch(zero, /No readings for these dates/);
   const short = render(ui.ClimateEventPanel, { analysis: eventFixture({ minimumDays: 4 }), units: "metric" });
-  assert.match(short, /No runs reach 4 confirmed days/);
-  assert.match(short, /3 eligible days meet the threshold/);
-  assert.match(short, /Eligible days<\/dt><dd>30<span> \/ 31/);
+  assert.match(short, /No runs reach 4 days/);
+  assert.match(short, /3 days fit/);
+  assert.match(short, /Days with a reading<\/dt><dd>30<span> \/ 31/);
   assert.match(short, /<option value="4" selected="">4 days/);
 });
 
 test("event panel converts coldest minimum and quantified precipitation without changing their meaning", () => {
   const frost = render(ui.ClimateEventPanel, { analysis: eventFixture({ kind: "frost" }), units: "imperial" });
-  assert.match(frost, /Daily minimum ≤ 32 °F/);
-  assert.match(frost, /Coldest minimum/);
+  assert.match(frost, /Low of 32 °F or less/);
+  assert.match(frost, /Coldest/);
   assert.match(frost, /24\.8 °F/);
-  assert.match(frost, /does not establish whether frost formed/);
-  assert.match(frost, /Only qualified daily minimum temperatures extend these runs; precipitation flags do not affect them/);
-  assert.doesNotMatch(frost, /traces, partial-period amounts/);
+  assert.match(frost, /does not say whether frost formed/);
+  assert.match(frost, /Only a day with a checked low can be part of a run/);
+  assert.doesNotMatch(frost, /too little to measure/);
   const wet = render(ui.ClimateEventPanel, { analysis: eventFixture({ kind: "wet" }), units: "imperial" });
-  assert.match(wet, /Quantified precipitation ≥ 0\.03937 in/);
+  assert.match(wet, /Rain of 0\.03937 in or more/);
   assert.match(wet, /class="eventExtreme">3 in/);
-  assert.match(wet, /Only qualified, quantified daily precipitation extends these runs; traces, partial-period amounts/);
-  assert.doesNotMatch(wet, /precipitation flags do not affect them/);
+  assert.match(wet, /Only a day with a checked rain total can be part of a run. Days with too little to measure are left out/);
+  assert.doesNotMatch(wet, /checked (?:high|low)/);
   assert.doesNotMatch(wet, /total rainfall|snowfall depth/i);
   const metric = render(ui.ClimateEventPanel, { analysis: eventFixture({ kind: "wet" }), units: "metric" });
   assert.match(metric, /class="eventExtreme">76\.2 mm/);
@@ -357,7 +359,7 @@ test("event controls validate inputs and pass exact event dates, download kinds 
   assert.deepEqual(pages, [0, 2]);
   const html = render(ui.ClimateEventPanel, { analysis: many, units: "metric", page: 1 });
   assert.match(html, /7–12 of 14 runs/);
-  assert.equal((html.match(/Inspect start ↗/g) ?? []).length, 6);
+  assert.equal((html.match(/See the first day ↗/g) ?? []).length, 6);
   const end = render(ui.ClimateEventPanel, { analysis: many, units: "metric", page: 99 });
   assert.match(end, /13–14 of 14 runs/);
   assert.match(end, /disabled=""[^>]*>Next runs/);

@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { LabControls, LabEnd, LabMore, LabOpening, LabPart, LabPicture, LabSay } from "../lab-frame.jsx";
 import timeline from "../history-timelines/timelines.module.css";
 import crops from "../harvest-since-1866/crops.module.css";
 import styles from "./twin.module.css";
@@ -42,27 +44,29 @@ function MonthChart({ area, measure, year, other }: { area: Area; measure: "temp
   </div>;
 }
 
-/** Every full year as a dot: the higher, the more alike. */
-function AllYears({ ranked, year, other, onPick }: { ranked: Match[]; year: number; other: number; onPick: (year: number) => void }) {
-  const [box, width] = useWidth(), [over, setOver] = useState<number | null>(null);
-  const height = 210, left = 10, right = 10, top = 26, base = height - 26, best = ranked[0].score, worst = ranked.at(-1)!.score;
+/** Every full year as a dot: the higher, the more alike. Touch it, or use the arrow keys, to choose a year. */
+function AllYears({ ranked, year, other, onPick, tell }: { ranked: Match[]; year: number; other: number; onPick: (year: number) => void; tell: (year: number) => string }) {
+  const box = useRef<HTMLDivElement>(null), [{ width, height }, setSize] = useState({ width: 358, height: 250 }), [over, setOver] = useState<number | null>(null);
+  useEffect(() => { const watch = new ResizeObserver(([entry]) => setSize({ width: Math.max(280, Math.round(entry.contentRect.width)), height: Math.max(170, Math.round(entry.contentRect.height)) })); watch.observe(box.current!); return () => watch.disconnect(); }, []);
+  const left = 10, right = 14, top = 48, base = height - 24, best = ranked[0].score, worst = ranked.at(-1)!.score, order = FULL_YEARS.filter(at => at !== year);
   const x = (at: number) => left + (at - FIRST_YEAR) / (LAST_YEAR - FIRST_YEAR) * (width - left - right), y = (score: number) => top + (score - best) / (worst - best) * (base - top - 8);
-  const yearAt = (clientX: number) => { const wanted = FIRST_YEAR + (clientX - box.current!.getBoundingClientRect().left - left) / (width - left - right) * (LAST_YEAR - FIRST_YEAR); return ranked.reduce((near, item) => Math.abs(item.year - wanted) < Math.abs(near.year - wanted) ? item : near).year; };
+  const yearAt = (clientX: number) => { const wanted = FIRST_YEAR + (clientX - box.current!.getBoundingClientRect().left - left) / (width - left - right) * (LAST_YEAR - FIRST_YEAR); return order.reduce((near, at) => Math.abs(at - wanted) < Math.abs(near - wanted) ? at : near); };
   // The hovered year may just have become the chosen year, which is not among the dots.
-  const dot = ranked.find(item => item.year === over) ?? ranked.find(item => item.year === other)!, marked = dot.year, near = x(marked);
-  return <div ref={box} className={crops.plot}>
-    <svg className={crops.svg} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`How much each year from ${FIRST_YEAR} to ${LAST_FULL_YEAR} was like ${year}. The closest was ${ranked[0].year} and the least alike was ${ranked.at(-1)!.year}.`}>
-      <text x={left} y={12} className={crops.axis}>↑ More alike</text><line x1={left} x2={width - right} y1={base} y2={base} className={timeline.grid} />
-      {YEARS.filter(at => at % (width < 640 ? 40 : 20) === 0).map(at => <text key={at} x={x(at)} y={base + 18} textAnchor="middle" className={crops.axis}>{at}</text>)}
-      {ranked.map(item => <circle key={item.year} cx={x(item.year)} cy={y(item.score)} r={3} className={styles.dot} />)}
-      <line x1={near} x2={near} y1={y(dot.score)} y2={base} className={styles.stem} /><circle cx={near} cy={y(dot.score)} r={6} className={styles.dotOn} />
-      <text x={near + (near > width - 60 ? -10 : 10)} y={y(dot.score) - 6} textAnchor={near > width - 60 ? "end" : "start"} className={crops.name}>{marked}</text>
-      <rect x={0} y={0} width={width} height={base} className={crops.hit} onPointerLeave={() => setOver(null)} onPointerMove={event => { if (event.pointerType === "mouse") setOver(yearAt(event.clientX)); }} onClick={event => onPick(yearAt(event.clientX))} />
+  const dot = ranked.find(item => item.year === over) ?? ranked.find(item => item.year === other)!, marked = dot.year, at = order.indexOf(marked), near = x(marked), late = near > width - 130;
+  const keys = (event: React.KeyboardEvent) => { const to = ({ ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, PageUp: at + 10, PageDown: at - 10, Home: 0, End: order.length - 1 } as Record<string, number>)[event.key]; if (to === undefined) return; event.preventDefault(); setOver(null); onPick(order[Math.max(0, Math.min(order.length - 1, to))]); };
+  return <div ref={box} className={styles.years}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <text x={left} y={14} className={crops.axis}>↑ More like {year}</text><line x1={left} x2={width - right} y1={base} y2={base} className={timeline.grid} />
+      {YEARS.filter(tick => tick % (width < 640 ? 40 : 20) === 0).map(tick => <text key={tick} x={x(tick)} y={base + 18} textAnchor="middle" className={crops.axis}>{tick}</text>)}
+      {ranked.map(item => <circle key={item.year} cx={x(item.year)} cy={y(item.score)} r={width < 640 ? 3.2 : 4.5} className={styles.dot} />)}
+      <line x1={near} x2={near} y1={y(dot.score)} y2={base} className={styles.stem} /><circle cx={near} cy={y(dot.score)} r={width < 640 ? 7 : 9} className={styles.dotOn} />
+      <text x={near + (late ? -13 : 13)} y={y(dot.score) + 1} textAnchor={late ? "end" : "start"} className={styles.named}>{marked}{marked === ranked[0].year ? ", the closest" : ""}</text>
     </svg>
+    <div className={styles.touch} role="slider" tabIndex={0} aria-label={`Every year from ${FIRST_YEAR} to ${LAST_FULL_YEAR}, by how much it was like ${year}`} aria-valuemin={0} aria-valuemax={order.length - 1} aria-valuenow={at} aria-valuetext={tell(marked)} onKeyDown={keys} onPointerLeave={() => setOver(null)} onPointerMove={event => { if (event.pointerType === "mouse") setOver(yearAt(event.clientX)); }} onClick={event => { setOver(null); onPick(yearAt(event.clientX)); }} />
   </div>;
 }
 
-export function WeatherTwin({ counties, initial }: { counties: Place[]; initial: View }) {
+export function WeatherTwin({ counties, initial, children }: { counties: Place[]; initial: View; children: ReactNode }) {
   const [view, setView] = useState(initial), { place, year, by } = view;
   const change = (part: Partial<View>) => setView(now => ({ ...now, other: null, ...part }));
   useEffect(() => { window.history.replaceState(window.history.state, "", `${window.location.pathname}${viewQuery(view)}`); }, [view]);
@@ -76,49 +80,53 @@ export function WeatherTwin({ counties, initial }: { counties: Place[]; initial:
   const ends = top.map(item => reading(area, "temp", item.year, 11)!), warmer = mine.temp - theirs.temp, wetter = mine.precip - theirs.precip;
   const likeness = ranked.findIndex(item => item.year === other) + 1;
 
-  return <div className={timeline.stage}>
-    <div className={styles.fields}>
-      <label className={timeline.field}>Place <select value={place} onChange={event => change({ place: event.target.value })}>
+  const span = partial ? `January to ${MONTHS[months - 1]} ${year}` : String(year), about = by === "temp" ? "warmth" : by === "precip" ? "rain and snow" : "weather";
+  const tell = (at: number) => { const from = gap(area, year, at, months); return `${at}: number ${ranked.findIndex(item => item.year === at) + 1} of ${ranked.length} in likeness to ${year}. Its months differ by ${degrees(from.temp)} and ${from.precip.toFixed(2)} inches on average.`; };
+  return <div className={styles.lab}>
+    <LabOpening question="Which past year was most like this one?">
+      <LabPicture note={<>One dot is one year. Touch one to compare it.</>}>
+        <AllYears ranked={ranked} year={year} other={other} tell={tell} onPick={at => setView(now => ({ ...now, other: at === best.year ? null : at }))} />
+      </LabPicture>
+      <LabSay>In {where}, the {about} of {span} was most like <strong>{best.year}</strong>.{ties.length > 0 && <> {joined(ties)} {ties.length === 1 ? "was" : "were"} almost as close.</>}</LabSay>
+      <LabControls>
+        <label>Place<select value={place} onChange={event => change({ place: event.target.value })}>
         <option value="">All of Kansas</option>
         <optgroup label="Climate regions">{REGIONS.map(region => <option key={region.id} value={regionSlug(region)}>{region.name}</option>)}</optgroup>
         <optgroup label="Counties">{counties.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</optgroup>
       </select></label>
-      <label className={timeline.field}>Year <select value={year} onChange={event => change({ year: Number(event.target.value) })}>{YEARS.toReversed().map(at => <option key={at} value={at}>{at}{monthsIn(at) < 12 ? ` (through ${MONTHS[monthsIn(at) - 1]})` : ""}</option>)}</select></label>
-    </div>
-    <div className={crops.measures} role="group" aria-label="What to match on">{BYS.map(item => <button key={item.id} type="button" aria-pressed={by === item.id} onClick={() => change({ by: item.id })}>{item.label}</button>)}</div>
-
-    <section className={styles.answer} aria-live="polite">
-      <p>{where}, {partial ? `${period} ` : ""}{year}</p>
-      <h2>Closest match: {best.year}</h2>
-      {ties.length > 0 && <p><strong>{joined(ties)}</strong> {ties.length === 1 ? "was" : "were"} almost as close.</p>}
-      <p>{rank.closer === 0 ? "No other year has a closer match than this." : rank.closer > rank.of / 2 ? `This is a loose match. ${rank.closer} of the other ${rank.of} years have a closer one.` : `This is a closer match than most years have. Only ${rank.closer} of the other ${rank.of} years have a closer one.`} The year least like {year} was {last.year}.</p>
-      {county && <p>These are figures for NOAA’s {area.name} region, which includes {county.name}.</p>}
-    </section>
-
-    <h2 className={timeline.heading}>The five closest years</h2>
-    <ol className={styles.five}>{top.map((item, i) => { const from = gap(area, year, item.year, months); return <li key={item.year}><button type="button" aria-pressed={item.year === other} onClick={() => setView(now => ({ ...now, other: i ? item.year : null }))}><strong>{item.year}</strong><span>Months differ by {degrees(from.temp)} and {from.precip.toFixed(2)} inches on average</span></button></li>; })}</ol>
-
-    <div className={timeline.row}><h2 className={timeline.heading}>{year} beside {other}</h2>
+        <label>Year<select value={year} onChange={event => change({ year: Number(event.target.value) })}>{YEARS.toReversed().map(at => <option key={at} value={at}>{at}{monthsIn(at) < 12 ? ` (through ${MONTHS[monthsIn(at) - 1]})` : ""}</option>)}</select></label>
+      </LabControls>
+      <LabMore><label>Match on<select value={by} onChange={event => change({ by: event.target.value as View["by"] })}>{BYS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label></LabMore>
+    </LabOpening>
+    <LabPart title={`${year} beside ${other}`} hint="Warmth and rain, month by month" open={initial.other !== null}><div className={styles.inside}>
+        <div className={timeline.row}><h3 className={timeline.heading}>{year} beside {other}</h3>
       <label className={timeline.field}>Compare with <select value={other} onChange={event => setView(now => ({ ...now, other: Number(event.target.value) }))}>{FULL_YEARS.toReversed().filter(at => at !== year).map(at => <option key={at} value={at}>{at}</option>)}</select></label></div>
-    <p className={timeline.status}>Over {partial ? period : "the year"}, {year} was {Math.abs(warmer) < 0.05 ? "as warm as" : `${degrees(Math.abs(warmer))} ${warmer > 0 ? "warmer" : "cooler"} than`} {other} and had {Math.abs(wetter) < 0.05 ? "the same rain and snow" : `${inches(Math.abs(wetter))} ${wetter > 0 ? "more" : "less"} rain and snow`}. {other} is number {likeness} of {ranked.length} in likeness.</p>
-    <ul className={timeline.legend}><li><i className={styles.keyChosen} />{year}</li><li><i className={styles.keyTwin} />{other}</li><li><i className={styles.keyBand} />Usual range: 8 years in 10</li></ul>
-    <h3 className={styles.small}>Average temperature, °F</h3><MonthChart area={area} measure="temp" year={year} other={other} />
-    <h3 className={styles.small}>Rain and snow, inches</h3><MonthChart area={area} measure="precip" year={year} other={other} />
-
-    <h2 className={timeline.heading}>Every year, by how much it was like {year}</h2>
-    <AllYears ranked={ranked} year={year} other={other} onPick={at => setView(now => ({ ...now, other: at }))} />
-    <p className={timeline.note}>Each dot is a year. Pick one to compare it above.</p>
-
-    {check && <section className={timeline.card}>
-      <h3>Does the match say what December will be like?</h3>
-      <p>No. In the five closest years, December averaged anywhere from {degrees(Math.min(...ends))} to {degrees(Math.max(...ends))}.</p>
-      <p>We also checked every year from {FIRST_YEAR} to {LAST_FULL_YEAR}: find its closest match from January to November, then see how well that match’s December fits. It missed by {degrees(check.twin.temp)} on average. Expecting a plain average December missed by {degrees(check.average.temp)}{check.twin.temp > check.average.temp ? ", which is better" : ""}.</p>
-    </section>}
-
-    <details><summary className={timeline.status}>{year} and {other} in a table</summary><div className={timeline.scroll} tabIndex={0} role="region" aria-label="Month by month"><table className={timeline.table}>
+        <p className={timeline.status}>Over {partial ? period : "the year"}, {year} was {Math.abs(warmer) < 0.05 ? "as warm as" : `${degrees(Math.abs(warmer))} ${warmer > 0 ? "warmer" : "cooler"} than`} {other} and had {Math.abs(wetter) < 0.05 ? "the same rain and snow" : `${inches(Math.abs(wetter))} ${wetter > 0 ? "more" : "less"} rain and snow`}. {other} is number {likeness} of {ranked.length} in likeness.</p>
+        <ul className={timeline.legend}><li><i className={styles.keyChosen} />{year}</li><li><i className={styles.keyTwin} />{other}</li><li><i className={styles.keyBand} />Usual range: 8 years in 10</li></ul>
+        <h3 className={styles.small}>Average temperature, °F</h3><MonthChart area={area} measure="temp" year={year} other={other} />
+        <h3 className={styles.small}>Rain and snow, inches</h3><MonthChart area={area} measure="precip" year={year} other={other} />
+        <details><summary className={timeline.status}>{year} and {other} in a table</summary><div className={timeline.scroll} tabIndex={0} role="region" aria-label="Month by month"><table className={timeline.table}>
       <thead><tr><th scope="col">Month</th>{["°F", "in"].flatMap(unit => [year, other].map(at => <th key={unit + at} scope="col" className={timeline.number}>{at}, {unit}</th>))}</tr></thead>
       <tbody>{MONTHS.map((name, month) => <tr key={name}><th scope="row">{name}</th>{(["temp", "precip"] as const).flatMap(measure => [year, other].map(at => { const value = reading(area, measure, at, month); return <td key={measure + at} className={timeline.number}>{value === null ? "–" : value.toFixed(measure === "temp" ? 1 : 2)}</td>; }))}</tr>)}</tbody>
     </table></div></details>
-    <p className={timeline.note}><a href={DOWNLOAD} download>Download every month for Kansas and its regions (CSV)</a></p>
+    </div></LabPart>
+    <LabPart title="The five closest years" hint="And how close they are"><div className={styles.inside}>
+        <ol className={styles.five}>{top.map((item, i) => { const from = gap(area, year, item.year, months); return <li key={item.year}><button type="button" aria-pressed={item.year === other} onClick={() => setView(now => ({ ...now, other: i ? item.year : null }))}><strong>{item.year}</strong><span>Months differ by {degrees(from.temp)} and {from.precip.toFixed(2)} inches on average</span></button></li>; })}</ol>
+        <p className={timeline.note}>{rank.closer === 0 ? "No other year has a closer match than this." : rank.closer > rank.of / 2 ? `This is a loose match. ${rank.closer} of the other ${rank.of} years have a closer one.` : `This is a closer match than most years have. Only ${rank.closer} of the other ${rank.of} years have a closer one.`} The year least like {year} was {last.year}.</p>
+    </div></LabPart>
+    {check && <LabPart title="Does it say what December will be like?" hint="No, and here is how we checked"><div className={styles.inside}>
+        <p>No. In the five closest years, December averaged anywhere from {degrees(Math.min(...ends))} to {degrees(Math.max(...ends))}.</p>
+      <p>We also checked every year from {FIRST_YEAR} to {LAST_FULL_YEAR}: find its closest match from January to November, then see how well that match’s December fits. It missed by {degrees(check.twin.temp)} on average. Expecting a plain average December missed by {degrees(check.average.temp)}{check.twin.temp > check.average.temp ? ", which is better" : ""}.</p>
+    </div></LabPart>}
+    <LabPart title="Sources and method"><div className={styles.inside}>
+      <p>This looks back only. It is not a forecast.</p>
+      {county && <p>These are figures for NOAA’s {area.name} region, which includes {county.name}.</p>}
+      {children}
+    </div></LabPart>
+    <LabEnd>
+      <a href={DOWNLOAD} download>Download every month for Kansas and its regions (CSV)</a>
+      <Link href="/science?show=charts&story=climate-stripes">Climate Stripes</Link>
+      <Link href="/labs/heat-and-rain">Heat and rain</Link>
+    </LabEnd>
   </div>;
 }

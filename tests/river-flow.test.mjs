@@ -59,7 +59,7 @@ test('the published snapshot exposes actual matched coverage and empirical thres
 
 test('view URLs validate inputs and center existing sources on the chosen gauge', () => {
   assert.deepEqual(flowSettings({ first: third.id, second: third.id, period: ['2026'], threshold: 'Infinity', frequency: '101', scale: 'tampered' }), {
-    first: third.id, second: first.id, period: 'baseline', frequency: 50, threshold: 1000, scale: 'compressed',
+    first: third.id, second: first.id, period: 'baseline', frequency: 50, threshold: 1000, scale: 'linear',
   });
   assert.deepEqual(flowSettings({ first: second.id, second: first.id, period: '2026', threshold: '0', frequency: '100', scale: 'linear' }), {
     first: second.id, second: first.id, period: '2026', frequency: 100, threshold: 0, scale: 'linear',

@@ -629,7 +629,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       // Guide lenses use native links. Wait for the exact replacement document
       // before calling Runtime.evaluate in its new renderer context.
       await p.documentAfter(new URL('/labs/river-flow', origin).href, () => labsCardClick(p, `document.querySelector(${JSON.stringify(card)})`));
-      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River flow'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
+      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='How much water do these rivers carry?'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
       const state = labsScrollState();
       const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
       assert.ok(initial.max > height / 2, 'real River Flow content extends beyond the viewport');
@@ -5820,7 +5820,8 @@ test('science follow-up: Heat & Rain reopens the inspected day, chart and corn w
   const corn = '[aria-labelledby="corn-heat-heading"]';
   const path = `/labs/heat-and-rain?station=${descriptor.id}&year=2024&month=2&units=metric&heat=32.2&wet=1&date=${from}&view=frost&cornFrom=${from}&cornTo=${to}`;
   const assertView = async (date, view) => {
-    await p.wait(`document.querySelector('#climate-day')?.value===${JSON.stringify(date)}&&document.querySelector('[aria-labelledby="climate-analysis-heading"]')?.getAttribute('aria-busy')==='false'&&[...document.querySelectorAll('[aria-label="Observation view"] button')].some(button=>button.getAttribute('aria-pressed')==='true'&&button.textContent.startsWith(${JSON.stringify(view === 'rain' ? 'Precipitation' : 'Freezing')}))`, 'the exact NOAA day and observation view are restored');
+    await p.evaluate(`document.querySelectorAll('main details').forEach(part=>{part.open=true;})`); // The detail waits in closed parts.
+    await p.wait(`document.querySelector('#climate-day')?.value===${JSON.stringify(date)}&&!document.querySelector('main [aria-busy=true]')&&[...document.querySelectorAll('[aria-label="Observation view"] button')].some(button=>button.getAttribute('aria-pressed')==='true'&&button.textContent.startsWith(${JSON.stringify(view === 'rain' ? 'Rain' : 'Freezing')}))`, 'the exact NOAA day and observation view are restored');
     assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${corn} input[type="date"]')].map(input=>input.value)`), [from, to]);
     assert.ok((await p.evaluate(`document.querySelector('${corn} [role="status"]').textContent`)).includes(`${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(gdd)} °C·days`));
     assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
@@ -5829,13 +5830,13 @@ test('science follow-up: Heat & Rain reopens the inspected day, chart and corn w
     await p.call('Page.navigate', { url: new URL(path, origin).href });
     await assertView(from, 'frost');
     await enter('document.querySelector(\'button[aria-label="Next observation day"]\')');
-    await enter(button('PrecipitationPRCP'));
+    await enter(button('Rain'));
     await assertView('2024-02-29', 'rain');
     await p.wait(`new URLSearchParams(location.search).get('date')==='2024-02-29'&&new URLSearchParams(location.search).get('view')==='rain'`, 'native day and chart controls update the reproducible URL');
     const reading = snapshot.records.find(day => day.date === '2024-02-29');
     assert.deepEqual(reading.prcp, [0, 'T', '', 'W'], 'the real leap day exercises trace precipitation, not a synthetic zero');
     const inspector = await p.evaluate(`document.querySelector('#climate-day').parentElement.parentElement.parentElement.textContent`);
-    assert.match(inspector, /trace/i); assert.ok(inspector.includes(`Raw ${reading.tmax[0]}`)); assert.ok(inspector.includes(`Raw ${reading.tmin[0]}`));
+    assert.match(inspector, /trace|too little/i); assert.doesNotMatch(inspector, /Raw /, 'file codes stay in Sources and method');
     await enter(button('Copy analysis link ↗'));
     await p.wait(`[...document.querySelectorAll('main [role="status"]')].some(node=>/Analysis link copied|Select and copy the analysis link/.test(node.textContent))`, 'the real sharing action reports its result');
     const shared = await p.evaluate('location.href');
@@ -5854,7 +5855,7 @@ test('science follow-up: Heat & Rain reopens the inspected day, chart and corn w
     assert.equal(await p.evaluate('location.href'), shared, 'Back reopens the latest replaceState selection');
     await p.call('Page.reload'); await assertView('2024-02-29', 'rain');
     await select(`[...document.querySelectorAll('main select')].find(select=>select.labels?.[0]?.textContent.startsWith('Year'))`, '2025');
-    await p.wait(`document.querySelector('#climate-day')?.value==='2025-02-01'`, 'changing to a non-leap year selects a valid in-window date');
+    await p.wait(`/^2025-02-(?!29)\\d\\d$/.test(document.querySelector('#climate-day')?.value)`, 'changing to a non-leap year selects a valid in-window date');
     assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${corn} input[type="date"]')].map(input=>input.value)`), ['2025-04-01', '2025-10-31'], 'old-year GDD dates return to the stated default season');
     await p.call('Page.navigate', { url: shared }); await assertView('2024-02-29', 'rain');
     await capture('science-followup-weather-reopened', '#climate-day');
@@ -6179,7 +6180,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     try {
       await p.call('Page.navigate', { url: new URL('/labs/river-flow?period=2025&frequency=10', origin).href });
       await p.wait(`!!document.querySelector('#frequency')&&!(${button('Download the details (JSON)')}).disabled`, 'the real USGS snapshot is ready before exporting');
-      await select(field('First gauge'), '06887000'); await select(field('Second gauge'), '06892350');
+      await p.evaluate(`document.querySelectorAll('main details').forEach(part=>{part.open=true;})`);
+      await select(field('First river'), '06887000'); await select(field('Second river'), '06892350');
       await select(field('Period'), '2026'); await select(field('Chart scale'), 'linear');
       await enter(`[...document.querySelectorAll('[aria-label="Common frequencies"] button')].find(node=>node.textContent.startsWith('90%'))`);
       await fill(`document.querySelector('input[name="threshold"]')`, '37.5'); await enter(button('Count days'));
