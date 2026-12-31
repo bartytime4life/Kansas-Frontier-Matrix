@@ -74,7 +74,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
 
   // ---- Movement ----
   type View = readonly [at: Vec, to: Vec, wide: number, shift: number, side: number];
-  let current: ArriveState | null = null, frameId = 0, last = 0, disposed = false, sized = 0, lastSky = NaN, size = { width: 1, height: 1 }, started = false, detail = 0, paced = 0, frames = 0;
+  let current: ArriveState | null = null, frameId = 0, last = 0, disposed = false, sized = 0, lastSky = NaN, stood = NaN, size = { width: 1, height: 1 }, started = false, detail = 0, paced = 0, frames = 0;
   let opened = reduced ? 99 : 0, riversFrom: number = BEATS.rivers[0], chosen: string | null = null, traced = 0, whole: View | null = null, line = 0, beside = "";
   const mix = { close: 0, dark: 0, paint: 0, turn: 1, rivers: 1, lights: 1 }; let painted = "";
   const mix3 = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -142,7 +142,9 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     if (moving) wake(); else last = 0;
   };
   const wake = () => { if (!frameId && !disposed) frameId = requestAnimationFrame(draw); };
-  const show = (next: ArriveState) => { current = next; paintGauges(next.gauges); wake(); };
+  // On a phone the land sits between the words above and the choices below, so its place changes when they do. It glides there.
+  const settle = () => { const top = frame.offsetTop; if (top === stood) return; const first = Number.isNaN(stood); stood = top; if (first) return; whole = null; if (!beside) { from = started && !reduced ? view : null; mix.close = 0; } };
+  const show = (next: ArriveState) => { current = next; settle(); paintGauges(next.gauges); wake(); };
 
   const ray = new THREE.Vector3();
   const countyAt = (event: MouseEvent) => {
@@ -160,7 +162,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const resize = () => {
     size = { width: Math.max(1, host.clientWidth), height: Math.max(1, host.clientHeight) }; line = size.height * (parseFloat(getComputedStyle(host).getPropertyValue("--line")) || 52) / 100;
     const ratio = Math.max(0.75, Math.min(devicePixelRatio, 2) * [1, 0.72, 0.5][detail]), key = size.width * 1e5 + size.height + ratio / 10;
-    if (key !== sized) { sized = key; renderer.setPixelRatio(ratio); renderer.setSize(size.width, size.height); pixel.value = ratio; if (shape !== shapeNow()) { shape = shapeNow(); land.stretch(tall.value, FRAMES[shape].thick); } whole = null; lastSky = NaN; }
+    if (key !== sized) { sized = key; renderer.setPixelRatio(ratio); renderer.setSize(size.width, size.height); pixel.value = ratio; if (shape !== shapeNow()) { shape = shapeNow(); land.stretch(tall.value, FRAMES[shape].thick); } whole = null; lastSky = NaN; stood = frame.offsetTop; }
     wake();
   };
   const watcher = new ResizeObserver(resize); watcher.observe(host); host.append(canvas); resize();

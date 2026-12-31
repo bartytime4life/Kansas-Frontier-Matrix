@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { COUNTY_PAGES, countyPath } from "../county-pages";
 import explore from "../explore/explore.module.css";
+import styles from "./counties.module.css";
 import { CountyDirectory } from "./county-directory";
 import { KeptCounties } from "../my-places/kept-counties";
 import { CountyAtlasMap } from "./county-atlas-map";
@@ -19,7 +20,7 @@ export default function Page() {
   const { counties, metrics } = countyAtlas();
   const map = { width: KANSAS_MAP.width, height: KANSAS_MAP.height, counties: KANSAS_MAP.counties };
   return <main className={`kfm-look ${explore.page}`}>
-    <article className={explore.article}>
+    <article className={`${explore.article} ${styles.head}`}>
       <h1>Counties</h1>
       <p>Pick your county on the map or from the list to see its people, water, weather, farms and history.</p>
       <KeptCounties counties={COUNTY_PAGES.map(({ fips, slug, name }) => ({ fips, slug, name }))} />

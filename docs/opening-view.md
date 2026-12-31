@@ -21,7 +21,7 @@ The model keeps what it shows in its address: `for` (a kind of work), `topic`, `
 | Water | River gauges, drought | River flow since 1896, winter water levels in wells since 1961 |
 | Farms | | Wheat since 1926, soybeans since 1940, corn since 1958, cattle since 1975 |
 | People | | People since 1860, jobs since 1998, new homes since 1990 |
-| Ground | Hills | Water well records since 1975, earthquakes since 1981 |
+| Ground | Hills | Water well records since 1975, cumulative oil and gas holes by year-end starting with 1900 (with separate pit, quarry and mine counts), earthquakes since 1981 |
 | History | Today's counties | County lines since 1855, and a link to Kansas through time |
 
 Only one topic is ever on the land. `app/arrive/topics.ts` holds each choice's colors, words and source. The yearly figures come from the site's released tables (`app/arrive/figures.ts`). The page carries only the table its address asks for; the others come one at a time from `/api/kansas-figures`, under an address that changes when a figure does.
@@ -36,7 +36,17 @@ Rules the words and colors keep:
 - History says when lines were drawn. It never says whose land a county was.
 - A color belongs to the legend. The hills shade it a little; the time of day does not change it.
 
-`node scripts/prepare-well-records.mjs` rebuilds the well records per county and year from the Kansas Geological Survey's WWC5 file.
+`node scripts/prepare-well-records.mjs` rebuilds the well records per county and year from the Kansas Geological Survey's WWC5 file. `node scripts/prepare-deep-wells.mjs` rebuilds "Wells and mines" from the Drill’s own files and assigns records to the current county boundaries.
+
+"Wells and mines" counts dated holes in each county through the end of the selected year.
+The first point includes earlier holes. In the December 16, 2026 snapshot, 63 of the 136 holes
+in the 1900 total predate 1900. The 339,766 dated holes through 2025, 95,297 undated records,
+643 later records and 7 outside the county polygons reconcile to 435,713 source records.
+Mine and pit estimates come from maps in that snapshot and stay fixed as the year changes.
+The Kansas Geological Survey supplies well and quarry records. Coal mine outlines come from
+the Kansas Department of Health and Environment.
+
+The card lists undated holes separately and warns visitors to stay out of old mines. It shows only county totals. The Drill opens at the center of the selected county.
 
 ## Kansas for your work
 
@@ -44,7 +54,7 @@ The first screen offers eight kinds of work: farmer, engineer, scientist, econom
 
 - `app/arrive/roles.ts` holds all of it. A new kind of work is one more entry, made only of maps, pages, map layers and tables the site already has; `tests/model.test.mjs` checks each one.
 - A role changes what is offered first. It hides nothing, asks for nothing and is kept only in the address (`/kansas?for=farmer`), not on the device or the server.
-- Where eight buttons don't fit, one list holds them, and the card opens from "Tools and data".
+- Where eight buttons don't fit (a phone narrower than 360 or no taller than 640 pixels), one list holds them, and the card opens from "Tools and data".
 - Archaeologists are told that places of archaeological sites are left out on purpose. No role may offer them.
 
 ## The card
@@ -76,7 +86,7 @@ The page draws a flat map with the same colors, borders, rivers, names and choic
 
 The HTML carries a finished picture for the current light (`public/arrive/`: an AVIF under 25 KB, or a WebP under 60 KB), asked for before any script. The county shapes, the 3D code and the star catalog load after it has been painted. When frames come slowly the scene draws fewer pixels, never fewer records. It draws nothing while nothing changes.
 
-The picture and the 3D land are both fitted to one box on the page, `.frame` in `app/arrive/model.module.css`, whose shape comes from `app/arrive/frame.ts`, so one takes over from the other without a jump at any window size.
+The picture and the 3D land are both fitted to one box on the page, `.frame` in `app/arrive/model.module.css`, whose shape comes from `app/arrive/frame.ts`, so one takes over from the other without a jump at any window size. On a phone the land stands taller and closer to the figures, in the middle of the space between the words and the controls.
 
 ## Changing it
 

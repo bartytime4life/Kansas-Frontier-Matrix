@@ -88,7 +88,7 @@ export default function TerrainScience({ ground = null }) {
         <details className={styles.limits}><summary>The same line, as it goes into a report</summary><ReportFigure chart={regionalGround}/><p>{regionalGround.scope}</p></details>
         <p><a href={regionalGround.sourceUrl} target="_blank" rel="noreferrer">USGS 3DEP source ↗</a> · <a href="/data/terrain/kansas-ground-overview-v1.json">The file used here</a></p>
         <h3>The Konza Prairie</h3>
-        <p>Measured by the National Ecological Observatory Network in September 2024, one square kilometer. Free to use. The page shows a sample, not every point.</p>
+        <p>Measured from an airplane by the National Ecological Observatory Network, one square kilometer. The files are listed under September 2024; the exact day of the flight is not given. Free to use. The page shows a sample, not every point.</p>
         <LidarSourcePanel/>
       </section></LabPart>
       <LabEnd>

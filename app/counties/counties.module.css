@@ -97,6 +97,7 @@
 .locatorCaption { font-size: 0.8rem; opacity: 0.72; margin: 4px 0 0; }
 
 /* ---- /counties atlas (county-atlas-map.tsx) ---- */
+.head.head { max-width: 1180px; }
 .atlas { max-width: 1180px; margin: 28px auto 0; }
 .atlasHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
 .atlasHead h2 { color: #dbbd7b; font-size: 22px; margin: 0; }
@@ -135,7 +136,7 @@
 .mapLegend li { display: flex; align-items: center; gap: 8px; }
 .mapLegend i { flex: none; width: 18px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.12); }
 .rankBars { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; font-size: 0.84rem; }
-.rankBars li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.rankBars li { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .rankBars a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rankBars b { color: #e6edf5; font-variant-numeric: tabular-nums; font-weight: 600; }
 .rankTrack { height: 6px; border-radius: 3px; background: #1d2b3a; overflow: hidden; }
