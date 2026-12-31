@@ -2,7 +2,7 @@
 
 // The Drill. Touch a place, stack a guess in chalk, hold to cut down through the nearest driller's log, and stand the
 // column beside the guess. Every control is an ordinary button, and every layer is also a line of text.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { drawn, type ArriveMap } from "../arrive-model";
 import { milesBetween, undrawn, type Surface } from "../light-table-model";
 import { inside } from "./place";
@@ -25,16 +25,18 @@ import styles from "./field-lab.module.css";
 export type DrillFiles = Readonly<{ map: ArriveMap; ground: Readonly<{ href: string; step: number; width: number; height: number }>; surface: string; index: Readonly<{ tiles: readonly Tile[]; spots: string; logs: Readonly<{ logs: number; half: number; ninetieth: number }>; edition: string }> }>;
 type Place = Readonly<{ lon: number; lat: number; x: number; y: number }>;
 type Phase = "where" | "guess" | "drill" | "table" | "deepguess" | "deep" | "deeptable" | "land";
+/** How many named rocks a hole needs before it counts as one with its rock written down. */
+const NAMES = 3;
 const DEEP: readonly Phase[] = ["deepguess", "deep", "deeptable"], MARKS = Array.from({ length: 11 }, (_, i) => i * 1000);
 const plainDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 const CITIES = ["Wichita", "Topeka", "Garden City", "Hays", "Salina", "Dodge City", "Goodland", "Pittsburg", "Liberal", "Emporia"], MOST = 5;
 
-export function Drill({ map, ground, surface: surfaceHref, index, start: linked, further, mine: linkedMine }: DrillFiles & { start: string | null; further: "deep" | "land" | null; mine: BuiltMine | null }) {
+export function Drill({ map, ground, surface: surfaceHref, index, start: linked, further, mine: linkedMine }: DrillFiles & { start: string | null; further: "deep" | "named" | "land" | null; mine: BuiltMine | null }) {
   const start = useMemo(() => linked ? placeOf({ at: linked }) : null, [linked]);
   const [phase, setPhase] = useState<Phase>("where"), [place, setPlace] = useState<Place | null>(null), [found, setFound] = useState<Found | null>(null), [last, setLast] = useState<{ found: Found; near: string } | null>(null), [guess, setGuess] = useState<readonly Guess[]>([]);
   const [layer, setLayer] = useState(-1), [running, setRunning] = useState(false), [surface, setSurface] = useState<Surface | null>(null), [trouble, setTrouble] = useState(""), [beside, setBeside] = useState<"guess" | "last">("guess"), [deeper, setDeeper] = useState<Found | null>(null), [moved, setMoved] = useState(false), [busy, setBusy] = useState(false), [ready, setReady] = useState(false);
   const [far, setFar] = useState<FoundDeep | null>(null), [mark, setMark] = useState(0), [edition, setEdition] = useState("");
-  const [water, setWater] = useState<number | null>(null), [mine, setMine] = useState<Mine | null>(null), [nearby, setNearby] = useState<NearMine | null>(null), [choosing, setChoosing] = useState(false), [named, setNamed] = useState<FoundDeep | null>(null), [landed, setLanded] = useState(false);
+  const [water, setWater] = useState<number | null>(null), [mine, setMine] = useState<Mine | null>(null), [nearby, setNearby] = useState<NearMine | null>(null), [choosing, setChoosing] = useState(false), [named, setNamed] = useState<FoundDeep | null>(null), [byName, setByName] = useState(false), [landed, setLanded] = useState(false);
   const ruler = useRef<HTMLDivElement>(null), line = useRef<HTMLDivElement>(null), farLabels = useRef<HTMLDivElement>(null), heads = useRef<HTMLDivElement>(null), lay = useRef<Layout | null>(null), straight = useRef(further), waterLine = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), count = useRef<HTMLSpanElement>(null), labels = useRef<HTMLDivElement>(null), chalk = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null), feetNames = useRef<HTMLDivElement>(null), panel = useRef<HTMLElement>(null), controls = useRef<HTMLDivElement>(null), scene = useRef<DrillScene | null>(null), go = useRef<HTMLButtonElement>(null);
   const latest = useRef({ phase, found, layer, beside, last, far, mark, water, mine }); useEffect(() => { latest.current = { phase, found, layer, beside, last, far, mark, water, mine }; });
@@ -64,12 +66,12 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
   const again = () => { job.current++; scene.current?.map(); history.replaceState(null, "", `${location.pathname}?tool=drill`); if (found && !mine) setLast({ found, near }); setPhase("where"); setPlace(null); setMine(null); setNearby(null); setWater(null); setFar(null); setMark(0); setTrouble(""); };
 
   // ---- Keep going down: the nearest deeper hole, a different one, beside the finished well ----
-  const goDeep = useCallback(async (given?: FoundDeep) => {
+  const goDeep = useCallback(async (written = false) => {
     const own = latest.current.found?.log; if (!own) return; const turn = ++job.current; setTrouble(""); setBusy(true);
     try {
-      const [next, index2] = await Promise.all([given ?? findDeep([own.lon, own.lat], own.depth + 1), deepIndex()]); if (turn !== job.current) return;
+      const [next, index2] = await Promise.all([findDeep([own.lon, own.lat], own.depth + 1, written ? NAMES : 0), deepIndex()]); if (turn !== job.current) return;
       if (!next) { setTrouble("No deeper hole is on record near here."); setBusy(false); return; }
-      setEdition(index2.edition); setFar(next); setNamed(null); setMark(0); setLayer(-1); depth.current = 0; setLanded(false); setPhase("deepguess"); history.replaceState(null, "", `${location.pathname}${labSearch(placeState(own.lon, own.lat, "deep"))}`);
+      setEdition(index2.edition); setFar(next); setByName(written); setNamed(null); setMark(0); setLayer(-1); depth.current = 0; setLanded(false); setPhase("deepguess"); history.replaceState(null, "", `${location.pathname}${labSearch(placeState(own.lon, own.lat, written ? "named" : "deep"))}`);
       await scene.current?.deepen(next.log); if (turn === job.current) setBusy(false);
     } catch { if (turn === job.current) { setTrouble("The deep holes did not load. Check your connection and try again."); setBusy(false); } }
   }, []);
@@ -78,8 +80,10 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
   const lookForMine = useCallback(async () => { const own = latest.current.found?.log; if (!own) return null; const turn = job.current, next = nearestMine(await mineFile(), [own.lon, own.lat]); if (turn === job.current) setNearby(next); return turn === job.current ? next : null; }, []);
   useEffect(() => { if (phase === "deeptable") lookForMine().catch(() => undefined); }, [phase, lookForMine]);
   // When nobody wrote down the rock, the nearest hole where somebody did is one tap away.
-  useEffect(() => { if (phase !== "deeptable" || !found || !far || far.log.written) return; let gone = false; const { log } = found; findDeep([log.lon, log.lat], log.depth + 1, 3).then(next => { if (!gone && next && next.miles < 6) setNamed(next); }, () => undefined); return () => { gone = true; }; }, [phase, found, far]);
+  useEffect(() => { if (phase !== "deeptable" || !found || !far || far.log.written) return; let gone = false; const { log } = found; findDeep([log.lon, log.lat], log.depth + 1, NAMES).then(next => { if (!gone && next && next.miles < 6) setNamed(next); }, () => undefined); return () => { gone = true; }; }, [phase, found, far]);
   const markAt = (clientY: number) => { const box = root.current?.getBoundingClientRect(), now = lay.current; if (!box || now?.stage !== "deep") return; const top = now.yOf(0); setMark(guessFeet(((clientY - box.top - top) / (now.yOf(LONG_VIEW) - top)) * LONG_VIEW)); };
+  // The chalk line moves from anywhere on the ground, and from its own handle, which lies on top.
+  const drag = { onPointerDown: (event: PointerEvent<HTMLElement>) => { event.currentTarget.setPointerCapture(event.pointerId); markAt(event.clientY); }, onPointerMove: (event: PointerEvent<HTMLElement>) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) markAt(event.clientY); } };
 
   const county = useMemo(() => place && map.counties.find(item => inside(item.path, place.x, place.y)), [map, place]);
   const near = (() => {
@@ -149,7 +153,7 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
   }, [map, ground, surfaceHref, index, start, linkedMine, enter, pick, onFeet, place3d, settle]);
 
   // A link to a deep hole opens on that question, with the water well already standing beside it.
-  useEffect(() => { const on = straight.current; if (!on || phase !== "guess" || !found) return; straight.current = null; if (on === "deep") void goDeep(); else void lookForMine().then(next => { if (next?.kind === "built") void enter(next.mine); else if (next) showLand(); }, () => undefined); }, [phase, found, goDeep, lookForMine, enter, showLand]);
+  useEffect(() => { const on = straight.current; if (!on || phase !== "guess" || !found) return; straight.current = null; if (on === "deep" || on === "named") void goDeep(on === "named"); else void lookForMine().then(next => { if (next?.kind === "built") void enter(next.mine); else if (next) showLand(); }, () => undefined); }, [phase, found, goDeep, lookForMine, enter, showLand]);
   // The button somebody pressed goes away with each step. Without this, a keyboard or a screen reader is sent back to the top of the page.
   const guide = useRef<HTMLSpanElement>(null); useEffect(() => { if (document.activeElement !== document.body) return; if (phase === "deepguess") guide.current?.focus({ preventScroll: true }); else if (phase === "table" || phase === "deeptable" || phase === "land") panel.current?.focus({ preventScroll: true }); }, [phase]);
   useEffect(() => { if (mark) scene.current?.mark(mark); if (lay.current?.stage === "deep") place3d(lay.current); }, [mark, phase, far, water, place3d]);
@@ -169,8 +173,9 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
 
   // ---- The hold button: hold it, or tap once to let it run and again to stop ----
   const pressed = useRef(0), latched = useRef(false);
-  const isDeep = DEEP.includes(phase), can = isDeep ? mark > 0 && !busy : mine ? true : guess.length > 0, onward = () => setPhase(old => DEEP.includes(old) ? "deep" : "drill");
+  const isDeep = DEEP.includes(phase), can = isDeep ? mark > 0 && !busy : mine ? true : guess.length > 0, onward = () => { const next = isDeep ? "deep" : "drill"; latest.current.phase = next; setPhase(next); };
   const press = (time: number) => { if (!can) return; if (latched.current && running) { latched.current = false; pressed.current = 0; run(false); return; } pressed.current = time; latched.current = false; run(true); };
+  // The flat drill can finish a hole within the same press, so the step is known before the drill moves.
   const run = (on: boolean) => { if (reduced.current) { if (on) { onward(); scene.current?.step(); } return; } if (on) onward(); setRunning(on); scene.current?.hold(on); };
   const release = (time: number) => { if (!pressed.current) return; const quick = time - pressed.current < 280; pressed.current = 0; if (quick) latched.current = true; else run(false); };
 
@@ -193,9 +198,9 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
 
     {isDeep && log && far && <>
       <div ref={ruler} className={styles.ruler} aria-hidden="true">{MARKS.map(feet => <i key={feet} data-feet={feet}><span>{feet ? feet.toLocaleString("en-US") : "Ground"}</span></i>)}</div>
-      {phase === "deepguess" && !busy && <div className={styles.grab} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); markAt(event.clientY); }} onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) markAt(event.clientY); }} />}
+      {phase === "deepguess" && !busy && <div className={styles.grab} {...drag} />}
       <div ref={line} className={styles.line} data-set={mark > 0}><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 300 6"><path d="M0 3H300" /></svg>
-        {phase === "deepguess" ? <span ref={guide} role="slider" tabIndex={0} aria-label="Your guess, in feet" aria-orientation="vertical" aria-valuemin={GUESS_STEP} aria-valuemax={LONG_VIEW} aria-valuenow={mark || GUESS_STEP} aria-valuetext={mark ? plainFeet(mark) : "Not set yet"} onKeyDown={event => { const by = ({ ArrowDown: GUESS_STEP, ArrowUp: -GUESS_STEP, PageDown: 1000, PageUp: -1000 } as Record<string, number>)[event.key]; if (by) { event.preventDefault(); setMark(guessFeet((mark || Math.round(log.depth)) + by)); } }}>{mark ? plainFeet(mark) : "Drag me down"}</span> : <span>Your guess</span>}</div>
+        {phase === "deepguess" ? <span ref={guide} {...(busy ? {} : drag)} role="slider" tabIndex={0} aria-label="Your guess, in feet" aria-orientation="vertical" aria-valuemin={GUESS_STEP} aria-valuemax={LONG_VIEW} aria-valuenow={mark || GUESS_STEP} aria-valuetext={mark ? plainFeet(mark) : "Not set yet"} onKeyDown={event => { const by = ({ ArrowDown: GUESS_STEP, ArrowUp: -GUESS_STEP, PageDown: 1000, PageUp: -1000 } as Record<string, number>)[event.key]; if (by) { event.preventDefault(); setMark(guessFeet((mark || Math.round(log.depth)) + by)); } }}>{mark ? plainFeet(mark) : "Drag me down"}</span> : <span>Your guess</span>}</div>
       <div ref={heads} className={styles.heads} aria-hidden="true"><p><b>Water well</b>{plainFeet(log.depth)}</p><p><b>{phase === "deeptable" ? kindName(far.hole) : "Next hole"}</b>{phase === "deeptable" ? plainFeet(far.log.depth) : "?"}</p></div>
       <div ref={farLabels} className={styles.labels} aria-hidden="true">{far.log.layers.map((item, i) => <p key={i}><b>{item.words}</b><i>{layerFeet(item)}</i></p>)}</div>
     </>}
@@ -229,11 +234,11 @@ export function Drill({ map, ground, surface: surfaceHref, index, start: linked,
       <div className={styles.buttons}>
         {nearby && <button type="button" className={styles.main} onClick={() => nearby.kind === "built" ? void enter(nearby.mine) : showLand()}>{nearby.kind === "built" ? "Drill into the mine" : /mine/.test(mineHead(nearby)) ? "See the mine" : "See where people dug"}</button>}
         <button type="button" className={nearby ? undefined : styles.main} onClick={again}>Drill another place</button>
-        {named && <button type="button" onClick={() => void goDeep(named)}>Try a hole with its rock written down, {away(named.miles)} away</button>}
+        {named && <button type="button" onClick={() => void goDeep(true)}>Try a hole with its rock written down, {away(named.miles)} away</button>}
       </div>
       <p className={styles.sure}>{deepSureness(far.hole, far.miles)} <a href={far.hole.link}>See the state&rsquo;s record</a></p>
       {far.log.written > 0 && <details><summary>{far.log.written === 1 ? "The rock name" : `The ${far.log.written} rock names`}, in plain words</summary><ol className={styles.meanings}>{far.log.layers.map((item, i) => item.words === UNWRITTEN ? null : <li key={i}><button type="button" onClick={() => scene.current?.choose(i)} onBlur={() => scene.current?.choose(null)}><b>{item.words}</b> <i>{layerFeet(item)}</i><span>{item.plain}</span></button></li>)}</ol></details>}
-      <div className={styles.take}><TakeAway take={{ fact: deepFact(far, log, near), state: placeState(log.lon, log.lat, "deep"), file: `kansas-deep-${far.hole.id}`, table: () => deepTable(far, log, { deep: edition, shallow: index.edition }), art: draw => { const paint = columnPainter(draw), scale = 1040 / far.log.depth; paint.column(log, 110, 80, 60, scale, log.depth, 1200, null); paint.column(far.log, 270, 80, 60, scale, far.log.depth, 1200, null); return { x: 420, y: 150, width: 710, size: 1.22 }; } }} /></div>
+      <div className={styles.take}><TakeAway take={{ fact: deepFact(far, log, near), state: placeState(log.lon, log.lat, byName ? "named" : "deep"), file: `kansas-deep-${far.hole.id}`, table: () => deepTable(far, log, { deep: edition, shallow: index.edition }), art: draw => { const paint = columnPainter(draw), scale = 1040 / far.log.depth; paint.column(log, 110, 80, 60, scale, log.depth, 1200, null); paint.column(far.log, 270, 80, 60, scale, far.log.depth, 1200, null); return { x: 420, y: 150, width: 710, size: 1.22 }; } }} /></div>
       <details><summary>How this is drawn</summary><p>These are two different holes, drawn to one scale from the same ground. The distance between them is not drawn. Both are drawn far wider than they are, because a real hole is only inches across. Plain gray means nobody wrote down the rock. A color starts where a driller or geologist placed that name, and runs to where the record says it ends. When the record gives no end, the color fades out. The colors only tell the names apart. Salt and coal with both ends on record are drawn as salt and coal. Only names that many holes share are shown. The words for each name follow the Survey&rsquo;s <a href={NAMES_GUIDE}>guide to the rocks of Kansas</a>. The depth, kind and place come from the Kansas Geological Survey&rsquo;s oil and gas well file and its list of rock tops, both of {plainDate(edition)}. The Survey does not promise every name is right. Plans that were never drilled and holes that turn sideways are left out.</p><p>The source of this material is the Kansas Geological Survey website at <a href="https://www.kgs.ku.edu/">kgs.ku.edu</a>. All Rights Reserved.</p></details>
     </section>}
 
