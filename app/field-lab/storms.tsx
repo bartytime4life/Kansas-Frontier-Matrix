@@ -10,12 +10,13 @@ import { countIn, decades, levelName, LEVELS, stormClimb, stormWords, TIMES, wro
 import { paintDecades, paintGuess, paintSky, RATING_COLORS, SCALES, STEEP } from "./storms-paint";
 import { stormFact, stormTable } from "./tool-facts";
 import { Know } from "./tool-foot";
+import type { Goal } from "./next-step";
 import styles from "./tool.module.css";
 import own from "./storms.module.css";
 
 const FILE = data as unknown as StormFile, ALL = decades(FILE), FIFTIES = countIn(ALL[0], 0), TOP = 1300, FAQ = "https://www.spc.noaa.gov/faq/tornado/", PAPER = "https://www.spc.noaa.gov/publications/mccarthy/tor30yrs.pdf";
 
-export function StormCounter({ onNext }: { onNext: () => void }) {
+export function StormCounter({ onNext }: { onNext: (goal: Goal) => void }) {
   const [guess, setGuess] = useState(FIFTIES), [touched, setTouched] = useState(false), [phase, setPhase] = useState<"guess" | "run" | "know">("guess"), [least, setLeast] = useState<Least>(0), [tried, setTried] = useState<readonly Least[]>([0]), [luck, setLuck] = useState<"" | "drop" | "done">(""), grip = useRef<HTMLDivElement>(null);
   const said = stormWords(FILE, least), steady = stormClimb(FILE, least), wrong = useMemo(() => luck ? wrongStorms(FILE, least) : [], [luck, least]), beaten = wrong.filter(value => value >= Math.abs(steady)).length;
   const hand = useRef({ shown: ALL.map((_, i): number => i ? 0 : 1), lengths: ALL.map(decade => countIn(decade, 0)), steep: STEEP as number, seconds: 0, run: 0, fell: 0, dropped: 0, box: { x: 0, y: 0, width: 1, height: 1 } as Box });
@@ -25,12 +26,12 @@ export function StormCounter({ onNext }: { onNext: () => void }) {
     if (luck) {
       draw.fillStyle = "#0c1412"; draw.fillRect(0, 0, width, height); const pit: Box = { x: phone ? 20 : width * 0.12, y: top + 10, width: phone ? width - 40 : width * 0.76, height: bottom - top - 56 }; if (now.dropped < TIMES + 90) { now.fell += passed; now.dropped = quiet ? TIMES + 90 : Math.min(TIMES + 90, 700 * Math.max(0, now.fell - 0.2) ** 1.6); moving = true; if (now.dropped >= TIMES + 90) setLuck("done"); } else moving = false;
       draw.fillStyle = "#33463d"; draw.fillRect(pit.x, pit.y + pit.height, pit.width, 4); paintPile(draw, pit, wrong, now.dropped, [160, 200, 180]); write(draw, "No change", pit.x, pit.y + pit.height + 26, { size: 15 }); write(draw, "Steady change every year", pit.x + pit.width, pit.y + pit.height + 26, { size: 15, align: "right" });
-      if (now.dropped >= TIMES + 90) { const at = pit.x + Math.abs(steady) * pit.width, up = pit.y + pit.height * 0.36; draw.strokeStyle = "#ffe08a"; draw.lineWidth = 4; draw.shadowColor = "rgba(255, 215, 120, .8)"; draw.shadowBlur = 14; draw.beginPath(); draw.moveTo(at, up); draw.lineTo(at, pit.y + pit.height); draw.stroke(); draw.shadowBlur = 0; write(draw, "The real years", at + 9, up - 8, { size: 18, weight: 700, color: "#ffe9b0" }); } place(grip.current, { x: 0, y: 0, width: 0, height: 0 }); return moving;
+      if (now.dropped >= TIMES + 90) { const at = pit.x + Math.abs(steady) * pit.width, up = pit.y + pit.height * 0.13; draw.strokeStyle = "#ffe08a"; draw.lineWidth = 4; draw.shadowColor = "rgba(255, 215, 120, .8)"; draw.shadowBlur = 14; draw.beginPath(); draw.moveTo(at, up); draw.lineTo(at, pit.y + pit.height); draw.stroke(); draw.shadowBlur = 0; write(draw, "The real years", at + 9, up - 8, { size: 18, weight: 700, color: "#ffe9b0" }); } place(grip.current, { x: 0, y: 0, width: 0, height: 0 }); return moving;
     }
     if (phase === "run") { now.run += passed; now.shown = ALL.map((_, i) => i === 0 || quiet ? 1 : Math.max(0, Math.min(1, (now.run - (i - 1) * 0.62) / 0.75)) ** 0.7); moving = true; if (now.shown.every(value => value >= 1)) setPhase("know"); }
     // Fewer to count: they draw up into the cloud, then we move closer. More to count: we step back first.
     const wide = SCALES[least], back = wide > now.steep; if (back || now.lengths.every((value, i) => Math.abs(value - countIn(ALL[i], least)) < 12)) now.steep = near(now.steep, wide, 5, passed, quiet);
-    if (!back || now.steep > wide * 0.9) now.lengths = now.lengths.map((value, i) => near(value, countIn(ALL[i], least), 4.5, passed, quiet)); paintSky(draw, area, base, now.seconds); paintDecades(draw, box, ALL, { shown: now.shown, least, lengths: now.lengths, steep: now.steep, seconds: now.seconds, quiet, phone }); if (least === 0) paintGuess(draw, box, ALL.length, FIFTIES, guess, phase === "guess"); place(grip.current, box); return moving;
+    if (!back || now.steep > wide * 0.9) now.lengths = now.lengths.map((value, i) => near(value, countIn(ALL[i], least), 4.5, passed, quiet)); paintSky(draw, area, base, now.seconds); paintDecades(draw, box, ALL, { shown: now.shown, least, lengths: now.lengths, steep: now.steep, seconds: now.seconds, quiet, phone, between: least === 0 ? () => paintGuess(draw, box, ALL.length, FIFTIES, guess, phase === "guess") : undefined }); place(grip.current, box); return moving;
   });
 
   const run = () => { Object.assign(hand.current, { run: 0 }); setTouched(true); setPhase("run"); wake(); }, choose = (next: Least) => { setLeast(next); setLuck(""); if (!tried.includes(next)) setTried([...tried, next]); };
@@ -51,7 +52,7 @@ export function StormCounter({ onNext }: { onNext: () => void }) {
         {phase === "run" && <button type="button" onClick={() => { hand.current.run = 99; wake(); }}>Show all of them</button>}
         {phase === "know" && !turned && <button type="button" className={styles.main} onClick={() => choose(2)}>Leave out the weak ones</button>}
         {phase === "know" && turned && (luck ? <button type="button" onClick={() => setLuck("")}>Back to the sky</button> : <button type="button" className={styles.ask} onClick={() => { const quiet = isQuiet(); Object.assign(hand.current, { dropped: quiet ? TIMES + 90 : 0, fell: 0 }); setLuck(quiet ? "done" : "drop"); }}>Could it be luck?</button>)}
-        {phase === "know" && turned && <button type="button" onClick={onNext}>Next: Your own test</button>}
+        {phase === "know" && turned && <button type="button" onClick={() => onNext({ tool: "loom", place: "20", a: "rain-year", b: "tornadoes" })}>Next: do wet years bring tornadoes?</button>}
       </div>
       {phase === "know" && turned && <Know sure={<><b>More tornadoes, or more people looking?</b> This record can&rsquo;t say. Radar and more watchers now catch <a href={FAQ}>weak ones that once went unseen</a>, and older ratings came from <a href={PAPER}>newspaper stories, which could exaggerate</a>.</>}
         take={{ fact: stormFact(FILE, least), state: { tool: "storms" }, file: `kansas-tornadoes-rated-${least}-up`, table: () => stormTable(FILE, least), art: draw => { paintSky(draw, { width: 1200, height: 700, bottom: 700 }, 90, 0); paintDecades(draw, { x: 60, y: 90, width: 1080, height: 520 }, ALL, { shown: ALL.map(() => 1), least, lengths: ALL.map(decade => countIn(decade, least)), steep: SCALES[least], seconds: 0, quiet: true, phone: false }); draw.fillStyle = "#0a0806"; draw.fillRect(0, 690, 1200, 510); return { x: 60, y: 765, width: 1080, size: 1 }; } }}>

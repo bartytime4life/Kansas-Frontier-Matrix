@@ -56,7 +56,7 @@ export function result(found: Study, crop: Crop, window: Window, luck: number) {
   // Just past luck's reach is only a loose match. The picture must look ordered too before we call it one.
   const size = Math.abs(found.match), clear = size > luck && Math.round(size * 100) >= 45, more = found.gap >= 0 ? "more" : "fewer";
   return {
-    clear, title: size <= luck ? "No clear pattern" : !clear ? "Only a loose match" : found.match < 0 ? `More rain, less ${crop}` : `The ${crop} follows the rain`,
+    clear, title: size <= luck ? "That rain says nothing clear" : !clear ? "That rain says little" : found.match < 0 ? `More rain, less ${crop}` : `The ${crop} follows the rain`,
     words: `With rain from ${windowWords(window)}, the wettest third of years made ${Math.round(Math.abs(found.gap)) ? `about ${bushels(found.gap)} an acre ${more} than` : "about the same as"} the driest third.`,
   };
 }

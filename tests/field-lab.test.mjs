@@ -55,7 +55,7 @@ const cache = new Map();
 async function deep(path) {
   if (cache.has(path)) return cache.get(path); const exports = {}, modules = {}; cache.set(path, exports);
   const code = ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023, esModuleInterop: true } }).outputText;
-  for (const [, name] of code.matchAll(/require\("(\.[^"]+)"\)/g)) { const at = new URL(name, new URL(path, 'file:///')).pathname.slice(1); modules[name] = at.endsWith('.mjs') ? await import(`../${at}`) : at.endsWith('.json') ? { default: JSON.parse(await readFile(at, 'utf8')) } : await deep(`${at}.ts`); }
+  for (const [, name] of code.matchAll(/require\("(\.[^"]+)"\)/g)) { const at = new URL(name, new URL(path, 'file:///')).pathname.slice(1); modules[name] = at.endsWith('.mjs') ? await import(`../${at}`) : at.endsWith('.json') ? { __esModule: true, default: JSON.parse(await readFile(at, 'utf8')) } : await deep(`${at}.ts`); }
   new Function('exports', 'require', code)(exports, name => modules[name] ?? assert.fail(name)); return exports;
 }
 const drill = await deep('app/field-lab/drill-model.ts'), facts = await deep('app/field-lab/lab-facts.ts'), json = async path => JSON.parse(await readFile(path, 'utf8'));
@@ -248,4 +248,27 @@ test('every dataset, atlas record and lab page is in the list, and what the brie
   for (const entry of await readdir('app/labs', { withFileTypes: true })) if (entry.isDirectory() && (await readdir(`app/labs/${entry.name}`)).some(name => /^page\.(tsx|jsx)$/.test(name))) wanted.push(`lab:/labs/${entry.name}`);
   assert.deepEqual([...covered].sort(), wanted.sort()); for (const [, list] of EVERY_DATASET) for (const row of list) { assert.ok(row.note.endsWith('.'), row.name); assert.ok(row.page.startsWith('/')); }
   assert.equal(await readFile('docs/field-lab-datasets.md', 'utf8'), printList()); assert.doesNotMatch(JSON.stringify([THINGS, Object.values(bench).map(place => Object.keys(place.things))]), /crime|prison|jail|poverty|insur|death|injur|damage|treat(y|ies)|burial|sacred/i);
+});
+
+// ---- After the answer ----
+test('the stones that are left each get a place of their own inside the sieve', async () => {
+  const sieve = await deep('app/field-lab/seismograph-stones.ts'), sizes = packed.seismograph.quakes.map(quake => quake[1]);
+  for (const [least, wide, high, under] of [[4, 330, 130, 36], [4, 980, 440, 36], [3.5, 330, 220, 0], [4.5, 330, 120, 36]]) {
+    const stones = sieve.makeStones(sizes, wide, high); sizes.forEach((size, i) => { if (size < least) stones.out[i] = 2; }); const { seats } = sieve.spread(stones, wide, high, under), all = [...seats.values()];
+    assert.equal(seats.size, quakes.reaching(packed.seismograph, least)); for (const [x, y, r] of all) assert.ok(x - r >= 0 && x + r <= wide && y - r >= 0 && y + r + under <= high + 1, `${least}: ${x} ${y} ${r}`);
+    all.forEach(([x, y, r], i) => all.slice(i + 1).forEach(([a, b, c]) => assert.ok(Math.hypot(x - a, y - b) >= r + c, 'two stones overlap')));
+  }
+});
+test('the luck pile fills its picture on a phone and on a wide screen, and never runs over the top', async () => {
+  const { heapShape } = luck, wrong = rivers.wrongRivers(packed.river.first.years);
+  for (const [wide, high] of [[350, 200], [350, 160], [1090, 480], [1290, 390]]) { const { bins, across, tall } = heapShape(wrong, wide, high), most = new Array(bins).fill(0); for (const value of wrong) most[Math.min(bins - 1, Math.floor(value * bins))]++; assert.ok(Math.abs(Math.ceil(Math.max(...most) / across) * wide / bins / across - tall) < 1e-9, `${wide}x${high}: ${bins} ${across} ${tall}`); assert.ok(tall <= high * 0.76 && tall > high * 0.4, `${wide}x${high}: ${tall}`); }
+});
+test('every next step opens a tool with records behind it', async () => {
+  const steps = await deep('app/field-lab/next-step.ts'), loomModel = await deep('app/field-lab/loom-model.ts'), bench = await json('app/field-lab/loom.generated.json'), map = await json('app/arrive/kansas.generated.json'), index = id => bench.places.find(item => item[0] === id);
+  const opens = goal => { if ('county' in goal) return assert.ok(steps.middleOf(map, goal.county), goal.county); assert.deepEqual(lab.readLab(lab.labSearch(goal)).state, goal); if (goal.tool === 'loom') assert.ok(loomModel.hasBoth(index(goal.place)[2], goal.a, goal.b), JSON.stringify(goal)); if (goal.tool === 'river') assert.ok(packed.river.gauges.some(item => item.id === goal.gauge)); };
+  for (const [a, b] of [['warm-winter', 'wheat'], ['heat-summer', 'corn'], ['rain-year', 'tornadoes']]) opens({ tool: 'loom', place: '20', a, b });
+  const real = globalThis.fetch; globalThis.fetch = async path => new Response(await readFile(`public${path}`));
+  try { let rain = 0; for (const gauge of packed.river.gauges) { const { to } = await steps.afterRiver(gauge); opens(to); if ('tool' in to) rain++; } assert.ok(rain > 20, `${rain} rivers lead to their own rain`); } finally { globalThis.fetch = real; }
+  for (const [id, name, pairs] of bench.places) { const place = await json(`public${bench.folder}/${id}.json`); for (const a of Object.keys(place.things)) for (const b of Object.keys(place.things)) if (a < b && loomModel.hasBoth(pairs, a, b)) opens(steps.afterWeave(loomModel.thingOf(a), loomModel.thingOf(b), name, place.things.river).to); }
+  const { gauge, miles } = await steps.nearestRiver(map, -100.87, 37.96); assert.equal(gauge.id, '07139000'); assert.ok(miles < 3, `${miles}`);
 });

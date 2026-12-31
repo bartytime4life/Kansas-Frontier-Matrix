@@ -62,6 +62,7 @@ Pick a depth in a tube of mud from Cheyenne Bottoms, guess how much of its polle
 - **Records:** G. G. Fredlund's 1995 pollen counts, from the North American Pollen Database (NOAA NCEI). A sample holds 26 to 500 counted grains.
 - **The counts are real and the order is ours.** The paper record gives totals, so the grains are dealt in a random order.
 - "Count them 200 times" deals the same grains 200 ways. The number to trust is where 19 in 20 of those counts stay within 5 points. It is 222 grains at 15.4 meters.
+- When the count is done the lens shows every grain at once, sorted by kind, so each slice is that kind's share.
 - Pollen in mud is not a map of what grew. Some plants shed much more than others, and the page says so.
 
 ## The Seismograph
@@ -70,6 +71,7 @@ Pick a depth in a tube of mud from Cheyenne Bottoms, guess how much of its polle
 
 - 300 reached 3, 75 reached 3.5 and 13 reached 4. The largest was 4.9, in Sumner County in November 2014.
 - Fewer instruments watched before 2014, so the paper can't show by itself how much the shaking grew. It counts the past and predicts nothing.
+- When the shaking stops the view moves in: the stones that are left are set out, largest that fit, in the order the earthquakes came. Thirteen or so also carry a county and a year.
 - The stones really push on each other (`seismograph-stones.ts`). The same start always settles the same way.
 
 ## The River Gauge
@@ -105,6 +107,24 @@ The open bench. Choose a place and two kinds of record, guess whether they move 
 ## Could it be luck?
 
 The River Gauge and the Storm Counter deal the years to the wrong places 2,000 times (`luck.ts`). Years move in runs of five, because wet years come together and single years would make luck look too weak. The climb in all tornadoes is within luck's reach (215 of 2,000 did as well). The fall in those rated 2 or stronger is not (13 of 2,000).
+
+The pile of wrong orders picks its own grain size (`heapShape` in `luck.ts`), so it fills most of the picture on any screen.
+
+## The next step
+
+Every answer ends with one button that begins "Next:" and follows from what was just found. The rules are in `next-step.ts`.
+
+| After | Next |
+| --- | --- |
+| A deep hole or a mine | The nearest river gauge, with its distance |
+| The Rain Window | The same crop against winter warmth (wheat) or summer heat (corn) |
+| The Microscope | Drill at Cheyenne Bottoms |
+| The Seismograph | Drill in the county of the largest earthquake |
+| The River Gauge | Rain against that river when the Loom holds the same gauge, otherwise drill in its county |
+| The Storm Counter | Rain against tornadoes |
+| The Loom | The tool that looks closer at one of the two things, otherwise drill in that county |
+
+The next tool opens set up and waits for a guess, and the Back button returns.
 
 ## What a visitor can keep
 
