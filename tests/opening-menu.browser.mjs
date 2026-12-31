@@ -108,6 +108,7 @@ test('a kind of work brings its own maps, pages and tables, and Back leaves it',
   await page.getByRole('button', { name: 'Farmer' }).click(); await kit.locator('h2', { hasText: 'For farmers' }).waitFor(); assert.equal(await at(), '/kansas?for=farmer');
   assert.equal(await page.locator('h1').innerText(), 'The 2025 wheat harvest');
   const maps = page.getByRole('group', { name: 'Maps for farmers' }); assert.deepEqual(await maps.getByRole('button').allInnerTexts(), ['Wheat', 'Corn', 'Cattle', 'Rain', 'Drought', 'Wells']);
+  const asks = page.getByRole('group', { name: 'Questions to start with' }).locator('visible=true'); await asks.getByRole('button', { name: 'Who grew the most corn in 2012?' }).click(); await page.locator('h1', { hasText: 'The 2012 corn harvest' }).waitFor(); assert.equal(await at(), '/kansas?for=farmer&topic=farms&show=corn&year=2012');
   await maps.getByRole('button', { name: 'Rain' }).click(); assert.equal(await at(), '/kansas?for=farmer&topic=weather&show=rain');
   await page.locator(FIELD).fill('sumner'); await page.keyboard.press('Enter'); await page.locator('[data-card] h2', { hasText: 'Sumner County' }).waitFor(); assert.equal(await kit.count(), 0);
   assert.equal(await page.locator('[data-card] a', { hasText: 'See the county' }).getAttribute('href'), '/counties/sumner#county-topic-farms');
@@ -122,5 +123,21 @@ test('on a small phone one list holds the kinds of work, and the tools open when
   await page.goto(origin + '/'); await ready(page);
   await page.getByLabel('Kansas for your work').locator('visible=true').selectOption('archaeologist'); await page.locator('h1', { hasText: 'The shape of the land' }).waitFor();
   assert.equal(await page.locator('[data-kit]').count(), 0); await page.getByRole('button', { name: 'Tools and data' }).click();
-  await page.locator('[data-kit]', { hasText: 'left out on purpose' }).waitFor(); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.locator('[data-kit]', { hasText: 'left out on purpose' }).waitFor(); await page.getByRole('button', { name: 'How were the first counties drawn?' }).locator('visible=true').click(); await page.locator('h1', { hasText: 'The counties of 1855' }).waitFor(); assert.equal(await page.locator('[data-kit]').count(), 0, 'the card makes way for the answer'); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+});
+
+test('a landscape phone can open the questions above a timeline and focus the answer', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 568, height: 320 });
+  await page.goto(origin + '/kansas?for=farmer&place=sumner'); await ready(page);
+  await page.getByRole('button', { name: 'Close Sumner County' }).click();
+  await page.locator('h1:focus').waitFor();
+  const tools = page.getByRole('button', { name: 'Tools and data' });
+  await tools.click(); await page.keyboard.press('Escape');
+  await page.locator('h1:focus').waitFor();
+  await tools.click();
+  await page.getByRole('button', { name: 'Who grew the most corn in 2012?' }).click();
+  await page.locator('h1:focus', { hasText: 'The 2012 corn harvest' }).waitFor();
+  assert.equal(await page.locator('[data-kit]').count(), 0);
+  await page.getByRole('button', { name: 'Change work' }).click();
+  await page.locator('h1:focus', { hasText: 'This is Kansas, right now.' }).waitFor();
 });

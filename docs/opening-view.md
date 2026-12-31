@@ -53,6 +53,8 @@ The card lists undated holes separately and warns visitors to stay out of old mi
 The first screen offers eight kinds of work: farmer, engineer, scientist, economist, government official, historian, archaeologist and teacher. Choosing one replaces the six topics with up to six maps picked for it, and opens a card with three pages, the tables to download and, where needed, what the records can't do. "See the county" then opens the part of the county page that fits. "Change work" goes back.
 
 - `app/arrive/roles.ts` holds all of it. A new kind of work is one more entry, made only of maps, pages, map layers and tables the site already has; `tests/model.test.mjs` checks each one.
+- Each kind of work offers two or three questions. Selecting a question opens the relevant map and year, with the answer in the heading, the first line or the map colors. Keyboard focus moves to the heading.
+- On a phone, questions appear in “Tools and data”. The card closes when you choose a question. On short landscape screens, the work controls sit beside the menu so the timeline stays accessible.
 - A role changes what is offered first. It hides nothing, asks for nothing and is kept only in the address (`/kansas?for=farmer`), not on the device or the server.
 - Where eight buttons don't fit (a phone narrower than 360 or no taller than 640 pixels), one list holds them, and the card opens from "Tools and data".
 - Archaeologists are told that places of archaeological sites are left out on purpose. No role may offer them.

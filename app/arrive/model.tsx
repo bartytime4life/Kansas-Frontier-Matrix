@@ -21,8 +21,8 @@ import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
 import { fromAddress, START, subjectAddress, toAddress, type Shown } from "./model-address";
 import { PlaceField } from "./place-field";
-import { RoleChoice, RoleKit } from "./role-kit";
-import { roleOf, type RoleTable } from "./roles";
+import { RoleAsks, RoleChoice, RoleKit } from "./role-kit";
+import { roleOf, type RoleAsk, type RoleTable } from "./roles";
 import type { ArriveScene, Named, Paint } from "./scene";
 import { big, isLive, LOOKS, NO_FIGURE, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
 import styles from "./model.module.css";
@@ -98,10 +98,15 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
 
   const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go]);
   const choose = (id: TopicId, option?: string) => { const next = option ?? topicOf(id)!.options[0]; load(next); go({ topic: id, shown: next, year: id === topic ? seen.year : null }); };
-  const work = (id: string) => { const first = roleOf(id)!.views[0]; load(first.shown); setKitAsked(null); go({ ...START, role: id, topic: first.topic, shown: first.shown }); title.current?.focus({ preventScroll: true }); };
-  const shut = useCallback(() => { setKitAsked(false); title.current?.focus({ preventScroll: true }); }, []);
-  const close = useCallback(() => { go({ picked: null, other: null }); setTown(null); setPanel(null); title.current?.focus({ preventScroll: true }); }, [go]);
-  const home = () => { go(START); setTown(null); setPanel(null); title.current?.focus({ preventScroll: true }); };
+  // The old heading can be hidden behind the card or replaced as the topic changes.
+  const focusHeading = useCallback(() => { requestAnimationFrame(() => title.current?.focus({ preventScroll: true })); }, []);
+  const work = (id: string) => { const first = roleOf(id)!.views[0]; load(first.shown); setKitAsked(null); go({ ...START, role: id, topic: first.topic, shown: first.shown }); focusHeading(); };
+  // On a phone the card would cover the answer, so it closes.
+  const ask = ({ topic: about, shown: what, year }: RoleAsk) => { load(what); setKitAsked(null); go({ topic: about, shown: what, year }); focusHeading(); };
+  const asks = role && <RoleAsks role={role} now={seen} onAsk={ask} />;
+  const shut = useCallback(() => { setKitAsked(false); focusHeading(); }, [focusHeading]);
+  const close = useCallback(() => { go({ picked: null, other: null }); setTown(null); setPanel(null); focusHeading(); }, [go, focusHeading]);
+  const home = () => { go(START); setTown(null); setPanel(null); focusHeading(); };
   // A tap on the land while a second county is being chosen chooses it.
   const tapped = useRef<(fips: string) => void>(() => {});
   useEffect(() => { tapped.current = fips => { if (panel === "compare" && picked && fips !== picked) { go({ other: fips }); setPanel(null); } else pick(fips); }; }, [panel, picked, go, pick]);
@@ -243,10 +248,10 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     <div className={styles.head} ref={head}>
       <div className={styles.bar}><nav aria-label="Site" onSubmitCapture={settle}><SiteMenu small /></nav><p className={styles.name}>{topic || picked ? <button type="button" onClick={home} aria-label="Kansas Frontier Matrix, back to the start">Kansas Frontier Matrix</button> : "Kansas Frontier Matrix"}</p><PlaceField ref={field} label="Find a county or town" counties={counties} towns={towns} last={picked ? null : last} onPick={choice => pick(choice.fips, choice.town)} /></div>
       <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status">{line}</p></div>
-      {role ? !county && <p className={styles.work}>{kit ? null : <button type="button" onClick={() => setKitAsked(true)}>Tools and data</button>}<button type="button" onClick={home}>Change work</button></p> : !topic && !county && <RoleChoice onPick={work} />}
+      {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
     {county && <Card key={county.fips} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
-    {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} onClose={shut} />}
+    {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} asks={asks} onChange={home} onClose={shut} />}
     <div className={styles.controls} data-controls>
       {legend && <ul className={styles.legend} aria-label="What the colors mean">{legend.map(([color, name]) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul>}
       <div className={styles.row}>
