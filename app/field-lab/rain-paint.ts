@@ -1,5 +1,6 @@
 // Draws the field: one plant for each harvest, as tall as its yield, under a streak of rain as long as that year's rain in
 // the window. The rain always runs from driest to wettest, so the eye only has to ask whether the plants do the same.
+import { heapShape } from "./luck";
 import type { Crop, Study } from "./rain-model";
 
 export type Field = Readonly<{ width: number; height: number; left: number; right: number; sky: number; rainEnd: number; ground: number; tall: number }>;
@@ -52,14 +53,16 @@ export function paintField(draw: CanvasRenderingContext2D, field: Field, plants:
 }
 
 /** The shuffles as grains that pile up where each one landed, and the real harvests' own grain. */
+/** Where the line for the real years ends, with room above it for its name. */
+export const luckTop = ({ sky, ground }: Pick<Field, "sky" | "ground">) => Math.max(sky + 24, sky + (ground - sky) * 0.13);
 export function paintLuck(draw: CanvasRenderingContext2D, field: Field, results: readonly number[], dropped: number, real: number, realDown: number, crop: Crop) {
-  const { left, right, ground, sky } = field, bins = 80, most = new Array<number>(bins).fill(0); for (const value of results) most[Math.min(bins - 1, Math.floor(value * bins))]++;
-  const cell = (right - left) / bins, across = Math.max(2, Math.round(cell / 4.2)), size = cell / across, rows = Math.max(...most) / across, step = Math.min(size, ((ground - sky) * 0.78) / rows), stack = new Array<number>(bins).fill(0);
+  const { left, right, ground, sky } = field, { bins, across } = heapShape(results, right - left, ground - sky), most = new Array<number>(bins).fill(0); for (const value of results) most[Math.min(bins - 1, Math.floor(value * bins))]++;
+  const cell = (right - left) / bins, size = cell / across, rows = Math.max(...most) / across, step = Math.min(size, ((ground - sky) * 0.78) / rows), stack = new Array<number>(bins).fill(0);
   for (let i = 0; i < Math.min(results.length, dropped); i++) {
     const bin = Math.min(bins - 1, Math.floor(results[i] * bins)), at = stack[bin]++, x = left + bin * cell + ((at % across) + 0.5) * size, rest = ground - (Math.floor(at / across) + 0.5) * step, age = Math.min(1, (dropped - i) / 90), y = sky + (rest - sky) * age * age;
     draw.fillStyle = age < 1 ? "#fffaf0" : "rgba(226, 217, 198, .8)"; draw.beginPath(); draw.arc(x, y, Math.max(0.9, Math.min(size, step * 1.3) * 0.44), 0, 7); draw.fill();
   }
-  if (realDown > 0) { const x = left + Math.abs(real) * (right - left), t = Math.min(1, realDown), y = sky + (ground - 46 - sky) * t * t; draw.save(); draw.translate(x, y); if (crop === "wheat") draw.drawImage(head(3), -26, -78, 52, 122); else draw.drawImage(ear(3), -18, -46, 36, 90); draw.restore(); }
+  if (realDown > 0) { const x = left + Math.abs(real) * (right - left), t = Math.min(1, realDown), y = sky + (ground - 46 - sky) * t * t; draw.strokeStyle = "#ffe08a"; draw.lineWidth = 3; draw.globalAlpha = t; draw.beginPath(); draw.moveTo(x, ground); draw.lineTo(x, luckTop(field)); draw.stroke(); draw.globalAlpha = 1; draw.save(); draw.translate(x, y); const fit = Math.min(1, (ground - sky) / 300); draw.scale(fit, fit); if (crop === "wheat") draw.drawImage(head(3), -26, -78, 52, 122); else draw.drawImage(ear(3), -18, -46, 36, 90); draw.restore(); }
 }
 
 /** The whole field standing still, for the fact card. */

@@ -21,11 +21,14 @@ function funnel(color: string, size: number) { const key = `${color}${size.toFix
 export const columnOf = (box: Box, columns: number, at: number) => { const wide = box.width / columns; return { x: box.x + at * wide + wide * 0.1, width: wide * 0.8 }; };
 export const countY = (box: Box, count: number) => box.y + count / STEEP * box.height;
 
-export function paintDecades(draw: CanvasRenderingContext2D, box: Box, decades: readonly Decade[], { shown, least, lengths, steep, seconds, quiet, phone }: { /** 0 to 1 for each decade: how far it has come down. */ shown: readonly number[]; least: Least; /** How many hang now, while the count is changing. */ lengths: readonly number[]; /** How many tornadoes the full height stands for. */ steep: number; seconds: number; quiet: boolean; phone: boolean }) {
+export function paintDecades(draw: CanvasRenderingContext2D, box: Box, decades: readonly Decade[], { shown, least, lengths, steep, seconds, quiet, phone, between }: { /** 0 to 1 for each decade: how far it has come down. */ shown: readonly number[]; least: Least; /** How many hang now, while the count is changing. */ lengths: readonly number[]; /** How many tornadoes the full height stands for. */ steep: number; seconds: number; quiet: boolean; phone: boolean; /** Drawn over the columns and under their numbers. */ between?: () => void }) {
   const each = box.width / decades.length * 0.8; let across = 3; while (across < 30 && (steep / across) * (each / across) * 1.02 > box.height) across++; const size = each / across, rows = box.height / (steep / across), small = phone || box.height < 170;
   decades.forEach((decade, at) => {
-    const { x, width } = columnOf(box, decades.length, at), order = [...RATED, 6].flatMap(rating => Array.from({ length: decade.ratings[rating] }, () => rating)), many = Math.round(lengths[at] * shown[at]);
+    const { x } = columnOf(box, decades.length, at), order = [...RATED, 6].flatMap(rating => Array.from({ length: decade.ratings[rating] }, () => rating)), many = Math.round(lengths[at] * shown[at]);
     for (let i = 0; i < Math.min(many, order.length); i++) { const row = Math.floor(i / across), sway = quiet ? 0 : Math.sin(seconds * 0.9 + at * 1.3 + row * 0.028) * Math.min(row * rows, 340) * 0.013; draw.drawImage(funnel(colorOf(order[i]), size), x + (i % across) * size + sway, box.y + row * rows, size, Math.max(size * 1.2, rows * 1.02)); }
+  });
+  between?.(); decades.forEach((decade, at) => {
+    const { x, width } = columnOf(box, decades.length, at), many = Math.round(lengths[at] * shown[at]);
     const label = { size: phone ? 13 : 16, weight: 700, color: "#f3f7ef", align: "center" as const }, middle = x + width / 2; if (shown[at] > 0.98) write(draw, countIn(decade, least).toLocaleString("en-US"), middle, box.y + Math.ceil(many / across) * rows + (small ? 17 : 25), { ...label, size: small ? 15 : 21, back: "rgba(14, 24, 20, .66)" });
     write(draw, decade.whole ? phone ? `’${decade.name.slice(2)}` : decade.name : phone ? "’20–25" : `${decade.from}–${String(decade.from + decade.years - 1).slice(2)}`, middle, box.y + box.height + (phone ? 20 : 25), label); if (!decade.whole && shown[at] > 0.98) write(draw, phone ? `${decade.years} yrs` : `${decade.years} years so far`, middle, box.y + box.height + (phone ? 36 : 44), { size: phone ? 12.5 : 14, color: "#dfe8d8", align: "center" });
   });

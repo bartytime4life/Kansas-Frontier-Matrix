@@ -8,16 +8,19 @@ import { paintRiver, type Span } from "./river-paint";
 import { isQuiet, near, paintPile, place, useStage, write, type Box } from "./stage";
 import { riverFact, riverTable } from "./tool-facts";
 import { Know } from "./tool-foot";
+import { afterRiver, type Goal, type NextStep } from "./next-step";
 import styles from "./tool.module.css";
 import own from "./river.module.css";
 
 const FILE = data as unknown as RiverFile, POINTS = 61, FLAT: readonly number[] = Array.from({ length: POINTS }, () => 0.45), KNOBS = [0, 12, 24, 36, 48, 60], RiverMap = lazy(() => import("./river-map").then(module => ({ default: module.RiverMap })));
 let every: Promise<Record<string, Flow>> | null = null; const allFlows = () => every ??= fetch(FILE.flows).then(response => { if (!response.ok) throw new Error("No rivers"); return response.json() as Promise<Record<string, Flow>>; }).catch(error => { every = null; throw error; });
 
-export function RiverGauge({ start, onNext }: { start: string | null; onNext: () => void }) {
+export function RiverGauge({ start, onNext }: { start: string | null; onNext: (goal: Goal) => void }) {
   const known = (id: string | null) => FILE.gauges.some(gauge => gauge.id === id) ? id! : FILE.first.id;
   const [id, setId] = useState(FILE.first.id), [flow, setFlow] = useState<Flow>(FILE.first.years), [guess, setGuess] = useState(FLAT), [drawn, setDrawn] = useState(false), [phase, setPhase] = useState<"guess" | "run" | "know">("guess"), [year, setYear] = useState(0), [choosing, setChoosing] = useState(false), [note, setNote] = useState(""), [asked, setAsked] = useState<readonly string[]>([]), [luck, setLuck] = useState<"" | "drop" | "done">("");
   const gauge = FILE.gauges.find(item => item.id === id)!, river = useMemo(() => readRiver(flow), [flow]), wrong = useMemo(() => phase === "know" ? wrongRivers(flow) : [], [flow, phase]), reach = wrong.length ? reachFor(wrong, Math.max(1, asked.length)) : 1, said = riverWords(river, reach), span: Span = [flow[0][0], flow.at(-1)![0]];
+  const [ahead, setAhead] = useState<{ id: string; step: NextStep } | null>(null), next = ahead?.id === id ? ahead.step : null;
+  useEffect(() => { if (phase !== "know") return; let gone = false; void afterRiver(gauge).then(step => { if (!gone) setAhead({ id: gauge.id, step }); }); return () => { gone = true; }; }, [phase, gauge]);
   const hand = useRef({ at: 0, known: 0, dropped: 0, fell: 0, seconds: 0, box: { x: 0, y: 0, width: 1, height: 1 } as Box, last: null as [number, number] | null }), board2 = useRef<HTMLDivElement>(null);
 
   const { board, head, foot, wake } = useStage((draw, { width, height, top, bottom, phone }, passed, quiet) => {
@@ -29,7 +32,7 @@ export function RiverGauge({ start, onNext }: { start: string | null; onNext: ()
     const bed = draw.createLinearGradient(0, 0, 0, height); bed.addColorStop(0, "#07141d"); bed.addColorStop(1, "#04090d"); draw.fillStyle = bed; draw.fillRect(0, 0, width, height); const pit: Box = { x: phone ? 20 : width * 0.12, y: top + 10, width: phone ? width - 40 : width * 0.76, height: bottom - top - 56 }, steady = Math.abs(river.steady);
     if (now.dropped < TIMES + 90) { now.fell += passed; now.dropped = quiet ? TIMES + 90 : Math.min(TIMES + 90, 700 * Math.max(0, now.fell - 0.2) ** 1.6); moving = true; if (now.dropped >= TIMES + 90) setLuck("done"); }
     draw.fillStyle = "#3d2c1c"; draw.fillRect(pit.x, pit.y + pit.height, pit.width, 5); paintPile(draw, pit, wrong, now.dropped, [148, 196, 214]); write(draw, "No change", pit.x, pit.y + pit.height + 26, { size: 15 }); write(draw, "Steady change every year", pit.x + pit.width, pit.y + pit.height + 26, { size: 15, align: "right" });
-    if (now.dropped >= TIMES + 90) { const at = pit.x + steady * pit.width, up = pit.y + pit.height * 0.42, far = steady > 0.6; draw.strokeStyle = "#ffdf9a"; draw.lineWidth = 4; draw.shadowColor = "rgba(255, 210, 130, .8)"; draw.shadowBlur = 14; draw.beginPath(); draw.moveTo(at, up); draw.lineTo(at, pit.y + pit.height); draw.stroke(); draw.shadowBlur = 0; write(draw, "The real years", at + (far ? 8 : -8), up - 10, { size: 18, weight: 700, color: "#ffe9b8", align: far ? "right" : "left" }); }
+    if (now.dropped >= TIMES + 90) { const at = pit.x + steady * pit.width, up = pit.y + pit.height * 0.13, far = steady > 0.6; draw.strokeStyle = "#ffdf9a"; draw.lineWidth = 4; draw.shadowColor = "rgba(255, 210, 130, .8)"; draw.shadowBlur = 14; draw.beginPath(); draw.moveTo(at, up); draw.lineTo(at, pit.y + pit.height); draw.stroke(); draw.shadowBlur = 0; write(draw, "The real years", at + (far ? 8 : -8), up - 10, { size: 18, weight: 700, color: "#ffe9b8", align: far ? "right" : "left" }); }
     place(board2.current, { x: 0, y: 0, width: 0, height: 0 }); return moving;
   });
 
@@ -63,7 +66,7 @@ export function RiverGauge({ start, onNext }: { start: string | null; onNext: ()
         {phase === "know" && !luck && <button type="button" className={styles.ask} onClick={() => { Object.assign(hand.current, { dropped: isQuiet() ? TIMES + 90 : 0, fell: 0 }); setLuck(isQuiet() ? "done" : "drop"); }}>Could it be luck?</button>}
         {luck && <button type="button" onClick={() => setLuck("")}>Back to the river</button>}
         {phase !== "run" && <button type="button" onClick={() => setChoosing(true)}>{phase === "know" ? "Try a river near you" : "Another river"}</button>}
-        {phase === "know" && <button type="button" onClick={onNext}>Next: The Storm Counter</button>}
+        {phase === "know" && <button type="button" style={next ? undefined : { visibility: "hidden" }} onClick={() => next && onNext(next.to)}>{next?.words ?? "Next"}</button>}
       </div>
       {phase === "know" && <Know sure={isFirst ? <>The usual flow once filled an Olympic pool in {then}. Now it would take {late}. The Kansas Geological Survey puts most of the drop on <a href="https://www.kgs.ku.edu/Hydro/UARC/background.html">water used upstream in Colorado</a>.</> : <>{then === "never" ? "The usual flow then was zero." : `The usual flow once filled an Olympic pool in ${then}.`} {late === "never" ? "Now the usual year is dry." : late === then ? "It still does." : `Now it takes ${late}.`} Dams, wells and canals change rivers as well as weather, and this gauge can&rsquo;t say which.</>}
         take={{ fact: riverFact(gauge, river, said.clear, reach), state: { tool: "river", gauge: id }, file: `river-flow-${id}`, table: () => riverTable(FILE, gauge, flow, river), art: draw => { paintRiver(draw, { width: 1200, height: 700 }, { x: 120, y: 70, width: 1020, height: 520 }, { flow, river, span, guess, upTo: span[1], known: 1, drawn: true, quiet: true, seconds: 0, phone: false }); draw.fillStyle = "#0a0806"; draw.fillRect(0, 690, 1200, 510); return { x: 60, y: 765, width: 1080, size: 0.96 }; } }}>

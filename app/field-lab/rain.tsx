@@ -8,7 +8,8 @@ import { againstUsual, CALENDAR_YEAR, luckLine, monthName, MONTHS, result, sameW
 import { TakeAway } from "./fact-card";
 import { rainFact, rainTable } from "./lab-facts";
 import { labSearch } from "./lab-state.mjs";
-import { paintField, paintLuck, stillField, type Field, type Plant } from "./rain-paint";
+import { luckTop, paintField, paintLuck, stillField, type Field, type Plant } from "./rain-paint";
+import type { Goal } from "./next-step";
 import styles from "./rain.module.css";
 
 const DATA = file as unknown as RainFile & typeof file, YEARS = DATA.last - DATA.first + 1, SHUFFLES = 2000, QUIET = "(prefers-reduced-motion: reduce)";
@@ -16,7 +17,7 @@ const PLANTING: Record<Crop, string> = { wheat: "Kansas wheat is usually planted
 const PLANTING_SOURCE = "https://www.govinfo.gov/content/pkg/GOVPUB-A-PURL-gpo22297/pdf/GOVPUB-A-PURL-gpo22297.pdf";
 type Luck = Readonly<{ results: readonly number[]; done: boolean }>;
 
-export function RainWindow({ start }: { start: { crop: string; from: number; to: number } | null }) {
+export function RainWindow({ start, onNext }: { start: { crop: string; from: number; to: number } | null; onNext: (goal: Goal) => void }) {
   const [window, setWindow] = useState<Window>(start ? [start.from, start.to] : CALENDAR_YEAR), [crop, setCrop] = useState<Crop>(start?.crop === "corn" ? "corn" : "wheat"), [guess, setGuess] = useState<Window | null>(null), [tried, setTried] = useState<Readonly<Record<Crop, readonly Window[]>>>({ wheat: [], corn: [] }), [luck, setLuck] = useState<Luck | null>(null), [tip, setTip] = useState<{ at: number; x: number; y: number } | null>(null), [line, setLine] = useState(0.226);
   const canvas = useRef<HTMLCanvasElement>(null), foot = useRef<HTMLDivElement>(null), head = useRef<HTMLElement>(null), wake = useRef<() => void>(() => undefined), marks = useRef<HTMLDivElement>(null);
   const found = useMemo(() => study(DATA, crop, window), [crop, window]), windows = tried[crop], said = result(found, crop, window, line);
@@ -53,7 +54,7 @@ export function RainWindow({ start }: { start: { crop: string; from: number; to:
       if (pile < 1) { draw.save(); draw.globalAlpha = 1; paintField(draw, area, pile > 0 ? plants.map(plant => ({ ...plant, lit: plant.lit * (1 - pile) })) : plants, now.crop, { usual: (seen.usual / most) * area.tall, rainShown: shown, words: words * (1 - pile) }); draw.restore(); }
       if (last) paintLuck(draw, area, last.results, dropped, seen.match, real, now.crop);
       if (last && real >= 1 && !last.done) setLuck(old => old && !old.done ? { ...old, done: true } : old);
-      const host = marks.current; if (host) { host.style.setProperty("--ground", `${area.ground}px`); host.style.setProperty("--usual", `${area.ground - (seen.usual / most) * area.tall}px`); host.style.setProperty("--sky", `${area.sky}px`); host.style.setProperty("--left", `${area.left}px`); host.style.setProperty("--wide", `${area.right - area.left}px`); }
+      const host = marks.current; if (host) { host.style.setProperty("--ground", `${area.ground}px`); host.style.setProperty("--usual", `${area.ground - (seen.usual / most) * area.tall}px`); host.style.setProperty("--luck", `${luckTop(area)}px`); host.style.setProperty("--left", `${area.left}px`); host.style.setProperty("--wide", `${area.right - area.left}px`); }
       if (moving) frame = requestAnimationFrame(tick); else before = 0;
     };
     wake.current = () => { if (!frame && !gone) frame = requestAnimationFrame(tick); }; const watch = new ResizeObserver(() => wake.current()); for (const node of [board, foot.current, head.current]) if (node) watch.observe(node); wake.current();
@@ -65,7 +66,7 @@ export function RainWindow({ start }: { start: { crop: string; from: number; to:
     const year = found.order[at]; setTip(old => old?.at === year ? old : { at: year, x: box.left + side + ((at + 0.5) / YEARS) * (box.width - side * 2), y: event.clientY - box.top });
   };
   const beaten = luck ? luck.results.filter(value => value >= Math.abs(found.match)).length : 0, tries = `${windows.length} ${windows.length === 1 ? "window" : "windows"}`;
-  const heading = !guess ? "Which months of rain make the wheat?" : luck ? luck.done ? !beaten ? "Luck never got that far" : beaten / SHUFFLES < 0.05 ? "Luck rarely does that" : "Luck could do that" : "Could it be luck?" : said.title;
+  const heading = !guess ? `Which months of rain make the ${crop}?` : luck ? luck.done ? !beaten ? "Luck never got that far" : beaten / SHUFFLES < 0.05 ? "Luck rarely does that" : "Luck could do that" : "Could it be luck?" : said.title;
   const caption = !guess ? "Each plant is one Kansas harvest, 1950 to 2025. Slide the window over the months you think matter." : luck ? luck.done ? `We dealt the harvests to the wrong years ${SHUFFLES.toLocaleString("en-US")} times and tried your ${tries} each time. ${beaten ? `${beaten.toLocaleString("en-US")} of them matched` : "None of them matched"} as well as the real years.` : "Dealing the harvests out to the wrong years, over and over." : said.words;
 
   return <div className={styles.rain} data-ran={Boolean(guess)} data-luck={Boolean(luck)}>
@@ -83,13 +84,15 @@ export function RainWindow({ start }: { start: { crop: string; from: number; to:
         <Meter match={found.match} line={line} first={study(DATA, crop, guess).match} tries={tries} clear={said.clear} />
         <div className={styles.buttons}>
           {luck ? <button type="button" onClick={() => setLuck(null)}>Back to the field</button> : <button type="button" className={styles.ask} onClick={() => setLuck({ results: shuffles(DATA, crop, windows, SHUFFLES), done: false })}>Could it be luck?</button>}
-          <span role="group" aria-label="Crop">{(["wheat", "corn"] as const).map(id => <button key={id} type="button" aria-pressed={crop === id} onClick={() => swap(id)}>{id === "wheat" ? "Wheat" : "Corn"}</button>)}</span>
+          <span className={styles.crops} role="group" aria-label="Crop">{(["wheat", "corn"] as const).map(id => <button key={id} type="button" aria-pressed={crop === id} onClick={() => swap(id)}>{id === "wheat" ? "Wheat" : "Corn"}</button>)}</span>
+          <button type="button" className={styles.next} onClick={() => onNext({ tool: "loom", place: "20", a: crop === "wheat" ? "warm-winter" : "heat-summer", b: crop })}>Next: does {crop === "wheat" ? "winter warmth" : "summer heat"} matter too?</button>
         </div>
       </div>}
       {guess && <div className={styles.know}>
-        <p>{said.clear && !luck ? <>{PLANTING[crop]} <a href={PLANTING_SOURCE}>USDA</a>. </> : null}Rising together doesn&rsquo;t prove one causes the other.</p>
+        <p>{said.clear && !luck ? <span className={styles.planting}>{PLANTING[crop]} <a href={PLANTING_SOURCE}>USDA</a>. </span> : null}Rising together doesn&rsquo;t prove one causes the other.</p>
         <div className={styles.take}><TakeAway take={{ fact: rainFact(found, crop, window, line, windows.length, DATA), state: place, file: `kansas-${crop}-rain-${window[0]}-${window[1]}`, table: () => rainTable(DATA, crop, window, found), art: draw => { const area: Field = { width: 1200, height: 700, left: 60, right: 1140, sky: 0, rainEnd: 190, ground: 600, tall: 370 }, still = stillField(found, area); paintField(draw, area, still.plants, crop, { usual: still.usual, rainShown: 1, words: 1 }); return { x: 60, y: 745, width: 1080, size: 1 }; } }} />
         <details><summary>Show the work</summary><div>
+          <p>{PLANTING[crop]} <a href={PLANTING_SOURCE}>USDA planting dates</a>.</p>
           <p>Every figure is for the whole state. For each harvest year from {DATA.first} to {DATA.last} we added up the rain in the window, then took the slow change over the years out of both the rain and the yields, because farming improved and two rising lines always look linked. The plants stand as tall as what is left, in bushels an acre.</p>
           <p>The match is a correlation: 0 is no pattern and 1 a perfect line. Trying more windows gives luck more chances, so the line to beat, which luck passes one time in 20, rises with every one you try. All 171 windows together would put it near 0.37. No year was left out.</p>
           <p>Rain: <a href={DATA.sources.rain}>NOAA nClimDiv</a>, edition {DATA.sources.rainEdition.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3")}. Yields: <a href="https://www.nass.usda.gov/Statistics_by_State/Kansas/">USDA National Agricultural Statistics Service</a>, all of the state&rsquo;s {crop}{crop === "corn" ? " for grain, watered fields included" : ""}. More: <a href="/labs/harvest-since-1866">crops since 1866</a> and <a href="/labs/weather-twin">weather twin</a>.</p>
@@ -101,7 +104,7 @@ export function RainWindow({ start }: { start: { crop: string; from: number; to:
 /** How well the harvests line up, against how well luck alone could do. */
 function Meter({ match, line, first, tries, clear }: { match: number; line: number; first: number; tries: string; clear: boolean }) {
   const at = (value: number) => ({ "--at": Math.min(1, Math.abs(value)) } as React.CSSProperties);
-  return <div className={styles.meter} data-clear={clear}><p><b>{match < 0 ? "Opposite match" : "Match"} {Math.abs(match).toFixed(2)}</b> <span>{tries} tried. Luck alone can reach {line.toFixed(2)}.</span></p>
+  return <div className={styles.meter} data-clear={clear}><p><b>{match < 0 ? "Opposite match" : "Match"} {Math.abs(match).toFixed(2)}</b> <span><span className={styles.tries}>{tries} tried. </span>Luck alone can reach {line.toFixed(2)}.</span></p>
     <div className={styles.track} aria-hidden="true"><i className={styles.lucky} style={at(line)} /><i className={styles.first} style={at(first)} /><i className={styles.now} style={at(match)} /></div>
     <p className={styles.ends} aria-hidden="true"><span>No pattern</span><span>Perfect line</span></p></div>;
 }

@@ -31,5 +31,12 @@ export function loosen(stones: Stones, holes: number, since: number) { for (let 
 export function lift(stones: Stones, floor: number) { const by = floor - stones.floor; if (!by) return; for (let i = 0; i < stones.y.length; i++) { stones.y[i] += by; stones.py[i] += by; } stones.floor = floor; }
 /** A fresh pile is at rest after about 120 steps. */
 export function settle(stones: Stones, steps = 150) { for (let i = 0; i < steps; i++) step(stones, 0, 1 / 120); stones.px.set(stones.x); stones.py.set(stones.y); }
+/** Where each stone that is left goes when the view moves in: rows across the tray, in the order the earthquakes came, as large as they fit. */
+export function spread(stones: Stones, width: number, height: number, under = 0) {
+  const left: number[] = []; for (let i = 0; i < stones.x.length; i++) if (!stones.out[i]) left.push(i); const n = left.length, seats = new Map<number, readonly [x: number, y: number, r: number]>(); let best = { across: 1, rows: 1, r: 0 };
+  for (let across = 1; across <= n; across++) { const rows = Math.ceil(n / across), r = Math.min(width / across, height / rows - under) * 0.44; if (r > best.r) best = { across, rows, r }; }
+  const r = Math.min(64, best.r), most = Math.max(...left.map(i => stones.r[i])), high = height / best.rows; left.forEach((i, at) => { const row = Math.floor(at / best.across), many = Math.min(best.across, n - row * best.across); seats.set(i, [width / 2 + (at % best.across - (many - 1) / 2) * (width / best.across), (row + 0.5) * high - under / 2, r * stones.r[i] / most]); });
+  return { seats, r, wide: width / best.across };
+}
 /** How high the pile stands above the mesh, taken from the stones near its top so one stray doesn't count. */
 export function pileHeight(stones: Stones) { const tops: number[] = []; for (let i = 0; i < stones.x.length; i++) if (!stones.out[i]) tops.push(stones.y[i] - stones.r[i]); tops.sort((a, b) => a - b); return tops.length ? stones.floor - tops[Math.floor(tops.length * 0.02)] : 0; }
