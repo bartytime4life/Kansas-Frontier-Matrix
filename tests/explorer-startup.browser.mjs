@@ -5479,6 +5479,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     await click(link('geology', quakeTool.href));
     await p.wait(`location.pathname==='/labs/earthquakes' && document.querySelectorAll('article[data-period]').length===2 && document.querySelector('canvas[aria-label^="Historical earthquake epicenters"]') && document.querySelector('#quake-threshold')?.value==='2.5'`, 'the Geology tool loads two complete historical periods and their actual source map');
 
+    // The comparison waits in closed parts below the picture.
+    await p.evaluate(`document.querySelectorAll('main details').forEach(part=>{part.open=true;})`);
     // Verify visitor scrolling before any programmatic reveal on this route.
     const scrollPosition = `Math.max(scrollY,document.documentElement.scrollTop,document.body.scrollTop,document.querySelector('main').scrollTop)`;
     const beforeWheel = await p.evaluate(scrollPosition);
@@ -5750,7 +5752,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     try {
       const shared = new URL('/labs/earthquakes?first=2014&second=2022&mag=3&layer=1&event=us7000la9a#catalog-map', origin).href;
       await p.call('Page.navigate', { url: shared });
-      await p.wait(`!!document.querySelector('[aria-label="Map legend"]')`, 'the real public USGS catalog is loaded');
+      await p.wait(`document.querySelector('[aria-label="Map legend"]')?.checkVisibility()`, 'a link to one earthquake opens the part with its map');
+      await p.evaluate(`document.querySelectorAll('main details').forEach(part=>{part.open=true;})`);
       assert.equal(await p.evaluate(`(${field('Map layer')}).value`), '1', 'the shared layer is restored instead of resetting to both periods');
       await p.wait(`(${focused})?.getAttribute('href')===${JSON.stringify(source.url)}`, 'the linked event resolves to the real filtered source record');
       assert.ok(await p.evaluate(`(${focused}).parentElement.textContent.includes('2023-11-11 UTC · M 4')`));

@@ -8,25 +8,19 @@
   --line: var(--kfm-line);
   --panel: var(--kfm-panel);
   min-height: 100vh;
-  padding: clamp(1rem, 4vw, 2.75rem) 1rem 4rem;
+  padding: clamp(.4rem, 2vw, 1.4rem) 1rem 3rem;
   color: var(--ink);
   background: var(--kfm-bg);
   color-scheme: dark;
   font: 1rem/1.55 var(--kfm-font);
 }
-.frame { max-width: 65rem; margin-inline: auto; }
-.page h1, .page h2 { font-family: var(--kfm-font); font-weight: 400; text-wrap: balance; }
-.page h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); margin: 0; line-height: 1.18; }
-.page p { color: var(--muted); margin: .45rem 0 0; }
+.frame { max-width: 68rem; margin-inline: auto; }
+.section h3 { margin: 0; font: 700 1.15rem/1.3 var(--kfm-font); }
+.section p { color: var(--muted); margin: .45rem 0 0; }
 .page a { color: var(--kfm-link); text-underline-offset: .2em; }
 .page :is(a, button, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
-.nav { display: flex; gap: 0 1.15rem; flex-wrap: wrap; font-size: .94rem; }
-.nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
-.hero { padding-block: clamp(1.3rem, 4.5vw, 3rem) clamp(1.4rem, 4vw, 2.4rem); }
-.hero h1 { margin: 0; font-size: clamp(2.7rem, 8vw, 5.2rem); line-height: 1.02; letter-spacing: -.04em; }
-.hero p { margin-top: .9rem; max-width: 46rem; font-size: clamp(1rem, 2vw, 1.2rem); }
-.section { border-top: 1px solid var(--line); padding-block: clamp(1.35rem, 4vw, 2.2rem); min-width: 0; }
+.section { padding-block: .4rem 1.4rem; min-width: 0; }
 .section > p { max-width: 51rem; }
 .heading { display: flex; gap: 1rem; justify-content: space-between; align-items: end; flex-wrap: wrap; }
 .heading > div { flex: 1 1 26rem; min-width: 0; }
@@ -49,10 +43,10 @@
 .page [data-kind="tracks"] { --series: var(--amber); }
 .page [data-kind="days"] { --series: var(--teal); }
 .metrics article { min-width: 0; padding: .75rem .9rem; border: 1px solid var(--line); border-top: 3px solid var(--series); border-radius: .35rem; background: var(--panel); }
-.metrics h3 { color: var(--series); font-size: 1rem; margin: 0; }
+.metrics h4 { color: var(--series); font-size: 1rem; margin: 0; }
 .metrics strong { display: block; font-size: clamp(1.75rem, 4.5vw, 2.55rem); line-height: 1.2; margin-top: .32rem; font-variant-numeric: tabular-nums; }
 .metrics p { font-size: .9rem; }
-.page .notice { margin-top: 1rem; padding: .75rem 1rem; border-left: 3px solid var(--amber); background: var(--panel); }
+.page .notice { margin-top: 1rem; color: var(--ink); padding: .75rem 1rem; border-left: 3px solid var(--amber); background: var(--panel); }
 
 .monthTable { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 1rem; }
 .monthTable th:first-child { width: 6.8rem; }
@@ -79,12 +73,11 @@
 .records th[scope="row"] { font-weight: 600; }
 .records thead { background: var(--panel); }
 .pager { display: flex; align-items: center; gap: .75rem; margin-top: .85rem; font-size: .9rem; }
-.heading > .exportActions { display: flex; flex: 0 1 auto; gap: .5rem; flex-wrap: wrap; }
 
 @media (max-width: 38rem) {
   .metrics { gap: .55rem; }
   .metrics article { padding: .6rem; }
-  .metrics h3 { font-size: .91rem; }
+  .metrics h4 { font-size: .91rem; }
   .monthTable th:first-child { width: 6.5rem; }
   .monthTable :is(th, td) { padding-inline: .32rem; }
   .monthTable button { padding-inline: .32rem; }

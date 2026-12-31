@@ -72,7 +72,7 @@ try{
  ];
  for(const [id,path,key,value] of guideCases){
   await navigate(path);const section=id==='historic-places'?'#applied-report-commissary':'#applied-research-report';
-  await wait(`location.pathname===${JSON.stringify(path.split('?')[0])}&&Array.from(document.querySelectorAll(${JSON.stringify(section+' button')})).some(b=>b.textContent.trim()==='Add selection to report'&&!b.disabled&&Object.keys(b).some(k=>k.startsWith('__reactProps$')))`,id+' applied capture read',40000);
+  await wait(`location.pathname===${JSON.stringify(path.split('?')[0])}&&Array.from(document.querySelectorAll(${JSON.stringify(section+' button')})).some(b=>['Add selection to report','Add to a report'].includes(b.textContent.trim())&&!b.disabled&&Object.keys(b).some(k=>k.startsWith('__reactProps$')))`,id+' applied capture read',40000);
   if(id==='heat-and-rain'){await evaluate(`document.querySelector('#applied-research-report').scrollIntoView({block:'center',behavior:'instant'})`);await shot('weather-investigation-report-action');}
   await click(section+' button:nth-child(2)');await wait(`location.pathname==='/labs/reports'&&document.body.textContent.includes('Source section ready to attach')`,id+' projected report handoff');
   const attachment=await evaluate(`JSON.parse(sessionStorage.getItem('kfm-research-report-attachment-v1'))`);

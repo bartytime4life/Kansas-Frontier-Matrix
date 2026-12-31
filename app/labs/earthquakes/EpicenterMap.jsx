@@ -7,7 +7,7 @@ import styles from './earthquake.module.css';
 const FILL = ['#eeb477', '#a5d9dc'];
 const [west, south, east, north] = CATALOG_BOUNDS;
 
-export default function EpicenterMap({ comparison, layer, selected }) {
+export default function EpicenterMap({ comparison, layer, selected = null, stones = null, label = 'Historical earthquake epicenters in the USGS search box around Kansas. The event records below list locations and let you highlight a point.' }) {
   const map = useStoryCanvas({
     draw(ctx, { w, h }) {
       ctx.clearRect(0, 0, w, h);
@@ -31,11 +31,14 @@ export default function EpicenterMap({ comparison, layer, selected }) {
         if (layer !== 'both' && Number(layer) !== index) return;
         ctx.fillStyle = FILL[index];
         ctx.globalAlpha = .47;
-        for (const event of events) {
+        // In the opening map each earthquake keeps the color of its size, the strongest on top.
+        const drawn = stones ? [...events].sort((a, b) => a.magnitude - b.magnitude) : events;
+        for (const event of drawn) {
           const px = x(event.longitude), py = y(event.latitude);
+          if (stones) { ctx.globalAlpha = .82; ctx.fillStyle = event.magnitude >= 4 ? stones.strong : event.magnitude >= 3 ? stones.middle : stones.small; }
           if (index === 0) {
             ctx.beginPath();
-            ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+            ctx.arc(px, py, stones ? (event.magnitude >= 4 ? 5.5 : event.magnitude >= 3 ? 3.4 : 2.1) : 2.6, 0, Math.PI * 2);
             ctx.fill();
           } else {
             ctx.fillRect(px - 2, py - 2, 4, 4);
@@ -52,9 +55,9 @@ export default function EpicenterMap({ comparison, layer, selected }) {
         ctx.stroke();
       }
     },
-    deps: [comparison, layer, selected],
+    deps: [comparison, layer, selected, stones],
   });
 
   return <canvas ref={map} role="img" className={styles.canvas}
-    aria-label="Historical earthquake epicenters in the USGS search box around Kansas. The event records below list locations and let you highlight a point." />;
+    aria-label={label} />;
 }

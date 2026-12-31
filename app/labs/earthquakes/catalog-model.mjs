@@ -98,6 +98,16 @@ export function compareCatalog(records, periods, threshold, window) {
   });
 }
 
+/** Every full year from the first to the last the source query covers, sorted by size, the strongest first. */
+export function catalogYears(records, threshold, window) {
+  if (!window) return [];
+  const last = Number(window.end.slice(0, 4)) - 1, events = records.filter(row => isEvent(row) && row.magnitude >= threshold);
+  return Array.from({ length: Math.max(0, last - FIRST_YEAR + 1) }, (_, index) => {
+    const year = FIRST_YEAR + index, rows = events.filter(row => row.year === year);
+    return { year, rows, strong: rows.filter(row => row.magnitude >= 4).length, middle: rows.filter(row => row.magnitude >= 3 && row.magnitude < 4).length };
+  });
+}
+
 export function catalogCsv(comparison) {
   const rows = comparison.flatMap(result => result.selected.map(row => [
     result.period.label, row.id, row.date, row.name, row.magnitude, row.magnitudeType,
