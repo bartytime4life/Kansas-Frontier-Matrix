@@ -20,6 +20,8 @@ import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
 import { fromAddress, START, subjectAddress, toAddress, type Shown } from "./model-address";
 import { PlaceField } from "./place-field";
+import { RoleChoice, RoleKit } from "./role-kit";
+import { roleOf, type RoleTable } from "./roles";
 import type { ArriveScene, Named, Paint } from "./scene";
 import { big, isLive, LOOKS, NO_FIGURE, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
 import styles from "./model.module.css";
@@ -28,7 +30,7 @@ import styles from "./model.module.css";
 const FlatMap = lazy(() => import("./flat-map").then(({ FlatMap }) => ({ default: FlatMap })));
 /** What the server sends along for the address asked for. Everything else is fetched when it is chosen. */
 export type Loaded = Readonly<{ tables: Readonly<Record<string, Table>>; eras: readonly Era[] | null }>;
-type Props = { startedAt: number; first: Shown; loaded: Loaded; edition: string; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; counties: readonly { fips: string; name: string; slug: string }[] };
+type Props = { startedAt: number; first: Shown; loaded: Loaded; edition: string; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; roleTables: readonly RoleTable[]; counties: readonly { fips: string; name: string; slug: string }[] };
 type Feed = { retrievedAt: string; data: FeatureCollection };
 export type Tag = Named & Readonly<{ name: string; value: string | null }>;
 type Gauges = Record<string, readonly (readonly [string, string])[]>;
@@ -66,12 +68,12 @@ function useTables(first: Loaded["tables"], edition: string) {
   return { tables, failed, load };
 }
 
-export function Model({ startedAt, first, loaded, edition, ground, riversHref, feet, counties }: Props) {
+export function Model({ startedAt, first, loaded, edition, ground, riversHref, feet, roleTables, counties }: Props) {
   const [now, setNow] = useState(startedAt), [seen, setSeen] = useState(first), [town, setTown] = useState<string | null>(null), [panel, setPanel] = useState<CardPanel>(null), [last, setLast] = useState<string | null>(null);
-  const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false);
+  const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null);
   const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), scene = useRef<ArriveScene | null>(null);
   const { tables, failed, load } = useTables(loaded.tables, edition), { picked, other, topic, shown } = seen;
-  const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still";
+  const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still", role = roleOf(seen.role), /** Beside the land where there is room for both; elsewhere only when asked for. */ kit = Boolean(role) && !picked && (kitAsked ?? roomy);
 
   // ---- The address ----
   // At "/" the server could answer Back with the map that also lives there, so this step is given the model's own address first.
@@ -88,19 +90,22 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     write(); if (address !== location.pathname + location.search) history.pushState(null, "", address);
   }, [counties, settle, write]);
   useEffect(() => {
-    const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); load(next.shown); };
+    const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); setKitAsked(null); load(next.shown); };
     const older = location.search ? null : subjectAddress(location.hash); if (older) { history.replaceState(history.state, "", `/kansas${older}`); back(); }
     addEventListener("popstate", back); return () => { removeEventListener("popstate", back); clearTimeout(writing.current?.timer); };
   }, [counties, load]);
 
   const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go]);
   const choose = (id: TopicId, option?: string) => { const next = option ?? topicOf(id)!.options[0]; load(next); go({ topic: id, shown: next, year: id === topic ? seen.year : null }); };
+  const work = (id: string) => { const first = roleOf(id)!.views[0]; load(first.shown); setKitAsked(null); go({ ...START, role: id, topic: first.topic, shown: first.shown }); title.current?.focus({ preventScroll: true }); };
+  const shut = useCallback(() => { setKitAsked(false); title.current?.focus({ preventScroll: true }); }, []);
   const close = useCallback(() => { go({ picked: null, other: null }); setTown(null); setPanel(null); title.current?.focus({ preventScroll: true }); }, [go]);
   const home = () => { go(START); setTown(null); setPanel(null); title.current?.focus({ preventScroll: true }); };
   // A tap on the land while a second county is being chosen chooses it.
   const tapped = useRef<(fips: string) => void>(() => {});
   useEffect(() => { tapped.current = fips => { if (panel === "compare" && picked && fips !== picked) { go({ other: fips }); setPanel(null); } else pick(fips); }; }, [panel, picked, go, pick]);
-  useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && latestSeen.current.picked && !document.querySelector("dialog[open]")) close(); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [close]);
+  useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) { if (latestSeen.current.picked) close(); else if (kit) shut(); } }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [close, kit, shut]);
+  useEffect(() => { const wide = matchMedia("(min-width: 961px) and (min-height: 640px)"), fit = () => setRoomy(wide.matches); fit(); wide.addEventListener("change", fit); return () => wide.removeEventListener("change", fit); }, []);
 
   // ---- Live readings, asked for only while they are shown ----
   useEffect(() => {
@@ -180,13 +185,13 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     return () => { gone = true; if ("cancelIdleCallback" in window) cancelIdleCallback(wait as number); else clearTimeout(wait); scene.current?.dispose(); scene.current = null; };
   }, [riversHref]);
   const riversShown = topic === null || topic === "water" || topic === "ground" && shown === "now";
-  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, rivers: riversShown, lights: topic === null, card: Boolean(picked) }); }, [now, picked, other, hover?.fips, names, gauges, paint, topic, riversShown, view]);
+  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, topic, riversShown, view, kit]);
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
   const heading = !topic ? "This is Kansas, right now." : topic === "history" ? (latest ? "Today’s 105 counties" : `The counties of ${years![at]}`) : look ? years ? look.title(years[at], latest) : look.label : { weather: "Kansas weather, right now", water: "Kansas rivers, right now", ground: "The shape of the land" }[topic as "weather" | "water" | "ground"];
   const line = (() => {
-    if (!topic) return "Choose a topic, or find your county.";
+    if (!topic) return "Choose your work, a topic or your county.";
     if (topic === "history") return !eras ? borders.failed ? "The older maps didn’t load. Reload the page to try again." : "Getting the older maps." : latest ? "Slide back to see how the lines were drawn." : `${paint?.shapes?.length ?? 0} counties, as the law drew them on December 31.`;
     if (dry || smoky) {
       const source = dry ? drought : smoke; if (!live) return source.failed || outlines.failed ? `The ${dry ? "drought" : "smoke"} map isn’t available right now.` : `Getting the latest ${dry ? "drought" : "smoke"} map.`;
@@ -218,7 +223,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     if (link.closest("[data-site-panel]")) event.stopPropagation(); write(); settle();
   };
 
-  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-view={view} data-picked={Boolean(county)} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
+  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-view={view} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
       <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
         <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcSet={`/arrive/${still}-tall.avif`} />
@@ -235,16 +240,18 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     <div className={styles.head} ref={head}>
       <div className={styles.bar}><nav aria-label="Site" onSubmitCapture={settle}><SiteMenu small /></nav><p className={styles.name}>{topic || picked ? <button type="button" onClick={home} aria-label="Kansas Frontier Matrix, back to the start">Kansas Frontier Matrix</button> : "Kansas Frontier Matrix"}</p><PlaceField ref={field} label="Find a county or town" counties={counties} towns={towns} last={picked ? null : last} onPick={choice => pick(choice.fips, choice.town)} /></div>
       <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status">{line}</p></div>
+      {role ? !county && <p className={styles.work}>{kit ? null : <button type="button" onClick={() => setKitAsked(true)}>Tools and data</button>}<button type="button" onClick={home}>Change work</button></p> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
-    {county && <Card key={county.fips} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {county && <Card key={county.fips} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} onClose={shut} />}
     <div className={styles.controls} data-controls>
       {legend && <ul className={styles.legend} aria-label="What the colors mean">{legend.map(([color, name]) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul>}
       <div className={styles.row}>
-        {group && group.options.length > 1 && <div className={styles.options} role="group" aria-label={`${group.label}: what to show`}>{group.options.map(id => <button key={id} type="button" aria-pressed={shown === id} onPointerEnter={() => load(id)} onFocus={() => load(id)} onClick={() => choose(group.id, id)}>{id === "now" ? group.now : LOOKS[id].label}</button>)}</div>}
+        {!role && group && group.options.length > 1 && <div className={styles.options} role="group" aria-label={`${group.label}: what to show`}>{group.options.map(id => <button key={id} type="button" aria-pressed={shown === id} onPointerEnter={() => load(id)} onFocus={() => load(id)} onClick={() => choose(group.id, id)}>{id === "now" ? group.now : LOOKS[id].label}</button>)}</div>}
         {years && <div className={styles.time}><span className={styles.year} aria-hidden="true">{years[at]}</span><label><span className={styles.hidden}>Year</span><input type="range" min={0} max={years.length - 1} value={at} aria-valuetext={String(years[at])} onChange={event => { const next = Number(event.target.value); go({ year: next === years.length - 1 ? null : years[next] }, true); }} style={{ "--at": `${(at / Math.max(1, years.length - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>{years[0]}</i><i>{newest}</i></span></label><button type="button" disabled={latest} onClick={() => go({ year: null })}>{topic === "history" ? "Today" : "Latest"}</button></div>}
       </div>
       <p className={styles.note}>{note.filter(Boolean).join(" ")}{from && <> Source: <a href={from.href}>{from.name}</a>.</>}{topic === "history" && <> <a href="/kansas-through-time">Watch the stories of Kansas through time</a></>}</p>
-      <div className={styles.topics} role="group" aria-label="Topic">{TOPICS.map(item => <button key={item.id} type="button" aria-pressed={topic === item.id} onPointerEnter={() => load(item.options[0])} onFocus={() => load(item.options[0])} onClick={() => topic === item.id ? go({ topic: null, shown: "now", year: null }) : choose(item.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.id]} /></svg>{item.label}</button>)}</div>
+      <div className={styles.topics} style={{ "--count": role?.views.length ?? 6 } as React.CSSProperties} role="group" aria-label={role ? `Maps for ${role.many}` : "Topic"}>{role ? role.views.map(item => <button key={item.label} type="button" aria-pressed={topic === item.topic && shown === item.shown} onPointerEnter={() => load(item.shown)} onFocus={() => load(item.shown)} onClick={() => choose(item.topic, item.shown)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.topic]} /></svg>{item.label}</button>) : TOPICS.map(item => <button key={item.id} type="button" aria-pressed={topic === item.id} onPointerEnter={() => load(item.options[0])} onFocus={() => load(item.options[0])} onClick={() => topic === item.id ? go({ topic: null, shown: "now", year: null }) : choose(item.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.id]} /></svg>{item.label}</button>)}</div>
     </div>
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- only shown without JavaScript */}
     <noscript><p className={styles.noscript}><a href="/counties">Choose from all 105 counties</a></p></noscript>
