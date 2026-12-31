@@ -86,7 +86,7 @@ export function CropsChart({ sources }: { sources: ReactNode }) {
   const tell = (at: number) => `${at}: ${CROPS.filter(crop => crops.includes(crop.id)).flatMap(crop => { const value = cropValue(crop.id, measure, at); return value === null ? [] : [`${crop.id === "soybeans" ? "soy" : crop.id} ${brief(value, measure)}`]; }).join(" · ") || "no record"}`;
   return <div className={styles.lab} ref={stage}>
     <LabOpening question="When did Kansas turn from corn to wheat?">
-      <LabPicture note={`${spec.label}, in ${measure === "yield" ? "bushels an acre" : `millions of ${spec.unit}`}. Touch a year to read it.`}>
+      <LabPicture note={`In ${measure === "yield" ? "bushels an acre" : `millions of ${spec.unit}`}. Touch a year to read it.`}>
         <Lines crops={crops} measure={measure} year={shown} tell={tell} onYear={setYear} onHover={setOver} />
       </LabPicture>
       <Say measure={measure} />

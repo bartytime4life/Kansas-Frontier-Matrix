@@ -24,7 +24,7 @@ const LABS = [
   { path: '/labs/flint-hills-fires', says: /Chase County: 41% burns in an average spring/, next: /Wabaunsee County: 26%/, link: 'fire-years' },
   { path: '/labs/harvest-since-1866', says: /1917: wheat 3.7 · corn 9.2/, next: /1918: wheat/, link: 'crop-table' },
   { path: '/labs/harvest-history', says: /2003: 480 million bushels/, next: /2004: 314.5 million bushels/, link: 'harvest-record' },
-  { path: '/labs/pollen-core', says: /45 feet down, about 27,300 years old: 40%/, next: /44 feet down/, link: 'pollen-chronology' },
+  { path: '/labs/pollen-core', says: /45 feet down, about 27,300 years old: 40%/, next: /27,300 years old: 35%/, link: 'pollen-chronology' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());

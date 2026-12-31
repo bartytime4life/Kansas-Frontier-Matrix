@@ -102,7 +102,7 @@ export function FiresMap({ links, look, sources }: { links: Record<string, strin
 
   return <div className={local.lab}>
     <LabOpening beside question="How often do the Flint Hills burn?">
-      <LabPicture note={year === null ? <span className={local.key}>Springs burned:{FREQUENCY.map(item => <span key={item.color}><i style={{ background: item.color }} aria-hidden="true" />{item.label.replace(" springs", "").replace(" or more", "+")}</span>)}</span> : <span className={local.key}><span><i style={{ background: WHOLE_COLOR }} aria-hidden="true" />Burned in {year}</span></span>}>
+      <LabPicture note={year === null ? <span className={local.key}>Springs:{FREQUENCY.map(item => <span key={item.color}><i style={{ background: item.color }} aria-hidden="true" />{item.label.replace(" springs", "").replace(" or more", "+")}</span>)}</span> : <span className={local.key}><span><i style={{ background: WHOLE_COLOR }} aria-hidden="true" />Burned in {year}</span></span>}>
         <OpeningMap image={image} picked={picked} tell={tell} onPick={setPicked} />
       </LabPicture>
       <LabSay>{say}</LabSay>

@@ -3,7 +3,7 @@
 .county { fill: transparent; stroke: rgba(230, 237, 245, 0.28); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .burned { cursor: pointer; }
 .town { fill: #ffffff; stroke: #101923; stroke-width: 4; }
-.name { fill: #ffffff; font-size: 40px; font-weight: 600; paint-order: stroke; stroke: #101923; stroke-width: 9px; stroke-linejoin: round; pointer-events: none; }
+.name { fill: #ffffff; font-size: 48px; font-weight: 600; paint-order: stroke; stroke: #101923; stroke-width: 9px; stroke-linejoin: round; pointer-events: none; }
 .axis { fill: #aebdcb; font-size: 13px; }
 .barHit { fill: transparent; cursor: pointer; }
 .barHit:hover { fill: rgba(230, 237, 245, 0.08); }
