@@ -4,7 +4,7 @@
 // on screen first and the 3D land takes its place when it is ready. Without 3D, a flat map of the same counties does the
 // same job. The address remembers what is shown, so Back, reload and a sent link show the same thing.
 import type { FeatureCollection } from "geojson";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ARRIVE_KEY, FROM_OPENING, gaugesNow, kansasTime, OPENING_PICTURE, openingSky, parseRemembered, readingNear, sceneAt, spreadReadings, sunFrom, type ArriveMap, type Town } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
 import { alertInForce, WHOLE_STATE, type CountyAlert } from "../county-alerts";
@@ -102,8 +102,14 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
 
   const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go]);
   const choose = (id: TopicId, option?: string) => { const next = option ?? topicOf(id)!.options[0]; load(next); go({ topic: id, shown: next, year: id === topic ? seen.year : null }); };
-  // The old heading can be hidden behind the card or replaced as the topic changes.
-  const focusHeading = useCallback(() => { requestAnimationFrame(() => title.current?.focus({ preventScroll: true })); }, []);
+  // Focus the newly visible heading in this commit. A later frame can steal focus from the next search.
+  const pendingHeading = useRef(false);
+  const focusHeading = useCallback(() => { pendingHeading.current = true; }, []);
+  useLayoutEffect(() => {
+    if (!pendingHeading.current) return;
+    pendingHeading.current = false;
+    title.current?.focus({ preventScroll: true });
+  });
   const work = (id: string) => { const first = roleOf(id)!.views[0]; load(first.shown); setKitAsked(null); go({ ...START, role: id, topic: first.topic, shown: first.shown }); focusHeading(); };
   // On a phone the card would cover the answer, so it closes.
   const ask = ({ topic: about, shown: what, year }: RoleAsk) => { load(what); setKitAsked(null); setPanel(null); go({ topic: about, shown: what, year }); /* A county's own card takes the focus as it comes back with the answer. */ if (!picked) focusHeading(); };

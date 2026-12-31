@@ -160,3 +160,26 @@ test('a landscape phone can open the questions above a timeline and focus the an
   await page.getByRole('button', { name: 'Change work' }).click();
   await page.locator('h1:focus', { hasText: 'This is Kansas, right now.' }).waitFor();
 });
+
+test('closing a county leaves an immediate town search in control at 320x568', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 320, height: 568 });
+  await page.goto(origin + '/kansas?place=sumner'); await ready(page);
+  await page.getByRole('button', { name: 'Close Sumner County' }).waitFor();
+  // Start the next action as soon as the card disappears, before the next animation frame.
+  const keptFocus = await page.evaluate(field => new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[data-card]')) return;
+      observer.disconnect();
+      const input = document.querySelector(field);
+      input.focus();
+      requestAnimationFrame(() => resolve(document.activeElement === input));
+    });
+    observer.observe(document.querySelector('main'), { subtree: true, childList: true });
+    document.querySelector('[data-card] button[aria-label^="Close"]').click();
+  }), FIELD);
+  assert.equal(keptFocus, true, 'a pending heading focus must not interrupt the search');
+  await page.keyboard.type('Garden City');
+  await page.getByRole('option', { name: /Finney/ }).first().waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('[data-card] h2:focus', { hasText: 'Finney County' }).waitFor();
+});
