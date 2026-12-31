@@ -125,7 +125,7 @@ export function QuakeStudy({ selected, record }: { selected: EarthquakeRecordEve
           <text x="296" y="133" textAnchor="end">+7 days</text>
         </g>
         {rows.map(({event, hours, km}) => <circle key={event.id} cx={160 + hours / 168 * 136} cy={113 - km / 50 * 96}
-          r={3} fill="#76dde4" opacity=".8"><title>{event.id} · M{event.magnitude} · {event.time} · {km.toFixed(1)} km</title></circle>)}
+          r={3} fill="#b99bf0" opacity=".8"><title>{event.id} · M{event.magnitude} · {event.time} · {km.toFixed(1)} km</title></circle>)}
         <circle cx="160" cy="113" r="5" stroke="#ffbd60" strokeWidth="2" fill="none" />
       </svg>
       <figcaption>Distance in km from the selected event (gold) over time. Points can overlap.</figcaption>

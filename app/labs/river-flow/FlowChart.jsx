@@ -1,9 +1,10 @@
 'use client';
 
 import { useStoryCanvas } from '../../living-welcome/stories/story-kit.mjs';
+import { FIRST, SECOND } from '../../chart-colors.mjs';
 import styles from './river-flow.module.css';
 
-const COLORS = ['#70d5db', '#f4c577'];
+const COLORS = [FIRST, SECOND];
 const tickText = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 function linearAxis(maximum) {

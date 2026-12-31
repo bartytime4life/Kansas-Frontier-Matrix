@@ -8,6 +8,7 @@ import { inAddress, keepInAddress, wholeNumber } from "../kept-in-address";
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
+import { RAMP as SHADES } from "../chart-colors.mjs";
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_EDGES, GROUNDWATER_LABELS, GROUNDWATER_RAMP, PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, groundwaterClass, pdsiClass, pdsiText } from "../climate-scales";
 import type { KansasStory } from "../kansas-stories";
 import { comesLater, LATER_HREF, type LaterFigures } from "./later";
@@ -18,7 +19,9 @@ import styles from "./through-time.module.css";
 export type TimeMap = { width: number; height: number; counties: MapCounty[]; eras: MapEra[]; through: string };
 
 // Sequential blue on the dark page; the lowest class recedes toward the surface (validated with the county pages).
-export const RAMP = ["#123f78", "#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"] as const;
+/** Layers about people. The others name their own, so that a color always means the same thing. */
+export const RAMP = SHADES.people;
+const GROWTH_RAMP = ["#dfe8f0", "#9aacbd", "#5a6a79", "#383838", "#704058", "#bf7292", "#fad3e2"] as const;
 export const NO_COUNT = "#1c2733";
 
 type Layer = {
@@ -40,21 +43,21 @@ const RIVER_LABELS = ["Under 25% of its median", "25–50%", "50–80%", "80–1
 export const LAYERS: Layer[] = [
   { id: "people", label: "People", unit: "people counted", edges: [1000, 3000, 10000, 30000, 100000], from: 1860, to: data => data.censusYears.at(-1)!, note: "Census counts, 1860–2020, for each county as it existed that year." },
   { id: "density", label: "People per square mile", unit: "people per square mile", edges: [2, 6, 18, 50, 150], from: 1860, to: data => data.censusYears.at(-1)!, note: "Census count divided by the area of the boundary in force on census day." },
-  { id: "storms", label: "Storm records", unit: "NOAA records that decade", edges: [10, 30, 60, 120, 250], from: 1950, to: data => Math.min(data.stormDecades.at(-1)! + 9, data.last), note: "NOAA Storm Events records by decade. Only tornadoes were recorded in 1950–54, then tornado, hail and wind until 1995." },
-  { id: "quakes", label: "Earthquakes", unit: "earthquakes that year", edges: [1, 3, 10, 30, 100], from: 1973, to: data => data.quakeYears[1], note: "USGS earthquakes centered in the county. Few small Kansas earthquakes were located before 2014." },
+  { id: "storms", label: "Storm records", unit: "NOAA records that decade", edges: [10, 30, 60, 120, 250], ramp: SHADES.shaken, from: 1950, to: data => Math.min(data.stormDecades.at(-1)! + 9, data.last), note: "NOAA Storm Events records by decade. Only tornadoes were recorded in 1950–54, then tornado, hail and wind until 1995." },
+  { id: "quakes", label: "Earthquakes", unit: "earthquakes that year", edges: [1, 3, 10, 30, 100], ramp: SHADES.shaken, from: 1973, to: data => data.quakeYears[1], note: "USGS earthquakes centered in the county. Few small Kansas earthquakes were located before 2014." },
   { id: "temp", label: "Temperature", unit: "against each county’s 1901–2000 average", edges: TEMP_EDGES, ramp: TEMP_RAMP, labels: TEMP_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s average temperature against the county’s own 1901–2000 average. NOAA nClimDiv county estimates: station records gridded and averaged over each county, not single thermometer readings." },
   { id: "rain", label: "Rain and snow", unit: "of each county’s 1901–2000 average", edges: RAIN_EDGES, ramp: RAIN_RAMP, labels: RAIN_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s precipitation as a share of the county’s own 1901–2000 average. NOAA nClimDiv county estimates." },
   { id: "drought", label: "Drought", unit: "Palmer Drought Severity Index, year average", edges: PDSI_EDGES, ramp: PDSI_RAMP, labels: PDSI_LABELS, classify: pdsiClass, from: 1895, to: data => data.climateYears[1], note: "The year’s average Palmer Drought Severity Index, NOAA’s measure of soil moisture against the county’s normal. NOAA nClimDiv county estimates." },
   { id: "rivers", label: "Rivers", unit: "of each gauge’s 1991–2020 median flow", edges: FLOW_EDGES, ramp: FLOW_RAMP, labels: RIVER_LABELS, from: 1896, to: data => data.flowYears[1], note: "The water year’s mean flow at the county’s USGS stream gauges, each as a share of that gauge’s own 1991–2020 median (the middle gauge where a county has several). Dark, unshaded counties had no gauge with a long enough record measuring that whole year. A river carries water from upstream, and dams, irrigation and groundwater pumping change it, so this is the rivers, not the rain." },
-  { id: "wheat", label: "Wheat", unit: "acres of winter wheat harvested", edges: [20000, 50000, 100000, 150000, 250000], from: 1926, to: data => data.cropYears[1], note: "USDA NASS county estimates of winter wheat harvested. Dark, unshaded counties are years NASS did not publish separately (it folds them into a combined district row), not zero; NASS has no county estimates for 2024." },
-  { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
-  { id: "cattle", label: "Cattle", unit: "cattle and calves on hand January 1", edges: [10000, 25000, 50000, 100000, 200000], from: 1975, to: data => Math.min(data.cattleYears[1], data.last), note: "USDA NASS county estimates of all cattle and calves on hand each January 1, feedlot cattle included. Dark, unshaded counties are years NASS did not publish separately, not zero. The southwest's big numbers are its feedlots, which grew beside the irrigated corn and sorghum that feed them." },
+  { id: "wheat", label: "Wheat", unit: "acres of winter wheat harvested", edges: [20000, 50000, 100000, 150000, 250000], ramp: SHADES.wheat, from: 1926, to: data => data.cropYears[1], note: "USDA NASS county estimates of winter wheat harvested. Dark, unshaded counties are years NASS did not publish separately (it folds them into a combined district row), not zero; NASS has no county estimates for 2024." },
+  { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], ramp: SHADES.corn, from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
+  { id: "cattle", label: "Cattle", unit: "cattle and calves on hand January 1", edges: [10000, 25000, 50000, 100000, 200000], ramp: SHADES.plain, from: 1975, to: data => Math.min(data.cattleYears[1], data.last), note: "USDA NASS county estimates of all cattle and calves on hand each January 1, feedlot cattle included. Dark, unshaded counties are years NASS did not publish separately, not zero. The southwest's big numbers are its feedlots, which grew beside the irrigated corn and sorghum that feed them." },
   { id: "poverty", label: "Poverty", unit: "of people in poverty (estimate)", edges: [8, 10, 12, 14, 17], from: 1993, to: data => data.povertyYears[1], note: "The Census Bureau's Small Area Income and Poverty Estimates: the share of each county's people living below the poverty line. These are model estimates with a 90% range, not counts; small counties' ranges are wide. Dark, unshaded counties in 1994 and 1996 are years with no county estimates, not zero. Counties with a university read higher, because poverty counts students living off campus." },
-  { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: PDSI_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, Vintage 2025 after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Brown counties have fewer people than in 1980, teal more." },
+  { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: GROWTH_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, Vintage 2025 after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Brown counties have fewer people than in 1980, teal more." },
   { id: "older", label: "Age 65 and older", unit: "of people 65 or older (estimate)", edges: [12, 15, 18, 21, 25], from: 1990, to: data => Math.min(data.olderYears[1], data.last), note: "The share of each county's people who were 65 or older on July 1, from the Census Bureau's age estimates (intercensal to 2019, Vintage 2025 after). Estimates, not counts. A county shades lighter as its older share grows, which can mean more older people or fewer young ones; the county pages show both." },
-  { id: "homes", label: "New homes", unit: "new homes permitted", edges: [10, 50, 200, 1000, 3000], from: 1990, to: data => Math.min(data.homesYears[1], data.last), note: "New housing units authorized by building permits each year, from the Census Bureau's Building Permits Survey, with its estimates for permit offices that did not answer. Only places that issue permits report, and much of rural Kansas has none, so a county's count is the homes permitted in its permit places. Dark, unshaded counties had no reporting permit place that year, which is not the same as no building. A permit is permission to build, not a finished home." },
+  { id: "homes", label: "New homes", unit: "new homes permitted", edges: [10, 50, 200, 1000, 3000], ramp: SHADES.plain, from: 1990, to: data => Math.min(data.homesYears[1], data.last), note: "New housing units authorized by building permits each year, from the Census Bureau's Building Permits Survey, with its estimates for permit offices that did not answer. Only places that issue permits report, and much of rural Kansas has none, so a county's count is the homes permitted in its permit places. Dark, unshaded counties had no reporting permit place that year, which is not the same as no building. A permit is permission to build, not a finished home." },
   { id: "uninsured", label: "Uninsured", unit: "of people under 65 uninsured (estimate)", edges: [6, 8, 10, 12, 15], from: 2008, to: data => data.uninsuredYears[1], note: "The Census Bureau's Small Area Health Insurance Estimates: the share of each county's people under 65 with no health insurance when surveyed. These are model estimates with a 90% range, not counts; small counties' ranges are wide. People 65 and older are not estimated, because nearly all have Medicare." },
-  { id: "jobs", label: "Jobs", unit: "paid private employees in mid-March", edges: [500, 1500, 5000, 15000, 50000], from: 1998, to: data => Math.min(data.jobsYears[1], data.last), note: "Paid employees at private businesses in the week of March 12, from the Census Bureau's County Business Patterns. No self-employed, no government workers and almost no farm work, so farming counties look smaller than their real work. Dark, unshaded counties are years the Census Bureau withheld the county total to protect a business, not zero. Since 2007 it adds a little noise to every count." },
+  { id: "jobs", label: "Jobs", unit: "paid private employees in mid-March", edges: [500, 1500, 5000, 15000, 50000], ramp: SHADES.plain, from: 1998, to: data => Math.min(data.jobsYears[1], data.last), note: "Paid employees at private businesses in the week of March 12, from the Census Bureau's County Business Patterns. No self-employed, no government workers and almost no farm work, so farming counties look smaller than their real work. Dark, unshaded counties are years the Census Bureau withheld the county total to protect a business, not zero. Since 2007 it adds a little noise to every count." },
   { id: "groundwater", label: "Groundwater", unit: "from each well’s 1961–1970 level", edges: GROUNDWATER_EDGES, ramp: GROUNDWATER_RAMP, labels: GROUNDWATER_LABELS, classify: groundwaterClass, from: 1961, to: data => data.groundwaterYears[1], note: "How far the water table in the county’s USGS wells stood below or above each well’s own 1961–1970 winter level (the middle well where a county has several), measured each winter before irrigation pumping starts. Dark, unshaded counties had no well with a 1961–1970 level measured that winter. Most western wells reach the High Plains (Ogallala) aquifer. The statewide network stopped reaching USGS after 2016, so the layer ends in 2015." },
 ];
 
@@ -375,7 +378,7 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
         const inside = year >= item.at && year < item.at + item.span;
         return <g key={item.at} className={styles.stripBar} onClick={() => onPick(item.at)}>
           <rect x={x(item.at)} y={top} width={Math.max(2, x(item.at + item.span) - x(item.at))} height={height - top - bottom} fill="transparent" />
-          <rect x={x(item.at) + 1} y={height - bottom - h} width={Math.max(1.5, x(item.at + item.span) - x(item.at) - 2)} height={h} rx={item.span > 2 ? 2 : 0} className={inside ? styles.barOn : styles.bar} />
+          <rect x={x(item.at) + 1} y={height - bottom - h} width={Math.max(1.5, x(item.at + item.span) - x(item.at) - 2)} height={h} rx={item.span > 2 ? 2 : 0} className={inside ? styles.barOn : styles.bar} style={{ "--bar": (LAYERS.find(spec => spec.id === layer)?.ramp ?? RAMP)[inside ? 5 : 3] } as React.CSSProperties} />
           <title>{item.label}</title>
         </g>;
       })}
@@ -386,8 +389,8 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
 
 /**
  * Layers against a normal: one bar per year above or below the reference, colored on the layer's scale. Climate bars are
- * the mean of the counties; river bars are the median of the counties with a gauge, on a ratio scale (double and half
- * the normal flow stand the same height), with no bar where no gauge measured the year. Groundwater bars are the median of the
+ * the mean of the counties; river bars are the median of the counties with a gauge, on an ordinary
+ * scale, with no bar where no gauge measured the year. Groundwater bars are the median of the
  * counties with a reference well, in feet from the 1961–1970 level.
  */
 function ClimateStrip({ data, layer, year, onPick }: { data: TimeData; layer: "temp" | "rain" | "drought" | "rivers" | "groundwater" | "growth"; year: number; onPick: (year: number) => void }) {
@@ -397,15 +400,15 @@ function ClimateStrip({ data, layer, year, onPick }: { data: TimeData; layer: "t
   const rivers = layer === "rivers", wells = layer === "groundwater", growth = layer === "growth";
   const start = rivers ? data.flowYears[0] : wells ? data.groundwaterYears[0] : growth ? data.growthYears[0] : data.climateYears[0];
   const values: (number | null)[] = rivers ? data.riverMedians : wells ? data.groundwaterMedians : growth ? data.kansasGrowth : data.means[layer];
-  const position = (value: number) => rivers ? Math.log2(value / 100) : value - (layer === "rain" ? 100 : 0);
-  const reach = Math.max(...values.map(value => value === null || (rivers && value <= 0) ? 0 : Math.abs(position(value))), 1e-9);
+  const position = (value: number) => value - (rivers || layer === "rain" ? 100 : 0);
+  const reach = Math.max(...values.map(value => value === null ? 0 : Math.abs(position(value))), 1e-9);
   const mid = top + (height - top - bottom) / 2, half = (height - top - bottom) / 2;
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
   const [b0, b1] = data.climateBaseline, [f0, f1] = data.flowNormals, [g0, g1] = data.groundwaterReference;
   const caption = layer === "temp" ? `Mean of the counties against their ${b0}–${b1} averages, each year` : layer === "rain" ? `Mean of the counties’ precipitation as a share of their ${b0}–${b1} averages`
     : growth ? "Kansas’s population against its 1980 census count, each year (Census Bureau estimates after 1980)"
     : wells ? `Median of the counties’ water-table change from each well’s ${g0}–${g1} winter level, each winter (feet)`
-    : rivers ? `Median of the counties’ river flow as a share of each gauge’s ${f0}–${f1} median, each water year (ratio scale)` : "Mean of the counties’ drought index, each year";
+    : rivers ? `Median of the counties’ river flow as a share of each gauge’s ${f0}–${f1} median, each water year` : "Mean of the counties’ drought index, each year";
   return <figure className={styles.strip}>
     <figcaption>{caption} · click to jump</figcaption>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={caption}>
@@ -413,7 +416,7 @@ function ClimateStrip({ data, layer, year, onPick }: { data: TimeData; layer: "t
       <line x1={x(start)} x2={width - right} y1={mid} y2={mid} className={styles.baseline} />
       {values.map((value, i) => {
         if (value === null) return null;
-        const at = start + i, shift = rivers && value <= 0 ? -reach : position(value), h = Math.max(1, (Math.min(Math.abs(shift), reach) / reach) * half);
+        const at = start + i, shift = position(value), h = Math.max(1, (Math.min(Math.abs(shift), reach) / reach) * half);
         return <g key={at} className={styles.stripBar} onClick={() => onPick(at)}>
           <rect x={x(at)} y={top} width={Math.max(2, x(at + 1) - x(at))} height={height - top - bottom} fill="transparent" />
           <rect x={x(at) + 0.5} y={shift >= 0 ? mid - h : mid} width={Math.max(1.5, x(at + 1) - x(at) - 1)} height={h} fill={shadeOf(spec, value)} opacity={at === year ? 1 : 0.9} />

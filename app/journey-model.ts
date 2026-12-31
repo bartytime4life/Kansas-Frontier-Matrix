@@ -1,5 +1,6 @@
 // The Kansas journey: eleven chapters, what the 3D map shows at each point of a chapter, and what each one says about the
 // visitor's county. Pure functions over the released figures, shared by the page, the scene and the tests.
+import { RAMP } from "./chart-colors.mjs";
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_RAMP, PDSI_RAMP, divergingClass, groundwaterClass, pdsiClass, PDSI_LABELS } from "./climate-scales";
 
 export const DUST = [1930, 1940] as const, FLOOD = [1949, 1953] as const;
@@ -50,7 +51,7 @@ export type Frame = {
 export const NO_DATA = "#26323f";
 /** Height of a county with nothing to show. */
 export const LOW = 3;
-const PEOPLE_RAMP = ["#123f78", "#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"], PEOPLE_EDGES = [1000, 3000, 10000, 30000, 100000];
+const PEOPLE_RAMP = RAMP.people, PEOPLE_EDGES = [1000, 3000, 10000, 30000, 100000];
 const STORM_RAMP = ["#33306b", "#4b45a0", "#6b62cf", "#9489ea", "#bdb2f7", "#e6defd"], STORM_EDGES = [10, 30, 60, 120, 250];
 const GROWTH_EDGES = [-30, -15, -5, 5, 25, 75];
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -60,8 +61,8 @@ const longDate = (date: string) => new Intl.DateTimeFormat("en-US", { dateStyle:
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 /** Equal shares of the chapter for each step, so the first and last are held as long as the others. */
 export const stepAt = (t: number, count: number) => Math.min(count - 1, Math.floor(clamp(t) * count));
-/** Square-root height, so Johnson County does not flatten the other 104. */
-export const root = (value: number, max: number, tall: number) => 2 + Math.sqrt(Math.max(0, value) / max) * tall;
+/** Ordinary height: twice as much stands twice as tall. Shade and the printed number tell the short ones apart. */
+export const rise = (value: number, max: number, tall: number) => 2 + Math.max(0, value) / max * tall;
 /** Percent of usual flow where a river column stops growing: gauges on rivers that have since dried up run far past it. */
 export const FLOW_TOP = 1600;
 const flowText = (share: number) => share >= 1000 ? `${number(share / 100)} times its usual flow` : `${number(share)}% of its usual flow`;
@@ -89,7 +90,7 @@ export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
     const last = data.censusYears.indexOf(1930), i = stepAt(t, last + 1), year = data.censusYears[i];
     return frame(year, String(year), "Height and color: people counted in the census", ({ census }) => {
       const people = census[i];
-      return people === null ? [LOW, NO_DATA, "no count"] : [root(people, 400000, 230), PEOPLE_RAMP[divergingClass(PEOPLE_EDGES, people)], `${number(people)} people`];
+      return people === null ? [LOW, NO_DATA, "no count"] : [rise(people, 400000, 230), PEOPLE_RAMP[divergingClass(PEOPLE_EDGES, people)], `${number(people)} people`];
     });
   }
   if (id === "dust") {
@@ -103,7 +104,7 @@ export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
     const i = stepAt(t, FLOOD[1] - FLOOD[0] + 1);
     return frame(i, String(FLOOD[0] + i), "River flow against a usual year (1991 to 2020)", ({ rivers }) => {
       const share = rivers?.[i] ?? null;
-      return share === null ? [LOW, NO_DATA, "no gauge record"] : [root(Math.min(share, FLOW_TOP), FLOW_TOP, 170), FLOW_RAMP[divergingClass(FLOW_EDGES, share)], flowText(share)];
+      return share === null ? [LOW, NO_DATA, "no gauge record"] : [rise(Math.min(share, FLOW_TOP), FLOW_TOP, 170), FLOW_RAMP[divergingClass(FLOW_EDGES, share)], flowText(share)];
     });
   }
   if (id === "wells") {
@@ -116,7 +117,7 @@ export function frameAt(data: JourneyData, id: ChapterId, t: number): Frame {
   if (id === "storms") {
     const i = stepAt(t, data.stormDecades.length), decade = data.stormDecades[i];
     return frame(decade, decade + 9 > data.stormLast ? `${decade} to ${data.stormLast}` : `${decade}s`, "Height and color: storm records in the decade", ({ storms }) =>
-      [root(storms[i], 1000, 150), STORM_RAMP[divergingClass(STORM_EDGES, storms[i])], `${number(storms[i])} storm records`]);
+      [rise(storms[i], 1000, 150), STORM_RAMP[divergingClass(STORM_EDGES, storms[i])], `${number(storms[i])} storm records`]);
   }
   const i = id === "split" ? stepAt(t, data.growthYears[1] - data.growthYears[0] + 1) : data.growthYears[1] - data.growthYears[0];
   if (id === "now") return frame("", "", "", quiet);

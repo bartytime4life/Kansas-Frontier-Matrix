@@ -3,6 +3,7 @@ import { ordinal } from "../kansas-county-cattle";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -38,7 +39,7 @@ export function CountyPopulationSection({ fips, name }: { fips: string; name: st
     <CountyChart
       kind="line" format="people" dots={false} labelEvery={5} height={220}
       label={`Line chart of ${name}'s population each year from ${POPULATION_FIRST} to ${POPULATION_LAST}: the ${POPULATION_FIRST} census count, then Census Bureau estimates for July 1; the lowest figure is ${NUMBER.format(county.people[lowIndex])} in ${years[lowIndex]} and the highest ${NUMBER.format(county.people[peakIndex])} in ${years[peakIndex]}`}
-      series={[{ key: "people", label: name }]}
+      series={[{ key: "people", label: name, color: THING.people }]}
       rows={years.map((year, i) => ({ x: String(year), values: [county.people[i]] }))}
     />
 

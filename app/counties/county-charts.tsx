@@ -5,15 +5,21 @@
 // beside the chart; the tooltip only adds a faster way to read it. Keyboard: focus the chart, then use the
 // arrow keys (Home and End jump to the ends).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { DASHES, THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs" | "feet" | "acres" | "yield" | "head" | "dollars";
-export type ChartSeries = { key: string; label: string };
+export type ChartSeries = {
+  key: string; label: string;
+  /** The name written beside the line or bar, when the full one is too long for a phone. */
+  short?: string;
+  /** The color of the thing, from chart-colors.mjs. Left out, it has none of its own and is plain. */
+  color?: string;
+  /** What the place is held against, such as all of Kansas. */
+  beside?: boolean;
+};
 export type ChartRow = { x: string; values: (number | null)[]; note?: string };
 export type ChartMarker = { at: string; text: string };
-
-// Categorical slots 1–6, dark steps, validated against the page surface #101923 (adjacent CVD ΔE ≥ 10.1).
-export const SERIES_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23"] as const;
 
 const NUMBER = new Intl.NumberFormat("en-US");
 export function formatValue(value: number | null, format: ValueFormat) {
@@ -68,13 +74,27 @@ type Props = {
   height?: number;
   /** Line charts: draw a dot at every value (default), or only where a value stands alone between gaps. */
   dots?: boolean;
+  /** The word before the highest value, written on the chart: "Most", "Warmest". Null leaves it out. */
+  high?: string | null;
 };
 
-export function CountyChart({ label, kind, series, rows, format = "count", max, marker, labelEvery = 1, height = 240, dots = true }: Props) {
+const colorOf = (series: ChartSeries) => series.beside ? THING.beside : series.color ?? THING.plain;
+/** About how wide 12 px words are. Names are kept short enough that a close guess will do. */
+const wide = (text: string) => text.length * 6.9;
+/** Names in a column, moved apart just enough to be read. */
+export function spread(wanted: number[], gap: number, low: number, high: number) {
+  const order = wanted.map((_, i) => i).sort((a, b) => wanted[a] - wanted[b]), at = [...wanted];
+  order.forEach((i, n) => { at[i] = Math.max(at[i], n ? at[order[n - 1]] + gap : low); });
+  [...order].reverse().forEach((i, n) => { at[i] = Math.min(at[i], n ? at[order[order.length - n]] - gap : high); });
+  return at;
+}
+
+export function CountyChart({ label, kind, series, rows, format = "count", max, marker, labelEvery = 1, height = 240, dots = true, high = "Most" }: Props) {
   const [box, width] = useWidth(640);
   const [active, setActive] = useState<number | null>(null);
   const titleId = useId();
-  const pad = { left: 46, right: 12, top: 14, bottom: 28 };
+  const named = series.length > 1, names = series.map(item => item.short ?? item.label);
+  const pad = { left: 46, right: named ? Math.min(width * 0.34, Math.max(...names.map(wide)) + 24) : 18, top: 32, bottom: 28 };
   const plotW = Math.max(120, width - pad.left - pad.right), plotH = height - pad.top - pad.bottom;
   const totals = rows.map(row => row.values.reduce<number>((sum, value) => sum + (value ?? 0), 0));
   const peak = max ?? (kind === "stacked" ? Math.max(0, ...totals) : Math.max(0, ...rows.flatMap(row => row.values.map(value => value ?? 0))));
@@ -106,7 +126,27 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
   const edge = active === null ? 0 : centre(active) + (kind === "line" ? 10 : slot / 2 + 6);
   const flip = active !== null && edge + 200 > width;
   const tipStyle = active === null ? undefined : flip ? { right: width - (centre(active) - (kind === "line" ? 10 : slot / 2 + 6)), top: pad.top } : { left: edge, top: pad.top };
-  const legend = series.length > 1;
+  // Names sit at the end of each line, or beside the last bar, so nobody has to match colors with a key.
+  const lastRow = rows.findLastIndex(item => item.values.some(value => value !== null && value > 0));
+  const ends = !named ? [] : series.map((_, s) => {
+    if (kind === "stacked") {
+      const under = (rows[lastRow]?.values ?? []).slice(0, s).reduce<number>((sum, value) => sum + (value ?? 0), 0);
+      return { x: centre(lastRow) + barW / 2, y: y(under + (rows[lastRow]?.values[s] ?? 0) / 2) };
+    }
+    const index = rows.findLastIndex(item => item.values[s] !== null);
+    return index < 0 ? { x: pad.left + plotW, y: y(0) } : { x: centre(index), y: y(rows[index].values[s]!) };
+  });
+  const nameY = spread(ends.map(end => end.y), 15, pad.top, pad.top + plotH);
+  // The one thing worth seeing: the highest value of the place itself, never of what it is held against.
+  const best = rows.flatMap((item, index) => kind === "stacked" ? [{ index, s: 0, value: totals[index] }] : item.values.flatMap((value, s) => value === null || series[s].beside ? [] : [{ index, s, value }]))
+    .reduce<{ index: number; s: number; value: number } | null>((top, item) => item.value > (top?.value ?? 0) ? item : top, null);
+  const say = high && best ? `${high}: ${named && kind !== "stacked" ? `${names[best.s]}, ` : ""}${formatValue(best.value, format)}, ${rows[best.index].x}` : "";
+  const sayX = best ? Math.max(pad.left + wide(say) / 2, Math.min((named ? pad.left + plotW + 4 : width - 4) - wide(say) / 2, centre(best.index))) : 0;
+  // The words go under the point when the line it is held against runs just above it.
+  const under = kind === "line" && best !== null && series.some((item, s) => { const other = rows[best.index].values[s]; return item.beside && other !== null && other >= best.value; });
+  // Bars leave the same empty space for "none" and for "nobody wrote it down". A run with no record is hatched.
+  const missing: [number, number][] = [];
+  if (kind !== "line") rows.forEach((item, index) => { if (item.values.some(value => value !== null)) return; const run = missing.at(-1); if (run && run[1] === index - 1) run[1] = index; else missing.push([index, index]); });
   const markerIndex = marker ? rows.findIndex(item => item.x === marker.at) : -1;
 
   return <figure className={styles.figure}>
@@ -114,17 +154,22 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
       <svg
         width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={styles.liveChart}
         role="img" aria-labelledby={titleId} tabIndex={0}
-        onPointerMove={pick} onPointerLeave={() => setActive(null)} onKeyDown={keys} onBlur={() => setActive(null)}
+        onPointerDown={pick} onPointerMove={pick} onPointerLeave={event => { if (event.pointerType === "mouse") setActive(null); }} onKeyDown={keys} onBlur={() => setActive(null)}
       >
         <title id={titleId}>{`${label}. Use the arrow keys to read each value; the table below has every value.`}</title>
         {ticks.map(tick => <g key={tick}>
           <line x1={pad.left} x2={pad.left + plotW} y1={y(tick)} y2={y(tick)} className={tick === 0 ? styles.baseline : styles.grid} />
           <text x={pad.left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{format === "percent" ? `${tick}%` : format === "degrees" ? `${tick}°` : format === "inches" ? `${tick}″` : format === "feet" ? `${compact(tick)} ft` : format === "dollars" ? `$${compact(tick)}` : compact(tick)}</text>
         </g>)}
+        {missing.length > 0 && <defs><pattern id={`${titleId}-none`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="7" className={styles.hatch} /></pattern></defs>}
+        {missing.map(([from, to]) => { const x = centre(from) - slot / 2, w = (to - from + 1) * slot; return <g key={from} data-missing={to - from + 1}>
+          <rect x={x} y={pad.top} width={w} height={plotH} fill={`url(#${titleId}-none)`} />
+          {w > 86 && <text x={x + w / 2} y={pad.top + plotH / 2} textAnchor="middle" className={styles.said}>Not recorded</text>}
+        </g>; })}
         {markerIndex >= 0 && <g className={styles.marker}>
-          <line x1={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} x2={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} y1={pad.top - 4} y2={pad.top + plotH} />
+          <line x1={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} x2={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} y1={16} y2={pad.top + plotH} />
           {/* A label in the right half reads leftward, so it stays inside a phone-width chart. */}
-          <text x={centre(markerIndex) - (kind === "line" ? 0 : slot / 2) + (markerIndex > rows.length / 2 ? -5 : 5)} y={pad.top + 8} textAnchor={markerIndex > rows.length / 2 ? "end" : "start"} className={styles.axis}>{marker!.text}</text>
+          <text x={centre(markerIndex) - (kind === "line" ? 0 : slot / 2) + (markerIndex > rows.length / 2 ? -5 : 5)} y={11} textAnchor={markerIndex > rows.length / 2 ? "end" : "start"} className={styles.axis}>{marker!.text}</text>
         </g>}
         {active !== null && kind !== "line" && <rect x={centre(active) - slot / 2} y={pad.top} width={slot} height={plotH} className={styles.hoverBand} />}
         {kind === "bars" && rows.map((item, index) => {
@@ -132,7 +177,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
           if (value === null || value === 0) return null;
           const h = Math.max(1.5, plotH - (y(value) - pad.top));
           return <path key={item.x} d={roundedTop(centre(index) - barW / 2, pad.top + plotH - h, barW, h, Math.min(4, barW / 2))}
-            fill={SERIES_COLORS[0]} className={active === index ? styles.markActive : styles.mark} />;
+            fill={colorOf(series[0])} className={active === index ? styles.markActive : styles.mark} />;
         })}
         {kind === "stacked" && rows.map((item, index) => {
           let base = 0;
@@ -141,7 +186,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
             const y0 = y(base), y1 = y(base + segment.value); base += segment.value;
             const h = Math.max(1, y0 - y1 - (n < segments.length - 1 ? 1 : 0));
             const last = n === segments.length - 1;
-            return <path key={segment.s} d={last ? roundedTop(centre(index) - barW / 2, y0 - h, barW, h, Math.min(4, barW / 2, h)) : `M${centre(index) - barW / 2} ${y0 - h}h${barW}v${h}h${-barW}Z`} fill={SERIES_COLORS[segment.s % SERIES_COLORS.length]} />;
+            return <path key={segment.s} d={last ? roundedTop(centre(index) - barW / 2, y0 - h, barW, h, Math.min(4, barW / 2, h)) : `M${centre(index) - barW / 2} ${y0 - h}h${barW}v${h}h${-barW}Z`} fill={colorOf(series[segment.s])} />;
           })}</g>;
         })}
         {kind === "line" && series.map((item, s) => {
@@ -149,12 +194,20 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
           const at = rows.map((r, index) => r.values[s] === null ? null : { index, px: centre(index), py: y(r.values[s]!) });
           const d = at.map((point, i) => point ? `${at[i - 1] ? "L" : "M"}${point.px} ${point.py}` : "").join("");
           return <g key={item.key}>
-            <path d={d} fill="none" stroke={SERIES_COLORS[s]} strokeWidth={dots ? 2.5 : 2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s > 0 ? "6 4" : undefined} />
+            <path d={d} fill="none" stroke={colorOf(item)} strokeWidth={item.beside ? 1.75 : 2.5} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={item.beside ? "3 4" : DASHES[s % DASHES.length]} />
             {at.map((point, i) => point && (dots || active === point.index || (!at[i - 1] && !at[i + 1]))
-              ? <circle key={i} cx={point.px} cy={point.py} r={active === point.index ? 5.5 : dots ? 4 : 2.5} fill={SERIES_COLORS[s]} className={styles.dot} /> : null)}
+              ? <circle key={i} cx={point.px} cy={point.py} r={active === point.index ? 5.5 : dots ? 4 : 2.5} fill={colorOf(item)} className={styles.dot} /> : null)}
           </g>;
         })}
         {kind === "line" && active !== null && <line x1={centre(active)} x2={centre(active)} y1={pad.top} y2={pad.top + plotH} className={styles.crosshair} />}
+        {ends.map((end, s) => <g key={series[s].key} className={styles.endName}>
+          <path d={`M${end.x + 5} ${end.y}L${pad.left + plotW + 9} ${nameY[s]}h6`} stroke={colorOf(series[s])} />
+          <text x={pad.left + plotW + 19} y={nameY[s] + 4}>{names[s]}</text>
+        </g>)}
+        {best && say && <g className={styles.said} data-said>
+          {kind === "line" && <circle cx={centre(best.index)} cy={y(best.value)} r={5} className={styles.saidRing} />}
+          <text x={sayX} y={y(best.value) + (under ? 21 : -9)} textAnchor="middle">{say}</text>
+        </g>}
         {/* A line chart also labels its last row, unless that would crowd the regular label just before it. */}
         {rows.map((item, index) => index % every === 0 || index === rows.length - 1 && kind === "line" && index % every >= every / 2
           ? <text key={item.x} x={centre(index)} y={height - 8} textAnchor="middle" className={styles.axis}>{item.x}</text> : null)}
@@ -163,15 +216,12 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
         <strong className={styles.tooltipTitle}>{row.x}</strong>
         {kind === "stacked" && row.values.some(value => value !== null) && <div className={styles.tooltipTotal}><b>{formatValue(totals[active!], format)}</b> in all</div>}
         {series.map((item, s) => (kind !== "stacked" || (row.values[s] ?? 0) > 0) && <div key={item.key} className={styles.tooltipRow}>
-          {legend && <i style={{ background: SERIES_COLORS[s] }} aria-hidden="true" />}
+          {named && <i style={{ background: colorOf(item) }} aria-hidden="true" />}
           <b>{formatValue(row.values[s], format)}</b> <span>{item.label}</span>
         </div>)}
         {row.note && <small>{row.note}</small>}
       </div>}
     </div>
-    {legend && <figcaption className={styles.legend}>{series.map((item, s) => <span key={item.key}>
-      <i className={kind === "line" ? styles.legendLine : styles.legendSwatch} style={kind === "line" ? { borderColor: SERIES_COLORS[s], borderStyle: s > 0 ? "dashed" : "solid" } : { background: SERIES_COLORS[s] }} aria-hidden="true" />{item.label}
-    </span>)}</figcaption>}
   </figure>;
 }
 

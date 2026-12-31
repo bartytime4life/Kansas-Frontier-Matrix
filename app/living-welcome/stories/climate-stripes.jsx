@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Legend, Readout, Segmented, Summary, clamp, divergingBlueRed, divergingBrownTeal, drawGrain, ease, fillTabular, fmt, useStoryCanvas } from './story-kit.mjs';
+import { Legend, Readout, Segmented, Summary, clamp, coldToWarm, dryToWet, drawGrain, ease, fillTabular, fmt, useStoryCanvas } from './story-kit.mjs';
 import { climateAnnualAnalysis } from './science-model.mjs';
 import './record-lab.css';
 
@@ -40,7 +40,7 @@ function annualOf(model, element, area, baseline) {
 }
 /** One scale for the state and all nine divisions, so that their stripes can be compared. */
 const sharedExtreme = (model, element, baseline) => model.data.areas.reduce((max, area) => Math.max(max, annualOf(model, element, area.id, baseline).extreme), .001);
-const colourFor = element => (element === 'tmpc' ? divergingBlueRed : divergingBrownTeal);
+const colourFor = element => (element === 'tmpc' ? coldToWarm : dryToWet);
 const digitsFor = element => (element === 'tmpc' ? 1 : 2);
 const position = (value, extreme) => .5 + .5 * clamp((value ?? 0) / extreme, -1, 1);
 
@@ -80,7 +80,7 @@ function cardScene(model, w, h, dpr) {
   stripes.width = Math.round(w * dpr); stripes.height = Math.round(h * dpr);
   const c = stripes.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawStripes(c, rows, extreme, divergingBlueRed, 0, 0, w, h);
+  drawStripes(c, rows, extreme, coldToWarm, 0, 0, w, h);
   drawGrain(c, w, h, .08, 23);
   return { w, h, dpr, stripes, rows };
 }

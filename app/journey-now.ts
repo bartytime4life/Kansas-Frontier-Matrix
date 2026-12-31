@@ -5,7 +5,7 @@ import type { FeatureCollection } from "geojson";
 import type { MetarObservation } from "./aviation-weather";
 import { divergingClass } from "./climate-scales";
 import { clockTime, flowWords, gaugeReadings, miles, nearestObservation, skyWords, windWords } from "./county-today";
-import { LOW, NO_DATA, root, type Frame, type JourneyCounty, type JourneyData } from "./journey-model";
+import { LOW, NO_DATA, rise, type Frame, type JourneyCounty, type JourneyData } from "./journey-model";
 import { toF } from "./surface-obs";
 
 export type NowWeather = { retrievedAt: string; records: readonly MetarObservation[] };
@@ -42,7 +42,7 @@ export function nowFrame(data: JourneyData, t: number, live: NowLive, picked: st
     } else {
       const gauge = biggest(county, live.rivers.data!.data);
       if (!gauge) put(LOW, NO_DATA, county.gauges.length ? "no flow reading" : "no river gauge");
-      else put(root(Math.min(gauge.value!, RIVER_TOP), RIVER_TOP, 230), RIVER_RAMP[divergingClass(RIVER_EDGES, gauge.value!)], flowWords(gauge.value!));
+      else put(rise(Math.min(gauge.value!, RIVER_TOP), RIVER_TOP, 230), RIVER_RAMP[divergingClass(RIVER_EDGES, gauge.value!)], flowWords(gauge.value!));
     }
   }
   const what = part === "weather" ? "Newest temperature at the nearest airport station" : "Strongest river flow at a gauge in each county";

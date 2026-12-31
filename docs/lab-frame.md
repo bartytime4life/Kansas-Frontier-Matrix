@@ -33,7 +33,7 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
 - Treaty lands has its map with a line of dates below it, each at its real place in time. The arrow keys move from date to date.
 - Kansans in Congress draws one row for each seat. Populist bars are striped, so color is not the only sign.
 - Boom and ghost towns draws one line for each post office, from its opening to its closing. A dotted line has no closing year in the record.
-- `crop-colors.mjs` holds one color for each crop. Wheat is always gold.
+- `crop-colors.mjs` holds one color for each crop, from [chart-style.md](chart-style.md). Wheat is always gold.
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.
 - With no day in the address, the picture, the detail, the links and the report all start on the same standout day. Soil profile does the
   same with depth: the deepest one with readings on at least half of the days.

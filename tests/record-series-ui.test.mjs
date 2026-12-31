@@ -23,6 +23,7 @@ for (const name of ['react', 'react/jsx-runtime']) {
   for (const quote of ["'", '"']) javascript = javascript.replaceAll(`from ${quote}${name}${quote}`, `from ${JSON.stringify(import.meta.resolve(name))}`);
 }
 for (const name of ['story-kit.mjs', 'record-model.mjs', 'science-model.mjs']) javascript = javascript.replaceAll(`from './${name}'`, `from ${JSON.stringify(new URL(name, directory).href)}`);
+javascript = javascript.replaceAll(/from ['"]\.\.\/\.\.\/chart-colors\.mjs['"]/g, `from ${JSON.stringify(new URL('../../chart-colors.mjs', directory).href)}`);
 const { default: RecordLab } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
 async function snapshot(id) {
   const manifest = PUBLIC_LAB_SNAPSHOTS[id];

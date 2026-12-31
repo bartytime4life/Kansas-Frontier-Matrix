@@ -4,7 +4,7 @@
   --background: var(--kfm-bg);
   --panel: var(--kfm-panel);
   --line: var(--kfm-line);
-  --cyan: #70d5db;
+  --cyan: var(--kfm-first);
   --gold: var(--kfm-gold);
   min-height: 100vh;
   padding: clamp(1rem, 4vw, 3rem) 1rem 4rem;

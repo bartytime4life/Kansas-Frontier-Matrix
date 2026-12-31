@@ -7,10 +7,17 @@ import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
 import { FlowStripes } from "./flow-stripes";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
 
 const wellHref = (site: string) => `https://waterdata.usgs.gov/monitoring-location/${site}/`;
 const shade = (change: number | null) => change === null ? null : GROUNDWATER_RAMP[groundwaterClass(change)];
+
+/** The winter the water had fallen furthest. A county whose water never fell gets no words. */
+const lowest = (change: (number | null)[]) => {
+  const low = Math.min(0, ...change.filter(value => value !== null));
+  return low < 0 ? { row: 0, year: change.indexOf(low), word: "Lowest" } : undefined;
+};
 
 export function CountyGroundwaterSection({ fips, name }: { fips: string; name: string }) {
   const water = countyGroundwater(fips);
@@ -33,7 +40,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
       <h4>The water table each winter, against {r0}–{r1}</h4>
       <FlowStripes
         label={`Stripes for each winter ${GROUNDWATER_FIRST} to ${GROUNDWATER_LAST}, colored by how far the water table in ${name}'s wells had fallen or risen from their ${r0}–${r1} levels`}
-        first={GROUNDWATER_FIRST}
+        first={GROUNDWATER_FIRST} worth={lowest(water.change)}
         rows={[
           { label: `Median of ${name}'s ${water.referenceWells} reference ${water.referenceWells === 1 ? "well" : "wells"}`, colors: water.change.map(shade),
             notes: water.change.map(change => change === null ? "· no reference well measured" : `· the water table ${levelChangeText(change)} from ${r0}–${r1} (median well)`) },
@@ -51,7 +58,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
       <h4>Depth to water at well {lead.name}, each winter</h4>
       <CountyChart
         kind="bars" format="feet" label={`Bar chart of the depth to water below land surface at well ${lead.name} in ${name}, winters ${GROUNDWATER_FIRST} to ${GROUNDWATER_LAST}; a taller bar means the water was farther down; winters without a reading have no bar`}
-        series={[{ key: "depth", label: "Feet below land surface" }]}
+        series={[{ key: "depth", label: "Feet down to the water", color: THING.water }]} high="Deepest"
         rows={winters.map((winter, i) => ({ x: String(winter), values: [lead.depth[i]], note: lead.depth[i] === null ? "Not measured this winter" : undefined }))}
         labelEvery={10} height={200}
       />

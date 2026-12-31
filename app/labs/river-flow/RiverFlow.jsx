@@ -1,5 +1,6 @@
 'use client';
 
+import { THING } from '../../chart-colors.mjs';
 import GuidedReportActions from '../guided-report-actions.jsx';
 import { riverGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
@@ -22,7 +23,7 @@ const dateLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZo
 const displayDate = date => dateLabel.format(new Date(date));
 const pageSize = 12;
 const whole = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 });
-const WATER = '#5bb7e6';
+const WATER = THING.water;
 
 const passed = site => site.name.replace(/^.* (?:at|near) /, '');
 function GaugeSelect({ label, value, other, onChange }) {

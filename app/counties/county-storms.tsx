@@ -3,7 +3,11 @@ import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
 import { CountyChart } from "./county-charts";
 import { CountyFold } from "./county-fold";
+import { THING } from "../chart-colors.mjs";
 import styles from "./counties.module.css";
+
+// Floods are water and winter storms are cold. The other kinds have no color elsewhere on the site.
+const LOOK = { tornado: { color: "#a37bff" }, hail: { color: "#c3a98a" }, thunderstorm_wind: { short: "Wind", color: "#8496a8" }, flood: { color: THING.water }, winter: { color: THING.cold }, other: { color: "#55687b" } } as const;
 
 export function CountyStormsSection({ fips, name }: { fips: string; name: string }) {
   const storms = countyStorms(fips);
@@ -18,7 +22,7 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
     <h4>Records by decade</h4>
     <CountyChart
       kind="stacked" label={`Stacked bar chart of NOAA severe-weather records in ${name} by decade and type, ${first} to ${last}`}
-      series={STORM_COLUMN_LABELS.map(([key, label]) => ({ key, label }))}
+      series={STORM_COLUMN_LABELS.map(([key, label]) => ({ key, label, ...LOOK[key] }))}
       rows={storms.decades.map(row => ({
         x: `${row.decade}s`,
         values: STORM_COLUMN_LABELS.map(([key]) => row.decade < 1990 && LATE_COLUMNS.has(key) ? null : row.counts[key]),

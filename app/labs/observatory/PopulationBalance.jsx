@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
+import { FIRST, SECOND } from '../../chart-colors.mjs';
 import { populationBalanceCsv } from '../population-components.mjs';
 import styles from './population-balance.module.css';
 
@@ -53,7 +54,7 @@ function Waterfall({ result, slot, scale, tableId }) {
   const band = (right - left) / bars.length, barWidth = Math.min(46, band * .56);
   const x = index => left + band * (index + .5);
   const y = value => bottom - (value - scale.min) / (scale.max - scale.min) * (bottom - top);
-  const color = slot === 'A' ? '#e3c78b' : '#7dd5d5';
+  const color = slot === 'A' ? FIRST : SECOND;
   const patternId = `population-balance-${slot}-${result.fips}-negative`;
   return <figure className={styles.figure}>
     <figcaption>What added people and what took them away<span>Both counties use the same scale</span></figcaption>

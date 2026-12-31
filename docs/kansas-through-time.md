@@ -6,7 +6,7 @@
 
 - Every height is a released figure for that year. A year between two censuses stands at the census before it, and the line under the land says which.
 - Measures with a normal (temperature, rain, drought, rivers, groundwater, growth) rise above or sink below a gold line. The thin lines on the cut sides count real units: 1 °F, 20% of the average rain, 25 feet of water. Rivers use a doubling scale and stop at 16 times the usual flow; the page says so.
-- Counts use a square-root scale. Percentages are drawn from zero.
+- Counts and percentages are drawn from zero on an ordinary scale, so twice the height is twice as many. Color climbs faster than height, so small counts still show. Rivers stop at 4 times the usual flow. Colors: [chart-style.md](chart-style.md).
 - A county with no figure is a flat gray plate, never a low column.
 - The scale of a measure is fixed by its largest figure in any year, so a height means the same thing in 1900 and in 2020.
 - Movement between years is a spring. It is only animation: the resting height is the figure.

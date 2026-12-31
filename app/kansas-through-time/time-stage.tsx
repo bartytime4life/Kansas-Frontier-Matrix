@@ -164,7 +164,7 @@ export function TimeStage({ data, map, groundHref, year, layerId, playing, view,
   const period = read(data.counties[0].fips, year)?.period, since = period && /census|s$/.test(period) && !county ? period : null;
   const gaps = useMemo(() => data.counties.some(({ fips }) => { const value = read(fips, year)?.value; return value === null || value === undefined; }), [data, read, year]);
   const words = lineFor({ data, layerId, year, county: county?.name ?? null, reading, tell, label: title, from: first, flat });
-  const reach = Math.max(...bars.map(bar => Math.abs(rule.usual ? rule.share(bar.value, most) : bar.value)), 1e-9), x = (at: number) => ((at - data.first) / span) * 1000;
+  const /* How far a bar stands from the usual, or from zero: always an ordinary scale. */ far = (value: number) => rule.usual ? Math.abs(rule.rise(value, most) - rule.usual) : value, reach = Math.max(...bars.map(bar => far(bar.value)), 1e-9), x = (at: number) => ((at - data.first) / span) * 1000;
   const barColor = (value: number) => `rgb(${stand(layerId, rule.usual ? value : (value / reach) * most, most).tone.map(part => Math.round(part * 255)).join(" ")})`;
 
   return <section ref={root} className={styles.stage} data-view={flat ? "map" : state} data-story={open} aria-label="Hold time in your hand">
@@ -199,7 +199,7 @@ export function TimeStage({ data, map, groundHref, year, layerId, playing, view,
         <button type="button" className={styles.play} onClick={() => { stop(); onPlay(); }} aria-label={playing ? "Pause" : "Play the years"}><svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M7 5h4v14H7zM13 5h4v14h-4z" /> : <path d="M8 4.5v15l12-7.5z" />}</svg></button>
         <div className={styles.rail}>
           <svg viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
-            {bars.map(bar => { const tall = Math.max(1.5, (Math.abs(rule.usual ? rule.share(bar.value, most) : bar.value) / reach) * (rule.usual ? 29 : 58)), upward = !rule.usual || rule.share(bar.value, most) >= 0; return <rect key={bar.at} x={x(bar.at) + 0.6} width={(bar.span / span) * 1000 - 1.2} y={rule.usual ? (upward ? 30 - tall : 30) : 60 - tall} height={tall} fill={barColor(bar.value)} opacity={year >= bar.at && year < bar.at + bar.span ? 1 : 0.72} />; })}
+            {bars.map(bar => { const tall = Math.max(1.5, (far(bar.value) / reach) * (rule.usual ? 29 : 58)), upward = !rule.usual || rule.share(bar.value, most) >= 0; return <rect key={bar.at} x={x(bar.at) + 0.6} width={(bar.span / span) * 1000 - 1.2} y={rule.usual ? (upward ? 30 - tall : 30) : 60 - tall} height={tall} fill={barColor(bar.value)} opacity={year >= bar.at && year < bar.at + bar.span ? 1 : 0.72} />; })}
           </svg>
           <span className={styles.points} aria-hidden="true">{stories.map(item => <i key={item.id} data-near={offer?.id === item.id || story?.id === item.id} style={{ left: `${x(item.year + 0.5) / 10}%` }} />)}</span>
           <input type="range" min={data.first} max={data.last} value={year} aria-label="Year" aria-valuetext={`${year}. ${words}`} onPointerDown={stop} onChange={event => { stop(); onYear(Number(event.target.value)); }} />

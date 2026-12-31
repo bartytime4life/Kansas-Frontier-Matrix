@@ -1,5 +1,6 @@
 "use client";
 
+import { THING } from '../../chart-colors.mjs';
 import GuidedReportActions from '../guided-report-actions.jsx';
 import { soilGuideReport, soilPairGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -17,9 +18,10 @@ const DEPTHS = [5, 10, 20, 50, 100];
 // How far down, in the inches people use. The records count in centimeters.
 const INCHES = { 5: 2, 10: 4, 20: 8, 50: 20, 100: 40 };
 const down = (depth) => `${INCHES[depth]} inches`;
-const COLORS = ["#f4d38b", "#eba485", "#86d9c5", "#a8ccec", "#cbb4e8"];
+/** Water in the soil is water: one blue, from pale at the top of the ground to deep at the bottom. */
+const COLORS = ["#dcf1fc", "#a9dcf5", "#5bb7e6", "#3f97c8", "#3b7fb2"];
 // The same colors as the weather labs: water blue, warm orange, freezing pale blue.
-const WATER = "#5bb7e6", HOT = "#ff9a4d", COLD = "#8fc4f2";
+const WATER = THING.water, HOT = THING.heat, COLD = THING.cold;
 const DASHES = ["", "8 3", "", "3 3", "9 3 2 3"];
 const LOCATION_EVENT = "kfm-soil-selection";
 const PAGE_SIZE = 10;

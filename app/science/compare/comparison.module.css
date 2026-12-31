@@ -4,8 +4,8 @@
   --night: var(--kfm-bg);
   --panel: var(--kfm-panel);
   --line: var(--kfm-line);
-  --selected: var(--kfm-gold);
-  --comparison: #7dd5d5;
+  --selected: var(--kfm-first);
+  --comparison: var(--kfm-second);
   --plot-line: var(--kfm-line);
   background: var(--night);
   color: var(--ink);

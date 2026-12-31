@@ -9,7 +9,7 @@ const accent='var(--record-accent,#79d3c4)';
 const geologicColor={Carboniferous:'#91bca5',Permian:'#e6b477',Cretaceous:'#80ced5',Quaternary:'#c3a9df'};
 const pointTitle=(p,chart)=>`${p.label}: ${formatRecordValue(p.value)}${chart.kind==='range'?' – '+formatRecordValue(p.high):''} ${chart.unit||''}`;
 const axisLabel=s=>String(s??'').slice(0,28);
-const stripe=t=>{const stops=t<.5?[[28,76,130],[224,232,227]]:[[224,232,227],[189,68,47]],f=t<.5?t*2:(t-.5)*2;return 'rgb('+stops[0].map((v,i)=>Math.round(v+(stops[1][i]-v)*f)).join(',')+')';};
+const stripe=t=>{const stops=t<.5?[[217,228,255],[70,70,74]]:[[70,70,74],[255,154,77]],f=t<.5?t*2:(t-.5)*2;return 'rgb('+stops[0].map((v,i)=>Math.round(v+(stops[1][i]-v)*f)).join(',')+')';};
 
 function RangeMarks({chart,compact,wide}){
  const series=chart.values.filter(p=>numeric(p.value)&&numeric(p.high)&&p.high>=p.value);
