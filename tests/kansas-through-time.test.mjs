@@ -246,11 +246,19 @@ test('the page opens on the newest year once 2026 is in the record, and says how
   const warmer = whole.filter(value => value > newest).length, colder = whole.filter(value => value < newest).length;
   const said = rankWords(data).match(/^(\d{4}) was the (?:(\d+)(?:st|nd|rd|th) )?(warmest|coldest) of (\d+) years, averaged over the 105 counties\.$/);
   assert.deepEqual([Number(said[1]), Number(said[2] ?? 1), said[3], Number(said[4])], [last, Math.min(warmer, colder) + 1, warmer <= colder ? 'warmest' : 'coldest', whole.length]);
-  const next = value => ({ ...data, last: 2026, climateYears: [first, 2026], means: { ...data.means, temp: [...data.means.temp, value] } });
+  // 2000 was warmer than 1987 by less than the chart's rounding, so the chart's means put them the wrong way round.
+  assert.ok(data.heat[2000 - first] > data.heat[1987 - first] && data.means.temp[2000 - first] < data.means.temp[1987 - first]);
+  const next = value => ({ ...data, last: 2026, climateYears: [first, 2026], heat: [...data.heat, value] });
   assert.equal(openingYear({ ...data, climateYears: [first, 2025] }), 2012); assert.equal(openingYear(next(0)), 2026);
-  assert.match(rankWords(next(99)), /^2026 was the warmest of 132 years/); assert.match(rankWords(next(-99)), /^2026 was the coldest of 132 years/);
-  assert.match(rankWords(next(Math.max(...data.means.temp))), /^2026 tied for the warmest of/);
-  assert.equal(stage.exports.lineFor({ data: next(-99), layerId: 'temp', year: 2026, county: null, reading: null, tell: () => '', label: 'Temperature', from: 1895 }), 'You found it. The coldest year came exactly 14 years after the warmest.');
+  assert.match(rankWords(next(9e9)), /^2026 was the warmest of 132 years/); assert.match(rankWords(next(-9e9)), /^2026 was the coldest of 132 years/);
+  assert.match(rankWords(next(Math.max(...data.heat))), /^2026 tied for the warmest of/);
+  assert.equal(stage.exports.lineFor({ data: next(-9e9), layerId: 'temp', year: 2026, county: null, reading: null, tell: () => '', label: 'Temperature', from: 1895 }), 'You found it. The coldest year came exactly 14 years after the warmest.');
+});
+
+test('a measure ends at its own last year when another table has moved on', () => {
+  const ahead = { ...data, last: data.stormLast + 1 }, { valueAt, LAYERS } = explorer.exports, fips = '20155';
+  assert.ok(valueAt(ahead, 'storms', fips, data.stormLast).value > 0); assert.equal(LAYERS.find(layer => layer.id === 'storms').to(ahead), data.stormLast);
+  for (const layer of LAYERS) if (!['people', 'density'].includes(layer.id)) assert.equal(valueAt(ahead, layer.id, fips, Math.max(ahead.last, layer.to(ahead) + 1)), null, layer.id);
 });
 
 test('the first screen says one true thing about the year', () => {

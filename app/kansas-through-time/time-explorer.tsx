@@ -120,7 +120,7 @@ export function valueAt(data: TimeData, layer: TimeLayerId, fips: string, year: 
   }
   if (layer === "storms") {
     const index = data.stormDecades.indexOf(Math.floor(year / 10) * 10);
-    if (index < 0 || year > data.last) return null;
+    if (index < 0 || year > data.stormLast) return null;
     return { value: data.storms[fips]?.[index] ?? 0, period: `${data.stormDecades[index]}s` };
   }
   const index = year - data.quakeYears[0];
@@ -220,8 +220,8 @@ export function TimeExplorer({ data: opening, map, groundHref, stories }: { data
     if (!linked.current) { linked.current = true; return; }
     if (playing) return;
     keepInAddress("county", county);
-    // The year the page opens on moves with the record, so an address that says anything says its year too.
-    keepInAddress("year", year === openingYear(opening) && !county && shown === "temp" ? null : String(year));
+    // The year the page opens on moves with the record, so once anything has been moved the address says its year.
+    keepInAddress("year", String(year));
     keepInAddress("show", shown === "temp" ? null : shown);
   }, [county, year, shown, playing, opening]);
 
@@ -306,7 +306,7 @@ export function TimeExplorer({ data: opening, map, groundHref, stories }: { data
   <div className={styles.explorer}>
     <p className={styles.status} role="status">{period
       ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "homes" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a reporting permit place` : layerId === "jobs" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a published total. Jobs without a fixed county are excluded.` : layerId === "older" ? `Kansas as a whole: ${format(layerId, data.kansasOlder[year - data.olderYears[0]] ?? null)} ${layer.unit}; ${olderThanYoung} of ${counted} counties have more people 65 and older than under 20` : layerId === "uninsured" ? `Kansas as a whole: ${format(layerId, data.kansasUninsured[year - data.uninsuredYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
-      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} {story.counties.length ? "Outlined in gold" : "Story"}: {story.title}, {story.place}.</>}</p>
+      : <>{layer.label}: no figures {year < layer.from ? `before ${layer.from}` : `after ${layer.to(data)}`}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} {story.counties.length ? "Outlined in gold" : "Story"}: {story.title}, {story.place}.</>}</p>
 
     <div className={styles.legendRow}>
       <ul className={styles.legend} aria-label={`${layer.label} classes`}>

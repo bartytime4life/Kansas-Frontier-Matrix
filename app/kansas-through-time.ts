@@ -105,6 +105,8 @@ export type TimeData = {
   kansasUninsured: number[];
   /** Totals over the counties with a figure; crop totals leave out NASS's combined-county rows, so they are not state totals. */
   totals: { people: number[]; storms: number[]; quakes: number[]; wheat: number[]; corn: number[]; cattle: number[] };
+  /** The counties' yearly temperatures added up, in hundredths of a degree and never rounded: what the years are ranked by. */
+  heat: number[];
   /** Unweighted means across the 105 counties, one per climate year. */
   means: { temp: number[]; rain: number[]; drought: number[] };
   /** Median across the counties with a value, one per water year; null where no county has one. */
@@ -211,6 +213,7 @@ export function kansasThroughTime(): TimeData {
     homesYears: [HOUSING_FIRST, HOUSING_LAST], homes, kansasHomes: KANSAS_HOUSING.units, kansasHomesCounties: KANSAS_HOUSING.counties,
     uninsuredYears: [INSURANCE_FIRST, INSURANCE_LAST], uninsured, kansasUninsured: KANSAS_INSURANCE.all.percent,
     totals: { people: sum(people, censusYears.length), storms: sum(storms, stormDecades.length), quakes: sum(quakes, quakeYears[1] - quakeYears[0] + 1), wheat: sum(wheat, CROPS_LAST - CROPS_FIRST + 1), corn: sum(corn, CROPS_LAST - CROPS_FIRST + 1), cattle: sum(cattle, CATTLE_LAST - CATTLE_FIRST + 1) },
+    heat: Array.from({ length: climateYears[1] - climateYears[0] + 1 }, (_, i) => counties.reduce((total, { fips }) => total + Math.round((countyClimate(fips)?.temp[i] ?? 0) * 100), 0)),
     means: { temp: average(temp, 2), rain: average(rain, 1), drought: average(drought, 2) },
   };
 }

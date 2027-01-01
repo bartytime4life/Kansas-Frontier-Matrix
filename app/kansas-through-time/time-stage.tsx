@@ -30,9 +30,12 @@ type Props = {
 };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Every year of the temperature record with its exact total. The chart's own means are rounded, which can swap two close years. */
+const heatOf = (data: TimeData) => data.heat.map((value, i) => ({ at: data.climateYears[0] + i, value }));
+
 /** The warmest and coldest years on the statewide temperature record. */
 export function extremes(data: TimeData) {
-  const years = statewide(data, "temp"), by = (better: (a: number, b: number) => boolean) => years.reduce((best, item) => better(item.value, best.value) ? item : best).at;
+  const years = heatOf(data), by = (better: (a: number, b: number) => boolean) => years.reduce((best, item) => better(item.value, best.value) ? item : best).at;
   return { warmest: by((a, b) => a > b), coldest: by((a, b) => a < b) };
 }
 
@@ -43,7 +46,7 @@ export const openingYear = (data: TimeData) => data.climateYears[1] >= OPENS_ON_
 const nth = (value: number) => `${value}${value % 100 > 10 && value % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][value % 10] ?? "th"}`;
 /** How the newest year ranks, from whichever end is nearer: "2025 was the 21st warmest of 131 years, averaged over the 105 counties." */
 export function rankWords(data: TimeData) {
-  const years = statewide(data, "temp"), { at, value } = years.at(-1)!, above = years.filter(item => item.value > value).length, below = years.filter(item => item.value < value).length;
+  const years = heatOf(data), { at, value } = years.at(-1)!, above = years.filter(item => item.value > value).length, below = years.filter(item => item.value < value).length;
   const tied = years.length - above - below > 1, warm = above <= below, place = Math.min(above, below) + 1;
   return `${at} ${tied ? "tied for" : "was"} the ${place === 1 ? "" : `${nth(place)} `}${warm ? "warmest" : "coldest"} of ${years.length} years, averaged over the ${data.counties.length} counties.`;
 }
