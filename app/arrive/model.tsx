@@ -17,6 +17,8 @@ import { labSearch, placeState } from "../field-lab/lab-state.mjs";
 import { useFeed } from "../today/use-feed";
 import { answerFor, type Era, yearsRedrawn } from "./answers";
 import { Card, type CardPanel } from "./card";
+import { HoldButtons } from "./hold-buttons";
+import { paceOf } from "./pace";
 import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
 import { fromAddress, START, subjectAddress, toAddress, type Shown } from "./model-address";
@@ -75,7 +77,7 @@ const saying = ({ lead, unit }: { lead: string; unit: string }) => `${lead} ${un
 
 export function Model({ startedAt, first, loaded, edition, ground, riversHref, feet, roleTables, counties }: Props) {
   const [now, setNow] = useState(startedAt), [seen, setSeen] = useState(first), [town, setTown] = useState<string | null>(null), [panel, setPanel] = useState<CardPanel>(null), [last, setLast] = useState<string | null>(null);
-  const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null);
+  const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null), [playing, setPlaying] = useState(false), [{ moved, close: near }, setHeld] = useState({ moved: false, close: false });
   const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), scene = useRef<ArriveScene | null>(null);
   const { tables, failed, load } = useTables(loaded.tables, edition), { picked, other, topic, shown } = seen;
   const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still", role = roleOf(seen.role), /** Beside the land where there is room for both; elsewhere only when asked for. */ kit = Boolean(role) && !picked && (kitAsked ?? roomy), /** The same tools, opened from a county's card and set to that county. */ toolsHere = Boolean(role && county) && panel === "tools";
@@ -86,16 +88,18 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const latestSeen = useRef(seen), writing = useRef<{ timer: ReturnType<typeof setTimeout>; address: string } | null>(null);
   /** A year still waiting to be written into the address is written now. */
   const write = useCallback(() => { if (writing.current) { clearTimeout(writing.current.timer); history.replaceState(history.state, "", writing.current.address); writing.current = null; } }, []);
-  const go = useCallback((change: Partial<Shown>, quietly = false) => {
+  const go = useCallback((change: Partial<Shown>, quietly = false, wait = 250) => {
+    // Another map, or a year chosen by hand, stops the years. Another county doesn't.
+    if (!quietly && ("topic" in change || "year" in change)) setPlaying(false);
     const next = { ...latestSeen.current, ...change }, address = `/kansas${toAddress(next, counties)}`; latestSeen.current = next; setSeen(next); setHover(null);
     // Inside another site's frame the address belongs to that site.
     if (isEmbeddedSiteRuntime()) return;
     settle();
-    if (quietly) { clearTimeout(writing.current?.timer); writing.current = { address, timer: setTimeout(write, 250) }; return; }
+    if (quietly) { clearTimeout(writing.current?.timer); writing.current = { address, timer: setTimeout(write, wait) }; return; }
     write(); if (address !== location.pathname + location.search) history.pushState(null, "", address);
   }, [counties, settle, write]);
   useEffect(() => {
-    const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); setKitAsked(null); load(next.shown); };
+    const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); setKitAsked(null); setPlaying(false); load(next.shown); };
     const older = location.search ? null : subjectAddress(location.hash); if (older) { history.replaceState(history.state, "", `/kansas${older}`); back(); }
     addEventListener("popstate", back); return () => { removeEventListener("popstate", back); clearTimeout(writing.current?.timer); };
   }, [counties, load]);
@@ -154,6 +158,16 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const eraYears = useMemo(() => eras ? yearsRedrawn(eras, new Date(startedAt).getUTCFullYear()) : null, [eras, startedAt]);
   const years = topic === "history" ? eraYears : table?.years ?? null, at = !years ? 0 : seen.year === null ? years.length - 1 : Math.max(0, years.findLastIndex(value => value <= seen.year!)), newest = years?.at(-1) ?? 0, latest = !years || at === years.length - 1;
 
+  // The years play only when asked, one published year at a time, and stop at the newest or when the page is out of sight.
+  const running = playing && !latest;
+  useEffect(() => {
+    if (!running || !years) return;
+    const next = at + 1, timer = setTimeout(() => { if (next === years.length - 1) setPlaying(false); go({ year: next === years.length - 1 ? null : years[next] }, true, 1500); }, paceOf(years, at, matchMedia(QUIET).matches));
+    return () => clearTimeout(timer);
+  }, [running, years, at, go]);
+  useEffect(() => { const gone = () => { if (document.hidden) setPlaying(false); }; document.addEventListener("visibilitychange", gone); return () => document.removeEventListener("visibilitychange", gone); }, []);
+  const play = () => { if (running) { setPlaying(false); return; } if (latest) go({ year: years![0] }, true, 1500); setPlaying(true); };
+
   // ---- What the land shows ----
   const paint = useMemo<Paint | null>(() => {
     if (topic === "history") { if (!years || !eras) return null; const day = `${Math.min(2000, years[at])}-12-31`; return { key: `borders-${years[at]}`, fills: {}, blank: "#3c4048", shapes: eras.filter(era => era.start <= day && era.end >= day).map(era => ({ path: era.path, fill: BORDERS[[...era.name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % BORDERS.length] })) }; }
@@ -188,6 +202,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         const made = await startArrive({
           host, frame: frame.current!, map: shape, towns: places, ground: groundFile.current, reduced: matchMedia(QUIET).matches, onPick: fips => tapped.current(fips),
           onHover: (fips, x, y) => { const box = host.getBoundingClientRect(); setHover(fips ? { fips, x: x - box.left, y: y - box.top } : null); },
+          embedded: isEmbeddedSiteRuntime(), onHold: setHeld,
           onLost: () => { scene.current?.dispose(); scene.current = null; setView("flat"); },
           // A name that would cover another, the words, the card or the controls waits its turn. The ones listed first go first.
           onPlace: spots => {
@@ -230,7 +245,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     return "Kansas climbs from the low ground in the east to the high plains in the west.";
   })();
   const temperatures = measured !== null ? `${stale ? "The last temperatures came in" : "Temperatures measured at airports, latest"} at ${when(measured, now)}.` : weather.failed ? "Temperatures aren’t available right now." : "", stretch = view === "flat" ? "" : `Hills are drawn ${OPENING_STRETCH} times taller than life.`;
-  const note = !topic ? [temperatures, "Gold lights are towns.", gauges.length ? "Blue dots are river gauges." : flow.failed ? "River readings aren’t available right now." : "", stretch] : topic === "weather" && shown === "now" ? [temperatures] : topic === "water" && shown === "now" ? [flow.data ? `Readings from the past day, checked at ${when(Date.parse(flow.data.retrievedAt), now)}.` : ""] : topic === "ground" && shown === "now" ? [stretch]
+  const note = !topic ? [temperatures, "Gold lights are towns.", gauges.length ? "Blue dots are river gauges." : flow.failed ? "River readings aren’t available right now." : "", stretch, view === "3d" ? "Drag to turn Kansas." : ""] : topic === "weather" && shown === "now" ? [temperatures] : topic === "water" && shown === "now" ? [flow.data ? `Readings from the past day, checked at ${when(Date.parse(flow.data.retrievedAt), now)}.` : ""] : topic === "ground" && shown === "now" ? [stretch]
     : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : look && table ? [`${look.basis}, ${years![at]}.`, look.after && years![at] > look.after.year ? look.after.more : look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them."] : [];
   const from = topic === null ? null : look ? (({ source: name, href }) => ({ name, href }))(sourceIn(look, years?.[at])) : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
   const answer = (fips: string) => { const place = spot(fips); return answerFor(fips, {
@@ -243,15 +258,15 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const legend = look && (table || live) ? [...look.steps.map(([, color, name]) => [color, name] as const), ...table && order.length < 105 ? [[NO_FIGURE, "No figure published"] as const] : []] : topic === "weather" && paint ? [[ALERT, "Named in an alert"] as const, [NO_ALERT, "No alert"] as const] : null;
 
   // ---- Leaving. The county page takes over from the live land; a topic's colors would mean nothing there. ----
-  const leave = () => { if (picked && !topic && view === "3d") try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, scene.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
+  const leave = () => { if (picked && !topic && view === "3d" && !moved) try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, scene.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
   const out = (event: React.MouseEvent) => {
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+    write(); const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
     if (!link || link.hasAttribute("data-site-menu") || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // The menu's links load a page in full, like the others here, so the 3D land is let go.
     if (link.closest("[data-site-panel]")) event.stopPropagation(); write(); settle();
   };
 
-  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-view={view} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
+  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
       <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
         <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcSet={`/arrive/${still}-tall.avif`} />
@@ -267,17 +282,18 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     </div>
     <div className={styles.head} ref={head}>
       <div className={styles.bar}><nav aria-label="Site" onSubmitCapture={settle}><SiteMenu small /></nav><p className={styles.name}>{topic || picked ? <button type="button" onClick={home} aria-label="Kansas Frontier Matrix, back to the start">Kansas Frontier Matrix</button> : "Kansas Frontier Matrix"}</p><PlaceField ref={field} label="Find a county or town" counties={counties} towns={towns} last={picked ? null : last} onPick={choice => pick(choice.fips, choice.town)} /></div>
-      <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status">{line}</p></div>
+      <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running ? "off" : "polite"}>{line}</p></div>
       {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
-    {county && !toolsHere && <Card key={county.fips} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {county && !toolsHere && <Card key={county.fips} still={!running} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
     {county && role && toolsHere && <RoleKit key={`${role.id}-${county.fips}`} role={role} tables={roleTables} here={{ fips: county.fips, slug: county.slug, middle: spot(county.fips), name: county.name, figure: saying(answer(county.fips)) }} focus asks={asks} onChange={home} onClose={() => setPanel(null)} />}
     {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} asks={asks} onChange={home} onClose={shut} />}
     <div className={styles.controls} data-controls>
+      {view === "3d" && <HoldButtons onStep={step => scene.current?.hold(step)} />}
       {legend && <ul className={styles.legend} aria-label="What the colors mean">{legend.map(([color, name]) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul>}
       <div className={styles.row}>
         {!role && group && group.options.length > 1 && <div className={styles.options} role="group" aria-label={`${group.label}: what to show`}>{group.options.map(id => <button key={id} type="button" aria-pressed={shown === id} onPointerEnter={() => load(id)} onFocus={() => load(id)} onClick={() => choose(group.id, id)}>{id === "now" ? group.now : LOOKS[id].label}</button>)}</div>}
-        {years && <div className={styles.time}><span className={styles.year} aria-hidden="true">{years[at]}</span><label><span className={styles.hidden}>Year</span><input type="range" min={0} max={years.length - 1} value={at} aria-valuetext={String(years[at])} onChange={event => { const next = Number(event.target.value); go({ year: next === years.length - 1 ? null : years[next] }, true); }} style={{ "--at": `${(at / Math.max(1, years.length - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>{years[0]}</i><i>{newest}</i></span></label><button type="button" disabled={latest} onClick={() => go({ year: null })}>{topic === "history" ? "Today" : "Latest"}</button></div>}
+        {years && <div className={styles.time}>{years.length > 1 && <button type="button" className={styles.play} onClick={play} aria-label={running ? "Pause the years" : "Play the years"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={running ? "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" : "M8 4.500v15l12-7.500z"} /></svg></button>}<span className={styles.year} aria-hidden="true">{years[at]}</span><label><span className={styles.hidden}>Year</span><input type="range" min={0} max={years.length - 1} value={at} aria-valuetext={String(years[at])} onChange={event => { const next = Number(event.target.value); setPlaying(false); go({ year: next === years.length - 1 ? null : years[next] }, true); }} style={{ "--at": `${(at / Math.max(1, years.length - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>{years[0]}</i><i>{newest}</i></span></label><button type="button" disabled={latest} onClick={() => go({ year: null })}>{topic === "history" ? "Today" : "Latest"}</button></div>}
       </div>
       <p className={styles.note}>{note.filter(Boolean).join(" ")}{from && <> Source: <a href={from.href}>{from.name}</a>.</>}{topic === "history" && <> <a href="/kansas-through-time">Watch the stories of Kansas through time</a></>}{shown === "deep" && !picked && <> <a href="/field-lab?tool=drill">Drill down and see what is there</a></>}</p>
       <div className={styles.topics} style={{ "--count": role?.views.length ?? 6 } as React.CSSProperties} role="group" aria-label={role ? `Maps for ${role.many}` : "Topic"}>{role ? role.views.map(item => <button key={item.label} type="button" aria-pressed={topic === item.topic && shown === item.shown} onPointerEnter={() => load(item.shown)} onFocus={() => load(item.shown)} onClick={() => choose(item.topic, item.shown)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.topic]} /></svg>{item.label}</button>) : TOPICS.map(item => <button key={item.id} type="button" aria-pressed={topic === item.id} onPointerEnter={() => load(item.options[0])} onFocus={() => load(item.options[0])} onClick={() => topic === item.id ? go({ topic: null, shown: "now", year: null }) : choose(item.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.id]} /></svg>{item.label}</button>)}</div>

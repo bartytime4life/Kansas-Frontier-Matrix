@@ -29,6 +29,8 @@ const { SITE_PAGES } = await load('app/site-pages.ts');
 const { OFFICIAL_CONTEXT_SOURCES } = await load('app/live-context.ts');
 const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
+const { paceOf, QUICKEST } = await load('app/arrive/pace.ts');
+const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST } = await load('app/arrive/hold.ts');
 const { COUNTY_PAGES } = await load('app/county-pages.ts');
 const { tables, edition } = figures(), fipsOf = slug => COUNTY_PAGES.find(item => item.slug === slug).fips;
 const facts = change => ({ topic: null, shown: 'now', table: null, at: 0, live: null, liveDay: null, stale: false, waiting: false, near: null, warnings: [], alertsKnown: true, flow: null, gauges: null, feet: 1500, eras: [], ...change });
@@ -135,4 +137,19 @@ test('each kind of work offers only maps, pages, layers and tables the site has'
     for (const set of data) assert.ok(tables.includes(set), `${id} ${set}`);
     for (const { href } of open) { const url = new URL(href, 'http://x'); if (url.pathname === '/') { for (const layer of url.searchParams.get('ctx').split(',')) assert.ok(layers.includes(layer), `${id} ${layer}`); } else assert.ok(pages.includes(url.pathname), `${id} ${href}`); }
   }
+});
+
+test('the years play slowly enough for everybody, and a long gap lasts longer than one year', () => {
+  for (const [id, { years }] of Object.entries(tables)) for (const calm of [false, true]) years.slice(1).forEach((_, at) => { const wait = paceOf(years, at, calm); assert.ok(wait >= QUICKEST && wait <= 2700, `${id} ${years[at]}`); });
+  assert.ok(QUICKEST >= 1000 / 3, 'never more than three changes a second');
+  const { years } = tables.people; assert.equal(paceOf(years, 0, false), 3 * paceOf(years, years.length - 2, false)); assert.equal(paceOf(years, years.length - 2, true), 900);
+});
+
+test('the land turns, comes closer around the pointer, and never leaves the screen', () => {
+  const eye = [0, -1090, 708], far = Math.hypot(...eye), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is ${b}`);
+  assert.equal(turnedEye(eye, STRAIGHT), eye, 'untouched, it is exactly the finished picture');
+  for (const turn of [1, 3, -2]) for (const tilt of [-3, 0, 3]) { const [x, y, z] = turnedEye(eye, { ...STRAIGHT, turn, tilt }); near(Math.hypot(x, y, z), far); assert.ok(z > far * 0.29 && z < far, 'above the ground, and not straight over it'); }
+  const closer = zoomedAt(STRAIGHT, 2, 100, -40); assert.deepEqual([closer.near, closer.x, closer.y], [2, -100, 40]); near((100 - closer.x) / closer.near, 100);
+  assert.equal(zoomedAt(STRAIGHT, 99, 0, 0).near, NEAREST); assert.deepEqual(keptIn({ ...STRAIGHT, x: 300, y: 90 }, eye, 900, 260), STRAIGHT); assert.ok(keptIn({ ...closer, x: 1e5 }, eye, 900, 260).x <= 900);
+  assert.ok(isStraight(stepped(stepped(STRAIGHT, 'left'), 'right'))); assert.ok(isStraight(stepped(stepped(STRAIGHT, 'closer'), 'farther'))); assert.equal(stepped(closer, 'whole'), STRAIGHT); assert.ok(isStraight({ ...STRAIGHT, turn: Math.PI * 2 }), 'once around is back where it was');
 });

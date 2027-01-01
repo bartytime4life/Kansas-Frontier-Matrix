@@ -30,9 +30,9 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     });
     assert.ok(menu.bottom - menu.top >= 44 && menu.left >= 0 && menu.top >= 0, 'a full touch target on the screen');
     assert.equal(sideways, false);
-    // Eight things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
+    // Nine things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
     const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input, select)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
-    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 9 : 16, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
+    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 10 : 17, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
@@ -182,4 +182,30 @@ test('closing a county leaves an immediate town search in control at 320x568', {
   await page.getByRole('option', { name: /Finney/ }).first().waitFor();
   await page.keyboard.press('Enter');
   await page.locator('[data-card] h2:focus', { hasText: 'Finney County' }).waitFor();
+});
+
+test('the years play one by one, stop when asked, and keep the chosen county', { timeout: 90000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }), year = () => page.locator('input[type=range]').getAttribute('aria-valuetext').then(Number);
+  await page.goto(origin + '/kansas?topic=people&place=ford'); await ready(page); assert.equal(await year(), 2025);
+  await page.getByRole('button', { name: 'Play the years' }).click(); assert.equal(await year(), 1860, 'from the newest year it starts at the first');
+  assert.equal(await page.locator('[data-card] p[aria-live]').getAttribute('aria-live'), 'off', 'changing figures are not read aloud');
+  await page.waitForFunction(() => Number(document.querySelector('input[type=range]').getAttribute('aria-valuetext')) >= 1870); assert.equal(await page.locator('[data-card] h2').innerText(), 'Ford County');
+  await page.getByRole('button', { name: 'Pause the years' }).click(); const stopped = await year(); await page.waitForTimeout(3200); assert.equal(await year(), stopped);
+  await page.waitForFunction(at => location.search === `?topic=people&year=${at}&place=ford`, stopped);
+  await page.getByRole('button', { name: 'Play the years' }).click(); await page.waitForFunction(at => Number(document.querySelector('input[type=range]').getAttribute('aria-valuetext')) > at, stopped);
+  await page.getByRole('button', { name: 'Farms' }).click(); await page.locator('h1', { hasText: 'The 2025 wheat harvest' }).waitFor(); await page.getByRole('button', { name: 'Play the years' }).waitFor();
+  await page.goto(origin + '/kansas?topic=people&year=2023'); await ready(page); await page.getByRole('button', { name: 'Play the years' }).click();
+  await page.waitForFunction(() => location.search === '?topic=people'); assert.equal(await year(), 2025, 'it stops at the newest year'); await page.getByRole('button', { name: 'Play the years' }).waitFor();
+});
+
+test('a drag turns the land and never chooses a county, and a press does the same', { timeout: 90000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }), stage = page.locator('[data-held]'), held = () => stage.getAttribute('data-held');
+  await page.goto(origin + '/kansas?topic=farms'); await ready(page);
+  await page.mouse.move(520, 400); await page.mouse.down(); await page.mouse.move(700, 420, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300);
+  assert.equal(await held(), 'true'); assert.equal(await page.locator('[data-card]').count(), 0); assert.equal(new URL(page.url()).search, '?topic=farms');
+  const opener = page.getByRole('button', { name: 'Turn and come closer' }); await opener.click(); await page.getByRole('button', { name: 'Whole state' }).click(); assert.equal(await held(), 'false');
+  for (const name of ['Turn left', 'Turn right']) await page.getByRole('button', { name }).click(); assert.equal(await held(), 'false', 'left and right undo each other');
+  await page.getByRole('button', { name: 'Closer', exact: true }).click(); await page.locator('[data-near=true]').waitFor(); await page.getByRole('button', { name: 'Farther' }).click(); await page.locator('[data-near=false]').waitFor(); await opener.click();
+  await page.mouse.move(520, 400); await page.mouse.wheel(0, -400); await page.locator('[data-near=true]').waitFor(); await page.waitForTimeout(1500);
+  await page.mouse.click(520, 400); await page.locator('[data-card]').waitFor(); assert.equal(await page.locator('[data-near]').getAttribute('data-near'), 'true', 'a chosen county stays close');
 });
