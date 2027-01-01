@@ -40,6 +40,7 @@ import { radarWords, strongestWind, warningsNow, windOf, windsNow, windWords } f
 import styles from "./model.module.css";
 
 // Only a device without 3D asks for the flat map.
+const NO_MARKS: readonly string[] = [];
 const FlatMap = lazy(() => import("./flat-map").then(({ FlatMap }) => ({ default: FlatMap })));
 /** What the server sends along for the address asked for. Everything else is fetched when it is chosen. */
 export type Loaded = Readonly<{ tables: Readonly<Record<string, Table>>; eras: readonly Era[] | null; stories: readonly Story[] | null }>;
@@ -96,13 +97,20 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const { tables, failed, load } = useTables(loaded.tables, edition), { picked, other, topic, shown } = seen;
   const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still", role = roleOf(seen.role), /** Beside the land where there is room for both; elsewhere only when asked for. */ kit = Boolean(role) && !picked && (kitAsked ?? roomy), /** The same tools, opened from a county's card and set to that county. */ toolsHere = Boolean(role && county) && panel === "tools";
 
+  /** Where the land's middle stands on a phone, from the top of the model. The 3D land is told when it moves. */
+  const [mid, setMid] = useState<number | null>(null);
+
   // ---- The address ----
   // At "/" the server could answer Back with the map that also lives there, so this step is given the model's own address first.
   const settle = useCallback(() => { if (location.pathname === "/" && !isEmbeddedSiteRuntime()) history.replaceState(history.state, "", "/kansas"); }, []);
   const latestSeen = useRef(seen), writing = useRef<{ timer: ReturnType<typeof setTimeout>; address: string } | null>(null);
   /** A year still waiting to be written into the address is written now. */
   const write = useCallback(() => { if (writing.current) { clearTimeout(writing.current.timer); history.replaceState(history.state, "", writing.current.address); writing.current = null; } }, []);
+  // The short tour tells about the view it chose. Any other way to another view ends it: Back, a topic, a county, a year.
+  const [tour, setTour] = useState<number | null>(null), closer = useRef<ReturnType<typeof setTimeout>>(undefined), touring = useRef(false);
+  const endTour = useCallback(() => { clearTimeout(closer.current); setTour(null); }, []);
   const go = useCallback((change: Partial<Shown>, quietly = false, wait = 250) => {
+    if (touring.current) touring.current = false; else endTour();
     // Another map, or a year chosen by hand, stops the years. Another county doesn't.
     if (!quietly && ("topic" in change || "year" in change)) setPlaying(false);
     const next = { ...latestSeen.current, ...change }, address = `/kansas${toAddress(next, counties)}`; latestSeen.current = next; setSeen(next); setHover(null);
@@ -111,24 +119,22 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     settle();
     if (quietly) { clearTimeout(writing.current?.timer); writing.current = { address, timer: setTimeout(write, wait) }; return; }
     write(); if (address !== location.pathname + location.search) history.pushState(null, "", address);
-  }, [counties, settle, write]);
+  }, [counties, settle, write, endTour]);
   useEffect(() => {
-    const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); setKitAsked(null); setPlaying(false); load(next.shown); };
+    const back = () => { if (location.pathname !== "/" && location.pathname !== "/kansas") return; clearTimeout(writing.current?.timer); writing.current = null; const next = fromAddress(location.search, counties); latestSeen.current = next; setSeen(next); setTown(null); setPanel(null); setKitAsked(null); setPlaying(false); endTour(); load(next.shown); };
     const older = location.search ? null : subjectAddress(location.hash); if (older) { history.replaceState(history.state, "", `/kansas${older}`); back(); }
     addEventListener("popstate", back); return () => { removeEventListener("popstate", back); clearTimeout(writing.current?.timer); };
-  }, [counties, load]);
+  }, [counties, load, endTour]);
 
   // While the ground is cut, the line moves to the county that was chosen.
   const through = useCallback((fips: string) => { const own = latestSeen.current.shown === "cut" && map?.counties.find(item => item.fips === fips); return own && map ? { line: lineAt(map.at.lat - (own.label[1] - map.at.y) / map.at.perLat) } : {}; }, [map]);
   const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null, ...through(fips) }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go, through]);
   // The short tour. Each stop is a view the address can name, so Back, a sent link and Close all leave the visitor somewhere real.
-  const [tour, setTour] = useState<number | null>(null), closer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stopAt = (index: number) => {
     const stop = TOUR[index]; clearTimeout(closer.current); setTour(index); setTown(null); setPanel(null); load(stop.to.shown);
-    go({ ...START, ...stop.to, picked: stop.county ? last ?? TOUR_COUNTY : null });
+    touring.current = true; go({ ...START, ...stop.to, picked: stop.county ? last ?? TOUR_COUNTY : null });
     if (stop.county) closer.current = setTimeout(() => scene.current?.fill(true), 900);
   };
-  const endTour = () => { clearTimeout(closer.current); setTour(null); };
   const choose = (id: TopicId, option?: string) => { const next = option ?? topicOf(id)!.options[0]; load(next); go({ topic: id, shown: next, year: id === topic ? seen.year : null }); };
   // Focus the newly visible heading in this commit. A later frame can steal focus from the next search.
   const pendingHeading = useRef(false);
@@ -190,6 +196,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const twisting = topic === "weather" && shown === "tornadoes", paths = twisting ? table?.paths : undefined, yearNow = years?.[at];
   const tracks = useMemo<Tracks | null>(() => paths && yearNow !== undefined ? { key: String(yearNow), list: paths[yearNow] ?? [] } : null, [paths, yearNow]);
   const story = topic === "history" && !latest ? stories.find(item => item.year === yearNow) ?? null : null;
+  const marked = story?.fips ?? NO_MARKS;
   // The years play only when asked, one published year at a time, and stop at the newest or when the page is out of sight.
   const running = playing && !latest;
   useEffect(() => {
@@ -279,12 +286,12 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   }, [riversHref]);
   const riversShown = topic === null || topic === "water" || topic === "ground" && (shown === "now" || cutting);
   useEffect(() => { nearby.current = { said: new Set(names.map(item => item.name)), rivers: riversShown, full }; }, [names, riversShown, full]);
-  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? story?.fips[0] ?? null, names, gauges, paint, weather: weatherNow, tracks, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, story, names, gauges, paint, weatherNow, tracks, cut, topic, riversShown, view, kit]);
+  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, marked, names, gauges, paint, weather: weatherNow, tracks, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, marked, mid, names, gauges, paint, weatherNow, tracks, cut, topic, riversShown, view, kit]);
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
   // On a phone the land stands in the middle of the room between the words and the controls, however tall those are for this topic.
-  const wordsBox = useRef<HTMLDivElement>(null), controlsBox = useRef<HTMLDivElement>(null), [mid, setMid] = useState<number | null>(null), spare = Boolean(topic) && !role && !picked && !cutting;
+  const wordsBox = useRef<HTMLDivElement>(null), controlsBox = useRef<HTMLDivElement>(null), spare = Boolean(topic) && !role && !picked && !cutting;
   useLayoutEffect(() => {
     const words = wordsBox.current, controls = controlsBox.current, root = words?.closest<HTMLElement>("[data-view]"); if (!words || !controls || !root) return;
     const fit = () => { if (!spare || !matchMedia(PHONE).matches) { setMid(null); return; } const from = root.getBoundingClientRect().top, top = words.getBoundingClientRect().bottom, bottom = controls.getBoundingClientRect().top + 30; setMid(Math.round((top + bottom) / 2 - from)); };
@@ -338,7 +345,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         <source media="(max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-tall.webp`} />
         <img src={`/arrive/${still}-wide.webp`} alt="" fetchPriority="high" />
       </picture>}</div>
-      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} tracks={tracks} cut={cut} onCut={place => touched.current(place, 0, 0, true)} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
+      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} marked={marked} names={names} gauges={gauges} paint={paint} weather={weatherNow} tracks={tracks} cut={cut} onCut={place => touched.current(place, 0, 0, true)} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
     </div>
     {/* Every town here has its own county page and a place in the search, so these are left out of what is read aloud. */}
     <div className={styles.byName} ref={byName} hidden={view !== "3d"} aria-hidden="true" />

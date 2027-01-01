@@ -327,6 +327,9 @@ test('Show me around walks five real views, goes back, and ends at a touch of th
   await next(); await page.getByRole('heading', { level: 1, name: 'Kansas weather, right now' }).waitFor(); await page.getByRole('button', { name: 'Done' }).waitFor();
   // A touch of the land ends the tour and leaves the visitor where they are.
   await page.mouse.move(640, 430); await page.mouse.down(); await page.mouse.up(); await tour.waitFor({ state: 'detached' }); await page.getByRole('heading', { level: 1, name: 'Kansas weather, right now' }).waitFor();
+  // The browser's Back, or another topic, ends the tour too: its words never stand over a view it didn't choose.
+  await page.goto(origin + '/kansas'); await ready(page); await page.getByRole('button', { name: 'Show me around' }).click(); await next(); await page.getByRole('heading', { level: 1, name: 'The tornadoes of 2007' }).waitFor();
+  await page.goBack(); await page.getByRole('heading', { level: 1, name: /^Water in the wells/ }).waitFor(); await tour.waitFor({ state: 'detached' });
   // On a small phone the sentence and the three buttons fit, and nothing scrolls sideways.
   const small = await visit(t, { width: 320, height: 568 }, { reducedMotion: 'reduce' }); await small.goto(origin + '/kansas'); await ready(small); await small.getByRole('button', { name: 'Show me around' }).click();
   await small.getByRole('status').filter({ hasText: 'Press Play to watch.' }).waitFor(); assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

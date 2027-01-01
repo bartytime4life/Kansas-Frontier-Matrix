@@ -85,7 +85,7 @@ Every map with a line of years has a Play button. It starts at the first year wh
 
 ## Show me around
 
-The first screen has one button, *Show me around*. It walks five views (`app/arrive/tour.ts`): the wells falling, the tornadoes of 2007, one county close up, the cut, and the weather now. Each stop is a view the address can name, so Back, a sent link and Close all leave the visitor somewhere real. Nothing plays by itself: the visitor presses Next. A touch of the land ends the tour where it stands.
+The first screen has one button, *Show me around*. It walks five views (`app/arrive/tour.ts`): the wells falling, the tornadoes of 2007, one county close up, the cut, and the weather now. Each stop is a view the address can name, so Back, a sent link and Close all leave the visitor somewhere real. Nothing plays by itself: the visitor presses Next. A touch of the land ends the tour where it stands. The tour's words stand only over the view the tour chose: the browser's Back, another topic, a county or a year ends it.
 
 The county stop shows the county this browser has kept, or Sedgwick. On a short phone the title gives its place to the sentence and stays for screen readers.
 
@@ -95,7 +95,7 @@ Kansas is about twice as wide as it is tall, so on an upright phone the screen's
 
 ## Stories on History
 
-*History*'s line of years stops at every year the county lines changed and at every one of the twelve checked stories (`app/kansas-stories.ts`), each in the year it happened: Nicodemus stands at 1877 and Greensburg at 2007, though their maps on *Kansas through time* stand at the next census. At a story's year the page says its date, title and place, names and outlines its counties, and links to the whole story. Only that one line of each story travels with the model.
+*History*'s line of years stops at every year the county lines changed and at every one of the twelve checked stories (`app/kansas-stories.ts`), each in the year it happened: Nicodemus stands at 1877 and Greensburg at 2007, though their maps on *Kansas through time* stand at the next census. At a story's year the page says its date, title and place, names and outlines its counties, and links to the whole story. Only that one line of each story travels with the model. Every county of a story is outlined, not only the first.
 
 Towns are not shown appearing through the years. The places table knows a town only from the first census table that lists it, which is 1900 or 1910 for most, so it would show towns arriving decades after they were founded.
 
