@@ -294,7 +294,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
     </div>
     {/* Every town here has its own county page and a place in the search, so these are left out of what is read aloud. */}
-    <div className={styles.byName} ref={byName} aria-hidden="true" />
+    <div className={styles.byName} ref={byName} hidden={view !== "3d"} aria-hidden="true" />
     <div className={styles.tags} ref={tags} aria-hidden="true">
       {view === "3d" && names.map(item => <span key={item.id} data-tag data-own={item.id === picked || item.id === other}><b>{item.value && <strong>{item.value}</strong>}{item.name}</b></span>)}
       {over && <span className={styles.tip} style={{ transform: `translate(${hover.x}px, ${hover.y}px)` }}><b>{over.name}{overValue !== undefined && (overValue === null ? ": no figure" : `: ${look.say(overValue)}`)}</b></span>}

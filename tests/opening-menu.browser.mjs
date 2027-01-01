@@ -256,4 +256,10 @@ test('coming closer names towns and rivers, and a chosen county fills its space 
   const boxes = await page.evaluate(() => [...document.querySelectorAll('span[data-nearby][data-shown] b, [data-card], h1')].map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(); return { what: node.textContent.slice(0, 20), left, top, right, bottom }; }));
   boxes.forEach((a, i) => { for (const b of boxes.slice(i + 1)) assert.ok(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, `${a.what} and ${b.what}`); });
   await page.getByRole('button', { name: 'Show the whole state' }).click(); await page.waitForFunction(() => !document.querySelector('span[data-nearby][data-shown]')); await page.getByRole('button', { name: 'Come closer to Sedgwick County' }).waitFor();
+  // Closing the county while it fills the view gives the whole state back too.
+  await page.getByRole('button', { name: 'Come closer to Sedgwick County' }).click(); await name('Derby').waitFor(); await page.keyboard.press('Escape'); await page.locator('[data-card]').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('span[data-nearby][data-shown]')); await page.locator('[data-held=false]').waitFor({ state: 'attached' });
+  // Without 3D the names, which were placed on the 3D land, go away with it.
+  await page.goto(origin + '/kansas?topic=water&place=sedgwick'); await ready(page); await page.getByRole('button', { name: 'Come closer to Sedgwick County' }).click(); await name('Derby').waitFor();
+  await page.evaluate(() => document.querySelectorAll('canvas').forEach(canvas => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })))); await page.locator('[data-view=flat]').waitFor(); assert.equal(await name('Derby').isVisible(), false, 'no names from the 3D land over the flat map');
 });
