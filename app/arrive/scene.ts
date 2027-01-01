@@ -84,7 +84,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   // ---- What a visitor's hand has done to the land: turned, tilted, brought closer, moved ----
   let hand: Held = STRAIGHT, aim: Held = STRAIGHT, touching = false, straight = true, close = false, box = { x: 0, y: 0, width: 1 };
   /** How much taller than its usual box a turned state may stand, and still be clear of the words and the controls. */
-  const TALLER = { wide: 1.28, tall: 1.35 } as const;
+  const TALLER = { wide: 1.28, tall: 1.25 } as const;
   const reach = (next: Held, now = false) => { aim = keptIn(next, FRAMES[shape].at, box.width, box.width / FRAMES[shape].ratio); if (now || reduced) hand = aim; whole = null; const is = isStraight(aim), nearer = aim.near > 1.15; if (is !== straight || nearer !== close) { straight = is; close = nearer; host.dataset.held = String(!is); onHold({ moved: !is, close }); } wake(); };
   /** Brought closer already, a newly chosen county comes to the middle of the land's own space. */
   const centre = (fips: string) => {

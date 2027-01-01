@@ -150,6 +150,6 @@ test('the land turns, comes closer around the pointer, and never leaves the scre
   assert.equal(turnedEye(eye, STRAIGHT), eye, 'untouched, it is exactly the finished picture');
   for (const turn of [1, 3, -2]) for (const tilt of [-3, 0, 3]) { const [x, y, z] = turnedEye(eye, { ...STRAIGHT, turn, tilt }); near(Math.hypot(x, y, z), far); assert.ok(z > far * 0.29 && z < far, 'above the ground, and not straight over it'); }
   const closer = zoomedAt(STRAIGHT, 2, 100, -40); assert.deepEqual([closer.near, closer.x, closer.y], [2, -100, 40]); near((100 - closer.x) / closer.near, 100);
-  assert.equal(zoomedAt(STRAIGHT, 99, 0, 0).near, NEAREST); assert.deepEqual(keptIn({ ...STRAIGHT, x: 300, y: 90 }, eye, 900, 260), STRAIGHT); assert.ok(keptIn({ ...closer, x: 1e5 }, eye, 900, 260).x <= 900);
+  assert.equal(zoomedAt(STRAIGHT, 99, 0, 0).near, NEAREST); assert.deepEqual(keptIn({ ...STRAIGHT, x: 300, y: 90 }, eye, 900, 260), STRAIGHT); for (const near of [1.5, 3, 5]) { const far = keptIn({ ...STRAIGHT, near, x: 1e5, y: -1e5 }, eye, 900, 260); assert.ok(far.x < (900 * near) / 2 && -far.y < (260 * near) / 2, 'the middle of the space always shows land'); }
   assert.ok(isStraight(stepped(stepped(STRAIGHT, 'left'), 'right'))); assert.ok(isStraight(stepped(stepped(STRAIGHT, 'closer'), 'farther'))); assert.equal(stepped(closer, 'whole'), STRAIGHT); assert.ok(isStraight({ ...STRAIGHT, turn: Math.PI * 2 }), 'once around is back where it was');
 });
