@@ -1,0 +1,17 @@
+{
+  "id": "promo:settlements-infrastructure:kansas-county-income:v2",
+  "version": "v1",
+  "domain": "settlements-infrastructure",
+  "run_id": "data/receipts/settlements-infrastructure/kansas-county-income/build-receipt-v2.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/settlements-infrastructure/kansas-county-income-v2.json",
+  "evidence_bundle_uri": "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json",
+  "rollback_card_uri": "docs/domains/settlements-infrastructure/kansas-county-income.md#rollback-of-version-2",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2027-01-01T04:55:23Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6758"
+  },
+  "candidate_spec_hash": "sha256:c791fc8ba47447f015ff1d25174bbfbd2511f945c99e28e8b51bec5665eb3840"
+}

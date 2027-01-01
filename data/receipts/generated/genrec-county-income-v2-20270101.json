@@ -1,0 +1,182 @@
+{
+  "receipt_id": "genrec:county-income-v2-2025:20270101",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "CHANGELOG.md",
+    "README.md",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/validation_report.json",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/validation_report.json",
+    "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json",
+    "data/receipts/settlements-infrastructure/kansas-county-income/build-receipt-v2.json",
+    "data/registry/source_lifecycle.yaml",
+    "docs/domains/settlements-infrastructure/kansas-county-income.md",
+    "docs/gallery/README.md",
+    "docs/gallery/charts/household-income-dark.svg",
+    "docs/gallery/charts/household-income.svg",
+    "docs/gallery/data-catalog.md",
+    "docs/gallery/pictures/numbers-dark.svg",
+    "docs/gallery/pictures/numbers.svg",
+    "docs/gallery/pictures/wall-dark.svg",
+    "docs/gallery/pictures/wall.svg",
+    "docs/help/how-it-works.md",
+    "docs/help/suite.md",
+    "docs/help/work-with-kfm.md",
+    "docs/wiki/Domains.md",
+    "docs/wiki/Project-Status.md",
+    "docs/wiki/data-catalog.md",
+    "docs/wiki/how-it-works.md",
+    "docs/wiki/kansas-in-charts.md",
+    "docs/wiki/kfm-suite.md",
+    "docs/wiki/work-with-kfm.md",
+    "pipelines/domains/settlements-infrastructure/kansas_county_income.py",
+    "release/manifests/settlements-infrastructure/kansas-county-income-v2.json",
+    "release/manifests/settlements-infrastructure/kansas-county-income-v2.published.json",
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-income-v2.json",
+    "tests/pipelines/domains/settlements_infrastructure/test_kansas_county_income.py",
+    "tools/docs/gallery/gallery_charts.py"
+  ],
+  "artifact_hashes": {
+    "CHANGELOG.md": "sha256:a8c927a1bf35d0152a88c330558425ffdbccc892e5b016d85309931cb47bbeb4",
+    "README.md": "sha256:d89889e18cf2bb8b3f5a22e7fc48ad68db76707cf27f7b7aba5b5021796eeee0",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv": "sha256:5833955b06b63e41231a566f5118c5f03aec9e667e50bbe1fcee6b045bad6afd",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv": "sha256:c038ef62642681eaf3991ccb4aae10e44e70a41825129c942437a0d73a4b1d3a",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt": "sha256:975410ed1eabf44cba203ef047700eed1b344fe7ff1fad285e1fed153e3537f7",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/validation_report.json": "sha256:322a224ab77e22f936cf3fce81878003b88eee3c93ccc169b166ef354097324b",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv": "sha256:5833955b06b63e41231a566f5118c5f03aec9e667e50bbe1fcee6b045bad6afd",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv": "sha256:c038ef62642681eaf3991ccb4aae10e44e70a41825129c942437a0d73a4b1d3a",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt": "sha256:975410ed1eabf44cba203ef047700eed1b344fe7ff1fad285e1fed153e3537f7",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/validation_report.json": "sha256:322a224ab77e22f936cf3fce81878003b88eee3c93ccc169b166ef354097324b",
+    "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json": "sha256:76a68049aa3376e53ef680c015f5a4ff4e8e5830fc927de1cdd5156dd527733b",
+    "data/receipts/settlements-infrastructure/kansas-county-income/build-receipt-v2.json": "sha256:8c37540aebf24fdbb49ef173258b82d5bcd4a6b3b9c7b87a2b5816361c410de8",
+    "data/registry/source_lifecycle.yaml": "sha256:3b1b6ce8d0a88cfda0cd79a8accb42d1dfca610417044d6f8f0d95d0490c10f1",
+    "docs/domains/settlements-infrastructure/kansas-county-income.md": "sha256:d4e39ec76468b71210559f1fb137a372240680735f916fb0adfb550004f76c8e",
+    "docs/gallery/README.md": "sha256:c7332349e4637a475a6b1fa5332ab2779c78d525844f48fdacbe088448c36bcc",
+    "docs/gallery/charts/household-income-dark.svg": "sha256:48f1b8c5ca8dbe43cf28d49a2918a7f5a985e6719d85c6f1b23a449a32af043a",
+    "docs/gallery/charts/household-income.svg": "sha256:c907d93ead56e0fa854162e75c32bae1cf60dac9d47b3c3ae4a6b87810b1892c",
+    "docs/gallery/data-catalog.md": "sha256:e96a5b21efb8d8f5a217ca03f88d797f392a7f8383e54bccb02033808644359c",
+    "docs/gallery/pictures/numbers-dark.svg": "sha256:e19db1d74ff38024f3b818a4c04fc331e84fe1b68f6181e3777cfe157e8e4af7",
+    "docs/gallery/pictures/numbers.svg": "sha256:f093fe545d8783b85f744dbd5267fb626e53b1b04f980b1bc1523bd8b5cba2bf",
+    "docs/gallery/pictures/wall-dark.svg": "sha256:13c3de8e7287eb93f5bc0994956507dc5a6c7d4350c9262c1ac59e4daea048e9",
+    "docs/gallery/pictures/wall.svg": "sha256:2ab56ab1246444261c7e15c5aecc7c7279168138773f96f86c4b9687875089b1",
+    "docs/help/how-it-works.md": "sha256:e2f7d1eeec54a5a057a69fa7215d2459dac49e8dfece0a8ecb108c3306c95580",
+    "docs/help/suite.md": "sha256:a60e976c6f2cdbf14397a7bb5f8766f5b05edbc4432ee5a1169b8b342b4d4d2d",
+    "docs/help/work-with-kfm.md": "sha256:a3790233e59595f3ffb57f7b350401c3cebed423877b00816b2ff88888dec702",
+    "docs/wiki/Domains.md": "sha256:338a59314dfcb61bafcc1e50fe927b6b70a25a2404b38714d9c2c7704c85b681",
+    "docs/wiki/Project-Status.md": "sha256:ccff8ebf9a55a8b1ec78e72ace2307caa0e940fde4e397cb6aa8501ad8578d0e",
+    "docs/wiki/data-catalog.md": "sha256:f9f0e548e4f84ec7a5b82740088cfa6b35a4f5a41f4a49f9ca669243f7e12d0f",
+    "docs/wiki/how-it-works.md": "sha256:fdc26e2cd5a3e6cd388f2c8f5d7ca95dbb3189421f224f9d1654b2e06c8adf90",
+    "docs/wiki/kansas-in-charts.md": "sha256:34edd39de315b76c5a6f9b1578321ae26d56d8b1ce039fe6ca8575f583dd25b4",
+    "docs/wiki/kfm-suite.md": "sha256:b259b136333ef655f747311dfde8f1678bf22cf67ffb72d5cfee5c3057ee47e7",
+    "docs/wiki/work-with-kfm.md": "sha256:5dc646e0bc57e74b37058ef9ae571415c9583c83a267db770b0fa235eddac83a",
+    "pipelines/domains/settlements-infrastructure/kansas_county_income.py": "sha256:4799fb16154fa6a3db0655360b872289bf4eab162c706d6592918d9d3051d7ed",
+    "release/manifests/settlements-infrastructure/kansas-county-income-v2.json": "sha256:584c7c0731089ba927fecb8b7f90a9dd261664eb4248581e2ce93befadf6e66e",
+    "release/manifests/settlements-infrastructure/kansas-county-income-v2.published.json": "sha256:e857752898d020b0cf3259648896edbc131bc79aff16e33db01bf3efcadf0acb",
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-income-v2.json": "sha256:0b8ac738d3c4138c91c3640a00c25476fbba021d3ef9c77ee7f2a2b98cdeeac8",
+    "tests/pipelines/domains/settlements_infrastructure/test_kansas_county_income.py": "sha256:b36f2af65de8b86407542067f1eba14ae2d46195fb55c12399d5b52dee2121d4",
+    "tools/docs/gallery/gallery_charts.py": "sha256:5e454e19c72194708a46cb3ab474bf711e5c5d57618c0f1474b5f4209a1b12b2"
+  },
+  "model_identity": {
+    "provider": "Anthropic",
+    "model": "Claude Opus 5.6",
+    "version": "claude-opus-5-6"
+  },
+  "prompt_or_contract": "sha256:4be36b5ab89f15b87ba6ae80421878966eab5043cf654ce50046f8bc8d037a2b",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/adr/ADR-0052-verified-byte-release-into-data-published.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:ae6ef1607148107492829b618f2f03fc94222397ba71562f11408b30f0af5f54"
+    ],
+    "evidence_refs": [
+      "git:9b569bcbe89e98c6d6c6850f2026e46b91c6897b",
+      "https://www2.census.gov/programs-surveys/saipe/datasets/2025/2025-state-and-county/est25-ks.txt"
+    ]
+  },
+  "truth_labels": {
+    "CHANGELOG.md": "PROPOSED",
+    "README.md": "PROPOSED",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt": "CONFIRMED",
+    "data/processed/settlements-infrastructure/kansas-county-income/v2/validation_report.json": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt": "CONFIRMED",
+    "data/published/settlements-infrastructure/kansas-county-income/v2/validation_report.json": "CONFIRMED",
+    "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json": "CONFIRMED",
+    "data/receipts/settlements-infrastructure/kansas-county-income/build-receipt-v2.json": "CONFIRMED",
+    "data/registry/source_lifecycle.yaml": "CONFIRMED",
+    "docs/domains/settlements-infrastructure/kansas-county-income.md": "PROPOSED",
+    "docs/gallery/README.md": "PROPOSED",
+    "docs/gallery/charts/household-income-dark.svg": "CONFIRMED",
+    "docs/gallery/charts/household-income.svg": "CONFIRMED",
+    "docs/gallery/data-catalog.md": "PROPOSED",
+    "docs/gallery/pictures/numbers-dark.svg": "CONFIRMED",
+    "docs/gallery/pictures/numbers.svg": "CONFIRMED",
+    "docs/gallery/pictures/wall-dark.svg": "CONFIRMED",
+    "docs/gallery/pictures/wall.svg": "CONFIRMED",
+    "docs/help/how-it-works.md": "PROPOSED",
+    "docs/help/suite.md": "PROPOSED",
+    "docs/help/work-with-kfm.md": "PROPOSED",
+    "docs/wiki/Domains.md": "PROPOSED",
+    "docs/wiki/Project-Status.md": "PROPOSED",
+    "docs/wiki/data-catalog.md": "PROPOSED",
+    "docs/wiki/how-it-works.md": "PROPOSED",
+    "docs/wiki/kansas-in-charts.md": "PROPOSED",
+    "docs/wiki/kfm-suite.md": "PROPOSED",
+    "docs/wiki/work-with-kfm.md": "PROPOSED",
+    "pipelines/domains/settlements-infrastructure/kansas_county_income.py": "PROPOSED",
+    "release/manifests/settlements-infrastructure/kansas-county-income-v2.json": "CONFIRMED",
+    "release/manifests/settlements-infrastructure/kansas-county-income-v2.published.json": "CONFIRMED",
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-income-v2.json": "PROPOSED",
+    "tests/pipelines/domains/settlements_infrastructure/test_kansas_county_income.py": "PROPOSED",
+    "tools/docs/gallery/gallery_charts.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "county income verify",
+      "outcome": "PASS",
+      "reason": "Version 2 passes its own checks, two builds were identical, and every figure to 2024 equals version 1."
+    },
+    {
+      "gate": "published release validator",
+      "outcome": "PASS",
+      "reason": "validate_published_release.py --all: every published manifest."
+    },
+    {
+      "gate": "focused tests",
+      "outcome": "PASS",
+      "reason": "tests/docs, the county income pipeline tests and source liveness."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+  ],
+  "citations": [
+    {
+      "id": "saipe-2025",
+      "validated": true,
+      "evidence_ref": "https://www2.census.gov/programs-surveys/saipe/datasets/2025/2025-state-and-county/est25-ks.txt"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2027-01-01T05:56:26Z",
+  "emitter": "Claude Code",
+  "notes": "Releases county income version 2, which adds 2025. Version 1 is unchanged. Revert the commits to undo it."
+}
