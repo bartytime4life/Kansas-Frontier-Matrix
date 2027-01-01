@@ -37,7 +37,7 @@ in this repository, in plain CSV and GeoJSON files. There is no account and no k
 | [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Yes, name the source |
 | [Age and sex](data-catalog.md#kansas-county-age) | 1990 to 2025 | 72,468 | Yes, name the source |
 | [Towns and places](data-catalog.md#kansas-places) | 1900 to 2020 | 8,114 | Yes, name the source |
-| [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2024 | 3,180 | Yes, name the source |
+| [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2025 | 3,286 | Yes, name the source |
 | [Health insurance](data-catalog.md#kansas-county-health-insurance) | 2008 to 2024 | 16,218 | Yes, name the source |
 | [Jobs by industry](data-catalog.md#kansas-county-jobs) | 1998 to 2023 | 49,027 | Yes, name the source |
 | [Homes permitted](data-catalog.md#kansas-county-housing-permits) | 1990 to 2025 | 3,668 | Yes, name the source |
@@ -293,18 +293,18 @@ Cities, census-designated places and historical towns, with their census counts.
 Median household income and the number of people in poverty, for every county.
 
 <table><tr>
-<td width="56%" valign="top"><a href="README.md#household-income"><picture><source media="(prefers-color-scheme: dark)" srcset="charts/household-income-dark.svg"><img src="charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Chautauqua’s. Map of median household income by Kansas county in 2024, from $54,122 in Chautauqua County to $109,357 in Johnson County."></picture></a></td>
-<td valign="top"><strong>Years</strong><br>1993 to 2024<br><br><strong>Size</strong><br>3,180 rows, 373 KB<br><br><strong>Commercial use</strong><br>Yes, name the source<br><br><strong>Terms in the release record</strong><br>Public domain (U.S. Government work); cite U.S. Census Bureau SAIPE<br><br><strong>Published by</strong><br>U.S. Census Bureau</td>
+<td width="56%" valign="top"><a href="README.md#household-income"><picture><source media="(prefers-color-scheme: dark)" srcset="charts/household-income-dark.svg"><img src="charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Allen’s. Map of median household income by Kansas county in 2025, from $54,372 in Allen County to $111,777 in Johnson County."></picture></a></td>
+<td valign="top"><strong>Years</strong><br>1993 to 2025<br><br><strong>Size</strong><br>3,286 rows, 385 KB<br><br><strong>Commercial use</strong><br>Yes, name the source<br><br><strong>Terms in the release record</strong><br>Public domain (U.S. Government work); cite U.S. Census Bureau SAIPE<br><br><strong>Published by</strong><br>U.S. Census Bureau</td>
 </tr></table>
 
 | File | Each row is | Rows | Size |
 |---|---|---:|---:|
-| [`county_income_years.csv`](../../data/published/settlements-infrastructure/kansas-county-income/v1/county_income_years.csv) | one county in one year | 3,150 | 369 KB |
-| [`kansas_income_years.csv`](../../data/published/settlements-infrastructure/kansas-county-income/v1/kansas_income_years.csv) | Kansas as a whole in one year | 30 | 4 KB |
+| [`county_income_years.csv`](../../data/published/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv) | one county in one year | 3,255 | 381 KB |
+| [`kansas_income_years.csv`](../../data/published/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv) | Kansas as a whole in one year | 31 | 4 KB |
 
 **Know before you use it.** These are modeled estimates with a 90% range, in dollars of each year. There are none for 1994 or 1996.
 
-[Dataset card](../domains/settlements-infrastructure/kansas-county-income.md) · [release record](../../release/manifests/settlements-infrastructure/kansas-county-income-v1.published.json) · [checksums](../../data/published/settlements-infrastructure/kansas-county-income/v1/sha256sums.txt)
+[Dataset card](../domains/settlements-infrastructure/kansas-county-income.md) · [release record](../../release/manifests/settlements-infrastructure/kansas-county-income-v2.published.json) · [checksums](../../data/published/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt)
 
 <a id="kansas-county-health-insurance"></a>
 

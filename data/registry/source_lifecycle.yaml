@@ -165,6 +165,8 @@ sources:
         manifest: data/raw/settlements-infrastructure/kansas-county-age/capture-manifest.json
       - dataset: kansas-county-income
         manifest: data/raw/settlements-infrastructure/kansas-county-income/capture-manifest.json
+      - dataset: kansas-county-income
+        manifest: data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json
       - dataset: kansas-county-health-insurance
         manifest: data/raw/settlements-infrastructure/kansas-county-health-insurance/capture-manifest.json
       - dataset: kansas-county-housing-permits
@@ -312,12 +314,12 @@ yearly_tables:
   - table: kansas-county-income
     title: Income and poverty by county
     source: census-www2-files
-    last_year: 2024
-    next_year: 2025
-    look_on: "2026-12-10"
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-12-10"
     date_basis: published
     dates_page: https://www.census.gov/programs-surveys/saipe/newsroom/updates.html
-    note: "Out now: the 2025 files are on the Census Bureau's server. The 2026 figures are planned for December 2027."
+    note: "The Census Bureau names the month, December 2027; the day is last year's. Version 2 added 2025, and no older figure had changed."
     checked_on: "2027-01-01"
   - table: kansas-county-climate
     title: Temperature, rain and drought by county

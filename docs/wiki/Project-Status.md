@@ -17,7 +17,7 @@ What works today, what does not, and how each was checked. Last checked December
 
 <!-- gallery:start picture numbers -->
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,769 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 429 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,875 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 430 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
 
 <!-- gallery:end -->
 

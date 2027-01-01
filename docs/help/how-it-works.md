@@ -101,7 +101,7 @@ to the approval and the source record, and refuses any file in the public folder
 ### Build a dataset again from the agency's own files
 
 This is the strongest check, because it starts from the agency's website and not from anything KFM stored. Household
-income is a good one to try. Its 30 source files are small.
+income is a good one to try. Its 31 source files are small.
 
 ```bash
 python pipelines/domains/settlements-infrastructure/kansas_county_income.py capture /tmp/kfm-income

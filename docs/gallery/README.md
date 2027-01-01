@@ -162,11 +162,11 @@ People 65 and over went from 13.8% of Kansas in 1990 to 18.9% in 2025. They now 
 
 <a id="household-income"></a>
 
-### Johnson County’s typical income is twice Chautauqua’s
+### Johnson County’s typical income is twice Allen’s
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="charts/household-income-dark.svg"><img src="charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Chautauqua’s. Map of median household income by Kansas county in 2024, from $54,122 in Chautauqua County to $109,357 in Johnson County."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="charts/household-income-dark.svg"><img src="charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Allen’s. Map of median household income by Kansas county in 2025, from $54,372 in Allen County to $111,777 in Johnson County."></picture>
 
-In 2024 the median household income was $75,402 statewide, from $54,122 in Chautauqua County to $109,357 in Johnson County. Every figure in the dataset keeps its published margin of error.
+In 2025 the median household income was $77,697 statewide, from $54,372 in Allen County to $111,777 in Johnson County. Every figure in the dataset keeps its published margin of error.
 [Get the data: household income and poverty](data-catalog.md#kansas-county-income).
 
 <a id="uninsured"></a>
