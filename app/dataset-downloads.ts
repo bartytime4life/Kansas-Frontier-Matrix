@@ -2,6 +2,9 @@
 // Names, years, sources, sizes and checksums come from the released tables. Only the plain-language notes live here.
 // tests/dataset-downloads.test.mjs fails when a dataset or file has no note, so a new release cannot be left off the page.
 import { APPROVED_DATASETS } from "./dataset-search";
+import { POPULATION_LAST } from "./kansas-county-population";
+import { KANSAS_GROUNDWATER_SOURCE } from "./kansas-groundwater";
+import { RIVER_FLOW_SOURCE } from "./kansas-river-flow";
 
 export type DatasetFile = { name: string; about: string; format: "CSV" | "GeoJSON"; href: string; bytes: number; sha256: string };
 export type DatasetDownload = {
@@ -27,7 +30,7 @@ const NOTES: Record<string, Note> = {
     know: "1980 is the census count. Every later year is a July 1 estimate.",
     files: {
       "county_population_years.csv": "One row per county and year.",
-      "county_components_years.csv": "Births, deaths and migration per county, 2021–2025.",
+      "county_components_years.csv": `Births, deaths and migration per county, 2021–${POPULATION_LAST}.`,
       "kansas_population_years.csv": "Kansas as a whole, one row per year.",
     },
   },
@@ -79,7 +82,7 @@ const NOTES: Record<string, Note> = {
     },
   },
   "county-rivers": {
-    years: "1896–2026",
+    years: RIVER_FLOW_SOURCE.releaseYears.join("–"),
     know: "A water year runs from October to September. Only complete years are included.",
     files: {
       "gauge_annual_flow.csv": "One row per gauge and water year: average flow in cubic feet per second.",
@@ -88,7 +91,7 @@ const NOTES: Record<string, Note> = {
   },
   "county-groundwater": {
     terms: { text: "Free for any use, paid work included. The federal files are public domain. Anyone who shares the state files must add: “The source of this material is the Kansas Geological Survey website at http://www.kgs.ku.edu/. All Rights Reserved.”", url: "https://www.kgs.ku.edu/General/copyright.html" },
-    know: "Federal readings cover the whole state from 1961 to 2015. After that, the two state files carry on the same wells to 2026, mostly in the west.",
+    know: `Federal readings cover the whole state from ${KANSAS_GROUNDWATER_SOURCE.years[0]} to ${KANSAS_GROUNDWATER_SOURCE.federalLast}. After that, the two state files carry on the same wells to ${KANSAS_GROUNDWATER_SOURCE.years[1]}, mostly in the west.`,
     files: {
       "winter_levels.csv": "One row per well and winter: depth to water in feet.",
       "wells.csv": "One row per well: location, depth and the winters it was measured.",

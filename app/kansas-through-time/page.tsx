@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { KANSAS_STORIES } from "../kansas-stories";
-import { kansasThroughTime, THROUGH_TIME_MAP } from "../kansas-through-time";
+import { kansasThroughTime, THROUGH_TIME_LAST, THROUGH_TIME_LAST_WINTER, THROUGH_TIME_MAP } from "../kansas-through-time";
 import explore from "../explore/explore.module.css";
 import ground from "../journey/ground.generated.json";
 import styles from "./through-time.module.css";
 import { splitFigures } from "./later";
 import { TimeExplorer } from "./time-explorer";
 
-const title = "Kansas through time", description = "Play Kansas from 1855 to 2025: county lines as they were drawn, census population and density each decade, temperature, rain and drought since 1895, river flow since 1896, groundwater levels from 1961 to 2015, wheat and corn harvests since 1926 and 1958, cattle since 1975, poverty estimates since 1993, yearly population change since 1980, the share of people 65 and older since 1990, private jobs since 1998, new homes permitted since 1990, the share of people under 65 without health insurance since 2008, storm records since 1950 and earthquakes since 1973, on one time slider, as a 3D model of the state or a flat map.";
+const title = "Kansas through time", description = `Play Kansas from 1855 to ${THROUGH_TIME_LAST}: county lines as they were drawn, census population and density each decade, temperature, rain and drought since 1895, river flow since 1896, groundwater levels from 1961 to ${THROUGH_TIME_LAST_WINTER}, wheat and corn harvests since 1926 and 1958, cattle since 1975, poverty estimates since 1993, yearly population change since 1980, the share of people 65 and older since 1990, private jobs since 1998, new homes permitted since 1990, the share of people under 65 without health insurance since 2008, storm records since 1950 and earthquakes since 1973, on one time slider, as a 3D model of the state or a flat map.`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/kansas-through-time` },
   openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/kansas-through-time`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },

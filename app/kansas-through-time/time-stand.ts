@@ -74,7 +74,7 @@ export function statewide(data: TimeData, layer: TimeLayerId): { at: number; spa
     case "homes": return run(data.homesYears[0], data.kansasHomes);
     case "jobs": return run(data.jobsYears[0], data.kansasJobs);
     case "quakes": return run(data.quakeYears[0], data.totals.quakes);
-    case "storms": return data.stormDecades.map((at, i) => ({ at, span: Math.min(10, data.last + 1 - at), value: data.totals.storms[i] }));
+    case "storms": return data.stormDecades.map((at, i) => ({ at, span: Math.min(10, data.stormLast + 1 - at), value: data.totals.storms[i] }));
     default: return data.censusYears.map((at, i) => ({ at, span: Math.min(10, data.last + 1 - at), value: data.totals.people[i] }));
   }
 }

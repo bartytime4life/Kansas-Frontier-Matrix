@@ -4,6 +4,7 @@ import { oneOf, useKept, wholeNumber } from "../../kept-in-address";
 import { LabControls, LabEnd, LabMore, LabOpening, LabPart, LabPicture, LabSay } from "../lab-frame.jsx";
 import { dateAfterKey } from "../rows-over-time-model.mjs";
 import timeline from "../history-timelines/timelines.module.css";
+import { HARVEST_YEARS } from "../harvest-history/harvest-model.mjs";
 import styles from "./crops.module.css";
 import { axis, CROPS, cropRank, cropValue, DOWNLOAD, ERAS, FIRST_YEAR, LAST_YEAR, MEASURES, MOMENTS, ordinal, STANDOUT, startYear, WHEAT_HISTORY, type Crop, type Measure } from "./crops-model";
 
@@ -114,7 +115,7 @@ export function CropsChart({ sources }: { sources: ReactNode }) {
     <LabPart title="Sources and method"><section id="crop-sources" className={styles.words}>{sources}</section></LabPart>
     <LabEnd>
       <a href={DOWNLOAD} download>Download every figure (CSV)</a>
-      <a href="/labs/harvest-history">Compare two harvests, 2000–2025</a>
+      <a href="/labs/harvest-history">Compare two harvests, {HARVEST_YEARS[0]}–{HARVEST_YEARS.at(-1)}</a>
     </LabEnd>
   </div>;
 }
