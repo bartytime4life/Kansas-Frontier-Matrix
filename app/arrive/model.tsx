@@ -18,6 +18,7 @@ import { useFeed } from "../today/use-feed";
 import { answerFor, type Era, yearsRedrawn } from "./answers";
 import { Card, type CardPanel } from "./card";
 import { HoldButtons } from "./hold-buttons";
+import { nameSheet, nearNames, type Box } from "./near-names";
 import { paceOf } from "./pace";
 import { FRAMES, MARGIN, OPENING_STRETCH } from "./frame";
 import { droughtMap, smokeMap, type LiveMap } from "./live";
@@ -82,8 +83,8 @@ const saying = ({ lead, unit }: { lead: string; unit: string }) => `${lead} ${un
 
 export function Model({ startedAt, first, loaded, edition, ground, riversHref, feet, roleTables, counties }: Props) {
   const [now, setNow] = useState(startedAt), [seen, setSeen] = useState(first), [town, setTown] = useState<string | null>(null), [panel, setPanel] = useState<CardPanel>(null), [last, setLast] = useState<string | null>(null);
-  const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null), [playing, setPlaying] = useState(false), [{ moved, close: near }, setHeld] = useState({ moved: false, close: false });
-  const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), scene = useRef<ArriveScene | null>(null);
+  const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null), [playing, setPlaying] = useState(false), [{ moved, close: near, full }, setHeld] = useState({ moved: false, close: false, full: false });
+  const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), byName = useRef<HTMLDivElement>(null), /** What the names close up need to know at every move: the towns already named, and whether rivers are drawn. */ nearby = useRef({ said: new Set<string>() as ReadonlySet<string>, rivers: true, full: false }), head = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), scene = useRef<ArriveScene | null>(null);
   const { tables, failed, load } = useTables(loaded.tables, edition), { picked, other, topic, shown } = seen;
   const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still", role = roleOf(seen.role), /** Beside the land where there is room for both; elsewhere only when asked for. */ kit = Boolean(role) && !picked && (kitAsked ?? roomy), /** The same tools, opened from a county's card and set to that county. */ toolsHere = Boolean(role && county) && panel === "tools";
 
@@ -200,7 +201,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const groundFile = useRef(ground);
   useEffect(() => {
     let gone = false;
-    const host = stage.current!, start = async () => {
+    let streams: Rivers["rivers"] = [];
+    const host = stage.current!, sheet = nameSheet(byName.current!), start = async () => {
       setNarrow(innerWidth < 700);
       try {
         const [shapes, list] = await Promise.all([import("./kansas.generated.json"), import("../kansas-place-search.generated.json")]); if (gone) return;
@@ -212,20 +214,24 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
           embedded: isEmbeddedSiteRuntime(), onHold: setHeld,
           onLost: () => { scene.current?.dispose(); scene.current = null; setView("flat"); },
           // A name that would cover another, the words, the card or the controls waits its turn. The ones listed first go first.
-          onPlace: spots => {
+          finer: async fips => { const file = (await import("../light-table/ground.generated.json")).default, [hash, x, y, width, height] = file.counties[fips as keyof typeof file.counties] as [string, number, number, number, number]; return { href: `/data/light-table/ground/${fips}-${hash}.bin`, step: file.countyStep, x, y, width, height }; },
+          onPlace: (spots, view) => {
             const under = head.current?.getBoundingClientRect().bottom ?? 0, taken: [number, number][] = [], card = document.querySelector("[data-card]")?.getBoundingClientRect(), foot = document.querySelector("[data-controls]")?.getBoundingClientRect().top ?? innerHeight, beside = innerHeight < 560 && innerWidth > innerHeight, wordsEnd = beside ? head.current?.querySelector("h1")?.getBoundingClientRect().right ?? 0 : 0;
             [...tags.current?.querySelectorAll<HTMLElement>("[data-tag]") ?? []].forEach((node, i) => {
               const seen = spots[i], own = node.dataset.own === "true", half = own ? Math.max(42, (node.firstElementChild as HTMLElement).offsetWidth / 2 + 6) : 42,
                 // A chosen county keeps its name and figure near the top or the side of the land: they move just clear of the words and the edge.
                 at = seen && own ? { ...seen, x: Math.min(innerWidth - half, Math.max(half, seen.x)), y: !beside && seen.y > under ? Math.max(seen.y, under + ROOM) : seen.y } : seen, covered = card && at && at.x > card.left - 30 && at.y > card.top - 4 && at.x < card.right + 30;
-              const clear = Boolean(at?.shown) && !covered && (beside ? at.x > wordsEnd + 30 : at.y >= under + (own ? ROOM : 48)) && at.y < foot + 20 && at.x > 34 && at.x < innerWidth - 34 && taken.every(([x, y]) => Math.abs(x - at.x) > 78 || Math.abs(y - at.y) > 44);
+              const clear = Boolean(at?.shown) && !(own && nearby.current.full) && !covered && (beside ? at.x > wordsEnd + 30 : at.y >= under + (own ? ROOM : 48)) && at.y < foot + 20 && at.x > 34 && at.x < innerWidth - 34 && taken.every(([x, y]) => Math.abs(x - at.x) > 78 || Math.abs(y - at.y) > 44);
               node.style.opacity = clear ? "1" : "0"; if (clear) { taken.push([at.x, at.y]); node.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`; }
             });
+            // Close up, towns and rivers take the room that is left.
+            const turner = document.querySelector("[data-turn]")?.getBoundingClientRect(), blocks: Box[] = [...taken.map(([x, y]) => ({ left: x - 42, right: x + 42, top: y - 46, bottom: y + 10 })), ...card ? [card] : [], ...turner ? [turner] : [], ...beside ? [{ left: 0, top: 0, right: wordsEnd + 10, bottom: innerHeight }] : []];
+            sheet.lay(view.ready && view.near > 1.15 ? nearNames({ towns: places, rivers: nearby.current.rivers ? streams : [], said: nearby.current.said, where: view.where, scale: view.scale, room: { left: 6, right: innerWidth - 6, top: beside ? 62 : under + 8, bottom: Math.min(innerHeight, foot) }, taken: blocks, most: innerWidth < 700 ? 16 : 40, kept: sheet.kept }) : []);
           },
         });
         if (gone) { made.dispose(); return; }
         scene.current = made; setView("3d");
-        void fetch(riversHref).then(response => response.json()).then((value: Rivers) => made.rivers(value)).catch(() => { /* The land is whole without its rivers. */ });
+        void fetch(riversHref).then(response => response.json()).then((value: Rivers) => { streams = value.rivers; made.rivers(value); }).catch(() => { /* The land is whole without its rivers. */ });
       } catch { if (!gone) setView("flat"); }
     };
     // After the first paint, so the words and the picture never wait for the map.
@@ -233,6 +239,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     return () => { gone = true; if ("cancelIdleCallback" in window) cancelIdleCallback(wait as number); else clearTimeout(wait); scene.current?.dispose(); scene.current = null; };
   }, [riversHref]);
   const riversShown = topic === null || topic === "water" || topic === "ground" && shown === "now";
+  useEffect(() => { nearby.current = { said: new Set(names.map(item => item.name)), rivers: riversShown, full }; }, [names, riversShown, full]);
   useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, weather: weatherNow, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, weatherNow, topic, riversShown, view, kit]);
 
   // ---- Words ----
@@ -286,6 +293,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       </picture>}</div>
       {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
     </div>
+    {/* Every town here has its own county page and a place in the search, so these are left out of what is read aloud. */}
+    <div className={styles.byName} ref={byName} hidden={view !== "3d"} aria-hidden="true" />
     <div className={styles.tags} ref={tags} aria-hidden="true">
       {view === "3d" && names.map(item => <span key={item.id} data-tag data-own={item.id === picked || item.id === other}><b>{item.value && <strong>{item.value}</strong>}{item.name}</b></span>)}
       {over && <span className={styles.tip} style={{ transform: `translate(${hover.x}px, ${hover.y}px)` }}><b>{over.name}{overValue !== undefined && (overValue === null ? ": no figure" : `: ${look.say(overValue)}`)}</b></span>}
@@ -295,7 +304,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{line}</p></div>
       {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
-    {county && !toolsHere && <Card key={county.fips} still={!running} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {county && !toolsHere && <Card key={county.fips} still={!running} full={full} onFill={view === "3d" ? () => scene.current?.fill(!full) : null} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
     {county && role && toolsHere && <RoleKit key={`${role.id}-${county.fips}`} role={role} tables={roleTables} here={{ fips: county.fips, slug: county.slug, middle: spot(county.fips), name: county.name, figure: saying(answer(county.fips)) }} focus asks={asks} onChange={home} onClose={() => setPanel(null)} />}
     {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} asks={asks} onChange={home} onClose={shut} />}
     <div className={styles.controls} data-controls>

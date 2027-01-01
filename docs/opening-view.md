@@ -94,6 +94,12 @@ A drag turns and tilts the land. The wheel or two fingers bring it closer, up to
 - Inside another site's frame the wheel and touch belong to that site. The mouse and the buttons still work.
 - The turn is not kept in the address.
 
+## Names close up
+
+As the land comes closer, names appear in order: large towns, rivers, then small towns (`app/arrive/near-names.ts`). How many people a town needs, and how large a river must be, depends on how many pixels the land takes, so a phone and a desktop fill up alike. A name that would cover another, the words, the card or a button is left out. River names show only where the rivers are drawn.
+
+The card's round button, or a second tap on the county, brings the chosen county closer until it fills its space, with its figure still beside it; the same button, or closing the county, brings the whole state back. Then the county's own file of heights loads (70 to 160 KB, more than four times finer), and its rivers and lights are drawn again, thinner. Nothing of this is asked for before somebody comes closer, so the page starts as fast as before.
+
 ## What is real in the live view
 
 | On screen | Source |

@@ -30,7 +30,8 @@ const { OFFICIAL_CONTEXT_SOURCES } = await load('app/live-context.ts');
 const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { paceOf, QUICKEST } = await load('app/arrive/pace.ts');
-const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST } = await load('app/arrive/hold.ts');
+const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST, filling } = await load('app/arrive/hold.ts');
+const { nearNames, apart, townsFrom } = await load('app/arrive/near-names.ts');
 const weather = await load('app/arrive/weather.ts');
 const { noaaRadarPictureUrl } = await load('app/noaa-radar.ts');
 const { echoes, strengthOf } = await load('app/arrive/radar-colors.ts');
@@ -184,4 +185,17 @@ test('the wind points where it is going, and an alert keeps its own shape', () =
   const shown = weather.warningsNow(kansas, [alert('a', ['20173', '20015']), alert('b', ['20055'])], [{ type: 'Feature', id: 'a-geometry', geometry: square }, { type: 'Feature', id: 'b-KSZ061', geometry: square }], ['20001', '20055']);
   assert.equal(shown.shapes.length, 1); assert.deepEqual([...shown.named], ['20055'], 'the storm path, not its counties'); assert.equal(weather.warningsNow(kansas, [alert('c', ['20000'])], [], ['20001', '20055']).named.size, 2);
   assert.match(answerFor('20173', facts({ topic: 'weather', wind: '12 mph from the south', near: { place: 'Wichita', degrees: 40, observedAt: '2027-06-01T20:00:00.000Z' } })).text, /Wind 12 mph from the south\./);
+});
+
+test('close up, large towns are named first, then rivers, then small towns, and no name covers another', async () => {
+  const towns = JSON.parse(await readFile('app/kansas-place-search.generated.json', 'utf8')), records = JSON.parse(await readFile('app/light-table/records.generated.json', 'utf8')), { rivers } = JSON.parse(await readFile(`public${records.hrefs.rivers}`, 'utf8'));
+  const room = { left: 0, top: 100, right: 1280, bottom: 600 }, card = { left: 900, top: 80, right: 1280, bottom: 430 }, ask = (scale, change = {}) => nearNames({ towns, rivers, said: new Set(), scale, room, taken: [card], most: 60, kept: new Map(), where: (lon, lat) => { const x = 450 + (lon + 97.4) * 132 * scale, y = 350 - (lat - 37.7) * 169 * scale; return { x, y, shown: x > 0 && x < 1280 && y > 0 && y < 700 }; }, ...change });
+  const people = new Map(towns.map(town => [`${town[0]}-${town[2]}`, town[5]])), box = item => ({ left: item.x - item.name.length * 3, right: item.x + item.name.length * 3, top: item.y - (item.kind === 'town' ? 20 : 8), bottom: item.y + 3 });
+  for (const scale of [1.2, 2, 3, 6]) {
+    const names = ask(scale); assert.ok(names.length > 4, `${scale}`); assert.equal(new Set(names.map(item => item.id)).size, names.length);
+    names.forEach((item, i) => { assert.ok(apart(box(item), card), `${item.name} is clear of the card`); for (const other of names.slice(i + 1)) assert.ok(apart(box(item), box(other)), `${item.name} and ${other.name}`); if (item.kind === 'town') assert.ok(people.get(item.id) >= townsFrom(scale)); });
+    const last = names.findLastIndex(item => item.kind === 'river'); if (last > 0) assert.ok(names.slice(last + 1).every(item => people.get(item.id) < 2500), 'small towns come after the rivers');
+  }
+  assert.ok(ask(6).some(item => item.name === 'Arkansas River') && ask(6).some(item => item.name === 'Wichita')); assert.ok(!ask(6, { said: new Set(['Wichita']) }).some(item => item.name === 'Wichita'), 'a town already named is not named twice'); assert.equal(ask(6, { most: 5 }).length, 5);
+  assert.ok(!ask(1.2).some(item => people.get(item.id) < 10000)); assert.equal(filling({ width: 40, height: 30 }, { width: 840, height: 300 }), 8.4); assert.equal(filling({ width: 4, height: 3 }, { width: 840, height: 300 }), 14, 'never closer than its drawing can bear'); assert.equal(keptIn({ ...STRAIGHT, near: 9 }, [0, -1, 1], 100, 100, 8).near, 8);
 });
