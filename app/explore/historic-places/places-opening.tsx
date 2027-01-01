@@ -1,6 +1,6 @@
 "use client";
 // Where the listed old places of Kansas stand, one dot for each, and the list for one county.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { keepInAddress } from "../../kept-in-address";
 import { CountyMap, type MapCounty } from "../../labs/county-map";
 import { LabControls, LabOpening, LabPart, LabPicture, LabSay } from "../../labs/lab-frame.jsx";
@@ -29,6 +29,9 @@ function PlaceList({ county }: { county: PlaceCounty }) {
 
 export function PlacesOpening({ shapes, width, height, counties, dots, total, start }: { shapes: MapCounty[]; width: number; height: number; counties: readonly PlaceCounty[]; /** Every place as one path of round dots. */ dots: string; total: number; /** The county in the address. */ start: string | null }) {
   const [slug, setSlug] = useState(start), [open, setOpen] = useState(false), byFips = useMemo(() => new Map(counties.map(item => [item.fips, item])), [counties]);
+  // For a link to the list, a browser opens the part by itself, sometimes before this page can hear it.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { const frame = requestAnimationFrame(() => { if (list.current?.closest("details")?.open) setOpen(true); }); return () => cancelAnimationFrame(frame); }, []);
   const order = useMemo(() => [...counties].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map(item => item.fips), [counties]);
   const county = counties.find(item => item.slug === slug) ?? null, shown = county ?? byFips.get(order[0])!, { count, first } = shown;
   const choose = (next: string | null) => { setSlug(next); keepInAddress("county", next); };
@@ -44,6 +47,6 @@ export function PlacesOpening({ shapes, width, height, counties, dots, total, st
       <LabControls><label>County<select value={county?.slug ?? ""} onChange={event => choose(event.target.value || null)}><option value="">All of Kansas</option>{[...counties].sort((a, b) => a.name.localeCompare(b.name)).map(item => <option key={item.fips} value={item.slug}>{item.name}</option>)}</select></label>
         <a className={styles.open} href={shown.map}>Open the big map</a></LabControls>
     </LabOpening>
-    <LabPart title={`The places in ${shown.name}`} hint={counted(count)} onToggle={setOpen}><div id="county-places">{open && <PlaceList county={shown} />}</div></LabPart>
+    <LabPart title={`The places in ${shown.name}`} hint={counted(count)} onToggle={setOpen}><div ref={list} id="county-places">{open && <PlaceList county={shown} />}</div></LabPart>
   </>;
 }
