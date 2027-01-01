@@ -66,7 +66,7 @@ test('a follow-up goes on from the question before it',async()=>{
  ]);
 });
 
-test('a follow-up keeps the limit, the count or the decade of the question before it',async()=>{
+test('a follow-up keeps the limit, the count or the decade of the question before it',async t=>{
  await talk([
   ['Which counties have more than 100,000 people?',LOOKED_UP,'5 of the 105 counties had more than 100,000 people on July 1, 2025'],
   ['And in 1950?',LOOKED_UP,'3 of the 105 counties had more than 100,000 people in the 1950 census: Sedgwick (222,290), Wyandotte (165,318) and Shawnee (105,418).'],
@@ -81,12 +81,20 @@ test('a follow-up keeps the limit, the count or the decade of the question befor
   ['Which ones?',LOOKED_UP,'The 5 counties that lost the most people','1. Montgomery County: 1,224'],
   ['How many people live in Reno County?',LOOKED_UP,'Reno County had 61,539 people on July 1, 2025'],
  ]);
- await talk([
-  ['Which county grew the most wheat in the 1930s?',LOOKED_UP,'Reno County was first most often, in 7 of the 10 years on file from 1930 to 1939.'],
-  ['And in the 1950s?',LOOKED_UP,'Sumner County was first most often, in 7 of the 10 years on file from 1950 to 1959.'],
-  ['And from 1990 to 2000?',LOOKED_UP,'Sumner County was first most often, in 10 of the 11 years on file from 1990 to 2000.'],
-  ['And 50 years ago?',LOOKED_UP,'Reno County grew the most winter wheat in 1976'],
- ]);
+ // The harness starts its clock at Date.now(). Replay the same conversation on both sides of a UTC year change.
+ for(const [year,answer] of [
+  [2026,'Reno County grew the most winter wheat in 1976'],
+  [2027,'Sumner County grew the most winter wheat in 1977'],
+ ]){
+  const clock=t.mock.method(Date,'now',()=>Date.UTC(year,0,1));
+  await talk([
+   ['Which county grew the most wheat in the 1930s?',LOOKED_UP,'Reno County was first most often, in 7 of the 10 years on file from 1930 to 1939.'],
+   ['And in the 1950s?',LOOKED_UP,'Sumner County was first most often, in 7 of the 10 years on file from 1950 to 1959.'],
+   ['And from 1990 to 2000?',LOOKED_UP,'Sumner County was first most often, in 10 of the 11 years on file from 1990 to 2000.'],
+   ['And 50 years ago?',LOOKED_UP,answer],
+  ]);
+  clock.mock.restore();
+ }
  // Both counties that the answer names are meant: the one with the record and the one that is usually first.
  await talk([
   ['Which county had the wettest year on record?',LOOKED_UP,'Crawford County got 66.5 inches of rain and snow in 2019.','Cherokee County gets the most rain and snow'],

@@ -104,12 +104,22 @@ test('a canceled area cannot replace later area or source-filter results',async(
  releaseOld(new Response(JSON.stringify(manifest)));await sleep();await sleep();assert.equal(h.messages.length,1);
 });
 
-test('opening Underground warms only the manifest; the exact area still controls tile reads',async()=>{
+test('opening Underground warms only the manifest; the exact area still controls tile reads',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,11,31,23,59,59)});
  const reads=[],h=harness(async url=>{reads.push(url);return new Response(url.endsWith('manifest.json')?JSON.stringify(manifest):bytes);});
  h.send({id:0,kind:'prepare'});const prepared=await wait(h);assert.equal(prepared.prepared,true);assert.equal('columns' in prepared,false);
  assert.deepEqual(reads,['/data/subsurface/manifest.json']);
- h.send({id:1,kind:'area',bounds:[-95.2,38.8,-94.8,39.2]});const result=await wait(h,2);
+ const area={kind:'area',bounds:[-95.2,38.8,-94.8,39.2],year:2026};
+ h.send({id:1,...area});const result=await wait(h,2);
  assert.deepEqual(reads,['/data/subsurface/manifest.json','/data/subsurface/tile-one.json.gz?sha256='+sha]);assert.equal(result.columns.length,3);assert.equal(result.rejected,1);
+ // An undated well belongs only in the current view. Recheck the same area across midnight UTC.
+ t.mock.timers.tick(1000);
+ h.send({id:2,...area});const historical=await wait(h,3);
+ assert.equal(historical.timeHeld,1);
+ assert.deepEqual(Array.from(historical.columns,c=>c.record.id).sort(),['a','b']);
+ h.send({id:3,...area,year:2027});const current=await wait(h,4);
+ assert.equal(current.timeHeld,0);
+ assert.deepEqual(Array.from(current.columns,c=>c.record.id).sort(),['a','b','unknown']);
 });
 
 test('dense wells cannot crowd eligible cores out of the 50-record area budget',async()=>{

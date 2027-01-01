@@ -8,12 +8,15 @@ const buildClockJavascript = ts.transpileModule(buildClockSource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   fileName: "build-clock.ts",
 }).outputText;
-const buildClockUrl = `data:text/javascript;base64,${Buffer.from(buildClockJavascript).toString("base64")}`;
-const withBuildClock = (source) => source.replace('from "./build-clock";', `from "${buildClockUrl}";`);
+const withBuildClock = (source, year) => {
+  const clock = year === undefined ? buildClockJavascript : `const __KFM_BUILD_UTC_YEAR__ = ${year};\n${buildClockJavascript}`;
+  const url = `data:text/javascript;base64,${Buffer.from(clock).toString("base64")}`;
+  return source.replace('from "./build-clock";', `from "${url}";`);
+};
 
-const compileModuleUrl = async (name, transform = (source) => source) => {
+const compileModuleUrl = async (name, transform = (source) => source, year) => {
   const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
-  const output = ts.transpileModule(withBuildClock(transform(source)), {
+  const output = ts.transpileModule(withBuildClock(transform(source), year), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     fileName: `${name}.ts`,
   }).outputText;
@@ -78,11 +81,23 @@ const layers = [exactA, exactB, through];
 const atlas = [1885, 1910, 1950, 2022, 2024, 2026];
 
 test("every calendar year from 1800 has a selectable frame without inventing records", () => {
-  const latest = Math.max(2026, new Date().getUTCFullYear());
+  // Direct module imports use the deterministic fallback in build-clock.ts.
+  const latest = official.OFFICIAL_CONTEXT_PRESENT_FRAME;
+  assert.equal(latest, 2026);
+  assert.equal(atlasData.TIME_STEPS.at(-1), latest);
   for (let year = 1800; year <= latest; year += 1) assert.ok(atlasData.TIME_STEPS.includes(year), `missing ${year}`);
   const sequence = temporal.buildTemporalSequence([exactA], atlasData.TIME_STEPS, 2022, 2026, "regular-calendar");
   assert.deepEqual(sequence, [2022, 2023, 2024, 2025, 2026]);
   assert.equal(temporal.temporalRecordsForQuery([exactA], temporal.buildTemporalQuery("snapshot", 2025, 2022, 2026, sequence), true).length, 0);
+});
+
+test("a new build advances the calendar without changing the previous build", async () => {
+  for (const year of [2026, 2027]) {
+    const { TIME_STEPS } = await import(await compileModuleUrl("explorer-data", undefined, year));
+    assert.equal(TIME_STEPS.at(-1), year);
+    assert.deepEqual(TIME_STEPS.filter(step => step >= 1800), Array.from({ length: year - 1799 }, (_, index) => 1800 + index));
+    assert.equal(TIME_STEPS.includes(year + 1), false);
+  }
 });
 
 test("Airflow stays external forecast context and is held outside the present atlas frame", () => {
