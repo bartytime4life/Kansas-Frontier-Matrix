@@ -43,16 +43,19 @@ const LABS = [
   { path: '/field-notes', says: /^Line 1 of \d+$/, next: /^Line 2 of \d+$/, link: 'how-to' },
   { path: '/explore/historic-places', says: /^Sedgwick County: 121 listed places$/, next: /^Shawnee County: \d+ listed places$/, link: 'county-places' },
   { path: '/explore/historic-places?county=thomas', says: /^Thomas County: 4 listed places$/, next: / County: \d+ listed places?$/, link: 'sources' },
+  { path: '/explore/frontier-trails', says: /^6 trails, each where the Park Service draws it$/, next: /^Santa Fe Trail: 21 counties$/, link: 'trail-counties' },
+  { path: '/explore/frontier-trails?trail=chisholm', says: /^Chisholm Trail: 12 counties$/, next: /^Western Trail: 9 counties$/, link: 'sources' },
+  { path: '/sanborn', at: 'main header input[type=range][aria-valuetext]', says: /^50% of the 1920 map$/, next: /^51% of the 1920 map$/, link: 'sources', below: 40 }, // Its tall sheet is shown whole, so the button for other years sits just below the first screen.
   { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
   const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
-  for (const { path, says, next, link, at } of LABS) {
+  for (const { path, says, next, link, at, below = 0 } of LABS) {
     const page = await context.newPage(), errors = []; page.on('pageerror', error => errors.push(error.message)); page.setDefaultTimeout(15000);
     await page.goto(new URL(path, origin).href); const picture = page.locator(at ?? PICTURE); await picture.waitFor();
     assert.ok(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('main header').scrollWidth) <= innerWidth), `${path} is wider than a phone`);
-    const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20, `${path}: the opening ends at ${Math.round(box.y + box.height)}`);
+    const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20 + below, `${path}: the opening ends at ${Math.round(box.y + box.height)}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight / innerHeight) <= 5, `${path}: at most five screens before anything is opened`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     assert.match(await picture.getAttribute('aria-valuetext'), says); await picture.focus(); await page.keyboard.press('ArrowRight'); assert.match(await picture.getAttribute('aria-valuetext'), next);
@@ -200,4 +203,19 @@ test('selecting a post office with no recorded closing year preserves the dotted
   await page.getByRole('combobox', { name: 'Post office', exact: true }).selectOption('145407');
   const line = page.locator('main header b[data-here][data-open]');
   assert.match(await line.evaluate(el => getComputedStyle(el).backgroundImage), /repeating-linear-gradient/);
+});
+
+test('the county family tree opens on its map, and the map, the list and the old links all choose a county', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await (await browser.newContext(PHONE)).newPage(), errors = []; page.on('pageerror', error => errors.push(error.message)); page.setDefaultTimeout(15000);
+  await page.goto(new URL('/county-family-tree', origin).href);
+  const box = await page.locator('main header').first().boundingBox(); assert.ok(box.y + box.height <= PHONE.viewport.height + 20, `the opening ends at ${Math.round(box.y + box.height)}`);
+  const names = () => page.locator('main header svg text').evaluateAll(all => all.filter(text => text.checkVisibility()).map(text => { const { left, right, top, bottom } = text.getBoundingClientRect(); return { left, right, top, bottom }; }));
+  const apart = list => list.every((a, i) => list.every((b, j) => i === j || a.right <= b.left || b.right <= a.left || a.bottom <= b.top + 3 || b.bottom <= a.top + 3));
+  assert.ok(apart(await names()), 'no two names run together');
+  await page.locator('main header svg a[aria-label="Marion County"]').click(); await page.waitForURL('**/county-family-tree?county=marion'); await page.getByText(/^Marion County was created/).first().waitFor();
+  assert.ok((await names()).length >= 2); assert.ok(apart(await names())); assert.ok(await page.evaluate(() => scrollY) < 5, 'the map stays in view');
+  await page.locator('main header select[name=county]').selectOption('kiowa-1867'); await page.getByRole('button', { name: 'Show tree' }).click(); await page.waitForURL('**county=kiowa-1867**');
+  await page.goto(new URL('/county-family-tree?county=harvey#family-name', origin).href); await page.locator('#family-name').waitFor({ state: 'visible' });
+  assert.deepEqual(errors, []);
 });

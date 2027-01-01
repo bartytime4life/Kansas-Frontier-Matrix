@@ -6,6 +6,7 @@ import { COUNTY_PAGES, countyPath, number } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { countyPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
+import { LabControls, LabEnd, LabOpening, LabPart, LabPicture, LabSay } from "../labs/lab-frame.jsx";
 import { PickSelect } from "../pick-select";
 import { BirthMap, FamilyMap, FamilyTreeChart, FamilyTreeList } from "./family-tree";
 import styles from "./family-tree.module.css";
@@ -58,12 +59,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const picked = familyCounty(typeof asked === "string" ? asked : undefined), county = picked ?? familyCounty(EXAMPLE)!;
   const { id, name, parents, openLand } = county, younger = children(id), merged = tookIn(id), others = otherLives(county), alone = !ancestors(id).size && !younger.length;
   const counts = originCounts(), { boundaries } = COUNTY_HISTORY_SOURCE, page = county.ended ? undefined : PAGES.get(county.fips!);
-  return <main className={`kfm-look ${explore.page}`}>
-    <div className={styles.wide}>
-      <p className={explore.kicker}>1855 TO TODAY</p>
-      <h1>County family tree</h1>
-      <p>Many Kansas counties were cut from older ones. Pick a county to see which counties it was created from and which were later created from it.</p>
-      <form key={id} className={styles.form} action="/county-family-tree">
+  const gave = younger.length === 0 ? "No county was cut from it." : `${plural(younger.length, "county was", "counties were")} later cut from it.`;
+  return <main className={`kfm-look ${explore.page} ${explore.pictured}`}><div className={explore.frame}>
+    <LabOpening question="Which counties was yours cut from?">
+      <LabPicture kansas note={<span className={styles.key}><span><i className={styles.keySelf} />{name}{county.ended && ", no longer a county"}</span>{parents.length > 0 && <span><i className={styles.keyOlder} />Older, it came from these</span>}{younger.length > 0 && <span><i className={styles.keyYounger} />Younger, cut from it</span>}</span>}><FamilyMap id={id} counties={IDS} /></LabPicture>
+      <LabSay>{origin(county)} {gave}</LabSay>
+      <LabControls>
+      <form key={id} className={styles.pick} action="/county-family-tree">
         <label>County
           <PickSelect name="county" defaultValue={id}>
             <optgroup label="Today's counties">{TODAY.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
@@ -72,9 +74,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
         </label>
         <button type="submit">Show tree</button>
       </form>
-
-      <section className={styles.panel} aria-labelledby="family-name">
-        <h2 id="family-name">{name} County{county.ended && `, ${lifeYears(county)}`}</h2>
+      </LabControls>
+    </LabOpening>
+    <LabPart title={`The ${name} tree`} hint="Who gave how much land" open><div className={styles.wide}>
+      <section aria-labelledby="family-name">
+        <h3 id="family-name">{name} County{county.ended && `, ${lifeYears(county)}`}</h3>
         <p>{origin(county)} {ending(county)}</p>
         <p>{younger.length === 0 ? "No county was created from it." : `${plural(younger.length, "county was", "counties were")} later created from it.`}
           {merged.length > 0 && <> It also took in land from {merged.length === 1 ? "a dissolved county" : "dissolved counties"}: {merged.map((item, i) => <span key={item.id}>{i > 0 && ", "}{to(item.id, item.name)} in {year(item.ended!)}</span>)}.</>}
@@ -90,32 +94,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
           <li className={styles.chartOnly}>Thicker line: more of the new county&rsquo;s first land</li>
         </ul>}
       </section>
-
-      <div className={styles.maps}>
-        <section className={styles.panel} aria-labelledby="birth-map">
+    </div></LabPart>
+    <LabPart title={`${name} when it was created`} hint={year(county.born)}><div className={styles.wide}>
+      <section aria-labelledby="birth-map">
           <h3 id="birth-map">{name} when it was created, {year(county.born)}</h3>
           <BirthMap id={id} />
           {parents.length > 0 && <ol className={styles.numbered}>{parents.map(parent => <li key={parent.id}>{to(parent.id, parent.name)}{parent.name !== familyCounty(parent.id)!.name && ` (later ${familyCounty(parent.id)!.name})`}: {percent(parent.share)}{parent.share < 0.995 && " of the first area"}</li>)}</ol>}
           <p className={styles.law}>The yellow line is the first boundary, about {number(county.areaSqMi)} square miles. {parents.length > 0 && "Blue is the older counties as they were the day before. "}{openLand && "Land with no blue was in no county. "}Thin lines are today&rsquo;s counties.</p>
           <p className={styles.law}>The atlas says: &ldquo;{readableChange(county.change)}&rdquo; {county.citation}</p>
         </section>
-        <section className={styles.panel} aria-labelledby="family-map">
-          <h3 id="family-map">{name}&rsquo;s family on today&rsquo;s map</h3>
-          <FamilyMap id={id} counties={IDS} />
-          <p className={styles.law}>Pick any county to see its tree. Dissolved counties are not on this map.</p>
-          {page && <p className={styles.law}><Link href={page}>Open the {name} County page →</Link></p>}
-        </section>
-      </div>
-    </div>
-    <article className={explore.article}>
-      <h2>The largest families</h2>
+    </div></LabPart>
+    <LabPart title="The largest families" hint="Which counties were cut up most"><div className={explore.article}>
       <ul className={styles.families}>{largestFamilies(3).map(({ county: item, count }) => <li key={item.id}>{to(item.id, item.ended ? `${item.name}, ${lifeYears(item)}` : item.name)}: {count} counties created from it</li>)}</ul>
       <p>Of today&rsquo;s {counts.total} counties, {counts.first} date from the first law in {year(FAMILY[0].born)}. Another {counts.fromCounties} were created entirely from older counties, {counts.open} from land in no county, and {counts.mixed} from both. A county that was dissolved and created again is counted by its latest creation.</p>
-      <h2>How to read this</h2>
+    </div></LabPart>
+    <LabPart title="Sources and method"><div id="family-sources" className={explore.article}>
       <p>The tree covers how counties were created. Counties also traded land after they were created, and those trades are not in the tree. The county pages list every boundary change.</p>
       <p>The atlas names the older counties. The shares are measured here by laying each new county&rsquo;s first boundary over the boundaries of the day before, so read them as close estimates.</p>
       <p>&ldquo;In no county&rdquo; does not mean empty. Much of this land was home to Native nations, and county lines say nothing about who owned it or lived there. See the <Link href="/labs/treaty-lands">treaty map and timeline</Link>.</p>
       <p>Boundaries: <a href={boundaries.url}>{boundaries.title}</a>, {boundaries.publisher}, <a href={boundaries.termsUrl}>free for any lawful use</a>. The drawings are simplified from the atlas.</p>
-    </article>
-  </main>;
+    </div></LabPart>
+    <LabEnd>{page && <Link href={page}>The {name} County page</Link>}<Link href="/labs/treaty-lands">Treaty map and timeline</Link></LabEnd>
+  </div></main>;
 }

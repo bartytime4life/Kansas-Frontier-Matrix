@@ -63,13 +63,18 @@ export function BirthMap({ id }: { id: string }) {
   </svg>;
 }
 
-/** Today's counties, each a link, with the chosen county's relatives picked out. */
+/** Today's counties, each a link, with the chosen county's relatives picked out and named. A touch stays at the top of the page. */
 export function FamilyMap({ id, counties }: { id: string; counties: ReadonlyMap<string, string> }) {
   const chosen = county(id), older = new Set([...ancestors(id)].map(other => county(other)).filter(other => !other.ended).map(other => other.fips)), younger = new Set(children(id).filter(({ county: item }) => !item.ended).map(({ county: item }) => item.fips));
-  return <svg className={styles.picker} viewBox={`0 0 ${KANSAS_MAP.width} ${KANSAS_MAP.height}`} role="group" aria-label="Map of today's Kansas counties. Pick one to see its tree.">
-    {KANSAS_MAP.counties.map(({ fips, name, path }) => {
-      const tone = !chosen.ended && chosen.fips === fips ? styles.self : older.has(fips) ? styles.older : younger.has(fips) ? styles.younger : "";
-      return <Link key={fips} href={familyPath(counties.get(fips)!)} prefetch={false} tabIndex={-1} aria-label={name}><path d={path} className={tone}><title>{name}</title></path></Link>;
-    })}
+  const toneOf = (fips: string) => !chosen.ended && chosen.fips === fips ? styles.self : older.has(fips) ? styles.older : younger.has(fips) ? styles.younger : "", born = chosen.ended ? eraPaths.get(chosen.version) : undefined;
+  // On a phone a name is as wide as three counties, so a name that would run into another is left to the tree below.
+  const near = new Set(chosen.parents.map(parent => county(parent.id).fips)), rank = (fips: string) => fips === chosen.fips ? 0 : near.has(fips) ? 1 : younger.has(fips) ? 2 : 3;
+  const names = KANSAS_MAP.counties.filter(({ fips }) => toneOf(fips)).sort((a, b) => rank(a.fips) - rank(b.fips)).map(({ fips, name, label: [x, y] }) => ({ fips, x, y, short: name.replace(/ County$/, "") }));
+  const clear = (size: number) => { const kept: typeof names = []; for (const item of names) if (kept.every(other => Math.abs(other.y - item.y) > size * 1.07 || Math.abs(other.x - item.x) > (other.short.length + item.short.length) * size * .3)) kept.push(item); return new Set(kept); };
+  const phone = clear(35), small = clear(43);
+  return <svg className={styles.picker} viewBox={`0 0 ${KANSAS_MAP.width} ${KANSAS_MAP.height}`} role="group" aria-label={`Map of today's Kansas counties with the family of ${chosen.name} picked out. Use the list below to choose another county.`}>
+    {KANSAS_MAP.counties.map(({ fips, name, path }) => <Link key={fips} href={familyPath(counties.get(fips)!).replace(/#.*/, "")} prefetch={false} scroll={false} tabIndex={-1} aria-label={name}><path d={path} className={toneOf(fips)}><title>{name}</title></path></Link>)}
+    {born && <path d={born.path} className={styles.was} />}
+    {names.map(item => <text key={item.fips} x={item.x} y={item.y} className={styles.relative} data-from={small.has(item) ? undefined : phone.has(item) ? "phone" : "wide"}>{item.short}</text>)}
   </svg>;
 }

@@ -30,6 +30,10 @@ Latest Kansas numbers, the Surveyors' field notes and Historic places followed i
 - The field notes open on a real page with one line outlined, ready to type. Three checked pages take turns by day. A page the visitor began comes first.
 - Historic places draws one dot for each listing, and reads `?county=`. Anything the National Register lists as a "site" is left out, because
   some are archaeological (`scripts/prepare-historic-places.mjs`).
+- Frontier trails draws the Park Service's own lines over the counties, and reads `?trail=` (`scripts/prepare-trails-map.mjs`). A cattle trail is
+  always dashed, because it is a route that was studied and not an official trail.
+- The county family tree is drawn on the server, and a tap on a county is an ordinary link. A name that would run into another one on a phone is left to the tree below.
+- Downtown Garden City shows its whole sheet, because the sentence counts every building on it.
 - A calculator starts with an example, and says that it is one.
 
 ## The pictures
