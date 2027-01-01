@@ -210,7 +210,7 @@ test("production Node handler serves the event mixer and navigable cited researc
   const {default: handler}=await import(new URL("../dist/server/index.js",import.meta.url));
   const response=await handler(new Request("http://localhost/observatory"));assert.equal(response.status,200);
   const html=await response.text();
-  for(const label of ["Event Observatory","Layer an event","Show Radar reflectivity","Show Smoke footprint","Show Fauna occurrences","Resource-map symbols","Shared event clock"]) assert.match(html,new RegExp(label,"i"));
+  for(const label of ["Event Observatory","Layer an event","Show Radar reflectivity","Show Smoke footprint","Show Fauna occurrences","Resource-map symbols","Time on the map"]) assert.match(html,new RegExp(label,"i"));
   assert.ok(!/checked=""[^>]*aria-label="Loop"/.test(html));
   const sources=await handler(new Request("http://localhost/observatory/sources"));assert.equal(sources.status,200);const report=await sources.text();
   assert.match(report,/Sources and references/);assert.match(report,/Sources and method/);assert.doesNotMatch(report,/github\.com|drive\.google|notion\./);

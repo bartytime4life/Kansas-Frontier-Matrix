@@ -29,6 +29,9 @@ async function harness(fetcher = async () => new Response(JSON.stringify(catalog
   const modelHarness = await componentHarness('app/history-research-model.ts', { './bounded-json': bounded }, { fetch: (...args) => { calls.push(args); return fetcher(...args); } });
   const h = await componentHarness('app/history/people-events/page.tsx', {
     '../../scientific-report':scientific,'../../history-research-model': modelHarness.exports, '../../downloads/workspace.module.css': { default: css }, '../../history-research.module.css': { default: css },
+    '../../explore/explore.module.css': { default: css }, './years-line.module.css': { default: css }, './years-line': { YearsLine: 'years-line', YearsKey: 'years-key' },
+    './years.generated.json': { default: JSON.parse(await readFile('app/history/people-events/years.generated.json', 'utf8')) },
+    '../../labs/lab-frame.jsx': Object.fromEntries(['LabControls', 'LabEnd', 'LabOpening', 'LabPart', 'LabPicture', 'LabSay'].map(name => [name, name])),
   });
   return { calls, h, render: () => { const tree = h.render(h.exports.default, {}); h.commit(); return tree; }, dispose: () => { h.dispose(); modelHarness.dispose(); } };
 }
@@ -217,4 +220,34 @@ test('settler and booster texts carry a perspective note and stay listed', async
     assert.match(content(notes[0]), /Settler or booster account ?\. .*Check facts against other records/);
     assert.equal(entries(tree).length, 30);
   } finally { dispose(); }
+});
+
+test('a year is the first whole one an entry states, and an unknown one is never guessed', () => {
+  for (const [date, year] of [['1861–1865', 1861], ['born 1954', 1954], ['24 May 1824 – 5 Oct 1894', 1824], ['1904-07-05', 1904], ['1890s', 1890], ['born ca. 1966', 1966], ['1650-1750', 1650], ['1853-19??', 1853],
+    ['18??-1890', null], ['??-1851', null], ['??-1867?', null], ['17th century', null], ['World War II', null], ['1450', 1450], ['Apr 100 – 143', 100],
+    ['14000 BCE', -14000], ['6000-10,000 BC', -6000], ['6000-AD 1', -6000], ['AD 1-900', 1], ['900-1500 AD', 900], ['', null], [null, null]]) assert.equal(model.firstStatedYear(date), year, String(date));
+  assert.deepEqual(['14000 BCE', '1799', '1800', '1809', '1810', null].map(date => model.historyYears({ date })), ['before', 'before', '1800', '1800', '1810', 'none']);
+  assert.deepEqual(['all', 'none', 'before', '1860'].map(model.historyYearsLabel), ['All years', 'No year given', 'Before 1800', '1860 to 1869']);
+});
+
+test('the saved counts behind the picture are the list’s own, and add up', async () => {
+  const { peopleEventsYears, written } = await import('../scripts/prepare-people-events-years.mjs');
+  const saved = await readFile('app/history/people-events/years.generated.json', 'utf8'), data = JSON.parse(saved);
+  assert.equal(saved, written(await peopleEventsYears()), 'run scripts/prepare-people-events-years.mjs after the list changes');
+  assert.equal(data.groups.reduce((sum, group) => sum + group.people + group.events + group.topics, 0), data.dated);
+  const parsed = await model.readHistoryResearchCatalog(new Response(await readFile('public/history/people-events.json')));
+  const shown = model.filterHistoryResearch(parsed, '', 'all', 'all'); assert.equal(shown.length, data.entries);
+  for (const group of data.groups) assert.equal(shown.filter(record => model.historyYears(record) === group.id).length, group.people + group.events + group.topics, group.id);
+});
+
+test('choosing years filters the list with the other filters, and clearing brings every year back', async () => {
+  const p = await harness(); p.render(); await settle(); let tree = p.render();
+  const line = () => findNode(tree, node => node.type === 'years-line');
+  button(tree, 'Next entries').props.onClick(); tree = p.render();
+  line().props.onChange('1900'); tree = p.render();
+  assert.equal(entries(tree).length, 1); assert.match(content(entries(tree)[0]), /Kansas entry 0/); assert.match(content(tree), /such as Kansas entry 0/);
+  field(tree, 'history-research-years').props.onChange({ target: { value: 'none' } }); tree = p.render();
+  assert.match(content(tree), /66 matching entries/); assert.equal(line().props.years, 'none');
+  button(tree, 'Clear filters').props.onClick(); tree = p.render(); assert.match(content(tree), /67 matching entries/); assert.equal(line().props.years, 'all');
+  p.dispose();
 });

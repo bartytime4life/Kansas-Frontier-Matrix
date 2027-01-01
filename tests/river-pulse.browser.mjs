@@ -428,6 +428,7 @@ test('Observatory commits without reference tiles and keeps Ask KFM clear of the
   await p.wait("document.querySelector('dialog[open][aria-label=\"KFM page assistant\"]')", 'assistant opened');
   await p.activate('[aria-label="Close page assistant"]');
   await p.wait("!document.querySelector('dialog[open]')", 'assistant closed');
+  await p.activate('.event-map-toolbar [data-opens="more"]'); // Where the lesser tools wait on a phone.
   await p.activate('#event-lanes-toggle');
   await p.wait("document.querySelector('.event-support-tracks')", 'expanded lanes');
   for (const fraction of [0, 0.5, 1]) {
@@ -452,6 +453,7 @@ test('Observatory calendar requests the whole day before seeking outside a loade
     select.value = '24';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
+  await p.activate('.event-map-toolbar [data-opens="dates"]');
   await p.activate('[aria-controls="archive-calendar"]');
   await p.wait("document.querySelectorAll('.event-calendar-cell').length === 168", 'all seven days');
   assert.equal(await p.evaluate("document.querySelector('.event-query select').value"), '24');

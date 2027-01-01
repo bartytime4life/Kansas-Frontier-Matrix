@@ -155,3 +155,36 @@ export function filterHistoryResearch(catalog: HistoryResearchCatalog, query: st
 export function historyResearchKnowledgeLink(title: string): string {
   return `/knowledge?term=${encodeURIComponent(title.slice(0, 80))}`;
 }
+
+/** The years an entry can be filed under: 'before' for anything earlier than 1800, the first year of a ten-year group, or 'none'. */
+export const HISTORY_FIRST_GROUP = 1800;
+/**
+ * The first whole year written in an entry's own date, with years before the common era below zero. A date that opens with an
+ * unknown year, such as "18??-1890" or "??-1851", stays unknown, and so does one in words, such as "19th Century".
+ */
+export function firstStatedYear(date: string | null): number | null {
+  if (!date || /^[^\d?]*\d{0,3}\?\?/.test(date)) return null;
+  const era = /(\d[\d,]*)[^\d]*(?:[\d,]+\s*)?\bBCE?\b|(\d+)\s*-\s*AD\b/.exec(date);
+  if (era) return -Number((era[1] ?? era[2]).replaceAll(",", ""));
+  const common = /\bAD\s*(\d+)|(\d+)\s*(?:-\s*\d+\s*)?\bAD\b/.exec(date);
+  if (common) return Number(common[1] ?? common[2]);
+  const found = /(?<!\d)(?:1\d|20)\d\d(?!\d)/.exec(date) ?? /(?<!\d)\d{3}(?!\d)/.exec(date);
+  return found ? Number(found[0]) : null;
+}
+export function historyYears(record: Pick<HistoryResearchRecord, "date">): string {
+  const year = firstStatedYear(record.date);
+  return year === null ? "none" : year < HISTORY_FIRST_GROUP ? "before" : String(Math.floor(year / 10) * 10);
+}
+export interface HistoryYearGroup { id: string; people: number; events: number; topics: number }
+/** What the page's opening picture counts: the entries the list shows by itself, so Ranker and fictional ones are left out. */
+export function countHistoryYears(records: readonly HistoryResearchRecord[]): { entries: number; dated: number; groups: HistoryYearGroup[] } {
+  const shown = records.filter(record => !hiddenByDefault(record)), groups = new Map<string, HistoryYearGroup>();
+  const blank = (id: string): HistoryYearGroup => ({ id, people: 0, events: 0, topics: 0 });
+  const years = shown.map(historyYears), tens = years.map(Number).filter(Number.isFinite);
+  if (years.includes("before")) groups.set("before", blank("before"));
+  // Ten years with no entry keep their empty place on the line.
+  for (let ten = HISTORY_FIRST_GROUP; ten <= Math.max(...tens); ten += 10) groups.set(String(ten), blank(String(ten)));
+  shown.forEach((record, index) => { const group = groups.get(years[index]); if (group) group[record.kind === "person" ? "people" : record.kind === "event" ? "events" : "topics"]++; });
+  return { entries: shown.length, dated: years.filter(year => year !== "none").length, groups: [...groups.values()] };
+}
+export const historyYearsLabel = (id: string) => id === "all" ? "All years" : id === "none" ? "No year given" : id === "before" ? `Before ${HISTORY_FIRST_GROUP}` : `${id} to ${Number(id) + 9}`;

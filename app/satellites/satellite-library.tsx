@@ -245,7 +245,7 @@ export default function SatelliteLibrary() {
       active = false; window.clearTimeout(timeout); resize?.disconnect();
       if (instance) {
         if (rasterRef.current?.map === instance) { rasterGeneration.current += 1; rasterRef.current.dispose(); }
-        instance.off("load", onLoad); instance.off("moveend", onMoveEnd); instance.off("error", onError); instance.off("webglcontextlost", onContextLost);
+        instance.off("style.load", onLoad); instance.off("load", onLoad); instance.off("moveend", onMoveEnd); instance.off("error", onError); instance.off("webglcontextlost", onContextLost);
         if (mapRef.current === instance) mapRef.current = null;
         instance.remove();
       }
@@ -287,7 +287,8 @@ export default function SatelliteLibrary() {
       mapRef.current = instance;
       instance.addControl(new runtime.NavigationControl({ showCompass: false }), "top-right");
       instance.addControl(new runtime.ScaleControl({ unit: "metric" }), "bottom-left");
-      instance.on("load", onLoad); instance.on("moveend", onMoveEnd); instance.on("error", onError); instance.on("webglcontextlost", onContextLost);
+      // The satellite picture does not wait for the street names beneath it, which can be slow or missing.
+      instance.on("style.load", onLoad); instance.on("load", onLoad); instance.on("moveend", onMoveEnd); instance.on("error", onError); instance.on("webglcontextlost", onContextLost);
       resize = new ResizeObserver(() => { if (isCurrent()) instance?.resize(); });
       resize.observe(mapContainer.current);
     }).catch(() => fail("This browser could not start the satellite map. Restart it or continue with the provider links below."));
@@ -426,7 +427,7 @@ export default function SatelliteLibrary() {
     const session: PlaybackSession = { generation: ++playbackGeneration.current, layerId, periods: playbackPlan, index: 0, loadedTime: null, timer: undefined };
     playbackRef.current = session; showPlaybackFrame(session, 0);
   };
-  const imageStatus = loading ? "Checking provider dates…" : availabilityError ? "Satellite imagery unavailable" : mapError ? "Map unavailable in this browser" : !mapReady ? "Preparing the map…" : imageState === "partial" ? "Coverage incomplete or unavailable" : imageState === "loaded" ? "Source image loaded · coverage may contain gaps" : selectedTime ? "Loading the selected period…" : "Choose an available period";
+  const imageStatus = loading ? "Checking provider dates…" : availabilityError ? "Satellite imagery unavailable" : mapError ? "No map yet" : !mapReady ? "Preparing the map…" : imageState === "partial" ? "Coverage incomplete or unavailable" : imageState === "loaded" ? "Source image loaded · coverage may contain gaps" : selectedTime ? "Loading the selected period…" : "Choose an available period";
 
   return <main className={`kfm-look ${styles.library}`}>
     <header className={`kfm-start ${styles.header}`}>
@@ -438,21 +439,23 @@ export default function SatelliteLibrary() {
         <div className={styles.mapHeading}><span>{layer.group}</span><h2>{layer.title}</h2>{layer.archive && <span className={styles.archive}>Historical archive</span>}</div>
         <div className={styles.mapFrame}>
           <div className={styles.map} ref={mapContainer} role="region" aria-label={`${layer.title} satellite map over Kansas`} />
-          <div className={styles.mapDate}><span>Picture date</span><strong>{selectedTime ? satelliteTimeLabel(layer, selectedTime) : loading ? "Checking available dates…" : "Date unavailable"}</strong></div>
+          <div className={styles.mapDate}><span className={styles.onPhone}>{layer.title}</span><span className={styles.onComputer}>Picture date</span><strong>{selectedTime ? satelliteTimeLabel(layer, selectedTime) : loading ? "Checking available dates…" : "Date unavailable"}</strong></div>
           <button type="button" className={styles.fit} disabled={!mapReady} onClick={() => mapRef.current?.fitBounds(KANSAS_BOUNDS, { padding: 35, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450 })}>Fit Kansas</button>
-          {mapError && <div className={styles.mapFallback}><strong>At the source</strong><p>{mapError}</p><button type="button" onClick={restartMap}>Restart map</button><a href={worldviewUrl} target="_blank" rel="noreferrer">View in NASA Worldview ↗</a></div>}
+          {mapError && <div className={styles.mapFallback}><strong>The map didn’t start</strong><p>{mapError}</p><button type="button" onClick={restartMap}>Restart map</button><a href={worldviewUrl} target="_blank" rel="noreferrer">View in NASA Worldview ↗</a></div>}
         </div>
-        <div className={styles.mapStatus} role="status" aria-live="polite" aria-atomic="true" data-state={availabilityError || mapError || imageState === "partial" ? "warning" : "default"}><i aria-hidden="true" /><span>{imageStatus}</span>{imageState === "partial" && <button type="button" onClick={retryImage}>Retry imagery</button>}</div>
+        <div className={styles.mapStatus} role="status" aria-live="polite" aria-atomic="true" data-state={availabilityError || mapError || imageState === "partial" ? "warning" : "default"}><i aria-hidden="true" /><span>{imageStatus}</span>{imageState === "partial" && <><button type="button" onClick={retryImage}>Retry imagery</button>{timeIndex > 0 && <button type="button" onClick={() => chooseTime(validAvailability!.times[timeIndex - 1])}>Show the picture before</button>}</>}</div>
+        {availabilityError && <Notice kind="error" title="The satellite dates can't be loaded right now" actions={<><button type="button" onClick={() => checkDates(true)}>Check dates again</button><a href={worldviewUrl} target="_blank" rel="noreferrer">Open provider viewer ↗</a></>}>{availabilityError}</Notice>}
         <p className={`kfm-small ${styles.coverageNote}`}>Blank areas can be clouds, or places the satellite missed. They do not mean nothing was there.{basemapError && " Some street names are unavailable; the Kansas outline remains visible."}</p>
         <div className={styles.timeline}>
           <label className={styles.field} htmlFor="satellite-date"><span>Source date / period</span><select id="satellite-date" value={selectedTime} disabled={!validAvailability || loading} onChange={event => chooseTime(event.target.value)}>{!selectedTime && <option value="">{loading ? "Checking dates…" : "No verified date"}</option>}{validAvailability && [...validAvailability.times].reverse().map(date => <option key={date} value={date}>{satelliteTimeLabel(layer, date)}</option>)}</select></label>
           <div className={styles.dateButtons}><button type="button" disabled={!validAvailability || timeIndex <= 0 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex - 1])} aria-label="Previous available satellite period">← Previous</button><button type="button" disabled={!validAvailability || timeIndex < 0 || timeIndex >= validAvailability.times.length - 1 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex + 1])} aria-label="Next available satellite period">Next →</button></div>
         </div>
+        <details className={styles.more}><summary>Play the days, check for newer ones, or send this view</summary>
         <div className={styles.playback}><div className={styles.playbackControls}><button type="button" onClick={playHistory} disabled={!playbackProgress?.running && (loading || !mapReady || Boolean(mapError) || Boolean(availabilityError) || imageState === "partial" || playbackPlan.length < 2)} aria-pressed={Boolean(playbackProgress?.running)}>{playbackProgress?.running ? "Pause" : "Play history"}</button><label htmlFor="satellite-playback-count">Recent periods<select id="satellite-playback-count" value={playbackCount} onChange={event => { const count = Number(event.target.value); if (SATELLITE_PLAYBACK_COUNTS.some(value => value === count)) { pausePlayback(); setPlaybackCount(count); } }}>{SATELLITE_PLAYBACK_COUNTS.map(count => <option key={count} value={count}>Up to {count}</option>)}</select></label><span role="status" aria-live="polite" aria-atomic="true">{playbackProgress?.running ? `Frame ${playbackProgress.index + 1} of ${playbackProgress.total} · ${satelliteTimeLabel(layer, selectedTime)}` : playbackProgress?.message}</span></div><p>Each picture stays for 2 seconds. The days between pictures can differ.</p></div>
         <div className={styles.catalogCheck}><button type="button" onClick={() => checkDates(true)} disabled={loading} aria-busy={loading}>{loading ? "Checking dates…" : "Refresh dates"}</button><p>{validAvailability ? <>Provider catalog checked <time dateTime={validAvailability.checkedAt}>{validAvailability.checkedAt.slice(0, 19).replace("T", " ")} UTC</time></> : "Provider catalog has not been verified."}<span>This looks for newer dates.</span></p></div>
         <div className={styles.shareView}><button type="button" onClick={copyView} disabled={loading || !selectedTime || copyStatus === "copying"} aria-busy={copyStatus === "copying"}>Copy view link</button><span role="status" aria-live="polite">{copyStatus === "copying" ? "Copying view link…" : copyStatus === "copied" ? "View link copied." : copyStatus === "manual" ? "Select and copy the link below." : copyStatus === "unavailable" ? "The view link could not be prepared. Check the layer and date." : ""}</span>{copyFallback && <label>Satellite view link<input type="url" readOnly value={copyFallback} onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()} /></label>}</div>
+        </details>
         {dateNote && <p className={styles.inlineNote} role="status">{dateNote}</p>}
-        {availabilityError && <Notice kind="error" title="The satellite dates can't be loaded right now" actions={<><button type="button" onClick={() => checkDates(true)}>Check dates again</button><a href={worldviewUrl} target="_blank" rel="noreferrer">Open provider viewer ↗</a></>}>{availabilityError}</Notice>}
         {validAvailability && <p className={`kfm-small ${styles.dateNote}`}>{validAvailability.note} {validAvailability.times.length} recent advertised {validAvailability.times.length === 1 ? "period" : "periods"} available.</p>}
       </div>
 
