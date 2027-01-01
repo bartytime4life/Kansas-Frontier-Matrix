@@ -29,10 +29,11 @@ import { RAIN, RAIN_ENDS } from "./radar-colors";
 import { RadarTime } from "./radar-time";
 import { RoleAsks, RoleChoice, RoleKit } from "./role-kit";
 import { roleOf, type RoleAsk, type RoleTable } from "./roles";
-import type { ArriveScene, Named, Paint, Weather } from "./scene";
+import type { ArriveScene, Named, Paint, Tracks, Weather } from "./scene";
 import { NAMED, WARNED } from "./signs";
 import { big, isLive, LOOKS, NO_FIGURE, optionName, sourceIn, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
 import { deepestIn, townsOnLines, useCuts } from "./use-cuts";
+import { TRACK_KINDS, trackKind, yearWords } from "./tornadoes";
 import { useRadar } from "./use-radar";
 import { radarWords, strongestWind, warningsNow, windOf, windsNow, windWords } from "./weather";
 import styles from "./model.module.css";
@@ -174,6 +175,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const eraYears = useMemo(() => eras ? yearsRedrawn(eras, new Date(startedAt).getUTCFullYear()) : null, [eras, startedAt]);
   const years = topic === "history" ? eraYears : table?.years ?? null, at = !years ? 0 : seen.year === null ? years.length - 1 : Math.max(0, years.findLastIndex(value => value <= seen.year!)), newest = years?.at(-1) ?? 0, latest = !years || at === years.length - 1;
 
+  const twisting = topic === "weather" && shown === "tornadoes", paths = twisting ? table?.paths : undefined, yearNow = years?.[at];
+  const tracks = useMemo<Tracks | null>(() => paths && yearNow !== undefined ? { key: String(yearNow), list: paths[yearNow] ?? [] } : null, [paths, yearNow]);
   // The years play only when asked, one published year at a time, and stop at the newest or when the page is out of sight.
   const running = playing && !latest;
   useEffect(() => {
@@ -262,7 +265,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   }, [riversHref]);
   const riversShown = topic === null || topic === "water" || topic === "ground" && (shown === "now" || cutting);
   useEffect(() => { nearby.current = { said: new Set(names.map(item => item.name)), rivers: riversShown, full }; }, [names, riversShown, full]);
-  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, weather: weatherNow, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, weatherNow, cut, topic, riversShown, view, kit]);
+  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, weather: weatherNow, tracks, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, weatherNow, tracks, cut, topic, riversShown, view, kit]);
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
@@ -276,7 +279,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       const many = Object.values(live.values).filter(value => value >= (dry ? 1 : 0)).length, where = many === 105 ? "every county" : `${many} ${many === 1 ? "county" : "counties"}`;
       return dry ? many ? `${where[0].toUpperCase() + where.slice(1)} ${many === 1 || many === 105 ? "has" : "have"} drought over at least half of ${many === 1 || many === 105 ? "its" : "their"} land.` : "No county has drought over half of its land." : many ? `Smoke was drawn over ${where}.` : "No smoke was drawn over Kansas.";
     }
-    if (look) return failed.has(shown) ? "These figures didn’t load. Tap the choice again to try once more." : !table ? "Getting the figures." : !top || !lead ? "No county figures were published for this year." : top.value === 0 ? "None were recorded." : state !== null ? `${big(state)} ${look.unit} in all. ${lead.name} ${latest && shown === "people" ? "has the most" : look.most}.` : `${order.length < 105 ? `Of the ${order.length} counties with a figure, ${lead.name}` : lead.name} ${look.most}: ${look.say(top.value)}.`;
+    if (look) return failed.has(shown) ? "These figures didn’t load. Tap the choice again to try once more." : !table ? "Getting the figures." : tracks ? yearWords(years![at], tracks.list) : !top || !lead ? "No county figures were published for this year." : top.value === 0 ? "None were recorded." : state !== null ? `${big(state)} ${look.unit} in all. ${lead.name} ${latest && shown === "people" ? "has the most" : look.most}.` : `${order.length < 105 ? `Of the ${order.length} counties with a figure, ${lead.name}` : lead.name} ${look.most}: ${look.say(top.value)}.`;
     if (topic === "weather") return [radar.none ? "The radar isn’t available right now." : radar.missing && radar.time ? `The radar picture of ${kansasTime(Date.parse(radar.time))} didn’t come.` : radar.picture ? radarWords(radar.picture, radar.picture.time, radar.newest ? now : Date.parse(radar.picture.time)) : "Getting the latest radar picture.",
       alerts.failed && !alerts.data ? "Weather alerts aren’t available right now." : !alerts.data ? "Getting the latest alerts." : active.length ? `In force: ${[...new Set(active.map(alert => alert.event.toLowerCase()))].slice(0, 2).join(" and ")}.` : "No weather alert is in force."].join(" ");
     if (topic === "water") return flow.failed && !flow.data ? "River readings aren’t available right now." : "Each dot is a river gauge. A larger dot means more water moving past it.";
@@ -285,7 +288,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const temperatures = measured !== null ? `${stale ? "The last temperatures came in" : "Temperatures measured at airports, latest"} at ${when(measured, now)}.` : weather.failed ? "Temperatures aren’t available right now." : "", stretch = view === "flat" ? "" : `Hills are drawn ${OPENING_STRETCH} times taller than life.`;
   const gale = stormy && !stale ? strongestWind(records) : null;
   const note = !topic ? [temperatures, "Gold lights are towns.", gauges.length ? "Blue dots are river gauges." : flow.failed ? "River readings aren’t available right now." : "", stretch, view === "3d" ? "Drag to turn Kansas." : ""] : stormy ? [temperatures, gale ? gale.mph < 1 ? "The air is calm at every airport." : `Arrows point where the wind blows. The strongest is ${windWords(gale)}, at ${gale.place}.` : ""] : topic === "water" && shown === "now" ? [flow.data ? `Readings from the past day, checked at ${when(Date.parse(flow.data.retrievedAt), now)}.` : ""] : cutting ? ["The deepest log every 2 miles along the line. Depths are drawn more than 1,000 times deeper than life.", logs ? "Tap a stripe to drill there." : ""] : topic === "ground" && shown === "now" ? [stretch]
-    : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : look && table ? [`${look.basis}, ${years![at]}.`, look.after && years![at] > look.after.year ? look.after.more : look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them."] : [];
+    : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : tracks ? ["Each line joins a tornado’s reported start and end. A dot has no reported end.", "Fewer were reported in early years, so they are undercounted."] : look && table ? [`${look.basis}, ${years![at]}.`, look.after && years![at] > look.after.year ? look.after.more : look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them."] : [];
   const from = topic === null ? null : cutting ? { name: "Kansas Geological Survey", href: WELL_LOGS.href } : look ? (({ source: name, href }) => ({ name, href }))(sourceIn(look, years?.[at])) : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
   const windAt = (station?: string) => { const own = records.find(record => record.station === station); return own && own.windKt !== null ? windWords(windOf(own)) : null; };
   const answer = (fips: string) => { const place = spot(fips); return answerFor(fips, {
@@ -295,7 +298,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   // With a county chosen, the way to the Drill is on its card and opens at the county's middle.
   const middle = !picked ? null : cutting ? logs && map ? deepestIn(logs, map, picked) : null : shown === "deep" ? spot(picked) : null, pointed = onCut && cutting ? logAt(logs, onCut.place) : null, drill = middle ? `/field-lab${labSearch(placeState(middle.lon, middle.lat))}` : null;
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;
-  const legend = cutting ? [...KINDS.filter((_, kind) => kind !== UNCLEAR || logs?.some(log => log.layers.some(layer => layer[2] === UNCLEAR))).map(([name, color]) => [color, name] as const), [WATER, "Water level"] as const, [NO_LOG, "No log"] as const] : look && (table || live) ? [...look.steps.map(([, color, name]) => [color, name] as const), ...table && order.length < 105 ? [[NO_FIGURE, "No figure published"] as const] : []] : weatherNow ? [...weatherNow.warnings.named.size ? [[NAMED, "Named in an alert"] as const] : [], ...weatherNow.warnings.shapes.length ? [[WARNED, "Storm warning area"] as const] : []] : null, raining = Boolean(radar.picture?.any);
+  const legend = cutting ? [...KINDS.filter((_, kind) => kind !== UNCLEAR || logs?.some(log => log.layers.some(layer => layer[2] === UNCLEAR))).map(([name, color]) => [color, name] as const), [WATER, "Water level"] as const, [NO_LOG, "No log"] as const] : look && (table || live) ? [...look.steps.map(([, color, name]) => [color, name] as const), ...table && order.length < 105 ? [[NO_FIGURE, "No figure published"] as const] : [], ...tracks ? TRACK_KINDS.filter((_, kind) => tracks.list.some(track => trackKind(track[4]) === kind)) : []] : weatherNow ? [...weatherNow.warnings.named.size ? [[NAMED, "Named in an alert"] as const] : [], ...weatherNow.warnings.shapes.length ? [[WARNED, "Storm warning area"] as const] : []] : null, raining = Boolean(radar.picture?.any);
 
   // ---- Leaving. The county page takes over from the live land; a topic's colors would mean nothing there. ----
   const leave = () => { if (picked && !topic && view === "3d" && !moved) try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, scene.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
@@ -314,7 +317,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         <source media="(max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-tall.webp`} />
         <img src={`/arrive/${still}-wide.webp`} alt="" fetchPriority="high" />
       </picture>}</div>
-      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} cut={cut} onCut={place => touched.current(place, 0, 0, true)} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
+      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} tracks={tracks} cut={cut} onCut={place => touched.current(place, 0, 0, true)} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
     </div>
     {/* Every town here has its own county page and a place in the search, so these are left out of what is read aloud. */}
     <div className={styles.byName} ref={byName} hidden={view !== "3d"} aria-hidden="true" />

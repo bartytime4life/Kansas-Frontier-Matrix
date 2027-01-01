@@ -83,6 +83,14 @@ Every map with a line of years has a Play button. It starts at the first year wh
 - Arrows lie on the land at airports and point where the wind is going. Longer is stronger. A diamond is calm air, or wind without a steady direction. They are measured, so they don't drift.
 - An alert the Weather Service drew a shape for, such as a tornado warning, keeps that shape. Any other alert tints the counties it names. Tints lie under the rain, so they never change what its colors say.
 
+## Tornadoes
+
+*Weather* has a choice *Tornadoes*: every tornado the Storm Prediction Center recorded as starting in Kansas, 1950 to 2025, one year at a time. A line joins the reported start and end; it is not the damage it did. A tornado with no reported end is a dot, and no end is made up. Stronger ones are thicker and drawn last, so a weak one never hides them. Counties are tinted by how many touched them, which counts a long path in each county it crossed; the number in the title counts each tornado once.
+
+The page says that early years are undercounted. Ratings are called F before 2007 and EF from then on.
+
+`node scripts/prepare-tornado-paths.mjs` packs the paths from the Tornado Season lab's file (`public/labs-data/tornado-tracks-*.json`) into `app/arrive/tornado-paths.generated.json`. They travel with the subject's table from `/api/kansas-figures?id=tornadoes`, only when somebody chooses it (about 47 KB packed). Run the script again when that file changes.
+
 ## Turning it and coming closer
 
 A drag turns and tilts the land. The wheel or two fingers bring it closer, up to five times, around the pointer. Once closer, a drag moves it, and two fingers still turn it. A drag never chooses a county. The same things work from one small button, "Turn and come closer", which opens five more; on a small screen it makes way for a county's card. `app/arrive/hold.ts` holds the arithmetic.

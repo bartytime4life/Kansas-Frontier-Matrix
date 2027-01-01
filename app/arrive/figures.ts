@@ -17,6 +17,8 @@ import type { Era } from "./answers";
 import type { Table } from "./topics";
 import holes from "./deep-wells.generated.json";
 import wells from "./well-records.generated.json";
+import twisters from "./tornado-paths.generated.json";
+import type { Track } from "./tornadoes";
 
 const run = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, i) => first + i);
 const each = (make: (fips: string) => (number | null)[]) => Object.fromEntries(COUNTY_PAGES.map(({ fips }) => [fips, make(fips)]));
@@ -46,6 +48,8 @@ function build(): Record<string, Table> {
     levels: levels(),
     logs: { years: run(wells.years[0], wells.years[1]), by: wells.counties, state: null },
     deep: deep(sum),
+    // The state's figure is every tornado recorded, each once. A county's is every one that touched it, so a long path counts in each county it crossed.
+    tornadoes: { years: run(twisters.years[0], twisters.years[1]), by: twisters.counties, state: run(twisters.years[0], twisters.years[1]).map(year => (twisters.paths as unknown as Record<string, Track[]>)[year].length), paths: twisters.paths as unknown as Record<string, Track[]> },
     quakes: fromFirst({ years: run(...time.quakeYears), by: time.quakes, state: sum(time.quakes) }),
   };
 }

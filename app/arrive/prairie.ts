@@ -8,6 +8,7 @@ import type { Rivers } from "../light-table-model";
 import { drawn } from "../arrive-model";
 import { NO_LOG } from "./cuts";
 import { drawSigns } from "./signs";
+import { drawTracks, type Track } from "./tornadoes";
 
 type Three = typeof import("three");
 type Point = readonly [number, number];
@@ -173,6 +174,8 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
     /** One radar picture, or none. */
     rain(image: HTMLCanvasElement | null) { if (image) { const old = radar; radar = laid(image); uniforms.radar.value = radar; old.dispose(); } },
     /** Counties an alert names are tinted; an alert with its own shape is drawn in that shape. */
+    /** One year's tornado paths, on the sheet the alerts use: the two are never shown together. */
+    tracks(list: readonly Track[]) { drawTracks(signSheet, map.width, list, whole); signs.needsUpdate = true; },
     signs(named: Iterable<string>, shapes: readonly string[]) { drawSigns(signSheet, map.width, [...named].map(fips => outlines.get(fips)).filter(path => path !== undefined), shapes.map(shape => new Path2D(shape)), whole); signs.needsUpdate = true; },
     choose(fips: string | null) {
       const county = fips && map.counties.find(item => item.fips === fips); uniforms.chosen.value = county ? 1 : 0; if (!county) return;
