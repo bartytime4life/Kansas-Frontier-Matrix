@@ -249,3 +249,13 @@ test('History stops at every year the lines changed and at every story, each in 
   const at = id => stories.find(story => story.id === id).year; assert.deepEqual([at('bleeding-kansas'), at('nicodemus'), at('greensburg'), at('dust-bowl')], [1856, 1877, 2007, 1935]);
   assert.ok(JSON.stringify(stories).length < 3000, 'only a line of each story travels with the model');
 });
+
+test('the tour has five stops, each a view the address can name, and says nothing longer than two short sentences', async () => {
+  const { TOUR, TOUR_COUNTY } = await load('app/arrive/tour.ts');
+  assert.equal(TOUR.length, 5); assert.ok(COUNTY_PAGES.some(item => item.fips === TOUR_COUNTY)); assert.equal(TOUR.filter(stop => stop.county).length, 1);
+  for (const { say, to } of TOUR) {
+    const topic = TOPICS.find(item => item.id === to.topic); assert.ok(topic.options.includes(to.shown), say); assert.ok(say.length <= 90 && say.split('. ').length <= 2, say);
+    const address = toAddress({ ...START, ...to }, COUNTY_PAGES); assert.deepEqual(fromAddress(address, COUNTY_PAGES), { ...START, ...to }, 'a sent link opens the same stop');
+    if (to.year !== null) assert.ok(tables[to.shown].years.includes(to.year));
+  }
+});

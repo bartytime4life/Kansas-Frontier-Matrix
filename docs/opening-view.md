@@ -83,6 +83,12 @@ Every map with a line of years has a Play button. It starts at the first year wh
 - Arrows lie on the land at airports and point where the wind is going. Longer is stronger. A diamond is calm air, or wind without a steady direction. They are measured, so they don't drift.
 - An alert the Weather Service drew a shape for, such as a tornado warning, keeps that shape. Any other alert tints the counties it names. Tints lie under the rain, so they never change what its colors say.
 
+## Show me around
+
+The first screen has one button, *Show me around*. It walks five views (`app/arrive/tour.ts`): the wells falling, the tornadoes of 2007, one county close up, the cut, and the weather now. Each stop is a view the address can name, so Back, a sent link and Close all leave the visitor somewhere real. Nothing plays by itself: the visitor presses Next. A touch of the land ends the tour where it stands.
+
+The county stop shows the county this browser has kept, or Sedgwick. On a short phone the title gives its place to the sentence and stays for screen readers.
+
 ## Room on a phone
 
 Kansas is about twice as wide as it is tall, so on an upright phone the screen's width decides how large the land is, and room is left over above or below it. How much depends on the topic: some have a legend and a row of choices, and History has neither. So on an upright phone at least 641 points tall, the page measures the room between the words and the controls and stands the land in the middle of it (`--mid`, set in `model.tsx`). Shorter screens, a chosen county and the cut keep their own fitted places.

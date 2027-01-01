@@ -314,3 +314,21 @@ test('on a phone the land stands in the middle of the room between the words and
     assert.ok(Math.abs(above - below) <= 4, `${address}: ${above} above, ${below} below`); assert.ok(above > -2, `${address}: the land stays clear of the words`);
   }
 });
+
+test('Show me around walks five real views, goes back, and ends at a touch of the land', { timeout: 90000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }, { reducedMotion: 'reduce' }), tour = page.getByRole('group', { name: /^A short tour/ }), next = () => page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.goto(origin + '/kansas'); await ready(page); await page.getByRole('button', { name: 'Show me around' }).click();
+  await page.getByRole('heading', { level: 1, name: /^Water in the wells/ }).waitFor(); assert.equal(await tour.getAttribute('aria-label'), 'A short tour, stop 1 of 5'); assert.ok(await page.getByRole('button', { name: 'Back', exact: true }).isDisabled());
+  await page.getByRole('status').filter({ hasText: 'Press Play to watch.' }).waitFor(); await page.getByRole('button', { name: 'Play the years' }).waitFor();
+  await next(); await page.getByRole('heading', { level: 1, name: 'The tornadoes of 2007' }).waitFor(); assert.match(page.url(), /show=tornadoes&year=2007/);
+  await next(); await page.locator('[data-card] h2').getByText('Sedgwick County').waitFor(); await page.getByRole('button', { name: 'Show the whole state' }).waitFor();
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); await page.getByRole('heading', { level: 1, name: 'The tornadoes of 2007' }).waitFor(); assert.equal(await page.locator('[data-card]').count(), 0); await next();
+  await next(); await page.getByRole('heading', { level: 1, name: 'What lies under Kansas' }).waitFor(); assert.equal(await page.locator('[data-card]').count(), 0, 'the county is let go');
+  await next(); await page.getByRole('heading', { level: 1, name: 'Kansas weather, right now' }).waitFor(); await page.getByRole('button', { name: 'Done' }).waitFor();
+  // A touch of the land ends the tour and leaves the visitor where they are.
+  await page.mouse.move(640, 430); await page.mouse.down(); await page.mouse.up(); await tour.waitFor({ state: 'detached' }); await page.getByRole('heading', { level: 1, name: 'Kansas weather, right now' }).waitFor();
+  // On a small phone the sentence and the three buttons fit, and nothing scrolls sideways.
+  const small = await visit(t, { width: 320, height: 568 }, { reducedMotion: 'reduce' }); await small.goto(origin + '/kansas'); await ready(small); await small.getByRole('button', { name: 'Show me around' }).click();
+  await small.getByRole('status').filter({ hasText: 'Press Play to watch.' }).waitFor(); assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const row = await small.getByRole('group', { name: /^A short tour/ }).boundingBox(); assert.ok(row.height < 60, 'the buttons stay on one row'); await small.getByRole('button', { name: 'Close the tour' }).click(); await small.getByRole('heading', { level: 1, name: /^Water in the wells/ }).waitFor();
+});

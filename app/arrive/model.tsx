@@ -34,6 +34,7 @@ import { NAMED, WARNED } from "./signs";
 import { big, isLive, LOOKS, NO_FIGURE, optionName, sourceIn, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
 import { deepestIn, townsOnLines, useCuts } from "./use-cuts";
 import { TRACK_KINDS, trackKind, yearWords } from "./tornadoes";
+import { TOUR, TOUR_COUNTY } from "./tour";
 import { useRadar } from "./use-radar";
 import { radarWords, strongestWind, warningsNow, windOf, windsNow, windWords } from "./weather";
 import styles from "./model.module.css";
@@ -120,6 +121,14 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   // While the ground is cut, the line moves to the county that was chosen.
   const through = useCallback((fips: string) => { const own = latestSeen.current.shown === "cut" && map?.counties.find(item => item.fips === fips); return own && map ? { line: lineAt(map.at.lat - (own.label[1] - map.at.y) / map.at.perLat) } : {}; }, [map]);
   const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null, ...through(fips) }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go, through]);
+  // The short tour. Each stop is a view the address can name, so Back, a sent link and Close all leave the visitor somewhere real.
+  const [tour, setTour] = useState<number | null>(null), closer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopAt = (index: number) => {
+    const stop = TOUR[index]; clearTimeout(closer.current); setTour(index); setTown(null); setPanel(null); load(stop.to.shown);
+    go({ ...START, ...stop.to, picked: stop.county ? last ?? TOUR_COUNTY : null });
+    if (stop.county) closer.current = setTimeout(() => scene.current?.fill(true), 900);
+  };
+  const endTour = () => { clearTimeout(closer.current); setTour(null); };
   const choose = (id: TopicId, option?: string) => { const next = option ?? topicOf(id)!.options[0]; load(next); go({ topic: id, shown: next, year: id === topic ? seen.year : null }); };
   // Focus the newly visible heading in this commit. A later frame can steal focus from the next search.
   const pendingHeading = useRef(false);
@@ -321,8 +330,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     if (link.closest("[data-site-panel]")) event.stopPropagation(); write(); settle();
   };
 
-  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-weather={stormy || undefined} data-cut={cutting || undefined} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y, ...mid === null ? {} : { "--mid": `${mid}px` } } as React.CSSProperties}>
-    <div className={styles.stage} ref={stage}>
+  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-weather={stormy || undefined} data-cut={cutting || undefined} data-tour={tour === null ? undefined : true} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y, ...mid === null ? {} : { "--mid": `${mid}px` } } as React.CSSProperties}>
+    <div className={styles.stage} ref={stage} onPointerDown={tour === null ? undefined : endTour}>
       <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
         <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcSet={`/arrive/${still}-tall.avif`} />
         <source type="image/avif" media="not all and (max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-wide.avif`} />
@@ -341,8 +350,9 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     </div>
     <div className={styles.head} ref={head}>
       <div className={styles.bar}><nav aria-label="Site" onSubmitCapture={settle}><SiteMenu small /></nav><p className={styles.name}>{topic || picked ? <button type="button" onClick={home} aria-label="Kansas Frontier Matrix, back to the start">Kansas Frontier Matrix</button> : "Kansas Frontier Matrix"}</p><PlaceField ref={field} label="Find a county or town" counties={counties} towns={towns} last={picked ? null : last} onPick={choice => pick(choice.fips, choice.town)} /></div>
-      <div className={styles.words} ref={wordsBox}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{words}</p></div>
-      {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
+      <div className={styles.words} ref={wordsBox}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{tour === null ? words : TOUR[tour].say}</p>
+        {tour !== null && <div className={styles.tour} role="group" aria-label={`A short tour, stop ${tour + 1} of ${TOUR.length}`}><span aria-hidden="true">{tour + 1} of {TOUR.length}</span><button type="button" disabled={tour === 0} onClick={() => stopAt(tour - 1)}>Back</button>{tour < TOUR.length - 1 ? <button type="button" data-next onClick={() => stopAt(tour + 1)}>Next</button> : <button type="button" data-next onClick={endTour}>Done</button>}<button type="button" aria-label="Close the tour" onClick={endTour}>Close</button></div>}</div>
+      {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <><RoleChoice onPick={work} /><p className={styles.work}><button type="button" onClick={() => stopAt(0)}>Show me around</button></p></>}
     </div>
     {county && !toolsHere && <Card key={county.fips} still={!running} full={full} onFill={view === "3d" ? () => scene.current?.fill(!full) : null} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
     {county && role && toolsHere && <RoleKit key={`${role.id}-${county.fips}`} role={role} tables={roleTables} here={{ fips: county.fips, slug: county.slug, middle: spot(county.fips), name: county.name, figure: saying(answer(county.fips)) }} focus asks={asks} onChange={home} onClose={() => setPanel(null)} />}
