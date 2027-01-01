@@ -82,22 +82,24 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const mix3 = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const mixView = (a: View, b: View, t: number): View => [mix3(a[0], b[0], t), mix3(a[1], b[1], t), a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t];
   // ---- What a visitor's hand has done to the land: turned, tilted, brought closer, moved ----
-  let hand: Held = STRAIGHT, aim: Held = STRAIGHT, touching = false, straight = true, close = false, box = { x: 0, y: 0, width: 1 };
+  let hand: Held = STRAIGHT, aim: Held = STRAIGHT, touching = false, straight = true, close = false, box = { x: 0, y: 0, width: 1, /** The state itself as it is turned now, before it is brought closer. */ wide: 1, tall: 1 };
   /** How much taller than its usual box a turned state may stand, and still be clear of the words and the controls. */
   const TALLER = { wide: 1.28, tall: 1.25 } as const;
-  const reach = (next: Held, now = false) => { aim = keptIn(next, FRAMES[shape].at, box.width, box.width / FRAMES[shape].ratio); if (now || reduced) hand = aim; whole = null; const is = isStraight(aim), nearer = aim.near > 1.15; if (is !== straight || nearer !== close) { straight = is; close = nearer; host.dataset.held = String(!is); onHold({ moved: !is, close }); } wake(); };
+  const reach = (next: Held, now = false) => { aim = keptIn(next, FRAMES[shape].at, box.wide, box.tall); if (now || reduced) hand = aim; whole = null; const is = isStraight(aim), nearer = aim.near > 1.15; if (is !== straight || nearer !== close) { straight = is; close = nearer; host.dataset.held = String(!is); onHold({ moved: !is, close }); } wake(); };
   /** Brought closer already, a newly chosen county comes to the middle of the land's own space. */
   const centre = (fips: string) => {
     const near = hand.near; hand = aim = { ...aim, near: 1, x: 0, y: 0 }; stand(countyView(fips)); const [mx, my] = outlined(fips).middle, at = seen(mx, my, land.z(mx + cx, cy - my));
-    hand = aim = keptIn({ ...aim, near, x: (box.x - at.x) * near, y: (box.y - at.y) * near }, FRAMES[shape].at, box.width, box.width / FRAMES[shape].ratio); whole = null;
+    hand = aim = keptIn({ ...aim, near, x: (box.x - at.x) * near, y: (box.y - at.y) * near }, FRAMES[shape].at, box.wide, box.tall); whole = null;
   };
   /** The whole state, fitted to its box on the page. `shift` and `side` move it there from the middle of the screen, as shares of the screen. */
   const fitIn = (straight: Vec, x: number, y: number, width: number): View => {
     const at = turnedEye(straight, hand), own = seenFrom(at, edge.flatMap(([ex, ey]): Vec[] => [[ex - cx, cy - ey, land.z(ex, ey)], [ex - cx, cy - ey, uniforms.floor.value]])), room = (width / FRAMES[shape].ratio) * TALLER[shape];
     // Turned, the state is narrower and deeper, so it is fitted by its height as well. Closer is the same picture, larger.
-    box = { x, y, width }; const slope = Math.max((own.right - own.left) / Math.max(1, width), (own.high - own.low) / Math.max(1, room)) / hand.near;
+    const fitted = Math.max((own.right - own.left) / Math.max(1, width), (own.high - own.low) / Math.max(1, room)), slope = fitted / hand.near;
+    // Turned by a button, a state moved far to one side may now be narrower, so it is kept in reach here as well.
+    box = { x, y, width, wide: (own.right - own.left) / fitted, tall: (own.high - own.low) / fitted }; const moved = keptIn(hand, straight, box.wide, box.tall);
     const middle = [(own.left + own.right) / 2 / slope, (own.low + own.high) / 2 / slope];
-    return [at, [0, 0, 0], (2 * Math.atan((size.height * slope) / 2) * 180) / Math.PI, (y + hand.y + middle[1] - size.height / 2) / size.height, (x + hand.x - middle[0] - size.width / 2) / size.width];
+    return [at, [0, 0, 0], (2 * Math.atan((size.height * slope) / 2) * 180) / Math.PI, (y + moved.y + middle[1] - size.height / 2) / size.height, (x + moved.x - middle[0] - size.width / 2) / size.width];
   };
   const fit = (): View => { const box = frame.getBoundingClientRect(), around = host.getBoundingClientRect(); return fitIn(FRAMES[shape].at, box.left - around.left + box.width / 2, box.top - around.top + box.height / 2, box.width); };
   /** One county chosen, or a card without one: the whole state stays in sight beside the card and turns a little toward the county. */
@@ -175,11 +177,11 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   // One finger or the mouse turns the land. Once it is closer, the same drag moves it, and two fingers still turn it.
   const fingers = new Map<number, { x: number; y: number }>(); let pressed = { x: 0, y: 0 }, dragged = false;
   const inBox = (x: number, y: number) => { const around = canvas.getBoundingClientRect(); return [x - around.left - box.x, y - around.top - box.y] as const; };
-  const down = (event: PointerEvent) => { if (event.button || embedded && event.pointerType === "touch") return; if (!fingers.size) { pressed = { x: event.clientX, y: event.clientY }; dragged = false; } else dragged = true; fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); };
+  const down = (event: PointerEvent) => { if (event.button || embedded && event.pointerType === "touch") return; if (!fingers.size) { pressed = { x: event.clientX, y: event.clientY }; dragged = false; } else dragged = true; fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); /* A press let go outside the land still ends. */ try { canvas.setPointerCapture(event.pointerId); } catch { /* the pointer has gone */ } };
   const drag = (event: PointerEvent) => {
     const was = fingers.get(event.pointerId); if (!was) return; const here = { x: event.clientX, y: event.clientY };
     if (!dragged && Math.hypot(here.x - pressed.x, here.y - pressed.y) < (event.pointerType === "mouse" ? 4 : 9)) return;
-    if (!dragged || !touching) { dragged = touching = true; canvas.style.cursor = "grabbing"; onHover(null, 0, 0); try { canvas.setPointerCapture(event.pointerId); } catch { /* the pointer has gone */ } }
+    if (!dragged || !touching) { dragged = touching = true; canvas.style.cursor = "grabbing"; onHover(null, 0, 0); }
     const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1]; fingers.set(event.pointerId, here);
     if (other) {
       const long = (at: { x: number; y: number }) => Math.max(20, Math.hypot(at.x - other.x, at.y - other.y)), way = (at: { x: number; y: number }) => Math.atan2(at.y - other.y, at.x - other.x), twist = way(here) - way(was), [x, y] = inBox((here.x + other.x) / 2, (here.y + other.y) / 2), closer = zoomedAt(aim, long(here) / long(was), x, y);
@@ -194,7 +196,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     if (closer < 1 && aim.near <= 1 && !event.ctrlKey) return; event.preventDefault(); onHover(null, 0, 0); reach(zoomedAt(aim, closer, x, y));
   };
   const hold = (step: Step) => reach(stepped(aim, step));
-  const move = (event: PointerEvent) => { if (fingers.size) { drag(event); return; } if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : "grab"; onHover(fips, event.clientX, event.clientY); } };
+  const move = (event: PointerEvent) => { if (event.pointerType === "mouse" && !event.buttons && fingers.size) up(event); if (fingers.size) { drag(event); return; } if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : "grab"; onHover(fips, event.clientX, event.clientY); } };
   const leave = () => onHover(null, 0, 0), click = (event: MouseEvent) => { if (dragged) { dragged = false; return; } const fips = countyAt(event); if (fips) onPick(fips); };
   // A lost graphics context leaves a blank canvas: hand back to the flat map instead.
   const lost = (event: Event) => { event.preventDefault(); if (!disposed) onLost(); };
