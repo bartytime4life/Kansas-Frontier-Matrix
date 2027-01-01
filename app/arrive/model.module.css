@@ -159,3 +159,11 @@
 @media (max-width: 760px) and (min-height: 701px) { .model[data-weather] .words p { min-height: 5.600em; } }
 /* A small phone keeps the land clear of the words: the clock already says what the line's ends and the last sentence would. */
 @media (max-width: 760px) and (max-height: 700px) { .model[data-weather] :is(.ends, .note > span, .time button:disabled) { display: none; } .model[data-weather] .words p { font-size: 13px; } .model[data-weather]:not([data-picked=true]) .frame { top: calc(50% + 2px); } }
+/* Names that come as the land comes closer. A town's stands over its dot; a river's lies on the water, slanted and blue. */
+.byName { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; } .byName span { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s ease; } .byName [data-shown] { opacity: 1; }
+.byName b { position: absolute; transform: translate(-50%, calc(-100% - 4px)); font-size: 14px; line-height: 1.2; font-weight: 600; white-space: nowrap; text-shadow: 0 0 3px #10202f, 0 0 5px #10202f, 0 1px 8px #10202f; }
+.byName [data-nearby=town]::after { content: ""; position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #10202f; }
+.byName [data-nearby=river] b { transform: translate(-50%, -50%); font-size: 13px; font-style: italic; color: #a9e2ff; }
+.fill { position: absolute; right: 54px; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; } .fill:hover { background: rgb(255 255 255 / .14); } .fill svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card:has(.fill) h2 { padding-right: 84px; } .card[data-two=true] .fill { display: none; } .card[data-two=true]:has(.fill) h2 { padding-right: 0; }
+@media (prefers-reduced-motion: reduce) { .byName span { transition: none; } }

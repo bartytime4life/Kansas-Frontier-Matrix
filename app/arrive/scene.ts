@@ -5,7 +5,7 @@
 import { altitudeOf, drawn, gaugeLight, KANSAS_CENTRE, lightsOn, openingSky, sunFrom, towards, type ArriveMap, type Gauge, type Town } from "../arrive-model";
 import { countyHeights, LAND_STRETCH, ringsOf, unitsPerFoot, unpackHeights, zOf, type Grid } from "../light-table-ground";
 import { kmPerUnit, type Rivers } from "../light-table-model";
-import { held as heldAt, isStraight, keptIn, settled, STRAIGHT, turnedEye, zoomedAt, type Held, type Step, stepped } from "./hold";
+import { filling, NEAREST, held as heldAt, isStraight, keptIn, settled, STRAIGHT, turnedEye, zoomedAt, type Held, type Step, stepped } from "./hold";
 import { moonPosition } from "../moon";
 import edgePoints from "./edge.generated.json";
 import { FRAMES, OPENING_STRETCH, seenFrom, type FrameShape, type Vec } from "./frame";
@@ -18,13 +18,16 @@ export type Named = Readonly<{ id: string; lon: number; lat: number }>;
 export type ArriveState = Readonly<{ ms: number; picked: string | null; /** A second county, being compared. */ other: string | null; hover: string | null; names: readonly Named[]; gauges: readonly Gauge[]; /** What the land shows: nothing but itself, or a topic's colors. */ paint: Paint | null; /** The weather now: the radar's picture, the wind and the alerts. */ weather: Weather | null; rivers: boolean; lights: boolean; /** The card covers the right side, or the foot on a phone. */ card: boolean }>;
 export type Weather = Readonly<{ rain: HTMLCanvasElement | null; winds: readonly Wind[]; warnings: Warnings }>;
 export type Paint = Readonly<{ key: string; fills: Readonly<Record<string, string>>; shapes: readonly { path: string; fill: string }[] | null; blank: string }>;
-export type ArriveScene = Readonly<{ show: (state: ArriveState) => void; rivers: (records: Rivers) => void; /** What is on screen now, as an image address. */ picture: () => string; /** A turn or a move asked for with a button. */ hold: (step: Step) => void; dispose: () => void }>;
+export type ArriveScene = Readonly<{ show: (state: ArriveState) => void; rivers: (records: Rivers) => void; /** What is on screen now, as an image address. */ picture: () => string; /** A turn or a move asked for with a button. */ hold: (step: Step) => void; /** The chosen county fills its space, or the whole state comes back. */ fill: (on: boolean) => void; dispose: () => void }>;
 export type Spot = Readonly<{ x: number; y: number; shown: boolean }>;
+/** For names that only appear close up: where a place stands on the screen, and how many pixels one unit of the drawing takes. */
+export type Near = Readonly<{ near: number; scale: number; ready: boolean; where: (lon: number, lat: number) => Spot }>;
+export type FinerFile = GroundFile & Readonly<{ x: number; y: number }>;
 type GroundFile = Readonly<{ href: string; step: number; width: number; height: number }>;
 type Options = Readonly<{
   host: HTMLElement; /** The box on the page the state fills. */ frame: HTMLElement; map: ArriveMap; towns: readonly Town[]; ground: GroundFile; reduced: boolean;
-  onPick: (fips: string) => void; onHover: (fips: string | null, x: number, y: number) => void; onPlace: (names: readonly Spot[]) => void; onLost: () => void;
-  /** The land was turned or brought closer, or is back as it was. */ onHold: (now: { moved: boolean; close: boolean }) => void; /** The page belongs to another site, whose own scrolling comes first. */ embedded: boolean;
+  onPick: (fips: string) => void; onHover: (fips: string | null, x: number, y: number) => void; onPlace: (names: readonly Spot[], near: Near) => void; /** Where a county's own finer heights are. */ finer: (fips: string) => Promise<FinerFile>; onLost: () => void;
+  /** The land was turned or brought closer, or is back as it was. */ onHold: (now: { moved: boolean; close: boolean; full: boolean }) => void; /** The page belongs to another site, whose own scrolling comes first. */ embedded: boolean;
 }>;
 
 /** The one movement, in seconds from the start: light over the land, then the rivers, then the towns, then names and readings. */
@@ -33,7 +36,7 @@ export const BEATS = { light: [0, 2], rivers: [1.2, 2.5], towns: [2, 3.2], names
 const ASLEEP = 0.64, EAST = 640, WEST = -640, FLY = OPENING_STRETCH / LAND_STRETCH;
 const clamp = (value: number) => Math.min(1, Math.max(0, value)), soft = (t: number) => t * t * (3 - 2 * t), during = (t: number, [from, to]: readonly [number, number]) => soft(clamp((t - from) / (to - from)));
 
-export async function startArrive({ host, frame, map, towns, ground, reduced, onPick, onHover, onPlace, onLost, onHold, embedded }: Options): Promise<ArriveScene> {
+export async function startArrive({ host, frame, map, towns, ground, reduced, onPick, onHover, onPlace, onLost, onHold, embedded, finer }: Options): Promise<ArriveScene> {
   const [THREE, bytes] = await Promise.all([import("three"), fetch(ground.href).then(response => { if (!response.ok) throw new Error("The ground file did not load."); return response.arrayBuffer(); })]);
   const grid: Grid = { x: 0, y: 0, step: ground.step, width: ground.width, height: ground.height, feet: unpackHeights(new Uint8Array(bytes), ground.width, ground.height) };
   // The page's own sky shows through wherever there is no land.
@@ -80,7 +83,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
       fragmentShader: "varying float where; uniform float trace, force; uniform vec3 tint; void main() { float behind = trace - where; if (behind < 0.0) discard; float spark = exp(-behind * 40.0) * step(trace, 1.02); gl_FragColor = vec4(mix(tint, vec3(1.0), spark), force); }" });
     const line = new THREE.LineSegments(shape, material); line.frustumCulled = false; line.renderOrder = 5; line.visible = false; scene.add(line);
     const xs = rings.flat().map(p => p[0]), ys = rings.flat().map(p => p[1]), left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
-    return { line, material, middle: [(left + right) / 2 - cx, cy - (top + bottom) / 2] as const, size: Math.max(right - left, bottom - top) / 88, floor: zOf(countyHeights(grid, rings).low, perFoot), dispose: () => { shape.dispose(); material.dispose(); } };
+    return { line, material, corners: rings.flat(), middle: [(left + right) / 2 - cx, cy - (top + bottom) / 2] as const, size: Math.max(right - left, bottom - top) / 88, floor: zOf(countyHeights(grid, rings).low, perFoot), dispose: () => { shape.dispose(); material.dispose(); } };
   };
   const outlined = (fips: string) => { let own = outlines.get(fips); if (!own) outlines.set(fips, own = outline(fips)); return own; };
 
@@ -94,14 +97,26 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const mix3 = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const mixView = (a: View, b: View, t: number): View => [mix3(a[0], b[0], t), mix3(a[1], b[1], t), a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t];
   // ---- What a visitor's hand has done to the land: turned, tilted, brought closer, moved ----
-  let hand: Held = STRAIGHT, aim: Held = STRAIGHT, touching = false, straight = true, close = false, box = { x: 0, y: 0, width: 1, /** The state itself as it is turned now, before it is brought closer. */ wide: 1, tall: 1 };
+  let hand: Held = STRAIGHT, aim: Held = STRAIGHT, touching = false, straight = true, close = false, full = false, filled = 0, box = { x: 0, y: 0, width: 1, /** The state itself as it is turned now, before it is brought closer. */ wide: 1, tall: 1 };
   /** How much taller than its usual box a turned state may stand, and still be clear of the words and the controls. */
   const TALLER = { wide: 1.28, tall: 1.25 } as const;
-  const reach = (next: Held, now = false) => { aim = keptIn(next, FRAMES[shape].at, box.wide, box.tall); if (now || reduced) hand = aim; whole = null; const is = isStraight(aim), nearer = aim.near > 1.15; if (is !== straight || nearer !== close) { straight = is; close = nearer; host.dataset.held = String(!is); onHold({ moved: !is, close }); } wake(); };
+  const reach = (next: Held, now = false) => { aim = keptIn(next, FRAMES[shape].at, box.wide, box.tall, most()); if (now || reduced) hand = aim; whole = null; tell(); wake(); };
+  const most = () => Math.max(NEAREST, chosen ? filled : 0);
+  const tell = () => { const is = isStraight(aim), nearer = aim.near > 1.15, fills = Boolean(chosen) && aim.near > filled * 0.8; if (is !== straight || nearer !== close || fills !== full) { straight = is; close = nearer; full = fills; host.dataset.held = String(!is); onHold({ moved: !is, close, full }); } };
   /** Brought closer already, a newly chosen county comes to the middle of the land's own space. */
-  const centre = (fips: string) => {
-    const near = hand.near; hand = aim = { ...aim, near: 1, x: 0, y: 0 }; stand(countyView(fips)); const [mx, my] = outlined(fips).middle, at = seen(mx, my, land.z(mx + cx, cy - my));
-    hand = aim = keptIn({ ...aim, near, x: (box.x - at.x) * near, y: (box.y - at.y) * near }, FRAMES[shape].at, box.wide, box.tall); whole = null;
+  const centre = (fips: string, near = hand.near) => { hand = aim = middleOf(fips, near); whole = null; };
+  /** How the land is held when this county stands in the middle, this much closer. It also finds how close the county must come to fill its space. */
+  const middleOf = (fips: string, near: number | null): Held => {
+    const before = hand; hand = { ...aim, near: 1, x: 0, y: 0 }; stand(countyView(fips)); const own = outlined(fips), [mx, my] = own.middle, at = seen(mx, my, land.z(mx + cx, cy - my)), corners = own.corners.map(([x, y]) => seen(x - cx, cy - y, land.z(x, y))), xs = corners.map(spot => spot.x), ys = corners.map(spot => spot.y);
+    filled = filling({ width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }, { width: box.width, height: (box.width / FRAMES[shape].ratio) * TALLER[shape] }); const by = near ?? filled;
+    hand = before; return keptIn({ ...aim, near: by, x: (box.x - at.x) * by, y: (box.y - at.y) * by }, FRAMES[shape].at, box.wide, box.tall, Math.max(NEAREST, filled));
+  };
+  const fill = (on: boolean) => { if (!chosen) return; reach(on ? middleOf(chosen, null) : STRAIGHT); };
+  // The chosen county's finer heights come when it is brought closer, and only then.
+  let fetched = "", finest = ""; const sharpen = () => {
+    if (!chosen || aim.near < 2.5 || !watered || fetched === chosen) return; const fips = fetched = chosen;
+    void finer(fips).then(async file => { const response = await fetch(file.href); if (!response.ok) throw new Error("The county's ground did not load."); const own = new Uint8Array(await response.arrayBuffer()); if (disposed || chosen !== fips) return; land.finer({ ...file, feet: unpackHeights(own, file.width, file.height) }); finest = fips; wake(); })
+      .catch(() => { /* The land stays as it was, a little softer. */ });
   };
   /** The whole state, fitted to its box on the page. `shift` and `side` move it there from the middle of the screen, as shares of the screen. */
   const fitIn = (straight: Vec, x: number, y: number, width: number): View => {
@@ -109,7 +124,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     // Turned, the state is narrower and deeper, so it is fitted by its height as well. Closer is the same picture, larger.
     const fitted = Math.max((own.right - own.left) / Math.max(1, width), (own.high - own.low) / Math.max(1, room)), slope = fitted / hand.near;
     // Turned by a button, a state moved far to one side may now be narrower, so it is kept in reach here as well.
-    box = { x, y, width, wide: (own.right - own.left) / fitted, tall: (own.high - own.low) / fitted }; const moved = keptIn(hand, straight, box.wide, box.tall);
+    box = { x, y, width, wide: (own.right - own.left) / fitted, tall: (own.high - own.low) / fitted }; const moved = keptIn(hand, straight, box.wide, box.tall, most());
     const middle = [(own.left + own.right) / 2 / slope, (own.low + own.high) / 2 / slope];
     return [at, [0, 0, 0], (2 * Math.atan((size.height * slope) / 2) * 180) / Math.PI, (y + moved.y + middle[1] - size.height / 2) / size.height, (x + moved.x - middle[0] - size.width / 2) / size.width];
   };
@@ -154,7 +169,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     if (frames === 8 || paced > 1200) { if (paced / frames > 34 && detail < 2) { detail++; resize(); } paced = frames = 0; }
     let moving = false; const run = (value: number, by: number) => { if (reduced) return 1; const next = Math.min(1, value + seconds / by); if (next < 1) moving = true; return next; };
     if (started && opened < BEATS.end + riversFrom - BEATS.rivers[0]) { opened += seconds; moving = true; }
-    const next = current.picked ?? (current.card ? "card" : ""); if (next !== beside) { beside = next; from = started && !reduced ? view : null; if (chosen) outlined(chosen).line.visible = false; chosen = current.picked; if (chosen) { land.choose(chosen); if (hand.near > 1.02) centre(chosen); } mix.close = reduced ? 1 : 0; traced = 0; }
+    const next = current.picked ?? (current.card ? "card" : ""); if (next !== beside) { beside = next; from = started && !reduced ? view : null; if (chosen) outlined(chosen).line.visible = false; chosen = current.picked; uniforms.nearOn.value = 0; if (chosen) { land.choose(chosen); const held = aim.near; if (held > 1.02) centre(chosen, held); else middleOf(chosen, 1); } else if (aim.near > NEAREST) aim = zoomedAt(aim, NEAREST / aim.near, 0, 0); tell(); fetched = finest = ""; mix.close = reduced ? 1 : 0; traced = 0; }
     if (beside || from) mix.close = run(mix.close, beside ? 2 : 1.4);
     if (hand !== aim) { hand = touching ? aim : heldAt(hand, aim, 1 - Math.exp(-seconds * 9)); whole = null; if (settled(hand, aim)) hand = aim = { ...aim, turn: Math.atan2(Math.sin(aim.turn), Math.cos(aim.turn)) }; else moving = true; }
     // Light, then rivers as soon as their file is here, then towns, then names. A chosen county doesn't wait for any of it.
@@ -169,9 +184,10 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     if (current.other) outlined(current.other);
     for (const [fips, { line, material }] of outlines) if (fips !== chosen) { const second = fips === current.other; line.visible = second || fips === current.hover; material.uniforms.trace.value = 1.05; material.uniforms.force.value = second ? 1 : 0.7; material.uniforms.tint.value.set(...second ? [0.56, 0.86, 1] as const : [1, 0.9, 0.66] as const); }
     if (current.hover && current.hover !== chosen) { const { line, material } = outlined(current.hover); line.visible = true; material.uniforms.trace.value = 1.05; material.uniforms.force.value = 0.7; }
+    sharpen(); const sharp = chosen && finest === chosen ? 1 : 0; if (reduced || Math.abs(sharp - uniforms.nearOn.value) < 0.01) uniforms.nearOn.value = sharp; else { uniforms.nearOn.value += (sharp - uniforms.nearOn.value) * (1 - Math.exp(-seconds * 5)); moving = true; }
     if (lastSky !== current.ms) { light(current.ms); lastSky = current.ms; }
     if (!started) { started = true; if (!reduced) moving = true; } place(); renderer.render(scene, camera);
-    onPlace(current.names.map(({ lon, lat }) => { const [x, y] = drawn(map, lon, lat), spot = seen(x - cx, cy - y, land.z(x, y) + 3); return { ...spot, shown: spot.shown && (!beside || mix.close > 0.96) && opened >= BEATS.names }; }));
+    onPlace(current.names.map(({ lon, lat }) => { const [x, y] = drawn(map, lon, lat), spot = seen(x - cx, cy - y, land.z(x, y) + 3); return { ...spot, shown: spot.shown && (!beside || mix.close > 0.96) && opened >= BEATS.names }; }), { near: hand.near, scale: (box.width / map.width) * hand.near, ready: opened >= BEATS.names, where: (lon, lat) => { const [x, y] = drawn(map, lon, lat); return seen(x - cx, cy - y, land.z(x, y)); } });
     if (moving) wake(); else last = 0;
   };
   const wake = () => { if (!frameId && !disposed) frameId = requestAnimationFrame(draw); };
@@ -197,7 +213,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     if (!dragged || !touching) { dragged = touching = true; canvas.style.cursor = "grabbing"; onHover(null, 0, 0); }
     const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1]; fingers.set(event.pointerId, here);
     if (other) {
-      const long = (at: { x: number; y: number }) => Math.max(20, Math.hypot(at.x - other.x, at.y - other.y)), way = (at: { x: number; y: number }) => Math.atan2(at.y - other.y, at.x - other.x), twist = way(here) - way(was), [x, y] = inBox((here.x + other.x) / 2, (here.y + other.y) / 2), closer = zoomedAt(aim, long(here) / long(was), x, y);
+      const long = (at: { x: number; y: number }) => Math.max(20, Math.hypot(at.x - other.x, at.y - other.y)), way = (at: { x: number; y: number }) => Math.atan2(at.y - other.y, at.x - other.x), twist = way(here) - way(was), [x, y] = inBox((here.x + other.x) / 2, (here.y + other.y) / 2), closer = zoomedAt(aim, long(here) / long(was), x, y, most());
       reach({ ...closer, x: closer.x + (here.x - was.x) / 2, y: closer.y + (here.y - was.y) / 2, turn: closer.turn + Math.atan2(Math.sin(twist), Math.cos(twist)) }, true);
     } else if (aim.near > 1.05) reach({ ...aim, x: aim.x + here.x - was.x, y: aim.y + here.y - was.y }, true);
     else reach({ ...aim, turn: aim.turn - ((here.x - was.x) / Math.max(320, box.width)) * 2.6, tilt: aim.tilt + (here.y - was.y) * 0.004 }, true);
@@ -206,11 +222,11 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const wheel = (event: WheelEvent) => {
     if (embedded) return; const closer = Math.exp(-event.deltaY * (event.deltaMode ? 16 : 1) * (event.ctrlKey ? 0.01 : 0.0016)), [x, y] = inBox(event.clientX, event.clientY);
     // Farther than the whole state there is nothing, so the page may have the wheel back.
-    if (closer < 1 && aim.near <= 1 && !event.ctrlKey) return; event.preventDefault(); onHover(null, 0, 0); reach(zoomedAt(aim, closer, x, y));
+    if (closer < 1 && aim.near <= 1 && !event.ctrlKey) return; event.preventDefault(); onHover(null, 0, 0); reach(zoomedAt(aim, closer, x, y, most()));
   };
-  const hold = (step: Step) => reach(stepped(aim, step));
+  const hold = (step: Step) => reach(stepped(aim, step, most()));
   const move = (event: PointerEvent) => { if (event.pointerType === "mouse" && !event.buttons && fingers.size) up(event); if (fingers.size) { drag(event); return; } if (event.pointerType !== "touch") { const fips = countyAt(event); canvas.style.cursor = fips ? "pointer" : "grab"; onHover(fips, event.clientX, event.clientY); } };
-  const leave = () => onHover(null, 0, 0), click = (event: MouseEvent) => { if (dragged) { dragged = false; return; } const fips = countyAt(event); if (fips) onPick(fips); };
+  const leave = () => onHover(null, 0, 0), click = (event: MouseEvent) => { if (dragged) { dragged = false; return; } const fips = countyAt(event); /* The chosen county, tapped again, comes closer. */ if (fips && fips === chosen && !full) fill(true); else if (fips) onPick(fips); };
   // A lost graphics context leaves a blank canvas: hand back to the flat map instead.
   const lost = (event: Event) => { event.preventDefault(); if (!disposed) onLost(); };
   if (!embedded) canvas.style.touchAction = "none"; canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("lostpointercapture", up); canvas.addEventListener("wheel", wheel, { passive: false });
@@ -228,7 +244,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     for (const [stop, color] of [[0, top], [at * 0.76, middle], [at, horizon], [Math.min(1, at + 0.2), floor], [1, floor.map(part => part * 0.72)]] as const) fade.addColorStop(stop, `rgb(${color.map(part => Math.round(part * 255)).join(" ")})`);
     pen.fillStyle = fade; pen.fillRect(0, 0, flat.width, flat.height); pen.drawImage(canvas, 0, 0); return flat.toDataURL("image/jpeg", 0.86);
   };
-  return { show, rivers, picture, hold, dispose: () => {
+  return { show, rivers, picture, hold, fill, dispose: () => {
     disposed = true; cancelAnimationFrame(frameId); watcher.disconnect();
     canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); canvas.removeEventListener("lostpointercapture", up); canvas.removeEventListener("wheel", wheel);
     canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerleave", leave); canvas.removeEventListener("click", click); canvas.removeEventListener("webglcontextlost", lost);

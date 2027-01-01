@@ -24,10 +24,13 @@ export function evened({ width, height, feet }: Pick<Grid, "width" | "height" | 
 const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns;
 vec3 toned(vec3 c) { c = max(c, 0.0); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 float awake(float x) { return mix(asleep, 1.0, smoothstep(-110.0, 110.0, x - front)); }`;
-const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform float painted, turn, radarOn, signsOn; uniform sampler2D radar, signs; uniform vec2 state; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
+const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform sampler2D nearRelief, nearInk; uniform vec4 nearBox; uniform float nearOn; uniform float painted, turn, radarOn, signsOn; uniform sampler2D radar, signs; uniform vec2 state; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
 void main() {
   vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5) discard;
-  vec4 land = texture2D(relief, at / size); float steep = perFoot * tall, ridge = land.z, here = land.w * steep;
+  vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0;
+  // A chosen county has its own finer heights, rivers and lights, for when it fills the view.
+  vec2 spot2 = (at - nearBox.xy) / nearBox.zw; float fine = nearOn * mine * step(0.0, spot2.x) * step(0.0, spot2.y) * step(spot2.x, 1.0) * step(spot2.y, 1.0);
+  vec4 land = mix(texture2D(relief, at / size), texture2D(nearRelief, spot2), fine); marks.rg = mix(marks.rg, texture2D(nearInk, spot2).rg, fine); float steep = perFoot * tall, ridge = land.z, here = land.w * steep;
   vec3 n = normalize(vec3(-land.x * steep, land.y * steep, 1.0));
   // The shadow of higher ground, found by walking toward the light.
   float shadow = 1.0, level = length(toLight.xy), climb = toLight.z / level, far = 0.9; vec2 way = vec2(toLight.x, -toLight.y) / level;
@@ -41,7 +44,6 @@ void main() {
   float up = smoothstep(0.0, 0.35, towns * 1.35 - (1.0 - at.x / 1000.0));
   c += (vec3(1.0, 0.44, 0.10) * texture2D(glow, at / size).r * mix(0.03, 0.42, night) * (0.35 + open * 0.6) + vec3(1.0, 0.66, 0.26) * marks.g * mix(0.45, 1.5, night)) * up;
   // A chosen county keeps its light while the rest goes quiet.
-  vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0;
   // A topic's colors are the legend's own: only the hills shade them, so a color reads the same at every hour.
   vec3 told = mix(texture2D(before, at / size).rgb, texture2D(paint, at / size).rgb, turn);
   told *= clamp(0.70 + 0.44 * face * mix(0.6, 1.0, shadow) + 0.12 * ridge, 0.58, 1.14); float quiet = mix(dim, 1.0, mine);
@@ -98,7 +100,9 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
 
   const value = <T,>(first: T) => ({ value: first });
   const uniforms = { relief: value(relief), ink: value(ink), glow: value(glow), own: value(own), ownBox: value(new THREE.Vector4(0, 0, 1, 1)), size: value(new THREE.Vector2(size.x, size.y)), toLight: value(new THREE.Vector3(0.6, -0.4, 0.6)), sun: value(new THREE.Vector3()), sky: value(new THREE.Vector3()), power: value(1), fill: value(1),
-    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0) };
+    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0), nearRelief: value(relief), nearInk: value(ink), nearBox: value(new THREE.Vector4(0, 0, 1, 1)), /** How much of the chosen county's finer drawing shows. */ nearOn: value(0) };
+  let drawnRivers: Rivers | null = null, finer: readonly { dispose: () => void }[] = [];
+  const stream = (on: CanvasRenderingContext2D, rivers: Rivers, width: (order: number) => number) => { on.strokeStyle = "#f00"; for (const { order, lines } of rivers.rivers) for (const line of lines) { on.lineWidth = width(order); on.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = drawn(map, lon, lat); if (i) on.lineTo(x, y); else on.moveTo(x, y); }); on.stroke(); } };
   const every = 2, columns = Math.floor((width - 1) / every), rows = Math.floor((height - 1) / every), at = new Float32Array((columns + 1) * (rows + 1) * 3), corners: number[] = [];
   const inside = (column: number, row: number) => { const x = Math.round(column * every * step), y = Math.round(row * every * step); for (let dy = -3; dy <= 3; dy += 3) for (let dx = -3; dx <= 3; dx += 3) if (ids[(y + dy) * across + x + dx] > 0) return true; return false; };
   for (let row = 0, i = 0; row <= rows; row++) for (let column = 0; column <= columns; column++, i++) { at[i * 3] = column * every * step - cx; at[i * 3 + 1] = cy - row * every * step; at[i * 3 + 2] = zOf(even[row * every * width + column * every], perFoot); if (column < columns && row < rows && (inside(column, row) || inside(column + 1, row + 1))) corners.push(i, i + columns + 1, i + columns + 2, i, i + columns + 2, i + 1); }
@@ -128,7 +132,19 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
     stretch(share: number, thick: number) { uniforms.tall.value = share; uniforms.floor.value = lowest * share - thick; shadow.position.set((320 / 2 - 40) / 0.24 - cx, cy - (200 / 2 - 37) / 0.24, uniforms.floor.value - 14); },
     /** Where the light comes from moves the shadow the other way. */
     cast(x: number, y: number) { shadow.position.x = (320 / 2 - 40) / 0.24 - cx - x * 26; shadow.position.y = cy - (200 / 2 - 37) / 0.24 - y * 26; },
-    draw(rivers: Rivers) { pen.strokeStyle = "#f00"; for (const { order, lines } of rivers.rivers) for (const line of lines) { pen.lineWidth = (small ? 1.5 : 1) * Math.max(0.9, (order - 3.2) * 0.42); pen.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = drawn(map, lon, lat); if (i) pen.lineTo(x, y); else pen.moveTo(x, y); }); pen.stroke(); } ink.needsUpdate = true; },
+    draw(rivers: Rivers) { drawnRivers = rivers; stream(pen, rivers, order => (small ? 1.5 : 1) * Math.max(0.9, (order - 3.2) * 0.42)); ink.needsUpdate = true; },
+    /** The chosen county from its own file of heights, more than four times finer, with thinner rivers and smaller lights. */
+    finer(own3: Grid) {
+      const { x: left, y: above, width: w, height: h, step: s } = own3, smooth = evened(own3), data = new Uint16Array(w * h * 4);
+      for (let row = 0; row < h; row++) for (let column = 0; column < w; column++) {
+        const i = row * w + column, west = column ? i - 1 : i, east = column < w - 1 ? i + 1 : i, north = row ? i - w : i, south = row < h - 1 ? i + w : i, over = smooth[i] - feetAt({ ...grid, feet: level as unknown as Uint16Array }, left + column * s, above + row * s);
+        data[i * 4] = half((smooth[east] - smooth[west]) / ((east - west || 1) * s)); data[i * 4 + 1] = half((smooth[south] - smooth[north]) / (((south - north) / w || 1) * s)); data[i * 4 + 2] = half(Math.max(-1, Math.min(1, over / 110))); data[i * 4 + 3] = half(smooth[i] - 1640);
+      }
+      const heights = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType); heights.magFilter = heights.minFilter = THREE.LinearFilter; heights.needsUpdate = true;
+      const k = 1400 / Math.max(w * s, h * s), fine = canvas(w * s * k, h * s * k), brush3 = fine.getContext("2d")!; brush3.setTransform(k, 0, 0, k, -left * k, -above * k); brush3.globalCompositeOperation = "lighter"; brush3.lineCap = brush3.lineJoin = "round"; if (drawnRivers) stream(brush3, drawnRivers, order => Math.max(0.5, (order - 3.6) * 0.3));
+      for (const { town, order, x, y, force } of spots) if (x > left - 2 && y > above - 2 && x < left + w * s + 2 && y < above + h * s + 2) { const reach = order ? 0.32 : 0.45 + 0.15 * Math.log10(1 + homes[town].people / 200); brush3.globalAlpha = order ? 0.5 * Math.min(1, force) : 1; brush3.drawImage(dot, x - reach, y - reach, reach * 2, reach * 2); }
+      const marks = painted(fine); for (const old of finer) old.dispose(); finer = [heights, marks]; uniforms.nearRelief.value = heights; uniforms.nearInk.value = marks as typeof ink; uniforms.nearBox.value.set(left, above, w * s, h * s);
+    },
     /** Colors for the counties, or older borders drawn with their own shapes. */
     color(fills: Readonly<Record<string, string>>, shapes: readonly { path: string; fill: string }[] | null, blank: string) {
       front = 1 - front; const { made, pen: brush2, image } = sheets[front]; brush2.setTransform(1, 0, 0, 1, 0, 0); brush2.fillStyle = blank; brush2.fillRect(0, 0, made.width, made.height); const k = made.width / size.x; brush2.setTransform(k, 0, 0, k, 0, 0); brush2.lineJoin = "round";
@@ -146,7 +162,7 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
       const points = [...county.path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)], xs = points.map(point => Number(point[1])), ys = points.map(point => Number(point[2])), left = Math.min(...xs) - 2, above = Math.min(...ys) - 2, long = Math.max(Math.max(...xs) - left, Math.max(...ys) - above) + 2, own2 = patch.getContext("2d")!;
       own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
     },
-    dispose() { for (const item of [radar, signs, relief, ...sheets.map(sheet => sheet.image), ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
+    dispose() { for (const item of [...finer, radar, signs, relief, ...sheets.map(sheet => sheet.image), ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
   };
 }
 export type Prairie = Awaited<ReturnType<typeof prairie>>;
