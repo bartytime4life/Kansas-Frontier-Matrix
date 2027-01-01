@@ -48,7 +48,7 @@ export async function buildBench() {
   change('growth', await csv('kansas-county-population-estimates/v1/county_population_years.csv'), fips, year, row => number(row.population)); change('growth', await csv('kansas-county-population-estimates/v1/kansas_population_years.csv'), state, year, row => number(row.population));
   const ages = await csv('kansas-county-age/v1/county_age_summary_years.csv'), stateAges = [...Map.groupBy(ages, row => row.year)].map(([when, rows]) => { if (rows.length !== 105) throw new Error(`Ages for ${rows.length} counties in ${when}`); return { year: when, age_65_plus: rows.reduce((sum, row) => sum + Number(row.age_65_plus), 0) }; });
   change('older', ages, fips, year, row => number(row.age_65_plus)); change('older', stateAges, state, year, row => number(row.age_65_plus));
-  change('income', await csv('kansas-county-income/v1/county_income_years.csv'), fips, year, row => number(row.median_household_income)); change('income', await csv('kansas-county-income/v1/kansas_income_years.csv'), state, year, row => number(row.median_household_income));
+  change('income', await csv('kansas-county-income/v2/county_income_years.csv'), fips, year, row => number(row.median_household_income)); change('income', await csv('kansas-county-income/v2/kansas_income_years.csv'), state, year, row => number(row.median_household_income));
   change('jobs', (await csv('kansas-county-jobs/v1/county_sector_years.csv')).filter(row => row.naics === 'total'), fips, year, row => number(row.employees));
   for (const row of await csv('kansas-county-housing-permits/v1/county_permit_years.csv')) put(row.county_fips, 'homes', Number(row.year), number(row.units_total));
 

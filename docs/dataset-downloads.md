@@ -21,7 +21,8 @@ the files county pages already link to. The original record collections are one 
 - **Adding a dataset:** add it to `APPROVED_DATASETS`, then add its notes and topic here and its tables to `app/data-tables.ts`. The tests fail until all are done.
 - **The county boundary files are free for any lawful use, paid work included** ([the library's terms](https://publications.newberry.org/ahcb/downloads/states.html)). Keep the credit to
   the Newberry Library on the page. Version 1 carried an old non-commercial license by mistake. Its files stay at
-  `/data/county-history/v1/` as they were released.
+  `/data/county-history/v1/` as they were released. County income is at version 2 too, with 2025 added, and its first files stay at
+  `/data/kansas-county-income/v1/`.
 - `/downloads` is unchanged. It still sends old bookmarks to the map's source list.
 - Two lab tables, crops since 1866 and monthly weather, are not dataset releases. Their own pages offer them.
 

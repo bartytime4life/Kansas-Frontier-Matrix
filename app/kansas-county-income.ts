@@ -1,6 +1,6 @@
 // Income and poverty for the county pages and the time explorer: the Census Bureau's Small Area Income and Poverty
 // Estimates (SAIPE). app/kansas-county-income.generated.json is written by scripts/prepare-kansas-county-income.mjs from
-// data/kansas-county-income-v1/, a copy of Kansas Frontier Matrix's county income release. Every array runs
+// data/kansas-county-income-v2/, a copy of Kansas Frontier Matrix's county income release. Every array runs
 // KANSAS_INCOME_SOURCE.years[0] … years[1]; years SAIPE made no county estimates are null and stay gaps.
 import table from "./kansas-county-income.generated.json";
 

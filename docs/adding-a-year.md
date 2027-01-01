@@ -19,6 +19,7 @@ When a source publishes a new year, every table, heading, map and answer made fr
    | --- | --- |
    | Climate, rivers, storms, homes, crops, people, earthquakes | `node scripts/prepare-county-facts.mjs` (the line each county opens with) |
    | People | `scripts/prepare-labs-county-data.py`, `node scripts/prepare-county-pages.mjs`, `node scripts/prepare-chat-county-facts.mjs` |
+   | Income, and any other table the Loom weaves (`scripts/field-lab-bench.mjs`) | `node scripts/prepare-field-lab.mjs` |
    | Earthquakes | `LAST_YEAR` in `app/light-table-years.ts`, `node scripts/prepare-light-table.mjs` |
 
 5. Run `node --test tests/years-agree.test.mjs`, then the whole suite. Tests that quote a figure for the old last year need the new one, checked against the released file and not copied from the page.
