@@ -27,7 +27,7 @@ const { ROLES, roleTables } = await load('app/arrive/roles.ts');
 const { DATASET_GROUPS } = await load('app/dataset-downloads.ts');
 const { SITE_PAGES } = await load('app/site-pages.ts');
 const { OFFICIAL_CONTEXT_SOURCES } = await load('app/live-context.ts');
-const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts');
+const { answerFor, against, yearsRedrawn, historyYears } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { paceOf, QUICKEST } = await load('app/arrive/pace.ts');
 const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST, filling } = await load('app/arrive/hold.ts');
@@ -50,7 +50,7 @@ test('an address says exactly what is shown, and nothing it does not know', () =
 
 test('six topics, a short choice in each, and every choice has its words and its record', () => {
   assert.deepEqual(TOPICS.map(topic => topic.label), ['Weather', 'Water', 'Farms', 'People', 'Ground', 'History']);
-  for (const { options, label } of TOPICS) { assert.ok(options.length <= (label === 'Ground' ? 5 : 4), label); for (const id of options) if (id !== 'now' && id !== 'borders' && id !== 'cut') { assert.ok(LOOKS[id], id); assert.equal(Boolean(tables[id]), !isLive(id), id); } }
+  for (const { options, label } of TOPICS) { assert.ok(options.length <= (label === 'Ground' || label === 'Weather' ? 5 : 4), label); for (const id of options) if (id !== 'now' && id !== 'borders' && id !== 'cut') { assert.ok(LOOKS[id], id); assert.equal(Boolean(tables[id]), !isLive(id), id); } }
   assert.match(edition, /^[0-9a-f]{12}$/);
 });
 
@@ -223,4 +223,39 @@ test('a cut through the ground is real logs only: one for each two miles, the de
   assert.equal(answerFor('20057', { ...facts, log }).text, 'The deepest log on the line here, from 1985: mostly shale. Water stood 82 feet down when the well was made.'); assert.equal(answerFor('20057', { ...facts, log: null }).lead, 'No log');
   for (const address of ['?topic=ground&show=cut', '?topic=ground&show=cut&line=37.66', '?topic=ground&show=cut&line=39.97&place=ford']) assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), address);
   for (const address of ['?topic=ground&show=cut&line=50', '?topic=ground&show=cut&line=x', `?topic=ground&show=cut&line=${lineLatitude(FIRST_LINE)}`]) assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), '?topic=ground&show=cut'); assert.equal(toAddress(fromAddress('?topic=ground&line=38', COUNTY_PAGES), COUNTY_PAGES), '?topic=ground');
+});
+
+test('tornado paths are the recorded ones: each counted once, a missing end stays a dot, and the strongest is named', async () => {
+  const { strongest, yearWords, isTracks, dayWords, TRACK_KINDS, trackKind } = await load('app/arrive/tornadoes.ts'), { tables } = figures(), table = tables.tornadoes, { readFileSync, readdirSync } = await import('node:fs');
+  const source = JSON.parse(readFileSync(`public/labs-data/${readdirSync('public/labs-data').find(name => name.startsWith('tornado-tracks-'))}`, 'utf8')).data.records;
+  assert.ok(isTracks(table.paths)); assert.deepEqual([table.years[0], table.years.at(-1)], [1950, 2025]);
+  // Every record is there once, in its own year, and the state's figure is that count.
+  table.years.forEach((year, i) => { const own = source.filter(row => row.year === year); assert.equal(table.paths[year].length, own.length, String(year)); assert.equal(table.state[i], own.length); assert.equal(table.paths[year].filter(track => track[0] === track[2] && track[1] === track[3]).length >= own.filter(row => !row.geometry).length, true, 'no end is made up'); });
+  assert.equal(Object.values(table.paths).flat().filter(track => track[0] === track[2] && track[1] === track[3]).length >= source.filter(row => !row.geometry).length, true);
+  // A county's figure is never more than the year's count, and a path that crosses two counties is counted in both.
+  table.years.forEach((_, i) => { for (const row of Object.values(table.by)) assert.ok(row[i] <= table.state[i]); }); assert.ok(table.years.some((_, i) => Object.values(table.by).reduce((sum, row) => sum + row[i], 0) > table.state[i]));
+  // Greensburg, May 4, 2007: the only EF5 of its year, in Kiowa County.
+  const top = strongest(table.paths[2007]); assert.deepEqual([top.rating, top.count, top.first[5]], [5, 1, 504]); assert.ok(table.by['20097'][table.years.indexOf(2007)] >= 1);
+  assert.equal(yearWords(2007, table.paths[2007]), `${table.paths[2007].length} tornadoes were recorded. The strongest was rated EF5, on May 4.`); assert.match(yearWords(1991, table.paths[1991]), /rated F5, on April 26\.$/);
+  assert.equal(yearWords(2000, []), 'No tornado was recorded.'); assert.equal(yearWords(2000, [[1, 1, 1, 1, -1, 601, 0]]), '1 tornado was recorded. None was rated.'); assert.equal(dayWords(1231), 'December 31');
+  assert.deepEqual([-1, 0, 1, 2, 3, 4, 5].map(trackKind).map(kind => TRACK_KINDS[kind][1]), ['Not rated', 'Weak (F0, F1)', 'Weak (F0, F1)', 'Strong (F2, F3)', 'Strong (F2, F3)', 'Violent (F4, F5)', 'Violent (F4, F5)']);
+});
+
+test('History stops at every year the lines changed and at every story, each in the year it happened', async () => {
+  const { historyStories } = await load('app/arrive/figures.ts'), { KANSAS_STORIES } = await load('app/kansas-stories.ts'), stories = historyStories(), eras = borders(), years = historyYears(eras, stories, 2027);
+  assert.equal(stories.length, KANSAS_STORIES.length); assert.deepEqual(years, [...years].sort((a, b) => a - b)); assert.equal(new Set(years).size, years.length); assert.equal(years.at(-1), 2027); assert.equal(years[0], 1855);
+  for (const year of yearsRedrawn(eras, 2027)) assert.ok(years.includes(year)); for (const story of stories) { assert.ok(years.includes(story.year), story.id); assert.ok(story.when.includes(String(story.year)) || /\d{4}–\d{4}/.test(story.when), `${story.id} stands in a year its date names`); assert.ok(story.fips.every(fips => COUNTY_PAGES.some(item => item.fips === fips))); }
+  // A story's map on /kansas-through-time may stand at a later census; here it stands where it happened.
+  const at = id => stories.find(story => story.id === id).year; assert.deepEqual([at('bleeding-kansas'), at('nicodemus'), at('greensburg'), at('dust-bowl')], [1856, 1877, 2007, 1935]);
+  assert.ok(JSON.stringify(stories).length < 3000, 'only a line of each story travels with the model');
+});
+
+test('the tour has five stops, each a view the address can name, and says nothing longer than two short sentences', async () => {
+  const { TOUR, TOUR_COUNTY } = await load('app/arrive/tour.ts');
+  assert.equal(TOUR.length, 5); assert.ok(COUNTY_PAGES.some(item => item.fips === TOUR_COUNTY)); assert.equal(TOUR.filter(stop => stop.county).length, 1);
+  for (const { say, to } of TOUR) {
+    const topic = TOPICS.find(item => item.id === to.topic); assert.ok(topic.options.includes(to.shown), say); assert.ok(say.length <= 90 && say.split('. ').length <= 2, say);
+    const address = toAddress({ ...START, ...to }, COUNTY_PAGES); assert.deepEqual(fromAddress(address, COUNTY_PAGES), { ...START, ...to }, 'a sent link opens the same stop');
+    if (to.year !== null) assert.ok(tables[to.shown].years.includes(to.year));
+  }
 });

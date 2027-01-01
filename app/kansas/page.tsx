@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { borders, figures } from "../arrive/figures";
+import { borders, figures, historyStories } from "../arrive/figures";
 import { Model } from "../arrive/model";
 import { fromAddress } from "../arrive/model-address";
 import { roleTables } from "../arrive/roles";
@@ -37,5 +37,5 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     {/* The picture is asked for before the scripts, so it is never behind them. */}
     <link rel="preload" as="image" type="image/avif" href={`${picture}-tall.avif`} media="(max-aspect-ratio: 4/5)" fetchPriority="high" /><link rel="preload" as="image" type="image/avif" href={`${picture}-wide.avif`} media="not all and (max-aspect-ratio: 4/5)" fetchPriority="high" />
     <Model startedAt={now} first={first} edition={edition} counties={COUNTIES} ground={ground.small} riversHref={records.hrefs.rivers} feet={averages.counties} roleTables={TABLES}
-    loaded={{ tables: tables[first.shown] ? { [first.shown]: tables[first.shown] } : {}, eras: first.topic === "history" ? borders() : null }} /></main>;
+    loaded={{ tables: tables[first.shown] ? { [first.shown]: tables[first.shown] } : {}, eras: first.topic === "history" ? borders() : null, stories: first.topic === "history" ? historyStories() : null }} /></main>;
 }

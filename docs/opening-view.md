@@ -83,6 +83,30 @@ Every map with a line of years has a Play button. It starts at the first year wh
 - Arrows lie on the land at airports and point where the wind is going. Longer is stronger. A diamond is calm air, or wind without a steady direction. They are measured, so they don't drift.
 - An alert the Weather Service drew a shape for, such as a tornado warning, keeps that shape. Any other alert tints the counties it names. Tints lie under the rain, so they never change what its colors say.
 
+## Show me around
+
+The first screen has one button, *Show me around*. It walks five views (`app/arrive/tour.ts`): the wells falling, the tornadoes of 2007, one county close up, the cut, and the weather now. Each stop is a view the address can name, so Back, a sent link and Close all leave the visitor somewhere real. Nothing plays by itself: the visitor presses Next. A touch of the land ends the tour where it stands. The tour's words stand only over the view the tour chose: the browser's Back, another topic, a county or a year ends it.
+
+The county stop shows the county this browser has kept, or Sedgwick. On a short phone the title gives its place to the sentence and stays for screen readers.
+
+## Room on a phone
+
+Kansas is about twice as wide as it is tall, so on an upright phone the screen's width decides how large the land is, and room is left over above or below it. How much depends on the topic: some have a legend and a row of choices, and History has neither. So on an upright phone at least 641 points tall, the page measures the room between the words and the controls and stands the land in the middle of it (`--mid`, set in `model.tsx`). Shorter screens, a chosen county and the cut keep their own fitted places.
+
+## Stories on History
+
+*History*'s line of years stops at every year the county lines changed and at every one of the twelve checked stories (`app/kansas-stories.ts`), each in the year it happened: Nicodemus stands at 1877 and Greensburg at 2007, though their maps on *Kansas through time* stand at the next census. At a story's year the page says its date, title and place, names and outlines its counties, and links to the whole story. Only that one line of each story travels with the model. Every county of a story is outlined, not only the first.
+
+Towns are not shown appearing through the years. The places table knows a town only from the first census table that lists it, which is 1900 or 1910 for most, so it would show towns arriving decades after they were founded.
+
+## Tornadoes
+
+*Weather* has a choice *Tornadoes*: every tornado the Storm Prediction Center recorded as starting in Kansas, 1950 to 2025, one year at a time. A line joins the reported start and end; it is not the damage it did. A tornado with no reported end is a dot, and no end is made up. Stronger ones are thicker and drawn last, so a weak one never hides them. Counties are tinted by how many touched them, which counts a long path in each county it crossed; the number in the title counts each tornado once.
+
+The page says that early years are undercounted. Ratings are called F before 2007 and EF from then on.
+
+`node scripts/prepare-tornado-paths.mjs` packs the paths from the Tornado Season lab's file (`public/labs-data/tornado-tracks-*.json`) into `app/arrive/tornado-paths.generated.json`. They travel with the subject's table from `/api/kansas-figures?id=tornadoes`, only when somebody chooses it (about 47 KB packed). Run the script again when that file changes.
+
 ## Turning it and coming closer
 
 A drag turns and tilts the land. The wheel or two fingers bring it closer, up to five times, around the pointer. Once closer, a drag moves it, and two fingers still turn it. A drag never chooses a county. The same things work from one small button, "Turn and come closer", which opens five more; on a small screen it makes way for a county's card. `app/arrive/hold.ts` holds the arithmetic.

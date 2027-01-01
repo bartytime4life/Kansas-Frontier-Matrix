@@ -13,6 +13,10 @@ export type Facts = Readonly<{
   /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; /** "12 mph from the south", measured with that temperature. */ wind?: string | null; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[]; /** The deepest log inside the county on the line that is cut, or null when the line has none there. */ log?: CutLog | null;
 }>;
 /** The years whose last day shows different county lines from the year before, with the first year and this one. */
+/** One checked story of Kansas history, as the model names it: the year it happened, where, and which counties. The whole story is on /kansas-through-time. */
+export type Story = Readonly<{ id: string; year: number; when: string; title: string; place: string; fips: readonly string[] }>;
+/** The line of years under History: every year the county lines changed, every year with a story, and today. */
+export const historyYears = (eras: readonly Pick<Era, "start" | "end" | "path">[], stories: readonly Story[], today: number) => [...new Set([...yearsRedrawn(eras, today), ...stories.map(story => story.year).filter(year => year >= 1855 && year < today)])].sort((a, b) => a - b);
 export function yearsRedrawn(eras: readonly Pick<Era, "start" | "end" | "path">[], today: number): number[] {
   const first = 1855, last = Math.max(first, ...eras.map(era => Number(era.end.slice(0, 4)))), drawn = (year: number) => eras.flatMap(era => era.start <= `${year}-12-31` && era.end >= `${year}-12-31` ? [era.path] : []).sort().join("|");
   const years = [first]; for (let year = first + 1, before = drawn(first); year <= last; year++) { const now = drawn(year); if (now !== before) years.push(year); before = now; }
