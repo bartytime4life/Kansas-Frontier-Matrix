@@ -51,6 +51,8 @@ const LABS = [
   { path: '/explore/hunting-and-wildlife-areas', says: /^Marshall County: 144 walk-in tracts, 2 areas$/, next: /^Hamilton County: 117 walk-in tracts/, link: 'before-you-go' },
   { path: '/explore/hunting-and-wildlife-areas?county=riley', says: /^Riley County: 8 walk-in tracts, 2 areas$/, next: / County: /, link: 'wildlife-areas' },
   { path: '/explore/drought-and-water', says: / County: (severe|extreme|exceptional|moderate) drought on /, next: / County: /, link: 'dry-levels' },
+  { path: '/history/people-events', says: /^All years: 1,880 of 2,279 entries give a year$/, next: /^Before 1800: 6 people, 17 events, 1 topic$/, link: 'research-sources' },
+  { path: '/history/people-events?years=1860', says: /^1860 to 1869: 68 people, 30 events, 16 topics$/, next: /^1870 to 1879: 65 people/, link: 'about-entries' },
   { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
@@ -247,4 +249,15 @@ test('a tap picks the trail under it, and where trails share a path each tap goe
   assert.equal(await tap(528, 430), 'chisholm'); assert.equal(await tap(528, 430), 'chisholm');
   const first = await tap(695, 23), second = await tap(695, 23), third = await tap(695, 23); assert.deepEqual([first, second, third].sort(), ['california', 'oregon', 'pony-express']);
   assert.equal(await tap(100, 60), '');
+});
+
+test('choosing years on the line of people and events fills the list, and a sent search opens it', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
+  const page = await context.newPage(); page.setDefaultTimeout(15000); await page.goto(new URL('/history/people-events', origin).href);
+  const line = page.locator(PICTURE); await line.focus(); await page.keyboard.press('End'); assert.match(await line.getAttribute('aria-valuetext'), /^2020 to 2029: /);
+  await page.getByRole('button', { name: 'See these 30 entries' }).click(); await page.getByText('30 matching entries').waitFor(); assert.match(page.url(), /years=2020/);
+  assert.equal(await page.locator('#history-research-years').inputValue(), '2020');
+  await page.goto(new URL('/history/people-events?find=Exodusters', origin).href); await page.locator('#history-research-query').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#history-research-query').inputValue(), 'Exodusters');
 });

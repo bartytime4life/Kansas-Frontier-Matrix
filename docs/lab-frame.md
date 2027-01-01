@@ -36,6 +36,8 @@ Latest Kansas numbers, the Surveyors' field notes and Historic places followed i
 - Downtown Garden City shows its whole sheet, because the sentence counts every building on it.
 - Bridges, wildlife areas and drought share one opening, `app/explore/county-guide.tsx`, and all read `?county=`. Their pictures and figures come from
   `scripts/prepare-guide-maps.mjs`, which says what to save first. Drought asks for the newest week and shows the saved one, with its date, until it arrives.
+- People and events (`/history/people-events`) opens on its entries by the ten years they begin in, from `app/history/people-events/years.generated.json`.
+  Run `node scripts/prepare-people-events-years.mjs` after the list changes. A year is the first whole one in an entry's own date; an entry without one is counted, never guessed.
 - Walk-in hunting tracts are dots and counts only. Their contract numbers and notes stay out of the picture and the figures.
 - A calculator starts with an example, and says that it is one.
 

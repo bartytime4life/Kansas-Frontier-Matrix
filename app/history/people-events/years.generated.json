@@ -1,0 +1,152 @@
+{
+ "checkedAt": "2026-10-10T04:49:31.295157+00:00",
+ "sources": 15,
+ "entries": 2279,
+ "dated": 1880,
+ "groups": [
+  {
+   "id": "before",
+   "people": 6,
+   "events": 17,
+   "topics": 1
+  },
+  {
+   "id": "1800",
+   "people": 20,
+   "events": 4,
+   "topics": 0
+  },
+  {
+   "id": "1810",
+   "people": 46,
+   "events": 1,
+   "topics": 0
+  },
+  {
+   "id": "1820",
+   "people": 59,
+   "events": 4,
+   "topics": 4
+  },
+  {
+   "id": "1830",
+   "people": 114,
+   "events": 7,
+   "topics": 15
+  },
+  {
+   "id": "1840",
+   "people": 87,
+   "events": 4,
+   "topics": 1
+  },
+  {
+   "id": "1850",
+   "people": 42,
+   "events": 17,
+   "topics": 14
+  },
+  {
+   "id": "1860",
+   "people": 68,
+   "events": 30,
+   "topics": 16
+  },
+  {
+   "id": "1870",
+   "people": 65,
+   "events": 10,
+   "topics": 6
+  },
+  {
+   "id": "1880",
+   "people": 80,
+   "events": 7,
+   "topics": 6
+  },
+  {
+   "id": "1890",
+   "people": 101,
+   "events": 5,
+   "topics": 4
+  },
+  {
+   "id": "1900",
+   "people": 84,
+   "events": 8,
+   "topics": 3
+  },
+  {
+   "id": "1910",
+   "people": 102,
+   "events": 6,
+   "topics": 7
+  },
+  {
+   "id": "1920",
+   "people": 84,
+   "events": 6,
+   "topics": 1
+  },
+  {
+   "id": "1930",
+   "people": 103,
+   "events": 13,
+   "topics": 7
+  },
+  {
+   "id": "1940",
+   "people": 101,
+   "events": 10,
+   "topics": 6
+  },
+  {
+   "id": "1950",
+   "people": 100,
+   "events": 14,
+   "topics": 1
+  },
+  {
+   "id": "1960",
+   "people": 81,
+   "events": 10,
+   "topics": 4
+  },
+  {
+   "id": "1970",
+   "people": 82,
+   "events": 9,
+   "topics": 0
+  },
+  {
+   "id": "1980",
+   "people": 61,
+   "events": 10,
+   "topics": 0
+  },
+  {
+   "id": "1990",
+   "people": 22,
+   "events": 14,
+   "topics": 3
+  },
+  {
+   "id": "2000",
+   "people": 3,
+   "events": 15,
+   "topics": 3
+  },
+  {
+   "id": "2010",
+   "people": 0,
+   "events": 14,
+   "topics": 2
+  },
+  {
+   "id": "2020",
+   "people": 13,
+   "events": 7,
+   "topics": 10
+  }
+ ]
+}

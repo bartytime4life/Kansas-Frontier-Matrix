@@ -1,4 +1,4 @@
-.wrap { max-width:1260px; padding-bottom:64px; }
+.wrap { padding-bottom:8px; }
 .navigation,.downloads,.actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; }
 .navigation { padding:20px 0; border-bottom:1px solid var(--kfm-line); font-size:13px; }
 .navigation a,.downloads a,.actions a { display:inline-flex; align-items:center; min-height:44px; }
@@ -9,7 +9,7 @@
 .summary { display:flex; flex-wrap:wrap; gap:20px 48px; padding:16px 0; border-block:1px solid var(--kfm-line); }
 .summary p { margin:0; color:var(--kfm-soft); font-size:12px; }
 .summary strong { display:block; color:var(--kfm-soft); font-size:29px; font-weight:500; font-variant-numeric:tabular-nums; }
-.filters { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(140px,.6fr); gap:14px; margin:24px 0 14px; }
+.filters { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(130px,.5fr) minmax(130px,.5fr); gap:14px; margin:24px 0 14px; }
 .filters label { display:grid; gap:8px; color:var(--kfm-soft); font-size:12px; }
 .filters input,.filters select { font-size:14px; }
 .filters .toggle { grid-column:1 / -1; display:flex; align-items:center; gap:12px; min-height:44px; font-size:13px; }
@@ -45,3 +45,7 @@
 .reportActions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:20px 0;padding:16px;border:1px solid var(--kfm-edge);border-radius:8px;background:var(--kfm-panel);color:var(--kfm-ink)}.wrap .reportActions button,.wrap .actions button{font:inherit;min-height:40px;padding:8px 14px;border:1px solid var(--kfm-edge);border-radius:5px;background:white;color:var(--kfm-bg);cursor:pointer}.reportActions p{flex-basis:100%;font-size:13px;margin:0}.reportActions button:disabled{opacity:.55;cursor:default}
 
 .wrap .reportActions button:hover:not(:disabled),.wrap .actions button:hover:not(:disabled){background:var(--kfm-raised);color:var(--kfm-ink);border-color:var(--kfm-edge)}
+
+.browse{margin:0;font:700 17px/1.3 var(--kfm-font)}.wrap .records h3,.wrap .sources h3{overflow-wrap:anywhere}
+.list :is(button,input,select){font:inherit;color:inherit;background:var(--kfm-panel);border:1px solid var(--kfm-edge);border-radius:4px;padding:9px 13px;min-height:44px;box-sizing:border-box}.list :is(input,select){width:100%;min-width:0;font-size:16px}.list button:disabled{opacity:.55}.list button:hover:not(:disabled){background:var(--kfm-raised)}.list :is(h3,a){text-wrap:pretty}
+.record>p,.sources article>p{margin:0 0 10px}.record .actions{margin-top:12px}

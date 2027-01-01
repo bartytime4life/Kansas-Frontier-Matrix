@@ -1,0 +1,10 @@
+.line { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 4px; }
+.line .read.read { margin: 0; min-height: 21px; font: 700 15px/1.35 var(--kfm-font); color: var(--kfm-gold); font-variant-numeric: tabular-nums; }
+.board { position: relative; flex: 1; min-height: 0; } .board svg { position: absolute; inset: 0; display: block; }
+.axis { font: 500 13px var(--kfm-font); fill: #aebdcb; }
+.touch { position: absolute; inset: 0; border-radius: 8px; touch-action: pan-y; cursor: pointer; } .touch:focus-visible { outline: 2px solid var(--kfm-gold); outline-offset: 3px; }
+.key { display: flex; flex-wrap: wrap; gap: 2px 16px; } .key > span { display: inline-flex; align-items: center; gap: 6px; } .key i { width: 11px; height: 11px; border-radius: 2px; }
+.open.open { flex: 0 1 auto; min-height: 46px; padding: 0 18px; cursor: pointer; }
+.table { margin-top: 18px; border-collapse: collapse; width: 100%; max-width: 36rem; font-size: 15px; font-variant-numeric: tabular-nums; } .table caption { text-align: left; padding-bottom: 8px; font-weight: 700; }
+.table :is(th, td) { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--kfm-line); text-align: right; font-weight: 500; } .table th:first-child { text-align: left; }
+.plain.plain { min-height: 44px; padding: 8px 16px; border: 1px solid var(--kfm-edge); border-radius: 999px; background: none; color: var(--kfm-ink); font: 600 15px/1.2 var(--kfm-font); cursor: pointer; }
