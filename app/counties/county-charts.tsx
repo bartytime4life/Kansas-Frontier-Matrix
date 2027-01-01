@@ -214,7 +214,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
           <text x={sayX} y={sayY} textAnchor="middle">{say}</text>
         </g>}
         {/* A line chart also labels its last row, unless that would crowd the regular label just before it. */}
-        {rows.map((item, index) => index % every === 0 || index === rows.length - 1 && kind === "line" && index % every >= every / 2
+        {rows.map((item, index) => index % every === 0 || index === rows.length - 1 && kind === "line" && index % every >= every / 2 && (index % every) * (plotW / index) >= 34
           ? <text key={item.x} x={centre(index)} y={height - 8} textAnchor="middle" className={styles.axis}>{item.x}</text> : null)}
       </svg>
       {row && <div className={styles.tooltip} style={tipStyle} role="status" aria-live="polite">
