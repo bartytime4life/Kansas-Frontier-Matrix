@@ -6,6 +6,7 @@ import { cityReach, spreadLights, type Home } from "../city-lights";
 import { around, countyIds, feetAt, zOf, type Grid } from "../light-table-ground";
 import type { Rivers } from "../light-table-model";
 import { drawn } from "../arrive-model";
+import { drawSigns } from "./signs";
 
 type Three = typeof import("three");
 type Point = readonly [number, number];
@@ -23,7 +24,7 @@ export function evened({ width, height, feet }: Pick<Grid, "width" | "height" | 
 const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns;
 vec3 toned(vec3 c) { c = max(c, 0.0); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 float awake(float x) { return mix(asleep, 1.0, smoothstep(-110.0, 110.0, x - front)); }`;
-const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform float painted, turn; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
+const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform float painted, turn, radarOn, signsOn; uniform sampler2D radar, signs; uniform vec2 state; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
 void main() {
   vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5) discard;
   vec4 land = texture2D(relief, at / size); float steep = perFoot * tall, ridge = land.z, here = land.w * steep;
@@ -45,7 +46,14 @@ void main() {
   vec3 told = mix(texture2D(before, at / size).rgb, texture2D(paint, at / size).rgb, turn);
   told *= clamp(0.70 + 0.44 * face * mix(0.6, 1.0, shadow) + 0.12 * ridge, 0.58, 1.14); float quiet = mix(dim, 1.0, mine);
   told = mix(told, vec3(0.16, 0.50, 0.72) * (0.7 + 0.4 * face), marks.r * 0.55 * flown * step(0.01, rivers));
-  gl_FragColor = vec4(mix(toned(c * quiet), told * mix(quiet, 1.0, 0.35), painted), 1.0);
+  vec3 done = mix(toned(c * quiet), told * mix(quiet, 1.0, 0.35), painted);
+  // Alerts, and then the radar's own colors, lie on the land. The hills shade them a little, and the night doesn't.
+  vec2 where = at / state; float shade = clamp(0.74 + 0.36 * face + 0.10 * ridge, 0.66, 1.08);
+  vec4 sign = texture2D(signs, where) * signsOn, rain = texture2D(radar, where) * radarOn * 0.92;
+  done = done * (1.0 - sign.a) + sign.rgb; done = done * (1.0 - rain.a) + rain.rgb * shade;
+  // A storm warning's own line stays on top of the rain. A county's tint stays under it, so it can't change what the rain's color says.
+  float edge = smoothstep(0.66, 0.9, sign.a); done = mix(done, sign.rgb / max(sign.a, 0.01), edge);
+  gl_FragColor = vec4(done, 1.0);
 }`;
 const SIDE = `${COMMON} varying float depth; varying vec3 n, spot; uniform float dim;
 void main() {
@@ -84,11 +92,13 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
   const patch = canvas(512, 512), own = painted(patch);
   // Two sheets for a topic's colors, so one year turns into the next.
   const sheets = [0, 1].map(() => { const made = canvas(small ? 1024 : 2048, ((small ? 1024 : 2048) * size.y) / size.x); return { made, pen: made.getContext("2d")!, image: painted(made) }; }); let front = 0;
+  // The radar's picture and the alerts, each in the model's own box. Their colors are kept with their own strength, so an edge has no dark line.
+  const clear = canvas(2, 2), laid = (from: HTMLCanvasElement) => { const made = painted(from); made.premultiplyAlpha = true; return made; }, signSheet = canvas(small ? 1536 : 3072, ((small ? 1536 : 3072) * map.height) / map.width), signs = laid(signSheet); let radar = laid(clear);
   const outlines = new Map(map.counties.map(county => [county.fips, new Path2D(county.path)]));
 
   const value = <T,>(first: T) => ({ value: first });
   const uniforms = { relief: value(relief), ink: value(ink), glow: value(glow), own: value(own), ownBox: value(new THREE.Vector4(0, 0, 1, 1)), size: value(new THREE.Vector2(size.x, size.y)), toLight: value(new THREE.Vector3(0.6, -0.4, 0.6)), sun: value(new THREE.Vector3()), sky: value(new THREE.Vector3()), power: value(1), fill: value(1),
-    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1) };
+    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0) };
   const every = 2, columns = Math.floor((width - 1) / every), rows = Math.floor((height - 1) / every), at = new Float32Array((columns + 1) * (rows + 1) * 3), corners: number[] = [];
   const inside = (column: number, row: number) => { const x = Math.round(column * every * step), y = Math.round(row * every * step); for (let dy = -3; dy <= 3; dy += 3) for (let dx = -3; dx <= 3; dx += 3) if (ids[(y + dy) * across + x + dx] > 0) return true; return false; };
   for (let row = 0, i = 0; row <= rows; row++) for (let column = 0; column <= columns; column++, i++) { at[i * 3] = column * every * step - cx; at[i * 3 + 1] = cy - row * every * step; at[i * 3 + 2] = zOf(even[row * every * width + column * every], perFoot); if (column < columns && row < rows && (inside(column, row) || inside(column + 1, row + 1))) corners.push(i, i + columns + 1, i + columns + 2, i, i + columns + 2, i + 1); }
@@ -127,12 +137,16 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
       brush2.strokeStyle = shapes ? "rgba(20, 24, 30, .8)" : "rgba(12, 18, 26, .42)"; brush2.lineWidth = shapes ? 1.6 : 0.8; for (const [path] of all) brush2.stroke(path);
       image.needsUpdate = true; uniforms.paint.value = image; uniforms.before.value = sheets[1 - front].image;
     },
+    /** One radar picture, or none. */
+    rain(image: HTMLCanvasElement | null) { if (image) { const old = radar; radar = laid(image); uniforms.radar.value = radar; old.dispose(); } },
+    /** Counties an alert names are tinted; an alert with its own shape is drawn in that shape. */
+    signs(named: Iterable<string>, shapes: readonly string[]) { drawSigns(signSheet, map.width, [...named].map(fips => outlines.get(fips)).filter(path => path !== undefined), shapes.map(shape => new Path2D(shape)), whole); signs.needsUpdate = true; },
     choose(fips: string | null) {
       const county = fips && map.counties.find(item => item.fips === fips); uniforms.chosen.value = county ? 1 : 0; if (!county) return;
       const points = [...county.path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)], xs = points.map(point => Number(point[1])), ys = points.map(point => Number(point[2])), left = Math.min(...xs) - 2, above = Math.min(...ys) - 2, long = Math.max(Math.max(...xs) - left, Math.max(...ys) - above) + 2, own2 = patch.getContext("2d")!;
       own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
     },
-    dispose() { for (const item of [relief, ...sheets.map(sheet => sheet.image), ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
+    dispose() { for (const item of [radar, signs, relief, ...sheets.map(sheet => sheet.image), ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
   };
 }
 export type Prairie = Awaited<ReturnType<typeof prairie>>;

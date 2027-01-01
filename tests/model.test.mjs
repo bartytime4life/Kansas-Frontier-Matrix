@@ -31,8 +31,12 @@ const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts')
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { paceOf, QUICKEST } = await load('app/arrive/pace.ts');
 const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST } = await load('app/arrive/hold.ts');
+const weather = await load('app/arrive/weather.ts');
+const { noaaRadarPictureUrl } = await load('app/noaa-radar.ts');
+const { echoes, strengthOf } = await load('app/arrive/radar-colors.ts');
 const { COUNTY_PAGES } = await load('app/county-pages.ts');
 const { tables, edition } = figures(), fipsOf = slug => COUNTY_PAGES.find(item => item.slug === slug).fips;
+const kansas = JSON.parse(await readFile('app/arrive/kansas.generated.json', 'utf8'));
 const facts = change => ({ topic: null, shown: 'now', table: null, at: 0, live: null, liveDay: null, stale: false, waiting: false, near: null, warnings: [], alertsKnown: true, flow: null, gauges: null, feet: 1500, eras: [], ...change });
 
 test('an address says exactly what is shown, and nothing it does not know', () => {
@@ -152,4 +156,32 @@ test('the land turns, comes closer around the pointer, and never leaves the scre
   const closer = zoomedAt(STRAIGHT, 2, 100, -40); assert.deepEqual([closer.near, closer.x, closer.y], [2, -100, 40]); near((100 - closer.x) / closer.near, 100);
   assert.equal(zoomedAt(STRAIGHT, 99, 0, 0).near, NEAREST); assert.deepEqual(keptIn({ ...STRAIGHT, x: 300, y: 90 }, eye, 900, 260), STRAIGHT); for (const near of [1.5, 3, 5]) { const far = keptIn({ ...STRAIGHT, near, x: 1e5, y: -1e5 }, eye, 900, 260); assert.ok(far.x < (900 * near) / 2 && -far.y < (260 * near) / 2, 'the middle of the space always shows land'); }
   assert.ok(isStraight(stepped(stepped(STRAIGHT, 'left'), 'right'))); assert.ok(isStraight(stepped(stepped(STRAIGHT, 'closer'), 'farther'))); assert.equal(stepped(closer, 'whole'), STRAIGHT); assert.ok(isStraight({ ...STRAIGHT, turn: Math.PI * 2 }), 'once around is back where it was');
+});
+
+test('the radar shows only pictures that were taken, and says when they are old', () => {
+  const now = Date.parse('2027-06-01T20:00:00.000Z'), ago = minutes => new Date(now - minutes * 6e4).toISOString(), frames = [90, 61, 40, 24, 8, 4].map(ago);
+  assert.deepEqual([...weather.lastHour(frames, now)], frames.slice(1), 'the hour before the newest one');
+  assert.deepEqual([...weather.lastHour([ago(90), ago(61)], now)], [], 'an hour old is not now'); assert.deepEqual([...weather.lastHour([], now)], []);
+  for (const calm of [false, true]) for (let at = 0; at < 5; at++) assert.ok(weather.radarPace(frames, at, calm) >= QUICKEST);
+  assert.ok(weather.radarPace(frames, 2, false) > weather.radarPace(frames, 4, false), 'a gap lasts longer');
+  assert.equal(weather.radarWords({ rain: 0, any: 0 }, ago(4), now), 'No rain or snow on the radar at 2:56 PM.');
+  assert.match(weather.radarWords({ rain: 0.24, any: 0.3 }, ago(4), now), /^Rain or snow over about 24% of Kansas on the radar/); assert.match(weather.radarWords({ rain: 0.24, any: 0.3 }, ago(40), now), /at 2:20 PM\. Nothing newer has come in\.$/);
+  const box = weather.radarBox(kansas), url = new URL(noaaRadarPictureUrl(ago(4), box, 1024, 535));
+  assert.ok(Math.abs(box.west + 102.1) < 0.05 && Math.abs(box.north - 40.04) < 0.05 && Math.abs(box.south - 36.95) < 0.05 && Math.abs(box.east + 94.55) < 0.05); assert.equal(url.searchParams.get('time'), ago(4)); assert.throws(() => noaaRadarPictureUrl('now', box, 10, 10));
+  const dots = new Uint8ClampedArray(40000), paint = (from, to, color) => { for (let i = from; i < to; i++) dots.set(color, i * 4); };
+  assert.deepEqual({ ...echoes(dots, 10000) }, { rain: 0, any: 0 }); paint(0, 1, [0, 255, 0, 255]); assert.equal(echoes(dots, 10000).rain, 0, 'one point is noise');
+  paint(0, 500, [29, 206, 206, 255]); assert.deepEqual({ ...echoes(dots, 10000) }, { rain: 0, any: 0.05 }); assert.match(weather.radarWords({ rain: 0, any: 0.05 }, ago(4), now), /^Faint echoes over about 5% of Kansas on the radar at 2:56 PM, perhaps light snow\.$/); paint(0, 1000, [0, 200, 0, 255]); assert.equal(echoes(dots, 10000).rain, 0.1); paint(0, 1000, [119, 119, 119, 102]); assert.equal(echoes(dots, 10000).any, 0, 'the faintest gray is not counted');
+  assert.deepEqual([[1, 160, 246], [0, 179, 243], [255, 0, 0], [74, 163, 163]].map(color => strengthOf(...color)), [15, 14, 55, 8]);
+});
+
+test('the wind points where it is going, and an alert keeps its own shape', () => {
+  const record = change => ({ station: 'KICT', name: 'Wichita/Eisenhower Arpt, KS, US', lon: -97.43, lat: 37.65, windKt: 10, windDirDeg: 180, windVariable: false, ...change });
+  const south = weather.windOf(record({})); assert.equal(weather.windWords(south), '12 mph from the south'); const tip = weather.windArrow(south, 1).at(-1); assert.ok(tip[1] < -8 && Math.abs(tip[0]) < 0.01, 'a south wind blows north, up the page');
+  const west = weather.windArrow({ from: 270, mph: 30 }, 1).at(-1); assert.ok(west[0] > tip[1] * -1 && Math.abs(west[1]) < 0.01, 'a west wind blows east, and a stronger one is longer');
+  assert.equal(weather.windWords(weather.windOf(record({ windKt: 0, windDirDeg: 0 }))), 'calm'); assert.equal(weather.windWords(weather.windOf(record({ windKt: 4, windVariable: true, windDirDeg: null }))), '5 mph');
+  const winds = weather.windsNow([record({ station: 'KAAA', lon: -97.4 }), record({}), record({ station: 'KXXX', windKt: null, lon: -99 }), record({ station: 'KMCI', lon: -94.3, lat: 39.3 })], ['KICT'], 0.6); assert.deepEqual(winds.map(wind => wind.station), ['KICT'], 'known airports first, none without a reading and none outside Kansas');
+  const alert = (id, counties) => ({ id, event: 'Tornado Warning', counties }), square = { type: 'Polygon', coordinates: [[[-97.5, 37.5], [-97, 37.5], [-97, 38], [-97.5, 37.5]]] };
+  const shown = weather.warningsNow(kansas, [alert('a', ['20173', '20015']), alert('b', ['20055'])], [{ type: 'Feature', id: 'a-geometry', geometry: square }, { type: 'Feature', id: 'b-KSZ061', geometry: square }], ['20001', '20055']);
+  assert.equal(shown.shapes.length, 1); assert.deepEqual([...shown.named], ['20055'], 'the storm path, not its counties'); assert.equal(weather.warningsNow(kansas, [alert('c', ['20000'])], [], ['20001', '20055']).named.size, 2);
+  assert.match(answerFor('20173', facts({ topic: 'weather', wind: '12 mph from the south', near: { place: 'Wichita', degrees: 40, observedAt: '2027-06-01T20:00:00.000Z' } })).text, /Wind 12 mph from the south\./);
 });

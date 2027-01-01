@@ -11,10 +11,12 @@ import edgePoints from "./edge.generated.json";
 import { FRAMES, OPENING_STRETCH, seenFrom, type FrameShape, type Vec } from "./frame";
 import { prairie } from "./prairie";
 import { skyCanvas } from "./sky";
+import { windArrow, type Warnings, type Wind } from "./weather";
 
 /** A name that stands on the land, with its temperature when one was measured. */
 export type Named = Readonly<{ id: string; lon: number; lat: number }>;
-export type ArriveState = Readonly<{ ms: number; picked: string | null; /** A second county, being compared. */ other: string | null; hover: string | null; names: readonly Named[]; gauges: readonly Gauge[]; /** What the land shows: nothing but itself, or a topic's colors. */ paint: Paint | null; rivers: boolean; lights: boolean; /** The card covers the right side, or the foot on a phone. */ card: boolean }>;
+export type ArriveState = Readonly<{ ms: number; picked: string | null; /** A second county, being compared. */ other: string | null; hover: string | null; names: readonly Named[]; gauges: readonly Gauge[]; /** What the land shows: nothing but itself, or a topic's colors. */ paint: Paint | null; /** The weather now: the radar's picture, the wind and the alerts. */ weather: Weather | null; rivers: boolean; lights: boolean; /** The card covers the right side, or the foot on a phone. */ card: boolean }>;
+export type Weather = Readonly<{ rain: HTMLCanvasElement | null; winds: readonly Wind[]; warnings: Warnings }>;
 export type Paint = Readonly<{ key: string; fills: Readonly<Record<string, string>>; shapes: readonly { path: string; fill: string }[] | null; blank: string }>;
 export type ArriveScene = Readonly<{ show: (state: ArriveState) => void; rivers: (records: Rivers) => void; /** What is on screen now, as an image address. */ picture: () => string; /** A turn or a move asked for with a button. */ hold: (step: Step) => void; dispose: () => void }>;
 export type Spot = Readonly<{ x: number; y: number; shown: boolean }>;
@@ -57,6 +59,16 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     gauges.slice(0, MOST).forEach((gauge, i) => { const [x, y] = drawn(map, gauge.lon, gauge.lat); at.set([x - cx, cy - y, land.z(x, y) / tall.value], i * 3); size[i] = (2 + gaugeLight(gauge.flow) * 0.42) * Math.max(0.6, Math.min(1, frame.clientWidth / 900)); }); dots.attributes.position.needsUpdate = dots.attributes.size.needsUpdate = true;
   };
 
+  // ---- The wind at the airports: arrows that lie on the land and turn with it ----
+  const MOST_WINDS = 60, CORNERS = 9, blown = new THREE.BufferGeometry(); for (const name of ["position", "tone"]) blown.setAttribute(name, new THREE.BufferAttribute(new Float32Array(MOST_WINDS * CORNERS * 2 * (name === "tone" ? 1 : 3)), name === "tone" ? 1 : 3));
+  const windMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, uniforms: { tall, force: { value: 0 } }, vertexShader: "attribute float tone; uniform float tall; varying float light; void main() { light = tone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * tall + 2.0, 1.0); }", fragmentShader: "varying float light; uniform float force; void main() { gl_FragColor = vec4(mix(vec3(0.04, 0.08, 0.15), vec3(1.0), light), force * mix(0.72, 1.0, light)); }" });
+  const arrows = new THREE.Mesh(blown, windMaterial); arrows.frustumCulled = false; arrows.renderOrder = 4; arrows.visible = false; scene.add(arrows); let winds: readonly Wind[] | null = null, signed: Warnings | null = null, rained: HTMLCanvasElement | null = null;
+  const paintWinds = (list: readonly Wind[]) => {
+    if (list === winds) return; winds = list; const at: number[] = [], tone: number[] = [], scale = shape === "tall" ? 3 : 1.6;
+    for (const light of [0, 1]) for (const wind of list.slice(0, MOST_WINDS)) { const [x, y] = drawn(map, wind.lon, wind.lat); for (const [dx, dy] of windArrow(wind, scale, light ? 0 : 1)) { at.push(x + dx - cx, cy - y - dy, land.z(x, y) / tall.value); tone.push(light); } }
+    (blown.attributes.position.array as Float32Array).set(at); (blown.attributes.tone.array as Float32Array).set(tone); blown.setDrawRange(0, tone.length); blown.attributes.position.needsUpdate = blown.attributes.tone.needsUpdate = true;
+  };
+
   // ---- A county's border: faint under the pointer, traced by a running light when chosen ----
   const outlines = new Map<string, ReturnType<typeof outline>>();
   const outline = (fips: string) => {
@@ -78,7 +90,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   type View = readonly [at: Vec, to: Vec, wide: number, shift: number, side: number];
   let current: ArriveState | null = null, frameId = 0, last = 0, disposed = false, sized = 0, lastSky = NaN, stood = NaN, size = { width: 1, height: 1 }, started = false, detail = 0, paced = 0, frames = 0;
   let opened = reduced ? 99 : 0, riversFrom: number = BEATS.rivers[0], chosen: string | null = null, traced = 0, whole: View | null = null, line = 0, beside = "";
-  const mix = { close: 0, dark: 0, paint: 0, turn: 1, rivers: 1, lights: 1 }; let painted = "", paintedAt = 0, fade = 0.35;
+  const mix = { close: 0, dark: 0, paint: 0, turn: 1, rivers: 1, lights: 1, weather: 0 }; let painted = "", paintedAt = 0, fade = 0.35;
   const mix3 = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const mixView = (a: View, b: View, t: number): View => [mix3(a[0], b[0], t), mix3(a[1], b[1], t), a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t];
   // ---- What a visitor's hand has done to the land: turned, tilted, brought closer, moved ----
@@ -149,7 +161,8 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     uniforms.front.value = opened >= BEATS.light[1] ? -1e4 : EAST + (WEST - EAST) * during(opened, BEATS.light); uniforms.asleep.value = ASLEEP; uniforms.rivers.value = watered ? during(opened - riversFrom, [0, BEATS.rivers[1] - BEATS.rivers[0]]) : 0; uniforms.towns.value = during(opened, BEATS.towns);
     const wanted = chosen ? 1 : 0; if (reduced) mix.dark = wanted; else if (Math.abs(wanted - mix.dark) > 0.004) { mix.dark += (wanted - mix.dark) * (1 - Math.exp(-seconds * 2.4)); moving = true; } else mix.dark = wanted;
     if (current.paint && current.paint.key !== painted) { painted = current.paint.key; land.color(current.paint.fills, current.paint.shapes, current.paint.blank); mix.turn = mix.paint > 0.02 && !reduced ? 0 : 1; /* While the years play, one is whole before the next begins. */ fade = Math.min(0.35, Math.max(0.1, (now - paintedAt) / 1000 * 0.8)); paintedAt = now; }
-    mix.turn = run(mix.turn, fade); const to = (key: "paint" | "rivers" | "lights", want: number) => { if (reduced || Math.abs(want - mix[key]) < 0.004) mix[key] = want; else { mix[key] += (want - mix[key]) * (1 - Math.exp(-seconds * 4)); moving = true; } }; to("paint", current.paint ? 1 : 0); to("rivers", current.rivers ? 1 : 0); to("lights", current.lights ? 1 : 0);
+    mix.turn = run(mix.turn, fade); const to = (key: "paint" | "rivers" | "lights" | "weather", want: number) => { if (reduced || Math.abs(want - mix[key]) < 0.004) mix[key] = want; else { mix[key] += (want - mix[key]) * (1 - Math.exp(-seconds * 4)); moving = true; } }; to("paint", current.paint ? 1 : 0); to("rivers", current.rivers ? 1 : 0); to("lights", current.lights ? 1 : 0); to("weather", current.weather ? 1 : 0);
+    uniforms.radarOn.value = rained && (current.weather?.rain || !current.weather) ? mix.weather : 0; uniforms.signsOn.value = mix.weather; windMaterial.uniforms.force.value = mix.weather; arrows.visible = mix.weather > 0.01;
     uniforms.painted.value = mix.paint; uniforms.turn.value = mix.turn; uniforms.rivers.value *= mix.rivers; uniforms.towns.value *= mix.lights;
     uniforms.dim.value = 1 - 0.28 * mix.dark; dotMaterial.uniforms.force.value = clamp((opened - BEATS.names) / 0.6);
     if (chosen) { const { line, material } = outlined(chosen); if (traced < 1) traced = mix.close > 0.35 || reduced ? run(traced, 1.3) : (moving = true, 0); line.visible = true; material.uniforms.trace.value = traced * 1.05; material.uniforms.force.value = 1; material.uniforms.tint.value.set(1, 0.9, 0.66); }
@@ -164,7 +177,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const wake = () => { if (!frameId && !disposed) frameId = requestAnimationFrame(draw); };
   // On a phone the land sits between the words above and the choices below, so its place changes when they do. It glides there.
   const settle = () => { const top = frame.offsetTop; if (top === stood) return; const first = Number.isNaN(stood); stood = top; if (first) return; whole = null; if (!beside) { from = started && !reduced ? view : null; mix.close = 0; } };
-  const show = (next: ArriveState) => { current = next; settle(); paintGauges(next.gauges); wake(); };
+  const show = (next: ArriveState) => { current = next; settle(); paintGauges(next.gauges); if (next.weather) { const { rain, winds: blowing, warnings } = next.weather; if (rain !== rained) { rained = rain; land.rain(rain); } paintWinds(blowing); if (warnings !== signed) { signed = warnings; land.signs(warnings.named, warnings.shapes); } } wake(); };
 
   const ray = new THREE.Vector3();
   const countyAt = (event: MouseEvent) => {
@@ -205,7 +218,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
   const resize = () => {
     size = { width: Math.max(1, host.clientWidth), height: Math.max(1, host.clientHeight) }; line = size.height * (parseFloat(getComputedStyle(host).getPropertyValue("--line")) || 52) / 100;
     const ratio = Math.max(0.75, Math.min(devicePixelRatio, 2) * [1, 0.72, 0.5][detail]), key = size.width * 1e5 + size.height + ratio / 10;
-    if (key !== sized) { sized = key; renderer.setPixelRatio(ratio); renderer.setSize(size.width, size.height); pixel.value = ratio; if (shape !== shapeNow()) { shape = shapeNow(); reach(STRAIGHT, true); land.stretch(tall.value, FRAMES[shape].thick); } whole = null; lastSky = NaN; stood = frame.offsetTop; }
+    if (key !== sized) { sized = key; renderer.setPixelRatio(ratio); renderer.setSize(size.width, size.height); pixel.value = ratio; if (shape !== shapeNow()) { shape = shapeNow(); winds = null; if (current?.weather) paintWinds(current.weather.winds); reach(STRAIGHT, true); land.stretch(tall.value, FRAMES[shape].thick); } whole = null; lastSky = NaN; stood = frame.offsetTop; }
     wake();
   };
   const watcher = new ResizeObserver(resize); watcher.observe(host); host.append(canvas); resize();
@@ -219,7 +232,7 @@ export async function startArrive({ host, frame, map, towns, ground, reduced, on
     disposed = true; cancelAnimationFrame(frameId); watcher.disconnect();
     canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); canvas.removeEventListener("lostpointercapture", up); canvas.removeEventListener("wheel", wheel);
     canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerleave", leave); canvas.removeEventListener("click", click); canvas.removeEventListener("webglcontextlost", lost);
-    for (const item of [sky, land, dots, dotMaterial, ...outlines.values()]) item.dispose();
+    for (const item of [sky, land, dots, dotMaterial, blown, windMaterial, ...outlines.values()]) item.dispose();
     renderer.dispose(); canvas.remove();
   } };
 }

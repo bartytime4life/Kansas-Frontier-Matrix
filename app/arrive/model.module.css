@@ -152,3 +152,10 @@
 @media (max-width: 760px), (max-height: 560px) { .model[data-picked=true] .hold { display: none; } .time .play { width: 44px; min-height: 44px; } .play svg { width: 22px; height: 22px; } }
 @media (max-width: 760px) { .time:has(.play) { gap: 8px; } }
 @media (max-height: 560px) and (min-width: 540px) { .hold { left: auto; right: 10px; } .time button:not(.play):disabled { display: none; } }
+/* The weather of this hour: a clock where the year stands, and names that leave room for the arrow under them. */
+.time[data-hour] .year { font-size: 26px; min-width: 4.300em; } .legend .rain { width: 84px; } .model[data-weather] .tags [data-tag]:not([data-own=true]) b { translate: 0 -16px; }
+@media (max-width: 760px) { .time[data-hour] .year { font-size: 19px; } .legend .rain { width: 56px; } }
+/* The sentence about the radar changes with each picture. On a phone it keeps the same room, so the land below it stands still. */
+@media (max-width: 760px) and (min-height: 701px) { .model[data-weather] .words p { min-height: 5.600em; } }
+/* A small phone keeps the land clear of the words: the clock already says what the line's ends and the last sentence would. */
+@media (max-width: 760px) and (max-height: 700px) { .model[data-weather] :is(.ends, .note > span, .time button:disabled) { display: none; } .model[data-weather] .words p { font-size: 13px; } .model[data-weather]:not([data-picked=true]) .frame { top: calc(50% + 2px); } }

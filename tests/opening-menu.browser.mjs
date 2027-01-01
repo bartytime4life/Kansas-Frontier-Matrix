@@ -211,3 +211,25 @@ test('a drag turns the land and never chooses a county, and a press does the sam
   await page.mouse.move(520, 400); await page.mouse.wheel(0, -400); await page.locator('[data-near=true]').waitFor(); await page.waitForTimeout(1500);
   await page.mouse.click(520, 400); await page.locator('[data-card]').waitFor(); assert.equal(await page.locator('[data-near]').getAttribute('data-near'), 'true', 'a chosen county stays close');
 });
+
+test('the radar of the last hour plays picture by picture, and a missing one is said to be missing', { timeout: 90000 }, async t => {
+  const now = Date.now(), times = [44, 32, 20, 8].map(minutes => new Date(now - minutes * 6e4).toISOString()), asked = [], json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }), open = { 'access-control-allow-origin': '*' };
+  const GREEN = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgOMHwHwADXAHInah2ygAAAABJRU5ErkJggg==', 'base64');
+  const CLEAR = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=', 'base64');
+  const page = await visit(t, { width: 390, height: 844 }, { reducedMotion: 'reduce' });
+  await page.route('**/api/noaa-radar/frames', route => route.fulfill(json({ productId: 'conus_base_reflectivity_mosaic', interpolation: false, evidenceRole: 'EXTERNAL_CONTEXT_ONLY', retrievedAt: new Date(now).toISOString(), nominalCadenceSeconds: 720, frames: times })));
+  await page.route('**/api/aviation/metar', route => route.fulfill(json({ retrievedAt: new Date(now).toISOString(), records: [{ station: 'KICT', name: 'Wichita/Eisenhower Arpt, KS, US', lon: -97.43, lat: 37.65, observedAt: times[3], tempC: 10, windDirDeg: 180, windVariable: false, windKt: 20, clouds: [] }] })));
+  await page.route('**/api/live-context?feed=nws-alerts', route => route.fulfill(json({ data: { type: 'FeatureCollection', features: [] }, countyAlerts: [{ id: 'a', event: 'Flood Watch', severity: 'Severe', headline: null, senderName: null, effective: null, onset: null, ends: null, expires: null, counties: ['20173'] }] })));
+  await page.route('https://nowcoast.noaa.gov/**', route => { const time = new URL(route.request().url()).searchParams.get('time'), i = times.indexOf(time); asked.push(i); return route.fulfill(i === 1 ? { status: 200, headers: open, contentType: 'text/xml', body: '<ServiceException/>' } : { status: 200, headers: open, contentType: 'image/png', body: i === 3 ? CLEAR : GREEN }); });
+  await page.goto(origin + '/kansas?topic=weather'); await ready(page); const status = page.locator('h1 + p[role=status]');
+  await status.filter({ hasText: /No rain or snow on the radar at .* In force: flood watch\./ }).waitFor(); assert.deepEqual(asked, [3], 'only the newest picture comes by itself');
+  await page.getByText('The strongest is 23 mph from the south, at Wichita.').waitFor();
+  await page.evaluate(() => { window.said = []; new MutationObserver(() => window.said.push(document.querySelector('h1 + p[role=status]').textContent)).observe(document.querySelector('h1 + p[role=status]'), { characterData: true, childList: true, subtree: true }); });
+  await page.getByRole('button', { name: 'Play the last hour of radar' }).click(); await page.waitForFunction(() => window.said.at(-1)?.startsWith('No rain or snow'), null, { timeout: 30000 });
+  const said = await page.evaluate(() => window.said.map(line => line.split(' In force')[0].replace(/\d+:\d+ [AP]M/, '*')));
+  assert.deepEqual(said.filter((line, i) => line !== said[i - 1] && !line.startsWith('Getting')), ['Rain or snow over all of Kansas on the radar at *.', 'The radar picture of * didn’t come.', 'Rain or snow over all of Kansas on the radar at *.', 'No rain or snow on the radar at *.']);
+  assert.deepEqual([...asked].sort(), [0, 1, 2, 3], 'each picture is asked for once');
+  await page.getByRole('slider', { name: 'Time of the radar picture' }).fill('0'); await status.filter({ hasText: 'Rain or snow over all' }).waitFor();
+  await page.getByRole('button', { name: 'Latest' }).click(); await status.filter({ hasText: 'No rain or snow' }).waitFor();
+  await page.getByRole('button', { name: 'People', exact: true }).click(); await page.getByRole('slider', { name: 'Year' }).waitFor(); assert.equal(await page.getByRole('slider', { name: 'Time of the radar picture' }).count(), 0);
+});

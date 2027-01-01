@@ -31,6 +31,8 @@ export function parseCountyAlerts(features: readonly unknown[]): CountyAlert[] {
 
 const RANK: Record<string, number> = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
 const rank = (alert: CountyAlert) => RANK[alert.severity ?? ""] ?? 4;
+/** Most severe first, for a list that has no room for all of them. */
+export const byWeight = (a: CountyAlert, b: CountyAlert) => rank(a) - rank(b) || a.event.localeCompare(b.event);
 /** Still in force at `now`: the event's end when given, otherwise the message's. An alert with neither is kept. */
 export const alertInForce = (alert: CountyAlert, now: number) => {
   const until = Date.parse(alert.ends ?? alert.expires ?? "");
@@ -39,5 +41,5 @@ export const alertInForce = (alert: CountyAlert, now: number) => {
 /** The alerts in force that name a county, most severe first. */
 export function alertsForCounty(alerts: readonly CountyAlert[], fips: string, now: number): CountyAlert[] {
   return alerts.filter(alert => alertInForce(alert, now) && (alert.counties.includes(fips) || alert.counties.includes(WHOLE_STATE)))
-    .sort((a, b) => rank(a) - rank(b) || a.event.localeCompare(b.event));
+    .sort(byWeight);
 }
