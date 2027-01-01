@@ -1,6 +1,6 @@
 // The everyday words behind the one search: what people type, and the page, map or office that answers it.
 // "salt mine" is on no page's name, but the Drill breaks into one. A subject with a yearly figure belongs in SUBJECTS
-// (site-search.ts), not here. Every office link was found on the web on January 1, 2027. docs/site-search.md says how to add one.
+// (site-search.ts), not here. Office links come from a web search on January 1, 2027, or were already on the site. docs/site-search.md says how to add one.
 import { KANSAS_STORIES } from "./kansas-stories";
 
 export type TopicLink = Readonly<{ href: string; label: string }>;
