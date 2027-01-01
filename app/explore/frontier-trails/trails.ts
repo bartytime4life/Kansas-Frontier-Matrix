@@ -6,7 +6,7 @@ export const TRAILS: Readonly<Record<string, Words>> = {
   oregon: { name: "Oregon Trail", brief: "Oregon", say: "Emigrants crossed the northeast corner from the 1840s.", towns: ["Topeka"], label: { at: [676, 140] } },
   california: { name: "California Trail", brief: "California", say: "Emigrants crossed the northeast corner from the 1840s.", towns: ["Topeka"], label: { at: [830, 60] } },
   "pony-express": { name: "Pony Express", brief: "Pony Express", first: true, say: "Riders carried mail along it in 1860 and 1861.", towns: [], label: { at: [850, 90] } },
-  chisholm: { name: "Chisholm Trail", brief: "Chisholm", first: true, say: "After the Civil War, cattle came up it from Texas to railroad towns such as Abilene and Ellsworth.", towns: ["Abilene", "Wichita"], label: { at: [418, 440] } },
+  chisholm: { name: "Chisholm Trail", brief: "Chisholm", first: true, say: "After the Civil War, cattle came up it from Texas to railroad towns such as Abilene and Ellsworth.", towns: ["Abilene", "Wichita"], label: { at: [418, 494] } },
   western: { name: "Western Trail", brief: "Western", first: true, say: "It took over later as the cattle route from Texas to Dodge City.", towns: ["Dodge City"], label: { at: [94, 140] } },
 };
 
