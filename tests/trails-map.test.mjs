@@ -17,3 +17,8 @@ test("each trail passes through the counties it is known for", () => {
   for (const [id, known] of Object.entries({ "santa-fe": ["Douglas", "Morris", "Pawnee", "Ford"], oregon: ["Shawnee", "Marshall"], "pony-express": ["Doniphan", "Marshall"], chisholm: ["Dickinson", "Sedgwick", "Ellsworth"], western: ["Ford"] })) for (const name of known) assert.ok(counties(id).includes(name), `${id}: ${name}`);
   assert.ok(!counties("santa-fe").includes("Cherokee")); assert.deepEqual(map.trails.filter(trail => trail.cattle).map(trail => trail.id), ["chisholm", "western"]);
 });
+
+test("a tap finds the nearest trail, and trails that share a path keep their order", async () => {
+  const { trailsNear } = await import("../app/explore/frontier-trails/trails.ts"), line = (id, path) => ({ id, path, cattle: false, counties: [] }), all = [line("a", "M0 0L100 0"), line("b", "M0 1L100 1"), line("c", "M0 20L100 20")];
+  assert.deepEqual(trailsNear(all, [50, 2], 30, 3), ["a", "b"]); assert.deepEqual(trailsNear(all, [50, 15], 8, 3), ["c"]); assert.deepEqual(trailsNear(all, [50, 80], 8, 3), []);
+});
