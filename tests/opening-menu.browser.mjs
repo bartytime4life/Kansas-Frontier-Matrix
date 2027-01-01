@@ -99,6 +99,8 @@ test('with less motion and without 3D the model shows the same things', { timeou
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });
   await page.goto(origin + '/kansas?topic=people&place=riley'); await page.locator('[data-view=flat] svg path title', { hasText: 'Riley County' }).waitFor({ state: 'attached' });
   assert.equal(await page.locator('[data-card] h2').innerText(), 'Riley County');
+  // The chosen county is an outline, not a filled shape that would cover the map and take its taps, and county lines are drawn.
+  assert.deepEqual(await page.evaluate(() => { const own = getComputedStyle(document.querySelector('[data-view=flat] svg path[class*=own]')), county = getComputedStyle(document.querySelector('[data-view=flat] svg path:has(title)')); return [own.fill, own.pointerEvents, county.strokeWidth]; }), ['none', 'none', '1.2px']);
   await page.getByRole('button', { name: 'Compare' }).click(); await page.locator('svg path', { has: page.locator('title', { hasText: 'Geary County' }) }).click(); await page.locator('[data-second]').first().waitFor();
 });
 
@@ -262,4 +264,21 @@ test('coming closer names towns and rivers, and a chosen county fills its space 
   // Without 3D the names, which were placed on the 3D land, go away with it.
   await page.goto(origin + '/kansas?topic=water&place=sedgwick'); await ready(page); await page.getByRole('button', { name: 'Come closer to Sedgwick County' }).click(); await name('Derby').waitFor();
   await page.evaluate(() => document.querySelectorAll('canvas').forEach(canvas => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })))); await page.locator('[data-view=flat]').waitFor(); assert.equal(await name('Derby').isVisible(), false, 'no names from the 3D land over the flat map');
+});
+
+test('the cut shows what drillers wrote down, moves with its handle and opens the Drill at the same log', { timeout: 90000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }, { reducedMotion: 'reduce' }), asked = []; page.on('request', request => { if (request.url().includes('/data/subsurface/cuts/')) asked.push(request.url()); });
+  const at = () => page.evaluate(() => location.pathname + location.search), depths = page.locator('[data-depth]'), tip = page.getByText(/feet, drilled in \d{4}\. /);
+  await page.goto(origin + '/kansas?topic=ground'); await ready(page); assert.equal(asked.length, 0, 'the logs are not asked for before somebody looks');
+  await page.getByRole('button', { name: 'The cut', exact: true }).click(); await page.getByRole('heading', { level: 1, name: 'What lies under Kansas' }).waitFor(); await page.getByText('One cut from west to east.').waitFor(); assert.equal(await at(), '/kansas?topic=ground&show=cut'); assert.equal(asked.length, 1);
+  await page.waitForFunction(() => document.querySelectorAll('[data-depth]').length === 4 && [...document.querySelectorAll('[data-depth]')].every(node => node.style.opacity === '1')); const boxes = await depths.locator('i').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()).map(({ left, right, top }) => ({ left, right, top }))); boxes.forEach((box, i) => { assert.ok(box.left >= 0); if (i) assert.ok(box.top > boxes[i - 1].top + 10, 'deeper is lower'); });
+  const handle = page.getByRole('slider'), before = await handle.getAttribute('aria-valuetext'); await handle.focus(); await page.keyboard.press('ArrowRight'); await page.waitForFunction(was => document.querySelector('input[type=range]').getAttribute('aria-valuetext') !== was, before); await page.waitForFunction(() => location.search.includes('line=')); assert.equal(asked.length, 1, 'every line is in the one file');
+  // Just under the west end's ground there is a log.
+  let x = boxes[0].right + 60; const y = boxes[0].top + 26; for (let i = 0; i < 12; i++, x += 12) { await page.mouse.move(x, y); if (await tip.count()) break; } const said = Number((await tip.innerText()).match(/^[\d,]+/)[0].replace(',', '')); const kept = await at();
+  await page.mouse.click(x, y); await page.waitForURL(/\/field-lab\?.*drill/); const [lon, lat] = new URL(page.url()).searchParams.get('at').split(',').map(Number); assert.ok(lon < -99 && lat > 37 && lat < 40 && said > 0); await page.goBack(); await page.waitForURL(url => url.pathname + url.search === kept); await ready(page);
+  // A chosen county brings the line to itself, and its card has the way to the Drill.
+  await page.goto(origin + '/kansas?topic=ground&show=cut&place=ford&line=37.66'); await ready(page); await page.locator('[data-card]').getByText('The deepest log on the line here').waitFor(); assert.match(await page.getByRole('link', { name: 'Drill here' }).getAttribute('href'), /drill/);
+  // Without 3D the same cut is drawn flat, and the page never grows wider than a small phone.
+  const flat = await visit(t, { width: 320, height: 568 }, { reducedMotion: 'reduce' }); await flat.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });
+  await flat.goto(origin + '/kansas?topic=ground&show=cut'); await flat.locator('[data-view=flat] svg image').waitFor(); for (const button of await flat.getByRole('group', { name: 'Ground: what to show' }).getByRole('button').all()) { const box = await button.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= 320, await button.innerText()); }
 });

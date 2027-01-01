@@ -41,7 +41,9 @@ export const isLive = (shown: string) => (LIVE as readonly string[]).includes(sh
 export const TOPICS = [
   { id: "weather", label: "Weather", now: "Now", options: ["now", "smoke", "warmth", "rain"] }, { id: "water", label: "Water", now: "Rivers", options: ["now", "drought", "flow", "levels"] },
   { id: "farms", label: "Farms", now: "", options: ["wheat", "corn", "soybeans", "cattle"] }, { id: "people", label: "People", now: "", options: ["people", "jobs", "homes"] },
-  { id: "ground", label: "Ground", now: "Hills", options: ["now", "logs", "deep", "quakes"] }, { id: "history", label: "History", now: "", options: ["borders"] },
+  { id: "ground", label: "Ground", now: "Hills", options: ["now", "cut", "logs", "deep", "quakes"] }, { id: "history", label: "History", now: "", options: ["borders"] },
 ] as const;
 export type TopicId = (typeof TOPICS)[number]["id"];
+/** What a choice inside a topic is called on its button. */
+export const optionName = (id: string, { now }: { now: string }) => id === "now" ? now : id === "cut" ? "The cut" : LOOKS[id].label;
 export const topicOf = (id: string | null | undefined) => TOPICS.find(item => item.id === id) ?? null;

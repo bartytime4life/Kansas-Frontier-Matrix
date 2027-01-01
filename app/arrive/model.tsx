@@ -15,7 +15,8 @@ import { SiteMenu } from "../site-menu";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { labSearch, placeState } from "../field-lab/lab-state.mjs";
 import { useFeed } from "../today/use-feed";
-import { answerFor, type Era, yearsRedrawn } from "./answers";
+import { answerFor, type Era, WELL_LOGS, yearsRedrawn } from "./answers";
+import { FIRST_LINE, KINDS, LINES, lineAt, lineY, logAt, logWords, madeOf, NO_LOG, UNCLEAR, WATER } from "./cuts";
 import { Card, type CardPanel } from "./card";
 import { HoldButtons } from "./hold-buttons";
 import { nameSheet, nearNames, type Box } from "./near-names";
@@ -30,7 +31,8 @@ import { RoleAsks, RoleChoice, RoleKit } from "./role-kit";
 import { roleOf, type RoleAsk, type RoleTable } from "./roles";
 import type { ArriveScene, Named, Paint, Weather } from "./scene";
 import { NAMED, WARNED } from "./signs";
-import { big, isLive, LOOKS, NO_FIGURE, sourceIn, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
+import { big, isLive, LOOKS, NO_FIGURE, optionName, sourceIn, stepOf, TOPICS, topicOf, type Table, type TopicId } from "./topics";
+import { deepestIn, townsOnLines, useCuts } from "./use-cuts";
 import { useRadar } from "./use-radar";
 import { radarWords, strongestWind, warningsNow, windOf, windsNow, windWords } from "./weather";
 import styles from "./model.module.css";
@@ -54,6 +56,7 @@ const QUIET = "(prefers-reduced-motion: reduce)", MINUTE = 60_000, HOUR = 60 * M
 const STATIONS = ["KICT", "KTOP", "KGCK", "KHYS", "KGLD", "KSLN", "KPTS", "KEMP", "KOJC", "KLBL"];
 const KNOWN = ["Wichita", "Topeka", "Hays", "Garden City", "Kansas City", "Salina", "Dodge City", "Goodland", "Emporia", "Pittsburg"];
 const BORDERS = ["#6d5d45", "#8a7350", "#58684f", "#7b6a58", "#9a8258", "#66745a"];
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 const rgb = (color: readonly number[]) => `rgb(${color.map(value => Math.round(value * 255)).join(" ")})`;
 const remember = (county: string) => { try { localStorage.setItem(ARRIVE_KEY, JSON.stringify({ ...parseRemembered(localStorage.getItem(ARRIVE_KEY)), county })); } catch { /* storage is blocked: nothing is kept */ } };
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric" });
@@ -69,7 +72,7 @@ const ICONS: Record<TopicId, string> = {
 function useTables(first: Loaded["tables"], edition: string) {
   const [tables, setTables] = useState(first), [failed, setFailed] = useState<ReadonlySet<string>>(new Set()), asked = useRef(new Set(Object.keys(first)));
   const load = useCallback((id: string) => {
-    if (isLive(id) || id === "borders" || asked.current.has(id)) return;
+    if (isLive(id) || id === "borders" || id === "cut" || asked.current.has(id)) return;
     asked.current.add(id);
     void fetch(`/api/kansas-figures?id=${id}&v=${edition}`).then(async response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return await response.json() as Table; })
       .then(table => { setTables(own => ({ ...own, [id]: table })); setFailed(now => new Set([...now].filter(other => other !== id))); }).catch(() => { asked.current.delete(id); setFailed(now => new Set([...now, id])); });
@@ -110,7 +113,9 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     addEventListener("popstate", back); return () => { removeEventListener("popstate", back); clearTimeout(writing.current?.timer); };
   }, [counties, load]);
 
-  const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go]);
+  // While the ground is cut, the line moves to the county that was chosen.
+  const through = useCallback((fips: string) => { const own = latestSeen.current.shown === "cut" && map?.counties.find(item => item.fips === fips); return own && map ? { line: lineAt(map.at.lat - (own.label[1] - map.at.y) / map.at.perLat) } : {}; }, [map]);
+  const pick = useCallback((fips: string, name: string | null = null) => { go({ picked: fips, other: null, ...through(fips) }); setTown(name); setPanel(null); setLast(fips); remember(fips); }, [go, through]);
   const choose = (id: TopicId, option?: string) => { const next = option ?? topicOf(id)!.options[0]; load(next); go({ topic: id, shown: next, year: id === topic ? seen.year : null }); };
   // Focus the newly visible heading in this commit. A later frame can steal focus from the next search.
   const pendingHeading = useRef(false);
@@ -128,7 +133,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const close = useCallback(() => { go({ picked: null, other: null }); setTown(null); setPanel(null); focusHeading(); }, [go, focusHeading]);
   const home = () => { go(START); setTown(null); setPanel(null); focusHeading(); };
   // A tap on the land while a second county is being chosen chooses it.
-  const tapped = useRef<(fips: string) => void>(() => {});
+  const tapped = useRef<(fips: string) => void>(() => {}), touched = useRef<(place: number | null, x: number, y: number, tapped: boolean) => void>(() => {});
   useEffect(() => { tapped.current = fips => { if (panel === "compare" && picked && fips !== picked) { go({ other: fips }); setPanel(null); } else pick(fips); }; }, [panel, picked, go, pick]);
   useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) { if (toolsHere) setPanel(null); else if (latestSeen.current.picked) close(); else if (kit) shut(); } }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [close, kit, shut, toolsHere]);
   useEffect(() => { const wide = matchMedia("(min-width: 961px) and (min-height: 640px)"), fit = () => setRoomy(wide.matches); fit(); wide.addEventListener("change", fit); return () => wide.removeEventListener("change", fit); }, []);
@@ -160,6 +165,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const radar = useRadar(map, up && stormy, now), { stop: stopRadar } = radar, rain = radar.picture?.image ?? null;
   const weatherNow = useMemo<Weather | null>(() => stormy && map ? { rain, winds: stale ? [] : windsNow(records, STATIONS, narrow ? 1.2 : 0.62), warnings: warningsNow(map, active, alerts.data?.data?.features ?? [], counties.map(item => item.fips)) } : null, [stormy, map, rain, stale, records, narrow, active, alerts.data, counties]);
   useEffect(() => { if (!stormy) stopRadar(); }, [stormy, stopRadar]);
+  // ---- The cut through the ground ----
+  const cutting = topic === "ground" && shown === "cut", line = seen.line ?? FIRST_LINE, { logs, cut, failed: noLogs } = useCuts(cutting, map, line), along = useMemo(() => townsOnLines(towns), [towns]), [onCut, setOnCut] = useState<{ place: number; x: number; y: number } | null>(null);
   const live = useMemo<LiveMap | null>(() => dry && drought.data && outlines.data ? droughtMap(drought.data, outlines.data.data) : smoky && smoke.data && outlines.data ? smokeMap(smoke.data.data, outlines.data.data) : null, [dry, smoky, drought.data, smoke.data, outlines.data]);
   const liveDay = dry && drought.data ? `Map of ${usdmDateLabel(drought.data.date)}.` : smoky && smoke.data ? `Checked at ${when(Date.parse(smoke.data.retrievedAt), now)}.` : null;
 
@@ -188,14 +195,22 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   /** Counties with a figure, the one worth naming first: the highest, the lowest, or the furthest from its usual. */
   const order = useMemo(() => table ? counties.flatMap(({ fips }) => { const value = table.by[fips][at]; return value === null || value === undefined ? [] : [{ fips, value }]; }).sort((a, b) => shown === "warmth" ? Math.abs(b.value) - Math.abs(a.value) : look.low ? a.value - b.value : b.value - a.value) : [], [table, counties, at, look, shown]);
   const spot = useCallback((fips: string) => { const own = map?.counties.find(item => item.fips === fips); return own && map ? { lon: map.at.lon + (own.label[0] - map.at.x) / map.at.perLon, lat: map.at.lat - (own.label[1] - map.at.y) / map.at.perLat } : null; }, [map]);
+  useEffect(() => { touched.current = (place, x, y, pressed) => {
+    const log = place === null ? null : logAt(logs, place), box = stage.current!.getBoundingClientRect();
+    if (pressed) { if (!log) return; write(); settle();
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the Drill loads in full, like every page opened from here, so the 3D land is let go
+      location.href = `/field-lab${labSearch(placeState(log.lon, log.lat))}`; } else setOnCut(now => place === null ? now && null : { place, x: x - box.left, y: y - box.top });
+  }; }, [logs, write, settle]);
   const names = useMemo<readonly Tag[]>(() => {
     const tag = (fips: string): Tag[] => { const place = spot(fips), value = table?.by[fips][at]; return place ? [{ id: fips, name: counties.find(item => item.fips === fips)!.name.replace(" County", ""), value: look && table && value !== null && value !== undefined ? look.short(value) : null, ...place }] : []; }, own = [picked, other].flatMap(fips => fips ? tag(fips) : []);
+    // The largest towns on the line and a little north of it, far enough apart to read.
+    if (cutting && map) { const lat = map.at.lat - (lineY(map, line) - map.at.y) / map.at.perLat, apart = narrow ? 1.9 : 0.85, kept: Town[] = []; for (const town of towns.filter(town => (town[5] ?? 0) > 0 && town[4] >= lat - 0.03 && town[4] <= lat + 0.3).sort((a, b) => b[5]! - a[5]!)) if (kept.every(other => Math.abs(other[3] - town[3]) > apart)) kept.push(town); return [...own, ...kept.slice(0, narrow ? 4 : 8).map(([name, , county, lon, lat2]) => ({ id: `${name}-${county}`, name, value: null, lon, lat: lat2 }))]; }
     if (table) return [...own, ...order.filter(item => item.value !== 0 && item.fips !== picked && item.fips !== other).slice(0, narrow ? 3 : 5).flatMap(item => tag(item.fips))];
     if (picked || !airy) return own;
     const known = records.filter(record => STATIONS.includes(record.station)), readings = spreadReadings(known.length > 4 ? known : records, narrow ? 6 : 10);
     // Known towns keep their names on the land when no temperature has come in.
     return readings.length ? readings.map(item => ({ id: item.station, name: item.place, value: `${item.degrees}°`, lon: item.lon, lat: item.lat })) : KNOWN.flatMap(name => { const town = towns.find(item => item[0] === name && (item[5] ?? 0) > 4000); return town ? [{ id: name, name, value: null, lon: town[3], lat: town[4] }] : []; });
-  }, [look, table, order, at, airy, picked, other, records, spot, counties, narrow, towns]);
+  }, [look, table, order, at, airy, picked, other, records, spot, counties, narrow, towns, cutting, map, line]);
 
   // ---- The land itself. The map's shapes, the towns and the 3D code are all fetched after the first picture is up. ----
   const groundFile = useRef(ground);
@@ -209,8 +224,13 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         const shape = shapes.default as unknown as ArriveMap, places = list.default as unknown as Town[]; setMap(shape); setTowns(places);
         const { startArrive } = await import("./scene");
         const made = await startArrive({
-          host, frame: frame.current!, map: shape, towns: places, ground: groundFile.current, reduced: matchMedia(QUIET).matches, onPick: fips => tapped.current(fips),
+          host, frame: frame.current!, map: shape, towns: places, ground: groundFile.current, reduced: matchMedia(QUIET).matches, onPick: fips => tapped.current(fips), onCut: (...on) => touched.current(...on),
           onHover: (fips, x, y) => { const box = host.getBoundingClientRect(); setHover(fips ? { fips, x: x - box.left, y: y - box.top } : null); },
+          space: () => {
+            const on = host.getBoundingClientRect(), side = innerHeight < 560 && innerWidth > innerHeight, wide = on.width > 760, card = document.querySelector("[data-card]")?.getBoundingClientRect(), words = head.current!, foot = document.querySelector("[data-controls]")?.getBoundingClientRect().top ?? innerHeight, edge = wide ? 74 : 8;
+            // A card stands at the right, at the left of a phone held sideways, and at the foot of a phone.
+            return { left: (side ? card?.right ?? words.querySelector("h1")!.getBoundingClientRect().right : on.left) - on.left + edge, right: (card && wide && !side ? card.left : on.right) - on.left - (wide ? 56 : 8), top: (side ? 62 : words.getBoundingClientRect().bottom + 12) - on.top, bottom: Math.min(foot + 22, card && !wide ? card.top - 8 : Infinity) - on.top };
+          },
           embedded: isEmbeddedSiteRuntime(), onHold: setHeld,
           onLost: () => { scene.current?.dispose(); scene.current = null; setView("flat"); },
           // A name that would cover another, the words, the card or the controls waits its turn. The ones listed first go first.
@@ -224,6 +244,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
               const clear = Boolean(at?.shown) && !(own && nearby.current.full) && !covered && (beside ? at.x > wordsEnd + 30 : at.y >= under + (own ? ROOM : 48)) && at.y < foot + 20 && at.x > 34 && at.x < innerWidth - 34 && taken.every(([x, y]) => Math.abs(x - at.x) > 78 || Math.abs(y - at.y) > 44);
               node.style.opacity = clear ? "1" : "0"; if (clear) { taken.push([at.x, at.y]); node.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`; }
             });
+            // How deep the cut goes, beside its west end, or on it where there is no room beside it.
+            tags.current?.querySelectorAll<HTMLElement>("[data-depth]").forEach((node, i) => { const at = view.depths?.[i], clear = Boolean(at) && at!.x > -4 && at!.y > under && at!.y < foot && at!.x < innerWidth - 60; node.style.opacity = clear ? "1" : "0"; if (clear) { node.dataset.side = at!.x > 62 ? "out" : "in"; node.style.transform = `translate(${at!.x.toFixed(1)}px, ${at!.y.toFixed(1)}px)`; } });
             // Close up, towns and rivers take the room that is left.
             const turner = document.querySelector("[data-turn]")?.getBoundingClientRect(), blocks: Box[] = [...taken.map(([x, y]) => ({ left: x - 42, right: x + 42, top: y - 46, bottom: y + 10 })), ...card ? [card] : [], ...turner ? [turner] : [], ...beside ? [{ left: 0, top: 0, right: wordsEnd + 10, bottom: innerHeight }] : []];
             sheet.lay(view.ready && view.near > 1.15 ? nearNames({ towns: places, rivers: nearby.current.rivers ? streams : [], said: nearby.current.said, where: view.where, scale: view.scale, room: { left: 6, right: innerWidth - 6, top: beside ? 62 : under + 8, bottom: Math.min(innerHeight, foot) }, taken: blocks, most: innerWidth < 700 ? 16 : 40, kept: sheet.kept }) : []);
@@ -238,15 +260,16 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     const wait = "requestIdleCallback" in window ? requestIdleCallback(() => void start(), { timeout: 600 }) : setTimeout(() => void start(), 120);
     return () => { gone = true; if ("cancelIdleCallback" in window) cancelIdleCallback(wait as number); else clearTimeout(wait); scene.current?.dispose(); scene.current = null; };
   }, [riversHref]);
-  const riversShown = topic === null || topic === "water" || topic === "ground" && shown === "now";
+  const riversShown = topic === null || topic === "water" || topic === "ground" && (shown === "now" || cutting);
   useEffect(() => { nearby.current = { said: new Set(names.map(item => item.name)), rivers: riversShown, full }; }, [names, riversShown, full]);
-  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, weather: weatherNow, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, weatherNow, topic, riversShown, view, kit]);
+  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, weather: weatherNow, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, weatherNow, cut, topic, riversShown, view, kit]);
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
-  const heading = !topic ? "This is Kansas, right now." : topic === "history" ? (latest ? "Today’s 105 counties" : `The counties of ${years![at]}`) : look ? years ? look.title(years[at], latest) : look.label : { weather: "Kansas weather, right now", water: "Kansas rivers, right now", ground: "The shape of the land" }[topic as "weather" | "water" | "ground"];
-  const line = (() => {
+  const heading = !topic ? "This is Kansas, right now." : cutting ? "What lies under Kansas" : topic === "history" ? (latest ? "Today’s 105 counties" : `The counties of ${years![at]}`) : look ? years ? look.title(years[at], latest) : look.label : { weather: "Kansas weather, right now", water: "Kansas rivers, right now", ground: "The shape of the land" }[topic as "weather" | "water" | "ground"];
+  const words = (() => {
     if (!topic) return "Choose your work, a topic or your county.";
+    if (cutting) return noLogs ? "The drillers’ logs didn’t load. Reload the page to try again." : !logs ? "Getting the drillers’ logs." : "One cut from west to east. Each stripe is what one driller wrote down.";
     if (topic === "history") return !eras ? borders.failed ? "The older maps didn’t load. Reload the page to try again." : "Getting the older maps." : latest ? "Slide back to see how the lines were drawn." : `${paint?.shapes?.length ?? 0} counties, as the law drew them on December 31.`;
     if (dry || smoky) {
       const source = dry ? drought : smoke; if (!live) return source.failed || outlines.failed ? `The ${dry ? "drought" : "smoke"} map isn’t available right now.` : `Getting the latest ${dry ? "drought" : "smoke"} map.`;
@@ -261,18 +284,18 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   })();
   const temperatures = measured !== null ? `${stale ? "The last temperatures came in" : "Temperatures measured at airports, latest"} at ${when(measured, now)}.` : weather.failed ? "Temperatures aren’t available right now." : "", stretch = view === "flat" ? "" : `Hills are drawn ${OPENING_STRETCH} times taller than life.`;
   const gale = stormy && !stale ? strongestWind(records) : null;
-  const note = !topic ? [temperatures, "Gold lights are towns.", gauges.length ? "Blue dots are river gauges." : flow.failed ? "River readings aren’t available right now." : "", stretch, view === "3d" ? "Drag to turn Kansas." : ""] : stormy ? [temperatures, gale ? gale.mph < 1 ? "The air is calm at every airport." : `Arrows point where the wind blows. The strongest is ${windWords(gale)}, at ${gale.place}.` : ""] : topic === "water" && shown === "now" ? [flow.data ? `Readings from the past day, checked at ${when(Date.parse(flow.data.retrievedAt), now)}.` : ""] : topic === "ground" && shown === "now" ? [stretch]
+  const note = !topic ? [temperatures, "Gold lights are towns.", gauges.length ? "Blue dots are river gauges." : flow.failed ? "River readings aren’t available right now." : "", stretch, view === "3d" ? "Drag to turn Kansas." : ""] : stormy ? [temperatures, gale ? gale.mph < 1 ? "The air is calm at every airport." : `Arrows point where the wind blows. The strongest is ${windWords(gale)}, at ${gale.place}.` : ""] : topic === "water" && shown === "now" ? [flow.data ? `Readings from the past day, checked at ${when(Date.parse(flow.data.retrievedAt), now)}.` : ""] : cutting ? ["The deepest log every 2 miles along the line. Depths are drawn more than 1,000 times deeper than life.", logs ? "Tap a stripe to drill there." : ""] : topic === "ground" && shown === "now" ? [stretch]
     : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : look && table ? [`${look.basis}, ${years![at]}.`, look.after && years![at] > look.after.year ? look.after.more : look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them."] : [];
-  const from = topic === null ? null : look ? (({ source: name, href }) => ({ name, href }))(sourceIn(look, years?.[at])) : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
+  const from = topic === null ? null : cutting ? { name: "Kansas Geological Survey", href: WELL_LOGS.href } : look ? (({ source: name, href }) => ({ name, href }))(sourceIn(look, years?.[at])) : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
   const windAt = (station?: string) => { const own = records.find(record => record.station === station); return own && own.windKt !== null ? windWords(windOf(own)) : null; };
   const answer = (fips: string) => { const place = spot(fips); return answerFor(fips, {
-    topic, shown, table, at, live, liveDay, stale, waiting: look && !dry && !smoky ? !table && !failed.has(shown) : topic === "history" ? !eras && !borders.failed : topic !== "ground" && (!up || (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed)),
-    near: place ? readingNear(records, place.lon, place.lat) : null, wind: windAt(place ? readingNear(records, place.lon, place.lat)?.station : undefined), warnings: [...new Set(active.filter(alert => alert.counties.includes(fips) || alert.counties.includes(WHOLE_STATE)).map(alert => alert.event))], alertsKnown: Boolean(alerts.data), flow: flow.data?.data ?? null, gauges: gaugeNames.data ? gaugeNames.data.gauges[fips] ?? [] : null, feet: feet[fips], eras: eras ?? [],
+    topic, shown, table, at, live, liveDay, stale, waiting: cutting ? !logs && !noLogs : look && !dry && !smoky ? !table && !failed.has(shown) : topic === "history" ? !eras && !borders.failed : topic !== "ground" && (!up || (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed)),
+    near: place ? readingNear(records, place.lon, place.lat) : null, wind: windAt(place ? readingNear(records, place.lon, place.lat)?.station : undefined), warnings: [...new Set(active.filter(alert => alert.counties.includes(fips) || alert.counties.includes(WHOLE_STATE)).map(alert => alert.event))], alertsKnown: Boolean(alerts.data), flow: flow.data?.data ?? null, gauges: gaugeNames.data ? gaugeNames.data.gauges[fips] ?? [] : null, feet: feet[fips], eras: eras ?? [], log: cutting && logs && map ? deepestIn(logs, map, fips) : null,
   }); };
   // With a county chosen, the way to the Drill is on its card and opens at the county's middle.
-  const middle = shown === "deep" && picked ? spot(picked) : null, drill = middle ? `/field-lab${labSearch(placeState(middle.lon, middle.lat))}` : null;
+  const middle = !picked ? null : cutting ? logs && map ? deepestIn(logs, map, picked) : null : shown === "deep" ? spot(picked) : null, pointed = onCut && cutting ? logAt(logs, onCut.place) : null, drill = middle ? `/field-lab${labSearch(placeState(middle.lon, middle.lat))}` : null;
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;
-  const legend = look && (table || live) ? [...look.steps.map(([, color, name]) => [color, name] as const), ...table && order.length < 105 ? [[NO_FIGURE, "No figure published"] as const] : []] : weatherNow ? [...weatherNow.warnings.named.size ? [[NAMED, "Named in an alert"] as const] : [], ...weatherNow.warnings.shapes.length ? [[WARNED, "Storm warning area"] as const] : []] : null, raining = Boolean(radar.picture?.any);
+  const legend = cutting ? [...KINDS.filter((_, kind) => kind !== UNCLEAR || logs?.some(log => log.layers.some(layer => layer[2] === UNCLEAR))).map(([name, color]) => [color, name] as const), [WATER, "Water level"] as const, [NO_LOG, "No log"] as const] : look && (table || live) ? [...look.steps.map(([, color, name]) => [color, name] as const), ...table && order.length < 105 ? [[NO_FIGURE, "No figure published"] as const] : []] : weatherNow ? [...weatherNow.warnings.named.size ? [[NAMED, "Named in an alert"] as const] : [], ...weatherNow.warnings.shapes.length ? [[WARNED, "Storm warning area"] as const] : []] : null, raining = Boolean(radar.picture?.any);
 
   // ---- Leaving. The county page takes over from the live land; a topic's colors would mean nothing there. ----
   const leave = () => { if (picked && !topic && view === "3d" && !moved) try { sessionStorage.setItem(FROM_OPENING, picked); sessionStorage.setItem(OPENING_PICTURE, scene.current?.picture() ?? ""); } catch { /* storage is blocked: the page starts from its beginning */ } };
@@ -283,7 +306,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     if (link.closest("[data-site-panel]")) event.stopPropagation(); write(); settle();
   };
 
-  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-weather={stormy || undefined} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
+  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-weather={stormy || undefined} data-cut={cutting || undefined} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
       <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
         <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcSet={`/arrive/${still}-tall.avif`} />
@@ -291,17 +314,19 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         <source media="(max-aspect-ratio: 4/5)" srcSet={`/arrive/${still}-tall.webp`} />
         <img src={`/arrive/${still}-wide.webp`} alt="" fetchPriority="high" />
       </picture>}</div>
-      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
+      {view === "flat" && map && <Suspense><FlatMap map={map} towns={towns} feet={feet} ms={now} picked={picked} other={other} names={names} gauges={gauges} paint={paint} weather={weatherNow} cut={cut} onCut={place => touched.current(place, 0, 0, true)} rivers={riversShown} lights={topic === null} riversHref={riversHref} onPick={fips => tapped.current(fips)} /></Suspense>}
     </div>
     {/* Every town here has its own county page and a place in the search, so these are left out of what is read aloud. */}
     <div className={styles.byName} ref={byName} hidden={view !== "3d"} aria-hidden="true" />
     <div className={styles.tags} ref={tags} aria-hidden="true">
       {view === "3d" && names.map(item => <span key={item.id} data-tag data-own={item.id === picked || item.id === other}><b>{item.value && <strong>{item.value}</strong>}{item.name}</b></span>)}
+      {cutting && view === "3d" && ["Ground", "100 ft", "200 ft", "300 ft"].map(name => <span key={name} data-depth><i>{name}</i></span>)}
+      {onCut && cutting && <span className={styles.tip} style={{ transform: `translate(${onCut.x}px, ${onCut.y}px)` }}><b>{pointed ? `${logWords(pointed)}. ${capital(madeOf(pointed) ?? "no plain words")}.` : "No driller’s log here"}</b></span>}
       {over && <span className={styles.tip} style={{ transform: `translate(${hover.x}px, ${hover.y}px)` }}><b>{over.name}{overValue !== undefined && (overValue === null ? ": no figure" : `: ${look.say(overValue)}`)}</b></span>}
     </div>
     <div className={styles.head} ref={head}>
       <div className={styles.bar}><nav aria-label="Site" onSubmitCapture={settle}><SiteMenu small /></nav><p className={styles.name}>{topic || picked ? <button type="button" onClick={home} aria-label="Kansas Frontier Matrix, back to the start">Kansas Frontier Matrix</button> : "Kansas Frontier Matrix"}</p><PlaceField ref={field} label="Find a county or town" counties={counties} towns={towns} last={picked ? null : last} onPick={choice => pick(choice.fips, choice.town)} /></div>
-      <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{line}</p></div>
+      <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{words}</p></div>
       {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
     {county && !toolsHere && <Card key={county.fips} still={!running} full={full} onFill={view === "3d" ? () => scene.current?.fill(!full) : null} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
@@ -311,7 +336,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       {view === "3d" && <HoldButtons onStep={step => scene.current?.hold(step)} />}
       {(legend?.length || raining) ? <ul className={styles.legend} aria-label="What the colors mean">{raining && <li><i className={styles.rain} style={{ background: `linear-gradient(90deg, ${RAIN.join(", ")})` }} />{RAIN_ENDS}</li>}{legend?.map(([color, name]) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul> : null}
       <div className={styles.row}>
-        {!role && group && group.options.length > 1 && <div className={styles.options} role="group" aria-label={`${group.label}: what to show`}>{group.options.map(id => <button key={id} type="button" aria-pressed={shown === id} onPointerEnter={() => load(id)} onFocus={() => load(id)} onClick={() => choose(group.id, id)}>{id === "now" ? group.now : LOOKS[id].label}</button>)}</div>}
+        {!role && group && group.options.length > 1 && <div className={styles.options} role="group" aria-label={`${group.label}: what to show`}>{group.options.map(id => <button key={id} type="button" aria-pressed={shown === id} onPointerEnter={() => load(id)} onFocus={() => load(id)} onClick={() => choose(group.id, id)}>{optionName(id, group)}</button>)}</div>}
+        {cutting && <div className={styles.time} data-line><span className={styles.year} aria-hidden="true"><small>Through</small> {along[line] ?? "open country"}</span><label><span className={styles.hidden}>Where the ground is cut, from south to north</span><input type="range" min={0} max={LINES - 1} value={line} aria-valuetext={`Through ${along[line] ?? "open country"}`} onChange={event => { const next = Number(event.target.value); setOnCut(null); go({ line: next === FIRST_LINE ? null : next }, true); }} style={{ "--at": `${(line / (LINES - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>South</i><i>North</i></span></label></div>}
         {stormy && <RadarTime radar={radar} />}
         {years && <div className={styles.time}>{years.length > 1 && <button type="button" className={styles.play} onClick={play} aria-label={running ? "Pause the years" : "Play the years"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={running ? "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" : "M8 4.500v15l12-7.500z"} /></svg></button>}<span className={styles.year} aria-hidden="true">{years[at]}</span><label><span className={styles.hidden}>Year</span><input type="range" min={0} max={years.length - 1} value={at} aria-valuetext={String(years[at])} onChange={event => { const next = Number(event.target.value); setPlaying(false); go({ year: next === years.length - 1 ? null : years[next] }, true); }} style={{ "--at": `${(at / Math.max(1, years.length - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>{years[0]}</i><i>{newest}</i></span></label><button type="button" disabled={latest} onClick={() => go({ year: null })}>{topic === "history" ? "Today" : "Latest"}</button></div>}
       </div>

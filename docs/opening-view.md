@@ -100,6 +100,17 @@ As the land comes closer, names appear in order: large towns, rivers, then small
 
 The card's round button, or a second tap on the county, brings the chosen county closer until it fills its space, with its figure still beside it; the same button, or closing the county, brings the whole state back. Then the county's own file of heights loads (70 to 160 KB, more than four times finer), and its rivers and lights are drawn again, thinner. Nothing of this is asked for before somebody comes closer, so the page starts as fast as before.
 
+## The cut through the ground
+
+Ground > The cut takes the front of the land away along a line from Colorado to Missouri and shows what water well drillers wrote down under it, to 300 feet. `app/arrive/cuts.ts` holds the rules.
+
+- There are 52 lines, 4 miles apart. Each is split into steps of 2 miles, and each step shows one real log: the deepest within 2 miles of the line. Two logs are never blended, and nothing is drawn between them. Where nobody logged the ground, or not so deep, it stays dark. About 9 steps in 10 have a log, and half of all logs stop by 65 feet.
+- The colors are six kinds, sorted from the driller's words by the Drill's own rules. Shale and coal share one color, and so do limestone and gypsum. A short blue bar is where the water stood when that well was made.
+- Depths are drawn about 1,100 times deeper than life on a wide screen and about 3,000 times on a phone. The page says "more than 1,000 times", which a test checks.
+- The handle moves the line, and a tap on a stripe opens the Drill at that same log. A chosen county brings the line to its middle, and its card says what the deepest log there found, with a button to the Drill. So everything works from a keyboard too.
+- The line is in the address as its latitude (`line=37.66`).
+- `node scripts/prepare-cuts.mjs` packs the logs from the Drill's files into `public/data/subsurface/cuts/cuts.json.gz` (228 KB). It is asked for only when somebody opens the cut. Run it after `public/data/subsurface` changes.
+
 ## What is real in the live view
 
 | On screen | Source |

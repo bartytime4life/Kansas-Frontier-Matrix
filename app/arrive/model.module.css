@@ -71,8 +71,8 @@
 .more { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / .2); } .more .place { width: 100%; } .said { font-size: 14px; color: #c9d6e4; } .said a { color: inherit; } .said:empty { display: none; }
 .keep { display: flex; gap: 8px; margin: 0 !important; } .keep button { flex: 1 1 auto; white-space: nowrap; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .12); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .keep [aria-pressed=true] { background: #f0cf86; color: #14202b; }
 .flat { position: absolute; z-index: 2; left: 50%; top: 53.5%; width: min(88vw, 92vh); max-height: 50%; transform: translate(-50%, -50%); } .model[data-picked=true] .flat { left: calc(50% - 196px); top: 49%; width: min(calc(100vw - 440px), 84vh); }
-.flat > path { stroke: rgb(16 28 42 / .55); stroke-width: 1.2; cursor: pointer; } .flat > .edge { fill: #6b4426; stroke: #6b4426; stroke-width: 3; } .flat .era { stroke: #20242c; stroke-width: 1.5; }
-.flat .marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .flat .water { fill: #7fd4ff; } .flat > .own, .flat > .second { fill: none; stroke: #fff0c9; stroke-width: 5; pointer-events: none; } .flat > .second { stroke: #8fdcff; }
+.flat .land > path { stroke: rgb(16 28 42 / .55); stroke-width: 1.2; cursor: pointer; } .flat .land > .edge { fill: #6b4426; stroke: #6b4426; stroke-width: 3; } .flat .era { stroke: #20242c; stroke-width: 1.5; }
+.flat .marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .flat .water { fill: #7fd4ff; } .flat .land > .own, .flat .land > .second { fill: none; stroke: #fff0c9; stroke-width: 5; pointer-events: none; } .flat .land > .second { stroke: #8fdcff; }
 .flat text { fill: #fff; font-size: 19px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgb(6 12 24 / .85); stroke-width: 5px; stroke-linejoin: round; } .flat .degrees { font-size: 1.35em; }
 .noscript { position: absolute; z-index: 7; bottom: 130px; width: 100%; text-align: center; font-size: 18px; } .noscript a { color: #fff; }
 
@@ -167,3 +167,15 @@
 .fill { position: absolute; right: 54px; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; } .fill:hover { background: rgb(255 255 255 / .14); } .fill svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .card:has(.fill) h2 { padding-right: 84px; } .card[data-two=true] .fill { display: none; } .card[data-two=true]:has(.fill) h2 { padding-right: 0; }
 @media (prefers-reduced-motion: reduce) { .byName span { transition: none; } }
+/* The cut through the ground: how deep it goes at its west end, and a handle that moves it. */
+.tags [data-depth] { opacity: 0; } .tags [data-depth] i { position: absolute; right: 8px; transform: translateY(-50%); font-size: 13px; font-style: normal; font-weight: 600; white-space: nowrap; text-shadow: 0 0 4px #10202f, 0 1px 6px #10202f; } .tags [data-depth][data-side=in] i { right: auto; left: 5px; transform: translateY(-110%); }
+.time[data-line] { grid-template-columns: auto minmax(0, 1fr); } .time[data-line] .year { width: 9.500em; font-size: 20px; letter-spacing: -.01em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .time[data-line] small { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.flat .logs { cursor: pointer; image-rendering: pixelated; } .flat .feet text { font-size: 20px; text-anchor: start; }
+.row:has([data-line]) { flex-wrap: wrap; gap: 10px 26px; } .time[data-line] { min-width: min(100%, 340px); }
+/* Five choices still share one row on a phone: a long name takes two lines. */
+@media (max-width: 760px) { .options:has(:nth-child(5)) { gap: 0; max-width: 100%; box-sizing: border-box; } .options:has(:nth-child(5)) button { padding: 0 9px; font-size: 13px; line-height: 1.1; white-space: normal; } .row:has([data-line]) { flex-wrap: nowrap; } .time[data-line] .year { font-size: 17px; width: 8em; } }
+@media (max-width: 380px) { .options:has(:nth-child(5)) button { padding: 0 6px; font-size: 12px; } }
+@media (max-height: 560px) and (min-width: 540px) { .row:has([data-line]) { flex-wrap: nowrap; } .time[data-line] { min-width: 0; } }
+/* The feet stand at the west end of the cut, so the turning button moves east. */
+.model[data-cut] .hold { left: auto; right: clamp(6px, .6vw, 10px); } @media (min-width: 761px) and (min-height: 561px) { .model[data-cut][data-picked=true] .hold { right: 396px; } }
+@media (max-width: 760px) and (max-height: 700px) { .model[data-cut] .ends { display: none; } .model[data-cut] .time label { padding-top: 0; } }
