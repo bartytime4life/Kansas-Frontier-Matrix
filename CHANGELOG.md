@@ -53,6 +53,7 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Added
 
+- County income and poverty version 2 (`data/published/settlements-infrastructure/kansas-county-income/v2/`): adds 2025 for Kansas and all 105 counties. Every figure from 1993 to 2024 is the same as in version 1, which is unchanged.
 - Moving pictures of the live website (`docs/gallery/motion/`, `tools/docs/motion/`): time dragged by hand, the opening, a county arriving, the Light Table and the journey, recorded December 27, 2026. They lead the README, website tour, gallery and wiki source in place of the October and November recordings. Each plays once and has a still picture for people who turn motion off.
 - Sample evidence brief (`docs/help/samples/`, `tools/docs/samples/`): a two-page PDF on whether Sumner County is still the top wheat county, with its chart, sources, limits and rows. It uses released data only, and a test fails if the brief and the data disagree. `docs/help/work-with-kfm.md` now opens with it.
 - Data gallery (`docs/gallery/`, `tools/docs/gallery/`; [#6653](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6653)): 19 charts covering all 17 released datasets, a wall that shows every dataset at once, seven other pictures and a data catalog with every file, its terms and its limits. One command redraws them all from the released files, and a test fails if a picture and its data disagree. Charts use U.S. Census Bureau outlines only.

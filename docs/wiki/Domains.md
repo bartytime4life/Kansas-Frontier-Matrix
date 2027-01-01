@@ -54,7 +54,7 @@ Seventeen datasets, in five of the subjects KFM covers: people and places, farms
 | [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Yes, name the source |
 | [Age and sex](data-catalog.md#kansas-county-age) | 1990 to 2025 | 72,468 | Yes, name the source |
 | [Towns and places](data-catalog.md#kansas-places) | 1900 to 2020 | 8,114 | Yes, name the source |
-| [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2024 | 3,180 | Yes, name the source |
+| [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2025 | 3,286 | Yes, name the source |
 | [Health insurance](data-catalog.md#kansas-county-health-insurance) | 2008 to 2024 | 16,218 | Yes, name the source |
 | [Jobs by industry](data-catalog.md#kansas-county-jobs) | 1998 to 2023 | 49,027 | Yes, name the source |
 | [Homes permitted](data-catalog.md#kansas-county-housing-permits) | 1990 to 2025 | 3,668 | Yes, name the source |

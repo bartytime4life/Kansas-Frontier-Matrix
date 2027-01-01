@@ -378,11 +378,11 @@ def towns_caption() -> str:
 # --- work and money ---------------------------------------------------------
 
 def income_latest() -> tuple[int, dict[str, int], int]:
-    table = rows(f"{SETTLEMENTS}/kansas-county-income/v1/county_income_years.csv")
+    table = rows(f"{SETTLEMENTS}/kansas-county-income/v2/county_income_years.csv")
     year = max(int(row["year"]) for row in table)
     county = {row["county_fips"]: int(row["median_household_income"]) for row in table if int(row["year"]) == year}
     state = next(int(row["median_household_income"]) for row in
-                 rows(f"{SETTLEMENTS}/kansas-county-income/v1/kansas_income_years.csv") if int(row["year"]) == year)
+                 rows(f"{SETTLEMENTS}/kansas-county-income/v2/kansas_income_years.csv") if int(row["year"]) == year)
     return year, county, state
 
 
@@ -401,7 +401,7 @@ def income_map(theme: Theme) -> Chart:
         theme,
         f"{names[top]} County’s typical income is {claim(1.95 <= ratio < 2.1, 'twice')} {names[low]}’s",
         f"Median household income by county, {year}. Kansas as a whole: ${commas(state)}.",
-        "Source: U.S. Census Bureau small-area estimates (each has a margin of error), KFM dataset kansas-county-income v1.",
+        "Source: U.S. Census Bureau small-area estimates (each has a margin of error), KFM dataset kansas-county-income v2.",
         f"Map of median household income by Kansas county in {year}, from ${commas(county[low])} in {names[low]} County "
         f"to ${commas(county[top])} in {names[top]} County.",
         height=660, below=36,

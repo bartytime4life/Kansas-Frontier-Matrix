@@ -1,12 +1,12 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/settlements-infrastructure/kansas-county-income
-title: Kansas county income and poverty v1 — dataset card
+title: Kansas county income and poverty — dataset card
 type: dataset-card
-version: v1.0
-status: released on 2026-12-22; promoted by the project owner on 2026-12-19; shown on the public county pages and the time explorer
+version: v2.0
+status: v2 released on 2027-01-01 with 2025 added; v1 released on 2026-12-22 and kept as it was; the public site shows v1 until its next update
 owners: ["project-owner"]
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2027-01-01
 policy_label: public
 current_path: docs/domains/settlements-infrastructure/kansas-county-income.md
 owning_root: docs/
@@ -16,24 +16,33 @@ related:
   - docs/domains/settlements-infrastructure/kansas-county-history.md
   - pipelines/domains/settlements-infrastructure/kansas_county_income.py
   - release/manifests/settlements-infrastructure/kansas-county-income-v1.json
+  - release/manifests/settlements-infrastructure/kansas-county-income-v2.json
 [/KFM_META_BLOCK_V2] -->
 
-# Kansas county income and poverty v1
+# Kansas county income and poverty
 
 A companion to [county history v1](kansas-county-history.md): **each Kansas county's median household
-income and share of people in poverty**, 1993 to 2024, from the U.S. Census Bureau's Small Area Income
+income and share of people in poverty**, 1993 to 2025, from the U.S. Census Bureau's Small Area Income
 and Poverty Estimates (SAIPE).
 
-**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/settlements-infrastructure/kansas-county-income/v1/) with a [release record](../../../release/manifests/settlements-infrastructure/kansas-county-income-v1.published.json). The project owner approved the release on 2026-12-19. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
+**Status:** version 2 was released on January 1, 2027, in [`data/published/`](../../../data/published/settlements-infrastructure/kansas-county-income/v2/) with a [release record](../../../release/manifests/settlements-infrastructure/kansas-county-income-v2.published.json).
+The county pages and the time explorer on the public site draw version 1 from a checksummed copy until the site's next
+update.
+
+## What changed in version 2
+
+Only 2025 was added, for Kansas and all 105 counties. The Census Bureau published it on December 10, 2026. The 30 older
+source files were downloaded again on January 1, 2027, and not one had changed, so every figure from 1993 to 2024 is the same as in
+[version 1](../../../data/published/settlements-infrastructure/kansas-county-income/v1/). `verify` checks that.
 
 ## What is in it
 
-Files in `data/processed/settlements-infrastructure/kansas-county-income/v1/`:
+Files in `data/processed/settlements-infrastructure/kansas-county-income/v2/`:
 
 | File | What it holds | Size |
 |---|---|---|
-| `county_income_years.csv` | 3,150 rows, one per county and year (105 counties × 30 years) | 369 KB |
-| `kansas_income_years.csv` | The Kansas statewide row for each of the 30 years | 4 KB |
+| `county_income_years.csv` | 3,255 rows, one per county and year (105 counties × 31 years) | 381 KB |
+| `kansas_income_years.csv` | The Kansas statewide row for each of the 31 years | 4 KB |
 | `validation_report.json` | Years, gaps and known limits | 1 KB |
 | `sha256sums.txt` | SHA-256 of the three files above | |
 
@@ -44,19 +53,19 @@ Each row carries, with a 90% confidence interval (`_lo`, `_hi`) beside every est
 - related children 5 to 17 in families in poverty, count and percent;
 - median household income, in dollars of that year.
 
-Years: 1993, 1995 and every year from 1997 to 2024. In 2024 the Kansas median household income was
-$75,402 and 10.9% of Kansans were in poverty; in 1993 the figures were $29,544 and 12.2%. Johnson County
-had the highest median income in both years ($50,174 in 1993, $109,357 in 2024).
+Years: 1993, 1995 and every year from 1997 to 2025. In 2025 the Kansas median household income was
+$77,697 and 10.3% of Kansans were in poverty; in 1993 the figures were $29,544 and 12.2%. Johnson County
+had the highest median income in both years ($50,174 in 1993, $111,777 in 2025).
 
 ## Where it came from
 
 | Source | Publisher | Used for |
 |---|---|---|
-| [SAIPE state and county files](https://www.census.gov/programs-surveys/saipe.html), Kansas, `est93-ks.dat` to `est24-ks.txt` | U.S. Census Bureau | Every figure |
+| [SAIPE state and county files](https://www.census.gov/programs-surveys/saipe.html), Kansas, `est93-ks.dat` to `est25-ks.txt` | U.S. Census Bureau | Every figure |
 | [County history v1](kansas-county-history.md) | this project | County names and the 105 county codes |
 
-The 30 files are pinned by URL and SHA-256 in
-`data/raw/settlements-infrastructure/kansas-county-income/capture-manifest.json`.
+The 31 files are pinned by URL and SHA-256 in
+`data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json`. Version 1 has the same record without `-v2` in the name.
 
 ## How to rebuild and check it
 
@@ -70,7 +79,7 @@ python pipelines/domains/settlements-infrastructure/kansas_county_income.py veri
 `tests/pipelines/domains/settlements_infrastructure/test_kansas_county_income.py`. It checks that the
 files match `sha256sums.txt`, that every one of the 105 counties has a row in every year, that each
 estimate lies inside its own interval, that percents are between 0 and 100, and that income is in whole
-dollars. Two builds from the same files gave identical checksums.
+dollars, and that no figure of version 1 has changed. Two builds from the same files gave identical checksums.
 
 ## What it cannot tell you
 
@@ -87,6 +96,13 @@ dollars. Two builds from the same files gave identical checksums.
 - **County lines are today's.** SAIPE reports by today's 105 counties for every year in the file.
 
 ## Promotion
+
+**Version 2.** On 2027-01-01 the project owner was asked whether to release the 2025 figures for every county and chose
+"Yes, release 2025". The decision is recorded in
+`release/promotion_decisions/settlements-infrastructure/kansas-county-income-v2.json`. The answer came before the files were
+built. The owner reviews the exact files by merging the pull request named in that record.
+
+**Version 1.** The rest of this section is the record of version 1 as it was written then.
 
 The project owner approved promotion on 2026-12-19. The decision is recorded in
 `release/promotion_decisions/settlements-infrastructure/kansas-county-income-v1.json`. SAIPE data are a U.S. Government work in the public domain, so no license limits reuse; cite the U.S. Census Bureau, Small Area Income and Poverty Estimates.
@@ -105,3 +121,9 @@ signing are not set up, and the record says so.
 
 Follow the same four steps as [county history v1](kansas-county-history.md#rollback): file a
 `RollbackCard`, stop serving `v1`, keep the `v1` files as the record, and fix the problem in `v2`.
+
+## Rollback of version 2
+
+If version 2 has to be pulled, file a `RollbackCard` the same way, stop serving `v2`, and clear the caches. Version 1 holds
+the same figures up to 2024, so pages can point back to it while the problem is checked. Keep the `v2` files as the record
+of what was published, and fix the problem in a `v3` directory.

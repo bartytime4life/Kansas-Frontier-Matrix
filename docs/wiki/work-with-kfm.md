@@ -33,12 +33,12 @@ Bring a question about Kansas. Get an answer you can print, defend and check, wi
 - **71% of recorded Kansas earthquakes came in three years,** 2014 to 2016. [See where](kansas-in-charts.md#earthquakes)
 - **Household income in the top county is twice that of the lowest.** It is mapped here:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/household-income-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Chautauqua’s. Map of median household income by Kansas county in 2024, from $54,122 in Chautauqua County to $109,357 in Johnson County."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/household-income-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/household-income.svg" width="100%" alt="Johnson County’s typical income is twice Allen’s. Map of median household income by Kansas county in 2025, from $54,372 in Allen County to $111,777 in Johnson County."></picture>
 
-In 2024 the median household income was $75,402 statewide, from $54,122 in Chautauqua County to $109,357 in Johnson County. Every figure in the dataset keeps its published margin of error.
+In 2025 the median household income was $77,697 statewide, from $54,372 in Allen County to $111,777 in Johnson County. Every figure in the dataset keeps its published margin of error.
 [Get the data: household income and poverty](data-catalog.md#kansas-county-income).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,769 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 429 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,875 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 430 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
 
 ## Questions it can answer today
 

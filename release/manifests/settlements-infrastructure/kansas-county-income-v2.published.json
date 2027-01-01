@@ -1,0 +1,106 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:5ff4cbd1da20ca347273662c",
+  "spec_hash": "sha256:5ff4cbd1da20ca347273662c5218919ff4f621c5d36de73dfa0c0ac660019bff",
+  "release_id": "release:settlements-infrastructure:kansas-county-income:v2",
+  "release_version": "v2",
+  "title": "Kansas county income and poverty v2: median household income and poverty estimates by county, Census SAIPE 1993-2025",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 5,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv",
+      "digest": "sha256:5833955b06b63e41231a566f5118c5f03aec9e667e50bbe1fcee6b045bad6afd",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v2/kansas_income_years.csv",
+      "digest": "sha256:c038ef62642681eaf3991ccb4aae10e44e70a41825129c942437a0d73a4b1d3a",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt",
+      "digest": "sha256:975410ed1eabf44cba203ef047700eed1b344fe7ff1fad285e1fed153e3537f7",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v2/validation_report.json",
+      "digest": "sha256:322a224ab77e22f936cf3fce81878003b88eee3c93ccc169b166ef354097324b",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json",
+      "digest": "sha256:76a68049aa3376e53ef680c015f5a4ff4e8e5830fc927de1cdd5156dd527733b",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.census.gov/programs-surveys/saipe.html",
+    "https://www2.census.gov/programs-surveys/saipe/datasets/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest-v2.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-income-v2.json"
+  ],
+  "review_record_refs": [
+    "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6758"
+  ],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/settlements-infrastructure/kansas-county-income/v2/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/receipts/settlements-infrastructure/kansas-county-income/build-receipt-v2.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite U.S. Census Bureau SAIPE",
+    "published_root": "data/published/settlements-infrastructure/kansas-county-income/v2"
+  },
+  "temporal": {
+    "assembled_at": "2027-01-01T00:00:00Z",
+    "released_at": "2027-01-01T05:56:24Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-income-v2.json",
+    "previous_release_manifest_spec_hash": "sha256:c791fc8ba47447f015ff1d25174bbfbd2511f945c99e28e8b51bec5665eb3840",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-income.md#rollback-of-version-2"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/receipts/settlements-infrastructure/kansas-county-income/build-receipt-v2.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

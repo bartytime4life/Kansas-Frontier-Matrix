@@ -116,7 +116,7 @@ In Excel, choose **Data**, then **From Web**, and paste a table's address. In Go
 have not tested either one here.
 
 ```text
-=IMPORTDATA("https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/data/published/settlements-infrastructure/kansas-county-income/v1/county_income_years.csv")
+=IMPORTDATA("https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/data/published/settlements-infrastructure/kansas-county-income/v2/county_income_years.csv")
 ```
 
 ### In Python

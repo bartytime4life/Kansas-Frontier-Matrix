@@ -2,7 +2,7 @@
 by year, from the U.S. Census Bureau's Small Area Income and Poverty Estimates (SAIPE).
 
 Built with the county-history pipeline pattern. SAIPE publishes one fixed-width text file per state and year
-(``est93-ks.dat`` ... ``est24-ks.txt``). Kansas county files exist for 1993, 1995 and every year from 1997; SAIPE made
+(``est93-ks.dat`` ... ``est25-ks.txt``). Kansas county files exist for 1993, 1995 and every year from 1997; SAIPE made
 no county estimates for 1994 or 1996, and the 1989 county release is not in the same archive. Each file has a
 Kansas row (county code 000) and one row per county with:
 
@@ -14,6 +14,10 @@ Kansas row (county code 000) and one row per county with:
 These are model estimates, not counts: SAIPE combines survey data (the CPS before 2005, the American Community Survey
 from 2005), tax records and program data. The build keeps the intervals beside every estimate so that a reader can
 see how uncertain a small county's figure is.
+
+Version 2 adds 2025, which the Census Bureau published on December 10, 2026. Version 1 ends at 2024 and stays as it
+was released (ADR-0052). ``verify`` also checks that every row of version 1 is in version 2 unchanged, apart from any
+change listed in ``REVISIONS``. The code that built version 1 is in git history.
 
 It writes:
 
@@ -49,13 +53,18 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATASET_ID = "kansas-county-income"
-VERSION = "v1"
-OUT_DIR = REPO_ROOT / "data/processed/settlements-infrastructure" / DATASET_ID / VERSION
+VERSION = "v2"
+DATASET_DIR = REPO_ROOT / "data/processed/settlements-infrastructure" / DATASET_ID
+OUT_DIR = DATASET_DIR / VERSION
+FIRST_DIR = DATASET_DIR / "v1"
 COUNTY_RELEASE = REPO_ROOT / "data/processed/settlements-infrastructure/kansas-county-history/v1"
-CAPTURE_MANIFEST = REPO_ROOT / "data/raw/settlements-infrastructure" / DATASET_ID / "capture-manifest.json"
+CAPTURE_MANIFEST = REPO_ROOT / "data/raw/settlements-infrastructure" / DATASET_ID / "capture-manifest-v2.json"
 OUTPUT_FILES = ("county_income_years.csv", "kansas_income_years.csv", "validation_report.json")
 BASE_URL = "https://www2.census.gov/programs-surveys/saipe/datasets"
-YEARS = (1993, 1995, *range(1997, 2025))
+YEARS = (1993, 1995, *range(1997, 2026))
+ADDED_YEARS = (2025,)  # years that version 1 does not have
+# Figures the Census Bureau changed after version 1, as (county_fips or "20000", year, column): (old, new).
+REVISIONS: dict[tuple[str, int, str], tuple[str, str]] = {}
 # Output columns, in the order SAIPE writes the first 23 numbers of each row (after state and county codes).
 VALUES = (
     "poverty_all_ages", "poverty_all_ages_lo", "poverty_all_ages_hi",
@@ -182,6 +191,7 @@ def build(raw_dir: Path) -> None:
     report = {
         "dataset_id": DATASET_ID,
         "version": VERSION,
+        "changes_from_v1": "Adds 2025. Every row for 1993 to 2024 is the same.",
         "source_files": len(_pins()),
         "years": years,
         "missing_years": [year for year in range(min(years), max(years) + 1) if year not in years],
@@ -198,6 +208,9 @@ def build(raw_dir: Path) -> None:
     (OUT_DIR / "validation_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     sums = "".join(f"{sha256_file(OUT_DIR / name)}  {name}\n" for name in sorted(OUTPUT_FILES))
     (OUT_DIR / "sha256sums.txt").write_text(sums, encoding="utf-8")
+    problems = verify() + verify_against_first()
+    if problems:
+        raise SystemExit("\n".join(problems))
     print(f"built {len(county_rows)} county-years for {len(years)} years")
 
 
@@ -250,6 +263,29 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
     return problems
 
 
+def _table(path: Path) -> dict[tuple[str, int], dict]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return {(row.get("county_fips", "20000"), int(row["year"])): row for row in csv.DictReader(handle)}
+
+
+def verify_against_first(first_dir: Path = FIRST_DIR, out_dir: Path = OUT_DIR) -> list[str]:
+    """Version 2 adds ``ADDED_YEARS``. Any older figure that differs from version 1 must be listed in ``REVISIONS``."""
+    problems, found = [], {}
+    for name in ("county_income_years.csv", "kansas_income_years.csv"):
+        first, second = _table(first_dir / name), _table(out_dir / name)
+        if sorted({year for _, year in set(second) - set(first)}) != sorted(ADDED_YEARS) or set(first) - set(second):
+            problems.append(f"{name}: the rows added to version 1 are not exactly {ADDED_YEARS}")
+        for (fips, year), row in first.items():
+            for field, old in row.items():
+                new = second.get((fips, year), {}).get(field)
+                if new is not None and new != old:
+                    found[(fips, year, field)] = (old, new)
+    for key in sorted(set(found) | set(REVISIONS)):
+        if found.get(key) != REVISIONS.get(key):
+            problems.append(f"{key[0]} {key[1]} {key[2]}: version 1 to 2 gives {found.get(key)}, listed {REVISIONS.get(key)}")
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -265,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "build":
         build(args.raw_dir)
     else:
-        problems = verify()
+        problems = verify() + verify_against_first()
         for problem in problems:
             print(problem, file=sys.stderr)
         if problems:
