@@ -10,6 +10,11 @@ export const FRAMES = {
   wide: { at: [0, -1090, 708], thick: 26, ratio: 3.4406 },
   tall: { at: [0, -720, 1400], thick: 130, ratio: 2.074 },
 } as const satisfies Record<FrameShape, { at: Vec; thick: number; ratio: number }>;
+/** The cut through the ground is seen from lower down. `deep` is how tall 300 feet of ground are drawn, and a phone draws them taller. */
+export const CUT_FRAMES = {
+  wide: { at: [0, -1500, 620], thick: 165, deep: 150 },
+  tall: { at: [0, -1180, 760], thick: 430, deep: 410 },
+} as const satisfies Record<FrameShape, { at: Vec; thick: number; deep: number }>;
 /** The finished picture is larger than the box, for the shadow around the land: this much on each side, as a share of the box's width and height. */
 export const MARGIN = { x: 0.06, y: 0.16 } as const;
 

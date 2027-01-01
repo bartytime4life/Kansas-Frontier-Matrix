@@ -6,10 +6,13 @@ import { cityReach, spreadLights, type Home } from "../city-lights";
 import { around, countyIds, feetAt, zOf, type Grid } from "../light-table-ground";
 import type { Rivers } from "../light-table-model";
 import { drawn } from "../arrive-model";
+import { NO_LOG } from "./cuts";
 import { drawSigns } from "./signs";
 
 type Three = typeof import("three");
 type Point = readonly [number, number];
+/** South of every place in Kansas: nothing is cut away. */
+export const WHOLE = 1e5;
 const pause = () => new Promise<void>(done => setTimeout(done));
 const canvas = (width: number, height: number) => { const made = document.createElement("canvas"); made.width = Math.round(width); made.height = Math.round(height); return made; };
 
@@ -21,12 +24,12 @@ export function evened({ width, height, feet }: Pick<Grid, "width" | "height" | 
   return out;
 }
 
-const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns;
+const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns, cut;
 vec3 toned(vec3 c) { c = max(c, 0.0); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 float awake(float x) { return mix(asleep, 1.0, smoothstep(-110.0, 110.0, x - front)); }`;
 const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform sampler2D nearRelief, nearInk; uniform vec4 nearBox; uniform float nearOn; uniform float painted, turn, radarOn, signsOn; uniform sampler2D radar, signs; uniform vec2 state; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
 void main() {
-  vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5) discard;
+  vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5 || at.y > cut) discard;
   vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0;
   // A chosen county has its own finer heights, rivers and lights, for when it fills the view.
   vec2 spot2 = (at - nearBox.xy) / nearBox.zw; float fine = nearOn * mine * step(0.0, spot2.x) * step(0.0, spot2.y) * step(spot2.x, 1.0) * step(spot2.y, 1.0);
@@ -57,8 +60,9 @@ void main() {
   float edge = smoothstep(0.66, 0.9, sign.a); done = mix(done, sign.rgb / max(sign.a, 0.01), edge);
   gl_FragColor = vec4(done, 1.0);
 }`;
-const SIDE = `${COMMON} varying float depth; varying vec3 n, spot; uniform float dim;
+const SIDE = `${COMMON} varying float depth; varying vec3 n, spot; uniform float dim, middle;
 void main() {
+  if (middle - spot.y > cut) discard;
   vec3 out3 = normalize(n); if (dot(out3, cameraPosition - spot) < 0.0) out3 = -out3;
   float lit = awake(spot.x), lines = (spot.z / (perFoot * tall) + 1640.0) / 500.0, wide = max(fwidth(lines), 1e-4), line = 1.0 - smoothstep(0.7, 1.7, abs(fract(lines - 0.5) - 0.5) / wide);
   vec3 body = vec3(0.44, 0.27, 0.15), c = body * (sun * power * max(0.0, dot(out3, toLight)) * 0.8 * lit + sky * fill * 0.75 * mix(0.8, 1.0, lit)) * mix(1.0, 0.42, depth * depth) * (1.0 - 0.16 * line) + body * 0.5 * smoothstep(0.03, 0.0, depth) * lit * (0.3 + 0.35 * power);
@@ -100,7 +104,7 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
 
   const value = <T,>(first: T) => ({ value: first });
   const uniforms = { relief: value(relief), ink: value(ink), glow: value(glow), own: value(own), ownBox: value(new THREE.Vector4(0, 0, 1, 1)), size: value(new THREE.Vector2(size.x, size.y)), toLight: value(new THREE.Vector3(0.6, -0.4, 0.6)), sun: value(new THREE.Vector3()), sky: value(new THREE.Vector3()), power: value(1), fill: value(1),
-    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0), nearRelief: value(relief), nearInk: value(ink), nearBox: value(new THREE.Vector4(0, 0, 1, 1)), /** How much of the chosen county's finer drawing shows. */ nearOn: value(0) };
+    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0), nearRelief: value(relief), nearInk: value(ink), nearBox: value(new THREE.Vector4(0, 0, 1, 1)), /** How much of the chosen county's finer drawing shows. */ nearOn: value(0), /** South of here the land is taken away, and 300 feet of the ground are drawn this tall on the cut. */ cut: value(WHOLE), deep: value(1), middle: value(cy) };
   let drawnRivers: Rivers | null = null, finer: readonly { dispose: () => void }[] = [];
   const stream = (on: CanvasRenderingContext2D, rivers: Rivers, width: (order: number) => number) => { on.strokeStyle = "#f00"; for (const { order, lines } of rivers.rivers) for (const line of lines) { on.lineWidth = width(order); on.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = drawn(map, lon, lat); if (i) on.lineTo(x, y); else on.moveTo(x, y); }); on.stroke(); } };
   const every = 2, columns = Math.floor((width - 1) / every), rows = Math.floor((height - 1) / every), at = new Float32Array((columns + 1) * (rows + 1) * 3), corners: number[] = [];
@@ -119,13 +123,26 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
   const sideMaterial = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: "attribute float foot; uniform float tall, floor; varying float depth; varying vec3 n, spot; void main() { depth = foot; n = normal; spot = vec3(position.xy, mix(position.z * tall, floor, foot)); gl_Position = projectionMatrix * modelViewMatrix * vec4(spot, 1.0); }", fragmentShader: SIDE });
   const side = new THREE.Mesh(wall, sideMaterial); side.frustumCulled = false;
 
+  // The cut through the ground: the land's own line on top, 300 feet of drillers' logs under it, and plain dark below that.
+  const blankFace = canvas(2, 2); let logs = painted(blankFace), rightmost = 0, leftmost = 0; const dark = new THREE.Color(NO_LOG), faceShape = new THREE.BufferGeometry();
+  const faceMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...uniforms, logs: value(logs), none: value(new THREE.Vector3(...[dark.r, dark.g, dark.b].map(part => (part <= 0.0031308 ? part * 12.92 : 1.055 * part ** (1 / 2.4) - 0.055)) as [number, number, number])) }, vertexShader: "uniform float tall, floor, deep; varying vec2 at; void main() { at = uv; float z = uv.y > 1.5 ? floor : position.z * tall - uv.y * deep; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, z, 1.0); }", fragmentShader: "uniform sampler2D logs; uniform vec3 none; varying vec2 at; void main() { if (at.y > 1.0) { gl_FragColor = vec4(none * 0.72, 1.0); return; } vec4 log = texture2D(logs, at); gl_FragColor = vec4(none * (1.0 - log.a) + log.rgb, 1.0); }" });
+  const face = new THREE.Mesh(faceShape, faceMaterial); face.frustumCulled = false; face.visible = false;
+  /** Takes the land south of this line away and shows these logs on the cut, or puts the land back. */
+  const cutAt = (y: number | null, picture: HTMLCanvasElement | null) => {
+    face.visible = y !== null; uniforms.cut.value = y ?? WHOLE; if (y === null) return; const places: number[] = [], on: number[] = [], turns: number[] = [], inKansas = (x: number) => ids[Math.round(y) * across + x] > 0;
+    leftmost = 0; while (leftmost < map.width && !inKansas(leftmost)) leftmost++; rightmost = Math.floor(map.width); while (rightmost > leftmost && !inKansas(rightmost)) rightmost--;
+    for (let x = leftmost, i = 0; x <= rightmost; x++, i++) { const height = heightAt(x, y); for (const row of [0, 1, 2]) { places.push(x - cx, cy - y, height); on.push(x / map.width, row); } if (i) { const a = i * 3 - 3, b = i * 3; turns.push(a, a + 1, b + 1, a, b + 1, b, a + 1, a + 2, b + 2, a + 1, b + 2, b + 1); } }
+    faceShape.setAttribute("position", new THREE.Float32BufferAttribute(places, 3)); faceShape.setAttribute("uv", new THREE.Float32BufferAttribute(on, 2)); faceShape.setIndex(turns);
+    const old = logs; logs = new THREE.CanvasTexture(picture ?? blankFace); logs.flipY = false; logs.magFilter = THREE.NearestFilter; logs.minFilter = THREE.LinearFilter; logs.generateMipmaps = false; logs.premultiplyAlpha = true; faceMaterial.uniforms.logs.value = logs; old.dispose();
+  };
+
   // The soft shadow under the block, which is what makes it look like a thing that rests somewhere.
   const under = canvas(320, 200), smudge = under.getContext("2d")!; smudge.fillStyle = "#000"; smudge.fillRect(0, 0, 320, 200); smudge.filter = "blur(9px)"; smudge.setTransform(0.24, 0, 0, 0.24, 40, 37); smudge.fillStyle = "#f00"; smudge.fill(whole);
   const shadowImage = painted(under), plane = new THREE.PlaneGeometry(320 / 0.24, 200 / 0.24), shadowMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { image: value(shadowImage), force: value(0.6) }, vertexShader: "varying vec2 at; void main() { at = vec2(uv.x, 1.0 - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 at; uniform sampler2D image; uniform float force; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, force * texture2D(image, at).r); }" }), shadow = new THREE.Mesh(plane, shadowMaterial); shadow.frustumCulled = false; shadow.renderOrder = -1;
 
   const lowest = zOf(680, perFoot);
   return {
-    parts: [shadow, top, side], uniforms,
+    parts: [shadow, top, side, face], uniforms, cutAt, /** The first and the last place of Kansas on the line that is cut. */ ends: () => [leftmost, rightmost] as const,
     /** Height on the drawing at the present stretch. */ z: (x: number, y: number) => heightAt(x, y) * uniforms.tall.value,
     countyAt: (x: number, y: number) => x < 0 || y < 0 || x > map.width || y > map.height ? null : map.counties[ids[Math.round(y) * across + Math.round(x)] - 1]?.fips ?? null,
     /** `share` is how much of the county pages' stretch the land has, and `thick` how deep the block goes below its lowest ground. */
@@ -162,7 +179,7 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
       const points = [...county.path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)], xs = points.map(point => Number(point[1])), ys = points.map(point => Number(point[2])), left = Math.min(...xs) - 2, above = Math.min(...ys) - 2, long = Math.max(Math.max(...xs) - left, Math.max(...ys) - above) + 2, own2 = patch.getContext("2d")!;
       own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
     },
-    dispose() { for (const item of [...finer, radar, signs, relief, ...sheets.map(sheet => sheet.image), ink, glow, own, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
+    dispose() { for (const item of [...finer, radar, signs, relief, ...sheets.map(sheet => sheet.image), ink, glow, own, logs, faceShape, faceMaterial, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
   };
 }
 export type Prairie = Awaited<ReturnType<typeof prairie>>;

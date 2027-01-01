@@ -50,7 +50,7 @@ test('an address says exactly what is shown, and nothing it does not know', () =
 
 test('six topics, a short choice in each, and every choice has its words and its record', () => {
   assert.deepEqual(TOPICS.map(topic => topic.label), ['Weather', 'Water', 'Farms', 'People', 'Ground', 'History']);
-  for (const { options, label } of TOPICS) { assert.ok(options.length <= 4, label); for (const id of options) if (id !== 'now' && id !== 'borders') { assert.ok(LOOKS[id], id); assert.equal(Boolean(tables[id]), !isLive(id), id); } }
+  for (const { options, label } of TOPICS) { assert.ok(options.length <= (label === 'Ground' ? 5 : 4), label); for (const id of options) if (id !== 'now' && id !== 'borders' && id !== 'cut') { assert.ok(LOOKS[id], id); assert.equal(Boolean(tables[id]), !isLive(id), id); } }
   assert.match(edition, /^[0-9a-f]{12}$/);
 });
 
@@ -198,4 +198,29 @@ test('close up, large towns are named first, then rivers, then small towns, and 
   }
   assert.ok(ask(6).some(item => item.name === 'Arkansas River') && ask(6).some(item => item.name === 'Wichita')); assert.ok(!ask(6, { said: new Set(['Wichita']) }).some(item => item.name === 'Wichita'), 'a town already named is not named twice'); assert.equal(ask(6, { most: 5 }).length, 5);
   assert.ok(!ask(1.2).some(item => people.get(item.id) < 10000)); assert.equal(filling({ width: 40, height: 30 }, { width: 840, height: 300 }), 8.4); assert.equal(filling({ width: 4, height: 3 }, { width: 840, height: 300 }), 14, 'never closer than its drawing can bear'); assert.equal(keptIn({ ...STRAIGHT, near: 9 }, [0, -1, 1], 100, 100, 8).near, 8);
+});
+
+test('a cut through the ground is real logs only: one for each two miles, the deepest, with its gaps left open', async () => {
+  const { readLine, validCuts, lineLatitude, lineAt, stepAt, madeOf, logWords, waterWords, stretchOf, STEPS, SHOWN_FEET, GAP, KINDS, FIRST_LINE } = await load('app/arrive/cuts.ts'), { drawn } = await load('app/arrive-model.ts'), { kmPerUnit } = await load('app/light-table-model.ts');
+  const { gunzipSync } = await import('node:zlib'), { createHash } = await import('node:crypto'), map = JSON.parse(await readFile('app/arrive/kansas.generated.json', 'utf8')), about = JSON.parse(await readFile('app/arrive/cuts.generated.json', 'utf8')), bytes = await readFile('public/data/subsurface/cuts/cuts.json.gz');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), about.sha256); assert.ok(bytes.length < 260_000, 'the one file stays small');
+  const cuts = JSON.parse(gunzipSync(bytes)); assert.ok(validCuts(cuts)); assert.ok(!validCuts({ lines: [] })); assert.ok(!validCuts(null));
+  const all = cuts.lines.map((_, line) => readLine(cuts, line)); assert.deepEqual(all.map(row => row.length), about.perLine); assert.ok(about.perLine.every(many => many > STEPS * 0.75), 'every line is mostly logged');
+  all.forEach((logs, line) => {
+    assert.equal(lineAt(lineLatitude(line)), line); assert.equal(new Set(logs.map(log => log.step)).size, logs.length, 'never two logs on one step');
+    for (const log of logs) {
+      assert.ok(Math.abs(log.lat - lineLatitude(line)) * 69 <= 2.01, `${line} ${log.step} is within two miles of the line`); assert.equal(stepAt(drawn(map, log.lon, log.lat)[0]), log.step);
+      let foot = 0; for (const [top, bottom, kind] of log.layers) { assert.equal(top, foot); assert.ok(bottom > top && bottom <= SHOWN_FEET); assert.ok(kind === GAP || KINDS[kind]); foot = bottom; } assert.ok(foot <= log.depth || foot === SHOWN_FEET, 'nothing is drawn below the log');
+    }
+  });
+  // The same wells in the Drill's own file: each packed log is there, and no deeper one stands on its step.
+  const tile = JSON.parse(await readFile('public/data/subsurface/manifest.json', 'utf8')).tiles[40], wells = JSON.parse(gunzipSync(await readFile(`public/data/subsurface/${tile.id}.json.gz`))).filter(row => row.kind === 'well' && row.intervals.length && row.coordinates[1] >= 37 && row.coordinates[1] < 40); let met = 0;
+  for (const { coordinates: [lon, lat], intervals } of wells) { const log = all[lineAt(lat)].find(item => item.step === stepAt(drawn(map, lon, lat)[0])); assert.ok(log); const deep = Math.max(...intervals.map(item => item.bottom)); assert.ok(deep <= log.depth + 1); if (Math.round(deep) === log.depth) met++; } assert.ok(wells.length > 50 && met > 0);
+  const log = { depth: 210, year: 1985, water: 82, layers: [[0, 40, 0], [40, 60, GAP], [60, 210, 3]] }; assert.equal(madeOf(log), 'mostly shale'); assert.equal(madeOf({ layers: [[0, 50, 0], [50, 100, 1]] }), 'clay, silt and soil, then sand and gravel'); assert.equal(madeOf({ layers: [[0, 9, 5]] }), null);
+  assert.equal(logWords(log), '210 feet, drilled in 1985'); assert.equal(logWords({ ...log, year: null }), '210 feet'); assert.equal(waterWords(log), 'Water stood 82 feet down when the well was made.'); assert.equal(waterWords({ water: null }), '');
+  const { CUT_FRAMES } = await load('app/arrive/frame.ts'); for (const { deep } of Object.values(CUT_FRAMES)) assert.ok(stretchOf(deep, kmPerUnit(map)) > 1000, 'the page says more than 1,000 times');
+  const facts = { topic: 'ground', shown: 'cut', table: null, at: 0, live: null, liveDay: null, stale: false, waiting: false, near: null, warnings: [], alertsKnown: false, flow: null, gauges: null, feet: 1300, eras: [] };
+  assert.equal(answerFor('20057', { ...facts, log }).text, 'The deepest log on the line here, from 1985: mostly shale. Water stood 82 feet down when the well was made.'); assert.equal(answerFor('20057', { ...facts, log: null }).lead, 'No log');
+  for (const address of ['?topic=ground&show=cut', '?topic=ground&show=cut&line=37.66', '?topic=ground&show=cut&line=39.97&place=ford']) assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), address);
+  for (const address of ['?topic=ground&show=cut&line=50', '?topic=ground&show=cut&line=x', `?topic=ground&show=cut&line=${lineLatitude(FIRST_LINE)}`]) assert.equal(toAddress(fromAddress(address, COUNTY_PAGES), COUNTY_PAGES), '?topic=ground&show=cut'); assert.equal(toAddress(fromAddress('?topic=ground&line=38', COUNTY_PAGES), COUNTY_PAGES), '?topic=ground');
 });

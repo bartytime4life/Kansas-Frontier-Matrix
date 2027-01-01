@@ -2,6 +2,7 @@
 import type { FeatureCollection } from "geojson";
 import { kansasTime, readingNear } from "../arrive-model";
 import { droughtSentence, flowWords, gaugeReadings, share } from "../county-today";
+import { madeOf, waterWords, type CutLog } from "./cuts";
 import type { LiveMap } from "./live";
 import { LOOKS, sourceIn, type Table, type TopicId } from "./topics";
 
@@ -9,7 +10,7 @@ export type Answer = Readonly<{ lead: string; unit: string; text: string; source
 export type Era = Readonly<{ name: string; fips: string | null; start: string; end: string; path: string }>;
 export type Facts = Readonly<{
   topic: TopicId | null; shown: string; table: Table | null; at: number; live: LiveMap | null; liveDay: string | null;
-  /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; /** "12 mph from the south", measured with that temperature. */ wind?: string | null; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[];
+  /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; /** "12 mph from the south", measured with that temperature. */ wind?: string | null; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[]; /** The deepest log inside the county on the line that is cut, or null when the line has none there. */ log?: CutLog | null;
 }>;
 /** The years whose last day shows different county lines from the year before, with the first year and this one. */
 export function yearsRedrawn(eras: readonly Pick<Era, "start" | "end" | "path">[], today: number): number[] {
@@ -22,8 +23,11 @@ const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th
 /** "12.4 million bushels" as the large part and the small part after it. */
 const cut = (text: string): [string, string] => { const found = /^([\d.,]+(?: million)?°?%?)\s*(.*)$/.exec(text); return found ? [found[1], found[2]] : [text, ""]; };
 
+/** The records the cut is made of. */
+export const WELL_LOGS = { source: "Kansas Geological Survey water well records", href: "https://www.kgs.ku.edu/Magellan/WaterWell/" };
 function sourceOf({ topic, shown }: Pick<Facts, "topic" | "shown">): Pick<Answer, "source" | "href"> {
   const look = LOOKS[shown]; if (look) return { source: look.source, href: look.href };
+  if (shown === "cut") return WELL_LOGS;
   return topic === "history" ? { source: "Newberry Library, Atlas of Historical County Boundaries", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { source: "U.S. Geological Survey 3D Elevation Program", href: "https://www.usgs.gov/3d-elevation-program" }
     : topic === "water" ? { source: "U.S. Geological Survey river gauges", href: "https://waterdata.usgs.gov/" } : { source: "Aviation Weather Center", href: "https://aviationweather.gov/" };
 }
@@ -48,6 +52,10 @@ export function answerFor(fips: string, facts: Facts): Answer {
     if (!facts.eras.length) return { ...own, lead: "No answer", text: "The older maps didn’t load.", ...sourceOf(facts) };
     const drawn = facts.eras.filter(era => era.fips === fips).sort((a, b) => a.start < b.start ? -1 : 1), first = drawn[0]?.start.slice(0, 4), last = drawn.at(-1)?.start.slice(0, 4);
     return { ...own, lead: first ?? "No date", unit: first ? "first on the map" : "", text: first === last ? "Its lines have not moved since." : `Its lines took today’s shape in ${last}, after ${whole.format(drawn.length - 1)} ${drawn.length === 2 ? "change" : "changes"}.`, ...sourceOf(facts) };
+  }
+  if (shown === "cut") {
+    const { log } = facts, made = log && madeOf(log); if (!log) return { ...own, lead: "No log", text: "The line has no driller’s log in this county. Move it north or south.", ...WELL_LOGS };
+    return { ...own, lead: whole.format(log.depth), unit: "feet down", text: [`The deepest log on the line here${log.year ? `, from ${log.year}` : ""}${made ? `: ${made}` : ""}.`, waterWords(log)].filter(Boolean).join(" "), ...WELL_LOGS };
   }
   if (topic === "ground") return { ...own, value: facts.feet, lead: whole.format(facts.feet), unit: "feet", text: "The county’s average height above the sea.", ...sourceOf(facts) };
   if (topic === "water") {
