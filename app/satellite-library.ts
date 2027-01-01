@@ -49,6 +49,7 @@ export const satelliteDefaultTime = (layer: SatelliteLibraryLayer, times: readon
   const today = new Date(now).toISOString().slice(0, 10);
   return layer.period === "subdaily" ? times.at(-1)! : [...times].reverse().find(time => time.slice(0, 10) < today) ?? times.at(-1)!;
 };
+const plainDay = (time: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" }).format(new Date(`${time.slice(0, 10)}T00:00:00Z`));
 export const satelliteTimeLabel = (layer: SatelliteLibraryLayer, time: string) => layer.period === "subdaily"
-  ? `${time.slice(0, 10)} ${time.slice(11, 19)} UTC`
-  : `${time.slice(0, 10)} UTC · ${layer.period === "composite" ? "composite date" : layer.period === "annual" ? "annual period" : layer.period === "monthly" ? "monthly period" : "data day"}`;
+  ? `${plainDay(time)}, ${time.slice(11, 16)} UTC`
+  : `${plainDay(time)} · ${layer.period === "composite" ? "composite date" : layer.period === "annual" ? "annual period" : layer.period === "monthly" ? "monthly period" : "UTC day"}`;

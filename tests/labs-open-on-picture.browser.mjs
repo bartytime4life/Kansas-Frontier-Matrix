@@ -261,3 +261,19 @@ test('choosing years on the line of people and events fills the list, and a sent
   await page.goto(new URL('/history/people-events?find=Exodusters', origin).href); await page.locator('#history-research-query').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#history-research-query').inputValue(), 'Exodusters');
 });
+
+test('on a phone the two map tools show their map first, with nothing off the side', { timeout: 90000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
+  await context.route('**/api/**', route => route.fulfill({ status: 503, json: { message: 'The satellite source is not answering.' } }));
+  for (const [path, frame, least] of [['/observatory', '.event-map-panel', 350], ['/satellites', '[aria-label$="satellite map over Kansas"]', 290]]) {
+    const page = await context.newPage(); page.setDefaultTimeout(15000); await page.goto(new URL(path, origin).href);
+    const box = await page.locator(frame).boundingBox(); assert.ok(box.y < 170 && box.height >= least && box.y + box.height <= PHONE.viewport.height, `${path}: the map is ${JSON.stringify(box)}`);
+    const inside = () => page.evaluate(() => [...document.querySelectorAll('main :is(button, input, select, a)')].filter(item => { const at = item.getBoundingClientRect(); return at.width && at.right > innerWidth + 1; }).map(item => item.textContent));
+    assert.deepEqual(await inside(), []);
+    if (path === '/observatory') for (const [opens, shown] of [['dates', '.event-query'], ['more', '#event-lanes-toggle']]) {
+      assert.equal(await page.locator(shown).isVisible(), false); await page.locator(`[data-opens=${opens}]`).click(); await page.locator(shown).waitFor({ state: 'visible' }); assert.deepEqual(await inside(), []);
+    } else { await page.getByText('The satellite source is not answering.').waitFor(); assert.ok(await page.getByRole('button', { name: 'Check dates again' }).isVisible()); }
+    await page.close();
+  }
+});

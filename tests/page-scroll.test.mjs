@@ -17,5 +17,5 @@ test('pages scroll by default and only the full-screen workspaces hold still', a
 
 test('the two locked workspaces are the ones that carry those class names', async () => {
   assert.match(await readFile('app/page.tsx', 'utf8'), /<div className="site-root /);
-  assert.match(await readFile('app/observatory/workspace.tsx', 'utf8'), /<main className="event-workspace">/);
+  assert.match(await readFile('app/observatory/workspace.tsx', 'utf8'), /<main className="event-workspace"[ >]/);
 });

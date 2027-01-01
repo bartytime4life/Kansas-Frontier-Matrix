@@ -120,3 +120,18 @@
 @media(max-width:760px){.library.library .fit{bottom:10px}}
 .library.library .mapFrame{border-color:var(--kfm-line);border-radius:var(--kfm-card);background:var(--kfm-panel)}
 @media(max-width:760px){.mapColumn>:global(.kfm-notice){order:6}}
+
+/* What is done now and then waits behind one line. */
+.more{border-top:1px solid var(--kfm-line);margin-top:16px}
+.more>summary{min-height:48px;padding:13px 0;box-sizing:border-box;font-size:15px;font-weight:600;color:var(--kfm-link);cursor:pointer}
+.more .playback{border-top:0;margin-top:0;padding-top:0}
+.library.library .mapStatus{flex-wrap:wrap}.library.library .mapStatus button{min-height:44px;padding:8px 14px;font-size:14px;margin-left:0}
+/* On a phone: the name, the dated picture, its day, its layer. The layer's name stands on the picture. */
+@media(max-width:760px){
+.header.header.header{padding-block:10px 8px;border-bottom:0}.header.header.header>p{display:none}
+.mapDate>.onComputer.onComputer,.mapHeading{display:none}.mapFrame.mapFrame{order:0;height:min(54svh,430px);min-height:300px}.mapStatus{order:1}.timeline.timeline{order:2;border-top:0;padding-top:6px;margin-top:0}.controls.controls>.field{order:3;margin:12px 0 4px}
+.mapColumn>:global(.kfm-notice){order:1}.coverageNote{order:4;margin:10px 0 0}.more{order:5}.library.library :is(.field select,.dateButtons button){min-height:46px;font-size:16px}
+}
+@media(min-width:761px){.mapDate>.onPhone.onPhone{display:none}}
+.library.library .mapStatus>span{flex:1 1 0;min-width:60%}
+@media(max-width:760px){.map.map :global(:is(.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left)){bottom:4px}.library.library .fit.fit{bottom:52px}}
