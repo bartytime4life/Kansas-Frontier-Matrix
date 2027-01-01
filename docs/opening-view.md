@@ -56,6 +56,9 @@ The first screen offers eight kinds of work: farmer, engineer, scientist, econom
 - Each kind of work offers two or three questions. Selecting a question opens the relevant map and year, with the answer in the heading, the first line or the map colors. Keyboard focus moves to the heading.
 - On a phone, questions appear in “Tools and data”. The card closes when you choose a question. On short landscape screens, the work controls sit beside the menu so the timeline stays accessible.
 - A role changes what is offered first. It hides nothing, asks for nothing and is kept only in the address (`/kansas?for=farmer`), not on the device or the server.
+- A county's card has one more button once a kind of work is chosen: "Tools for farmers here". It opens the same pages, questions and tables in the card's place, and its × or Escape goes back to the county. `app/arrive/role-links.ts` sets each page that can show one county to that county. The county is kept only in the address.
+- A button pressed before the model's code has arrived is remembered by a line of script in `app/kansas/page.tsx` and answered as soon as it can be.
+- A chosen county's name and figure move down just enough to stay clear of the heading.
 - Where eight buttons don't fit (a phone narrower than 360 or no taller than 640 pixels), one list holds them, and the card opens from "Tools and data".
 - Archaeologists are told that places of archaeological sites are left out on purpose. No role may offer them.
 

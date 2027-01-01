@@ -131,3 +131,8 @@
   .model[data-role] .words { grid-column: 1 / -1; padding-left: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .model[data-view="3d"] .still, .model::before, .tags [data-tag], .stage canvas:first-of-type { transition: none; } .stage canvas, .words h1, .card { animation: none; } }
+/* The tools for the visitor's work, from a county's card: one more button there, and the questions in the card that opens. */
+.acts [data-tools] { flex: 1 1 100%; } .kit[data-here] .asks { display: grid; justify-content: stretch; gap: 6px; padding: 10px 0 0 !important; } .kit[data-here] .asks button { text-align: left; font-size: 14px; border-radius: 12px; } .kit[data-here] .about { display: block; margin: 4px 0 0; } .kit[data-here] .change { margin: 0; }
+/* On a phone all four share one row, with their words on two lines, so the card grows no taller and hides no more of Kansas. */
+@media (max-width: 760px) { .acts:has([data-tools]) { gap: 6px; } .acts:has([data-tools]) > * { flex: 1 1 0; padding: 0 5px; font-size: 13px; border-radius: 16px; } .acts:has([data-tools]) .main { flex-grow: 1.1; } .acts [data-tools] { flex: 1.55 1 0; } }
+@media (max-width: 379px), (max-height: 560px) { .acts:has([data-tools]) { flex-wrap: wrap; } .acts:has([data-tools]) > *, .acts [data-tools] { flex: 1 1 40% !important; } }

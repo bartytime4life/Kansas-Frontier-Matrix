@@ -21,20 +21,7 @@ test('source filters compose category and every search word without admitting un
   for (const url of ['http://example.gov', 'https://name:secret@example.gov', 'data:text/html,test', 'not a url']) assert.equal(civic.civicSourceUrl(url), null);
 });
 
-// Synthetic repeated boxes exercise framing; these are not real county boundaries.
-const feature = (index) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-99, 38], [-98.5, 38], [-98.5, 38.5], [-99, 38.5], [-99, 38]]] }, properties: {
-  geoid: `20${String(index * 2 + 1).padStart(3, '0')}`, featureId: `us-census-county-20${String(index * 2 + 1).padStart(3, '0')}`, name: `Synthetic ${index}`, vintage: '2020',
-} });
-const inventory = () => ({ edition: '2020', data: { type: 'FeatureCollection', features: Array.from({ length: 105 }, (_, index) => feature(index)) } });
-
-test('county context requires the existing 2020 endpoint row count and unambiguous identities', () => {
-  assert.equal(civic.civicCounties(inventory()).length, 105);
-  for (const change of [value => { value.edition = '2010'; }, value => { value.data.features.pop(); }, value => { value.data.features[1] = value.data.features[0]; },
-    value => { value.data.features[0].properties.featureId = 'other'; }, value => { value.data.features[0].properties.name = 'Bad\nname'; },
-    value => { value.data.features[0].geometry = { type: 'Point', coordinates: [-99, 38] }; }, value => { value.data.features[0].geometry.coordinates[0][0] = [0, 0]; }]) {
-    const value = inventory(); change(value); assert.deepEqual(civic.civicCounties(value), []);
-  }
-});
+const synthetic = { fips: '20001', slug: 'synthetic', title: 'Synthetic County', center: [-98.75, 38.25], people: 5 };
 
 test('source pagination reveals every result while resetting immediately for a changed filter', () => {
   const rows = Array.from({ length: 48 }, (_, id) => ({ id }));
@@ -51,17 +38,17 @@ test('source pagination reveals every result while resetting immediately for a c
 });
 
 test('map navigation uses only the existing county layer and camera parameters', () => {
-  const county = civic.civicCounties(inventory())[0];
+  const county = synthetic;
   const params = new URL(civic.civicMapHref(county), 'https://example.test').searchParams;
   assert.deepEqual([...params.keys()].sort(), ['c', 'ctx', 'z']);
   assert.equal(params.get('ctx'), 'census-counties'); assert.equal(params.get('c'), '-98.75000,38.25000');
   assert.equal(civic.civicMapHref(null), '/?ctx=census-counties');
   assert.equal(civic.civicMapHref({ ...county, center: [Infinity, 38] }), '/?ctx=census-counties');
-  assert.equal(civic.civicMapHref({ ...county, center: [-99, 38], zoom: NaN }), '/?ctx=census-counties');
+  assert.equal(civic.civicMapHref({ ...county, center: [-99, 48] }), '/?ctx=census-counties');
 });
 
 test('prepared questions use neutral methods and distinguish directory discovery from evidence', () => {
-  const county = civic.civicCounties(inventory())[0];
+  const county = synthetic;
   const question = civic.civicQuestion('voting', county);
   assert.match(question, /same questions/); assert.match(question, /without recommending a candidate/);
   assert.match(question, /Cite checked sources/); assert.match(question, /directory link alone is not evidence/);

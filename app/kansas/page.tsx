@@ -27,10 +27,13 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   };
 }
 
+/** A button pressed before the model's code has arrived is kept, so the model can answer it (app/arrive/model.tsx). */
+const EARLY = `window.kfmKeep=event=>{window.kfmEarly=event.target.closest("main button")??window.kfmEarly};addEventListener("click",kfmKeep,true)`;
 const COUNTIES = COUNTY_PAGES.map(({ fips, name, slug }) => ({ fips, name, slug })), TABLES = roleTables(DATASET_GROUPS), moment = () => Date.now();
 export default async function Page({ searchParams }: { searchParams: Search }) {
   const first = fromAddress(words(await searchParams), COUNTIES), { tables, edition } = figures(), now = moment(), picture = `/arrive/${sceneAt(now)}`;
   return <main>
+    <script dangerouslySetInnerHTML={{ __html: EARLY }} />
     {/* The picture is asked for before the scripts, so it is never behind them. */}
     <link rel="preload" as="image" type="image/avif" href={`${picture}-tall.avif`} media="(max-aspect-ratio: 4/5)" fetchPriority="high" /><link rel="preload" as="image" type="image/avif" href={`${picture}-wide.avif`} media="not all and (max-aspect-ratio: 4/5)" fetchPriority="high" />
     <Model startedAt={now} first={first} edition={edition} counties={COUNTIES} ground={ground.small} riversHref={records.hrefs.rivers} feet={averages.counties} roleTables={TABLES}

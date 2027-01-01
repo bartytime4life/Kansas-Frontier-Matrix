@@ -175,16 +175,22 @@ function BidRegionGrid({ rows, region, onPick }: {
   </fieldset>;
 }
 
+/** Round numbers in bushels an acre and dollars a bushel, so the page's boxes are never empty. They are no real farm's and no real day's. */
+const EXAMPLE: Readonly<Record<string, readonly [yieldText: string, bid: string]>> = { Corn: ["130", "4"], Sorghum: ["80", "4"], Soybeans: ["40", "10"], "Hard red winter wheat": ["45", "5"] };
+const EXAMPLE_COSTS = ["15", "40", "10", "120"];
 export function GrainMarketBudget() {
   const [harvests, setHarvests] = useState("");
   return <MarketBudget harvests={harvests} setHarvests={setHarvests} standalone />;
 }
 
 function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;setHarvests:(s:string)=>void;standalone?:boolean}) {
-  const [crop,setCrop]=useState(standalone ? "Hard red winter wheat" : crops[0]), [region,setRegion]=useState(""), [manual,setManual]=useState("");
+  const [crop,setCrop]=useState(standalone ? "Hard red winter wheat" : crops[0]), [region,setRegion]=useState(""), [manual,setManual]=useState(standalone ? EXAMPLE[crop][1] : "");
   const yieldEstimate=yieldHistory(harvests,new Date().getUTCFullYear());
   const [inputPrices,setInputPrices]=useState(["","","",""]);
-  const [yieldText,setYield]=useState(""), [costs,setCosts]=useState(["0","0","0",""]);
+  const [yieldText,setYield]=useState(standalone ? EXAMPLE[crop][0] : ""), [costs,setCosts]=useState(standalone ? EXAMPLE_COSTS : ["0","0","0",""]);
+  const example=standalone && !region && manual===EXAMPLE[crop][1] && yieldText===EXAMPLE[crop][0] && costs.join()===EXAMPLE_COSTS.join();
+  // Nothing about reviewed bids is shown until a release has really arrived. From then on a withdrawal or a failed check is said.
+  const [connected,setConnected]=useState(false);
   const [query,setQuery]=useState(0), [clock,setClock]=useState(0);
   const [releaseId, setReleaseId] = useState("");
   const [open,setOpen]=useState(standalone), [visible,setVisible]=useState(true);
@@ -201,7 +207,6 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
       return (status?.state === "withheld" && status.reason === "PIPELINE_NOT_CONFIGURED") ||
         (validGrain(value) && (!releaseId || value.releaseId === releaseId));
     }, query, 12000);
-  const setupPending = response?.state === "withheld";
   const grain = response?.state === "withheld" ? null : response;
   const history = useSource(standalone && watching ? GRAIN_PATH + "/history" : null, validGrainReleaseHistory, query, 12000);
   useEffect(()=>{
@@ -236,17 +241,18 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
     return ()=>clearTimeout(timer);
   },[grain,clock]);
   const report=grain && Date.parse(grain.approvalExpiresAt)>clock?grain:null;
+  if (report && !connected) setConnected(true);
   const rows=report?.rows.filter(r=>r.crop===crop) ?? [];
   const selected=rows.find(r=>r.region===region);
   const budget=farmBudget(yieldText,region ? String(selected?.average ?? "") : manual,costs);
   const contents = <>
-    <label>Crop<select value={crop} onChange={e=>{setCrop(e.target.value);setRegion("");setManual("");setHarvests("");setYield("");}}>{crops.map(c=><option key={c}>{c}</option>)}</select></label>
-    <button type="button" className="category-map-dock-tool" onClick={()=>refresh(true)}>{query?"Refresh reviewed bids":"Load reviewed Kansas bids"}</button>
-    <div role="status">{watching && (grain===undefined?"Checking the release…":report?
+    <label>Crop<select value={crop} onChange={e=>{setCrop(e.target.value);setRegion("");setManual(standalone ? EXAMPLE[e.target.value][1] : "");setHarvests("");setYield(standalone ? EXAMPLE[e.target.value][0] : "");}}>{crops.map(c=><option key={c}>{c}</option>)}</select></label>
+    {example && <p><strong>This is an example.</strong> The yield, the price and the costs are made up. Change any of them to yours.</p>}
+    {connected && <button type="button" className="category-map-dock-tool" onClick={()=>refresh(true)}>Refresh reviewed bids</button>}
+    {connected && <div role="status">{watching && (grain===undefined?"Checking the release…":report?
       <p>USDA AMS · {report.reportDate} · conventional country elevators, current truck delivery. {crop==="Hard red winter wheat"?"Ordinary protein.":""} {clock-Date.parse(report.reportDate)>7*86400000?"Historical report.":""}</p>:
-      setupPending ? <p>Reviewed Kansas bids are not connected yet. Open the USDA report below or enter a local bid.</p> :
-      <p>Reviewed bids unavailable. Use the USDA report or enter a local bid.</p>)}</div>
-    {watching && <p>Checks KFM every minute while visible. USDA publishes separate daily reports.</p>}
+      <p>Reviewed bids unavailable. Use the USDA report or enter a local bid.</p>)}</div>}
+    {connected && watching && <p>Checks KFM every minute while visible. USDA publishes separate daily reports.</p>}
     {report && <p>{releaseId ? "Selected release" : "Active release"} · Retrieved {report.retrievedAt.slice(0,10)} UTC · {rows.length} regions for {crop}. Prices in USD per bushel.</p>}
     {report && rows.length > 0 && <div style={{overflowX:"auto"}}><table>
       <caption>{crop} · {report.reportDate} · USD/bu</caption>
@@ -258,7 +264,7 @@ function MarketBudget({harvests,setHarvests,standalone=false}:{harvests:string;s
     {standalone && <p><a href="https://mymarketnews.ams.usda.gov/node/9580">Find the original report by date in the USDA archive</a></p>}
     {!standalone && <p><a href="/science/wheat-trade">Open Kansas grain markets &amp; freight</a></p>}
     {futuresReferences[crop] && <p><a href={futuresReferences[crop]} target="_blank" rel="noreferrer">View {crop.toLowerCase()} futures on CME ↗</a> · exchange quotes delayed at least 10 minutes. The budget uses a cash bid.</p>}
-    {standalone && watching && <>
+    {connected && standalone && watching && <>
       <label>Reviewed release<select value={releaseId} onChange={event => {
         setReleaseId(event.target.value);
         setRegion("");

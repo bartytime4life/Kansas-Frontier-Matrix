@@ -33,6 +33,11 @@ const LABS = [
   { path: '/labs/where-from-1875', says: /Leavenworth County, 1875: Missouri/, next: /County, 1875: /, link: 'origins-table' },
   { path: '/labs/newspaper-pulse', says: /January 2, 1890, page 1: /, next: /January 2, 1890, page 2: /, link: 'pulse-source-pages' },
   { path: '/labs/then-now', at: 'main header input[type=range][aria-valuetext]', says: /50 percent shows 2021/, next: /51 percent shows 2021/, link: 'source-title' },
+  { path: '/farm-season', says: /2015: water 141 feet down/, next: /2015: water 141 feet down/, link: 'pumping' },
+  { path: '/farm-season?county=allen', says: /1996: water 14 feet down/, next: /1997: not measured/, link: 'references' },
+  { path: '/science/wheat-trade?county=thomas', says: /2025: 38.7 bushels an acre/, next: /2025: 38.7/, link: 'grain-bids' },
+  { path: '/civic', says: /Johnson County: 636,906 people/, next: /Sedgwick County: /, link: 'sources' },
+  { path: '/civic?county=finney', says: /Finney County: 37,505 people/, next: / County: /, link: 'compass' },
   { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {

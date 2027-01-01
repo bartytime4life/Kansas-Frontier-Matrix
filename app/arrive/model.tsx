@@ -69,12 +69,16 @@ function useTables(first: Loaded["tables"], edition: string) {
   return { tables, failed, load };
 }
 
+/** How far below the words a chosen county's name must stand: its own two lines, drawn upward, and a little air. */
+const ROOM = 58;
+const saying = ({ lead, unit }: { lead: string; unit: string }) => `${lead} ${unit}`.trim();
+
 export function Model({ startedAt, first, loaded, edition, ground, riversHref, feet, roleTables, counties }: Props) {
   const [now, setNow] = useState(startedAt), [seen, setSeen] = useState(first), [town, setTown] = useState<string | null>(null), [panel, setPanel] = useState<CardPanel>(null), [last, setLast] = useState<string | null>(null);
   const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null);
   const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), scene = useRef<ArriveScene | null>(null);
   const { tables, failed, load } = useTables(loaded.tables, edition), { picked, other, topic, shown } = seen;
-  const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still", role = roleOf(seen.role), /** Beside the land where there is room for both; elsewhere only when asked for. */ kit = Boolean(role) && !picked && (kitAsked ?? roomy);
+  const county = counties.find(item => item.fips === picked) ?? null, second = counties.find(item => item.fips === other) ?? null, group = topicOf(topic), look = LOOKS[shown], table = tables[shown] ?? null, up = view !== "still", role = roleOf(seen.role), /** Beside the land where there is room for both; elsewhere only when asked for. */ kit = Boolean(role) && !picked && (kitAsked ?? roomy), /** The same tools, opened from a county's card and set to that county. */ toolsHere = Boolean(role && county) && panel === "tools";
 
   // ---- The address ----
   // At "/" the server could answer Back with the map that also lives there, so this step is given the model's own address first.
@@ -108,7 +112,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   });
   const work = (id: string) => { const first = roleOf(id)!.views[0]; load(first.shown); setKitAsked(null); go({ ...START, role: id, topic: first.topic, shown: first.shown }); focusHeading(); };
   // On a phone the card would cover the answer, so it closes.
-  const ask = ({ topic: about, shown: what, year }: RoleAsk) => { load(what); setKitAsked(null); go({ topic: about, shown: what, year }); focusHeading(); };
+  const ask = ({ topic: about, shown: what, year }: RoleAsk) => { load(what); setKitAsked(null); setPanel(null); go({ topic: about, shown: what, year }); /* A county's own card takes the focus as it comes back with the answer. */ if (!picked) focusHeading(); };
   const asks = role && <RoleAsks role={role} now={seen} onAsk={ask} />;
   const shut = useCallback(() => { setKitAsked(false); focusHeading(); }, [focusHeading]);
   const close = useCallback(() => { go({ picked: null, other: null }); setTown(null); setPanel(null); focusHeading(); }, [go, focusHeading]);
@@ -116,8 +120,16 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   // A tap on the land while a second county is being chosen chooses it.
   const tapped = useRef<(fips: string) => void>(() => {});
   useEffect(() => { tapped.current = fips => { if (panel === "compare" && picked && fips !== picked) { go({ other: fips }); setPanel(null); } else pick(fips); }; }, [panel, picked, go, pick]);
-  useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) { if (latestSeen.current.picked) close(); else if (kit) shut(); } }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [close, kit, shut]);
+  useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) { if (toolsHere) setPanel(null); else if (latestSeen.current.picked) close(); else if (kit) shut(); } }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [close, kit, shut, toolsHere]);
   useEffect(() => { const wide = matchMedia("(min-width: 961px) and (min-height: 640px)"), fit = () => setRoomy(wide.matches); fit(); wide.addEventListener("change", fit); return () => wide.removeEventListener("change", fit); }, []);
+
+  // A button pressed before this code was here was remembered by the page (app/kansas/page.tsx). It is answered now.
+  useEffect(() => {
+    const kept = window as Window & { kfmKeep?: (event: MouseEvent) => void; kfmEarly?: HTMLElement }, early = kept.kfmEarly;
+    if (kept.kfmKeep) removeEventListener("click", kept.kfmKeep, true);
+    delete kept.kfmKeep; delete kept.kfmEarly;
+    if (early?.isConnected) early.click();
+  }, []);
 
   // ---- Live readings, asked for only while they are shown ----
   useEffect(() => {
@@ -181,8 +193,10 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
           onPlace: spots => {
             const under = head.current?.getBoundingClientRect().bottom ?? 0, taken: [number, number][] = [], card = document.querySelector("[data-card]")?.getBoundingClientRect(), foot = document.querySelector("[data-controls]")?.getBoundingClientRect().top ?? innerHeight, beside = innerHeight < 560 && innerWidth > innerHeight, wordsEnd = beside ? head.current?.querySelector("h1")?.getBoundingClientRect().right ?? 0 : 0;
             [...tags.current?.querySelectorAll<HTMLElement>("[data-tag]") ?? []].forEach((node, i) => {
-              const seen = spots[i], at = seen && node.dataset.own === "true" ? { ...seen, x: Math.min(innerWidth - 42, Math.max(42, seen.x)) } : seen, covered = card && at && at.x > card.left - 30 && at.y > card.top - 4 && at.x < card.right + 30;
-              const clear = Boolean(at?.shown) && !covered && (beside ? at.x > wordsEnd + 30 : at.y > under + 40) && at.y < foot + 20 && at.x > 34 && at.x < innerWidth - 34 && taken.every(([x, y]) => Math.abs(x - at.x) > 78 || Math.abs(y - at.y) > 44);
+              const seen = spots[i], own = node.dataset.own === "true", half = own ? Math.max(42, (node.firstElementChild as HTMLElement).offsetWidth / 2 + 6) : 42,
+                // A chosen county keeps its name and figure near the top or the side of the land: they move just clear of the words and the edge.
+                at = seen && own ? { ...seen, x: Math.min(innerWidth - half, Math.max(half, seen.x)), y: !beside && seen.y > under ? Math.max(seen.y, under + ROOM) : seen.y } : seen, covered = card && at && at.x > card.left - 30 && at.y > card.top - 4 && at.x < card.right + 30;
+              const clear = Boolean(at?.shown) && !covered && (beside ? at.x > wordsEnd + 30 : at.y >= under + (own ? ROOM : 48)) && at.y < foot + 20 && at.x > 34 && at.x < innerWidth - 34 && taken.every(([x, y]) => Math.abs(x - at.x) > 78 || Math.abs(y - at.y) > 44);
               node.style.opacity = clear ? "1" : "0"; if (clear) { taken.push([at.x, at.y]); node.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`; }
             });
           },
@@ -256,7 +270,8 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
       <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status">{line}</p></div>
       {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
-    {county && <Card key={county.fips} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {county && !toolsHere && <Card key={county.fips} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {county && role && toolsHere && <RoleKit key={`${role.id}-${county.fips}`} role={role} tables={roleTables} here={{ fips: county.fips, slug: county.slug, middle: spot(county.fips), name: county.name, figure: saying(answer(county.fips)) }} focus asks={asks} onChange={home} onClose={() => setPanel(null)} />}
     {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} asks={asks} onChange={home} onClose={shut} />}
     <div className={styles.controls} data-controls>
       {legend && <ul className={styles.legend} aria-label="What the colors mean">{legend.map(([color, name]) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul>}

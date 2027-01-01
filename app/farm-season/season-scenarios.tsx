@@ -24,6 +24,11 @@ const forageFields = [
   ["days", "Planning period", "1–366 days, whole number"],
 ] as const;
 
+/** Round numbers, so the boxes are never empty and the answer is there at once. They describe no real farm. */
+const PUMPING_EXAMPLE = { acres: "120", depth: "12", head: "250", efficiency: "70", rate: "0.12" };
+const FORAGE_EXAMPLE = { acres: "160", production: "2500", utilization: "25", headCount: "25", intake: "26", days: "120" };
+const Example = ({ own }: { own: boolean }) => <p className={styles.example}>{own ? "These are your numbers. They stay on this page, and reloading clears them." : <><strong>This is an example.</strong> The numbers are made up. Change any of them to yours.</>}</p>;
+
 function ScenarioField({ label, hint, value, onChange }: {
   label: string;
   hint: string;
@@ -38,64 +43,52 @@ function ScenarioField({ label, hint, value, onChange }: {
   </label>;
 }
 
-function PumpingScenario() {
-  const [input, setInput] = useState({ acres: "", depth: "", head: "", efficiency: "", rate: "" });
-  const [calculated, setCalculated] = useState(false);
-  const result = calculated ? pumpingScenario(input) : null;
+export function PumpingScenario() {
+  const [input, setInput] = useState(PUMPING_EXAMPLE);
+  const result = pumpingScenario(input);
   return <section className={styles.panel} id="pumping" aria-labelledby="pumping-heading">
-    <h2 id="pumping-heading">Irrigation pumping cost</h2>
-    <p>Estimate seasonal electricity use and cost from your own pumping conditions.</p>
+    <h3 id="pumping-heading">Estimate pumping cost</h3>
+    <p>Electricity to pump one season of irrigation.</p>
+    <Example own={input !== PUMPING_EXAMPLE} />
     <div className={styles.fields}>
       {pumpingFields.map(([key, label, hint]) => <ScenarioField key={key}
-        label={label} hint={hint} value={input[key]} onChange={value => {
-          setInput(previous => ({ ...previous, [key]: value }));
-          setCalculated(false);
-        }} />)}
+        label={label} hint={hint} value={input[key]} onChange={value => setInput(previous => ({ ...previous, [key]: value }))} />)}
     </div>
-    <button type="button" onClick={() => setCalculated(true)}>Estimate pumping cost</button>
     <div className={styles.results} role="status" aria-atomic="true">
-      {calculated && (result ? <dl>
+      {result ? <dl>
         <div><dt>Water pumped</dt><dd>{number.format(result.acreFeet)} acre-ft</dd></div>
         <div><dt>Electricity use</dt><dd>{number.format(result.energyKwh)} kWh</dd></div>
         <div><dt>Energy cost</dt><dd>{dollars.format(result.energyCost)}</dd></div>
         <div><dt>Energy cost per acre</dt><dd>{dollars.format(result.costPerAcre)}</dd></div>
-      </dl> : <p>Enter a number within each field’s range. Pumping water requires a head greater than zero.</p>)}
+      </dl> : <p>Enter a number within each field’s range. Pumping water requires a head greater than zero.</p>}
     </div>
     <p>Energy charges only. Demand fees, fixed charges and equipment costs are separate. An observed well depth can differ from the pumping lift.</p>
     <a href="https://bookstore.ksre.ksu.edu/pubs/comparing-irrigation-energy-costs_MF2360.pdf">K-State Research and Extension method (PDF)</a>
   </section>;
 }
 
-function ForageScenario() {
-  const [input, setInput] = useState({ acres: "", production: "", utilization: "", headCount: "", intake: "", days: "" });
-  const [calculated, setCalculated] = useState(false);
-  const result = calculated ? forageScenario(input) : null;
+export function ForageScenario() {
+  const [input, setInput] = useState(FORAGE_EXAMPLE);
+  const result = forageScenario(input);
   const balanceLabel = result?.balancePounds === 0 ? "Forage balance" :
     (result?.balancePounds ?? 0) < 0 ? "Estimated shortfall" : "Estimated surplus";
   return <section className={styles.panel} id="forage" aria-labelledby="forage-heading">
-    <h2 id="forage-heading">Pasture forage budget</h2>
+    <h3 id="forage-heading">Estimate forage balance</h3>
     <p>Compare dry matter available for grazing with the herd’s intake over the same period.</p>
+    <Example own={input !== FORAGE_EXAMPLE} />
     <div className={styles.fields}>
       {forageFields.map(([key, label, hint]) => <ScenarioField key={key}
-        label={label} hint={hint} value={input[key]} onChange={value => {
-          setInput(previous => ({ ...previous, [key]: value }));
-          setCalculated(false);
-        }} />)}
+        label={label} hint={hint} value={input[key]} onChange={value => setInput(previous => ({ ...previous, [key]: value }))} />)}
     </div>
-    <button type="button" onClick={() => setCalculated(true)}>Estimate forage balance</button>
     <div className={styles.results} role="status" aria-atomic="true">
-      {calculated && (result ? <dl>
+      {result ? <dl>
         <div><dt>Usable dry matter</dt><dd>{number.format(result.usablePounds)} lb</dd></div>
         <div><dt>Herd demand</dt><dd>{number.format(result.demandPounds)} lb</dd></div>
         <div><dt>{balanceLabel}</dt><dd>{number.format(Math.abs(result.balancePounds))} lb</dd></div>
         <div><dt>Days of supply at entered intake</dt><dd>{number.format(result.daysOfSupply)}</dd></div>
-      </dl> : <p>Enter a number within each field’s range. Use whole numbers for animals and days.</p>)}
+      </dl> : <p>Enter a number within each field’s range. Use whole numbers for animals and days.</p>}
     </div>
     <p>Dry-matter quantity only. Forage quality, regrowth and animal needs can change during the period.</p>
     <a href="https://eupdates.agronomy.k-state.edu/eupdates/eUpdate071124.pdf">K-State Extension Agronomy stocking-rate method (PDF)</a>
   </section>;
-}
-
-export default function SeasonScenarios() {
-  return <div className={styles.scenarios}><PumpingScenario /><ForageScenario /></div>;
 }

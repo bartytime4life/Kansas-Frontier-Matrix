@@ -95,10 +95,10 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (name === "./parts") return { default: "library-parts" };
       if (/^(\.\.?\/)+page-tools$/.test(name)) return { PageTools: "page-tools" };
       // How every lab opens, and its picture; covered by lab-frame.test.mjs and labs-open-on-picture.browser.mjs.
-      if (/^(\.\.?\/)+lab-frame\.jsx$/.test(name)) return new Proxy({}, { get: (_, key) => String(key) });
+      if (/^(\.\.?\/)+(labs\/)?lab-frame\.jsx$/.test(name)) return new Proxy({}, { get: (_, key) => String(key) });
       if (/^(\.\.?\/)+(dot-columns|dots-over-time|air-year|rows-over-time)\.jsx$/.test(name)) return { default: name.match(/([a-z-]+)\.jsx$/)[1] };
       if (/^(\.\.?\/)+rows-over-time-model\.mjs$/.test(name)) return rowsModel;
-      if (/^(\.\.?\/)+county-map$/.test(name)) return { CountyMap: 'county-map', MapKey: 'map-key', NO_COLOR: '#1c2733' };
+      if (/^(\.\.?\/)+(labs\/)?county-map$/.test(name)) return { CountyMap: 'county-map', MapKey: 'map-key', NO_COLOR: '#1c2733' };
       if (/^(\.\.?\/)+chart-colors\.mjs$/.test(name)) return chartColors;
       if (/^(\.\.?\/)+drought-words\.mjs$/.test(name)) return droughtWords;
       if (/^(\.\.?\/)+air-words\.mjs$/.test(name)) return airWords;
