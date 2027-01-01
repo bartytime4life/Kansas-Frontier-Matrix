@@ -26,6 +26,7 @@
 .key svg { flex: none; width: 34px; height: 12px; margin-right: 8px; }
 .list { padding-left: 22px; list-style: disc; }
 .list li { margin-bottom: 6px; }
+.list a { text-decoration: underline; }
 .scroll { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; color: #c8d4df; }
 .table :is(th, td) { padding: 10px 12px 10px 0; border-bottom: 1px solid #344151; text-align: right; }

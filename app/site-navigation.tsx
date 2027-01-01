@@ -12,13 +12,14 @@ export function FooterSlot({ children }: { children: ReactNode }) {
   return FULL_SCREEN_PAGES.includes(path) || FRAMED_PAGES.includes(path) ? null : children;
 }
 
-// The map, About and Research Discovery already have their own skip link or starting point.
-const OWN_SKIP = ["/about", ...FULL_SCREEN_PAGES];
+// The map and Research Discovery already have their own skip link or starting point.
+const OWN_SKIP = [...FULL_SCREEN_PAGES];
 
 /** First Tab stop: jumps past the page's header links to its main content. */
 export function SkipLink() {
   const path = here(usePathname());
-  const [target, setTarget] = useState("");
+  // About is the page people read without scripts, so its link is there from the start.
+  const [target, setTarget] = useState(path === "/about" ? "about-main" : "");
   useEffect(() => {
     // Wait one frame so the new page's main is in the document before looking for it.
     const frame = requestAnimationFrame(() => {

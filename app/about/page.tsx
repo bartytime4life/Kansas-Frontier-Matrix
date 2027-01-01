@@ -33,7 +33,6 @@ export default function AboutPage() {
   const repositoryUrl = "https://github.com/bartytime4life/Kansas-Frontier-Matrix";
   const sourceUrl = buildIdentity.sourceCommit ? `${repositoryUrl}/tree/${buildIdentity.sourceCommit}` : repositoryUrl;
   return <div className="kfm-look about-page">
-    <a className="skip-link" href="#about-main">Skip to the guide</a>
     <main className="about-content" id="about-main" tabIndex={-1}>
       <header className="kfm-start">
         <h1>About</h1><p>Kansas Frontier Matrix shows public records about Kansas, now and in the past, and says where each one came from.</p>
