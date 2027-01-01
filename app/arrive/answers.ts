@@ -9,7 +9,7 @@ export type Answer = Readonly<{ lead: string; unit: string; text: string; source
 export type Era = Readonly<{ name: string; fips: string | null; start: string; end: string; path: string }>;
 export type Facts = Readonly<{
   topic: TopicId | null; shown: string; table: Table | null; at: number; live: LiveMap | null; liveDay: string | null;
-  /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[];
+  /** The temperatures are more than two hours old. */ stale: boolean; /** The records are still on their way. */ waiting: boolean; near: ReturnType<typeof readingNear>; /** "12 mph from the south", measured with that temperature. */ wind?: string | null; warnings: readonly string[]; alertsKnown: boolean; flow: FeatureCollection | null; gauges: readonly (readonly [string, string])[] | null; feet: number; eras: readonly Era[];
 }>;
 /** The years whose last day shows different county lines from the year before, with the first year and this one. */
 export function yearsRedrawn(eras: readonly Pick<Era, "start" | "end" | "path">[], today: number): number[] {
@@ -58,7 +58,7 @@ export function answerFor(fips: string, facts: Facts): Answer {
     return { ...from, value: most.value, lead, unit, text: `${most.name}${most.observedAt ? `, at ${kansasTime(Date.parse(most.observedAt))}` : ""}.${known.length > 1 ? ` The most of ${known.length} gauges here.` : ""}` };
   }
   const alerts = facts.warnings.length ? `In force: ${facts.warnings.join(", ")}.` : topic === "weather" && facts.alertsKnown ? "No weather alert names this county." : "";
-  return { ...own, lead: near ? `${near.degrees}°` : "No reading", unit: near ? facts.stale ? "at the last report" : "now" : "", text: [near ? `At the ${near.place} airport at ${kansasTime(Date.parse(near.observedAt))}.` : "No airport near enough has reported a temperature.", alerts].filter(Boolean).join(" "), ...sourceOf(facts) };
+  return { ...own, lead: near ? `${near.degrees}°` : "No reading", unit: near ? facts.stale ? "at the last report" : "now" : "", text: [near ? `At the ${near.place} airport at ${kansasTime(Date.parse(near.observedAt))}.`.concat(topic === "weather" && facts.wind ? ` Wind ${facts.wind}.` : "") : "No airport near enough has reported a temperature.", alerts].filter(Boolean).join(" "), ...sourceOf(facts) };
 }
 
 /** Where the county stands among the others that year, and its share of Kansas. */

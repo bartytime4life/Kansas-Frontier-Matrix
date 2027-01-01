@@ -193,3 +193,11 @@ export const noaaRadarManifestIsFresh = (manifest: NoaaRadarManifest | null, now
   const ageMilliseconds = now - latestMilliseconds;
   return ageMilliseconds >= -5 * 60_000 && ageMilliseconds <= NOAA_RADAR_MAX_FRESH_AGE_SECONDS * 1000;
 };
+
+/** One whole picture of a box, for a drawing that is even in longitude and latitude. The time must be one NOAA lists. */
+export const noaaRadarPictureUrl = (observedAt: string, box: { west: number; south: number; east: number; north: number }, width: number, height: number): string => {
+  const normalized = toIsoTimestamp(observedAt);
+  if (!normalized) throw new Error("A NOAA radar picture requires an exact advertised observation timestamp.");
+  const corners = [box.west, box.south, box.east, box.north].map(value => value.toFixed(5)).join(",");
+  return `${NOAA_RADAR_SERVICE_URL}?service=WMS&version=1.3.0&request=GetMap&layers=${NOAA_RADAR_PRODUCT_ID}&styles=weather_radar_base_reflectivity&crs=CRS:84&bbox=${corners}&width=${width}&height=${height}&format=image/png&transparent=true&time=${encodeURIComponent(normalized)}`;
+};

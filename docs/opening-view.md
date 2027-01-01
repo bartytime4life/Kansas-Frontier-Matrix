@@ -17,7 +17,7 @@ The model keeps what it shows in its address: `for` (a kind of work), `topic`, `
 
 | Topic | Now | Over time |
 | --- | --- | --- |
-| Weather | Airport temperatures and National Weather Service alerts, smoke drawn in the past 24 hours | Warmth and rain since 1895 |
+| Weather | The last hour of radar, wind and temperature at airports and National Weather Service alerts, smoke drawn in the past 24 hours | Warmth and rain since 1895 |
 | Water | River gauges, drought | River flow since 1896, winter water levels in wells since 1961 |
 | Farms | | Wheat since 1926, soybeans since 1940, corn since 1958, cattle since 1975 |
 | People | | People since 1860, jobs since 1998, new homes since 1990 |
@@ -69,6 +69,19 @@ One large figure, one or two sentences with the date, the county's whole record 
 ## Playing the years
 
 Every map with a line of years has a Play button. It starts at the first year when the newest is showing, goes on from the year in view otherwise, and stops at the newest. Only published years are shown, with nothing made up in between. A gap of more than a year lasts up to three times as long. `app/arrive/pace.ts` never lets a color change more than three times a second, because faster flashing can harm people. It slows down for visitors who ask for less motion. Another map, a year chosen by hand, or leaving the tab stops it. Another county doesn't. Figures are not read aloud while they play, and the address is written once it stops.
+
+## The weather of this hour
+
+*Weather, now* lays NOAA's own radar pictures on the land (`app/arrive/use-radar.ts`), with the wind and the alerts (`app/arrive/weather.ts`).
+
+- The newest picture comes when Weather is opened. The other pictures of the last hour, about fifteen, come only when somebody plays them or moves the line of time. Nothing plays by itself.
+- Each step is one picture NOAA took, cut to the next without a blend, at most about twice a second. The time on screen is always the time of the picture on the land. Where two pictures lie further apart, the wait is longer.
+- A picture that didn't come leaves the land bare and the page says so. Another picture never takes its place.
+- After 15 minutes without a new picture the page says nothing newer has come in. After an hour the radar is "not available" and nothing is drawn.
+- NOAA's colors are shown as they are. The page calls an echo rain or snow from 15 dBZ up; anything weaker is "faint echoes", which can be light snow or drizzle, but also birds or dust.
+- The radar sees what is in the air. The words say "on the radar", because rain can dry up before it reaches the ground.
+- Arrows lie on the land at airports and point where the wind is going. Longer is stronger. A diamond is calm air, or wind without a steady direction. They are measured, so they don't drift.
+- An alert the Weather Service drew a shape for, such as a tornado warning, keeps that shape. Any other alert tints the counties it names. Tints lie under the rain, so they never change what its colors say.
 
 ## Turning it and coming closer
 
