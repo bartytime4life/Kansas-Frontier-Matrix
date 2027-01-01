@@ -25,7 +25,7 @@ const grouped=(rows,key='fips')=>Map.groupBy(rows,row=>row[key]);
 
 const [crops,cattle,farms,normals,climate,estimates,censuses,versions,ages,income,jobs,storms,quakes,quakeYears]=await Promise.all(['kansas-county-crops-v1/county_crop_years.csv','kansas-county-cattle-v1/county_cattle_years.csv','kansas-county-farms-v1/county_farms.csv',
  'kansas-county-climate-v1/county_climate_normals.csv','kansas-county-climate-v1/county_climate_annual.csv','kansas-county-population-estimates-v1/county_population_years.csv','county-history-v2/county_population.csv','county-history-v2/county_versions.csv',
- 'kansas-county-age-v1/county_age_summary_years.csv','kansas-county-income-v1/county_income_years.csv','kansas-county-jobs-v1/county_sector_years.csv','kansas-county-storms-v1/county_storm_summary.csv','kansas-county-earthquakes-v1/county_earthquake_summary.csv','kansas-county-earthquakes-v1/county_earthquakes_by_year.csv'].map(table));
+ 'kansas-county-age-v1/county_age_summary_years.csv','kansas-county-income-v2/county_income_years.csv','kansas-county-jobs-v1/county_sector_years.csv','kansas-county-storms-v1/county_storm_summary.csv','kansas-county-earthquakes-v1/county_earthquake_summary.csv','kansas-county-earthquakes-v1/county_earthquakes_by_year.csv'].map(table));
 
 /** For each measure, the figure of a county in a year, straight from the released tables. */
 const FROM_TABLES=(()=>{
@@ -73,7 +73,7 @@ test('no year of the released tables is left out, and a gap is never read as zer
 });
 
 // ---- Which county leads ----
-const LAST={people:2025,wheat:2025,corn:2025,sorghum:2025,soybeans:2025,cattle:2026,age:2025,income:2024,jobs:2023};
+const LAST={people:2025,wheat:2025,corn:2025,sorghum:2025,soybeans:2025,cattle:2026,age:2025,income:2025,jobs:2023};
 /** The counties at both ends of a measure, from the released tables. */
 const ends=id=>{
  const rows=COUNTIES.map(({fips,county})=>({county,value:rounded(FROM_TABLES[id](fips,LAST[id]??null),MEASURES[id].digits)})).filter(row=>row.value!==null);
@@ -146,7 +146,7 @@ test('ties, sources that disagree and years with few counties are said, not hidd
  // Two Census Bureau sources.
  const lowest=text('Which county has the lowest household income?');
  assert.match(lowest,/^Two Census Bureau sources name different counties\.\n\n- Woodson County had the lowest median household income in the American Community Survey for 2020 to 2024: \$50,326 \(±\$7,733\)\./);
- assert.match(lowest,/\n- Chautauqua County had the lowest median household income in the Small Area Income and Poverty Estimates for 2024: \$54,122\./);
+ assert.match(lowest,/\n- Allen County had the lowest median household income in the Small Area Income and Poverty Estimates for 2025: \$54,372\./);
  assert.match(lowest,/other counties are close enough that the order is not certain/);
  assert.match(text('Which county has the highest household income?'),/^Two Census Bureau sources both name Johnson County\./);
  assert.match(text('Which county has the oldest people?'),/- Jewell County had the highest median age .*\n- Elk County had the highest median age/);
@@ -223,15 +223,15 @@ test('questions about many years are read and worded',()=>{
   ['Yes. Reno County has grown the most winter wheat in 16 of the 99 years on file since 1926, most recently in 1996. Most often it was Sumner County, in 64.'+today,'Did Reno County ever grow the most wheat?'],
   ['No. Reno County has grown the second most winter wheat in 43 of the 99 years on file since 1926. Reno County grew the second most winter wheat in 2025','Is Reno County always the second largest wheat county?'],
   ['Haskell County has grown the most corn in 27 of the 68 years on file since 1958, more often than any other county and most recently in 2003. Thomas County','Is Haskell County usually the top corn county?'],
-  ['Yes. Johnson County has had the highest median household income in every one of the 30 years on file since 1993.','Has Johnson County always had the highest income?'],
-  ['No. Wyandotte County has not had the highest median household income in any of the 30 years on file since 1993. It was Johnson County every time.','Has Wyandotte County ever had the highest income?'],
+  ['Yes. Johnson County has had the highest median household income in every one of the 31 years on file since 1993.','Has Johnson County always had the highest income?'],
+  ['No. Wyandotte County has not had the highest median household income in any of the 31 years on file since 1993. It was Johnson County every time.','Has Wyandotte County ever had the highest income?'],
   // The population has a figure for each year since 1980 and one for each census before.
   ['No. Johnson County has had the most people in 26 of the 46 years on file since 1980, more often than any other county.','Has Johnson County always had the most people?'],
   ['Yes. Wyandotte County has had the most people in 6 of the 12 censuses from 1860 to 1970, more often than any other county and most recently in 1940.','Has Wyandotte County ever had the most people?'],
   ['No. Greeley County has had the fewest people in every one of the 46 years on file since 1980, but in only 3 of the 9 censuses from 1890 to 1970.','Has Greeley County always had the fewest people?'],
   // A stretch of years counts those years.
   ['Sumner County grew the most winter wheat in 10 of the 11 years on file from 1990 to 2000, more often than any other county. Sumner County grew the most winter wheat in 2000: 13,439,000 bushels.','Was Sumner County the top wheat county from 1990 to 2000?'],
-  ['Yes. Johnson County has had the highest median household income in every one of the 25 years on file since 2000.','Has Johnson County had the highest income since 2000?'],
+  ['Yes. Johnson County has had the highest median household income in every one of the 26 years on file since 2000.','Has Johnson County had the highest income since 2000?'],
   ['Sumner County has been first most often, in 8 of the 9 years on file since 2016. Greeley County was first in 1.\n\nSumner County grew the most winter wheat in 2025','Which county grew the most wheat in the last 10 years?'],
   // Two counties.
   ['No. Johnson County has had more people in 26 of the 46 years on file since 1980, and Sedgwick County in 20. Johnson County had more people on July 1, 2025','Has Johnson County always had more people than Sedgwick County?'],

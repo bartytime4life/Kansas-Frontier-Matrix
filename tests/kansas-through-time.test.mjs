@@ -354,13 +354,13 @@ test('the cattle layer shows NASS January 1 cattle, stops at the slider’s last
 
 test('the poverty layer shows Census estimates, leaves 1994 and 1996 unshaded and says they are estimates', () => {
   const { valueAt, LAYERS, shadeOf, format, legendLabels, NO_COUNT, isDiverging, RAMP } = explorer.exports;
-  assert.deepEqual(data.povertyYears, [1993, 2024]);
-  assert.deepEqual({ ...valueAt(data, 'poverty', '20161', 2024) }, { value: 18.1, period: '2024' });
+  assert.deepEqual(data.povertyYears, [1993, 2025]);
+  assert.deepEqual({ ...valueAt(data, 'poverty', '20161', 2025) }, { value: 17.1, period: '2025' });
   assert.deepEqual({ ...valueAt(data, 'poverty', '20161', 1994) }, { value: null, period: '1994' }, 'no county estimates in 1994');
   assert.equal(valueAt(data, 'poverty', '20161', 1992), null);
-  assert.equal(valueAt(data, 'poverty', '20161', 2025), null);
+  assert.equal(valueAt(data, 'poverty', '20161', 2026), null);
   const layer = LAYERS.find(item => item.id === 'poverty');
-  assert.equal(layer.to(data), 2024);
+  assert.equal(layer.to(data), 2025);
   assert.equal(shadeOf(layer, null), NO_COUNT);
   assert.equal(shadeOf(layer, 6), RAMP[0]);
   assert.equal(shadeOf(layer, 18.1), RAMP.at(-1));

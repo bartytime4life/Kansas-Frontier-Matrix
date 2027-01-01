@@ -1,8 +1,9 @@
 // Builds app/kansas-county-income.generated.json, the table behind the Income and poverty section of the county pages
-// and the Poverty layer of /kansas-through-time, and the public download copies in public/data/kansas-county-income/v1/.
-// Input: data/kansas-county-income-v1/, a copy of Kansas Frontier Matrix's county income release (monorepo
-// data/processed/settlements-infrastructure/kansas-county-income/v1, built by
+// and the Poverty layer of /kansas-through-time, and the public download copies in public/data/kansas-county-income/v2/.
+// Input: data/kansas-county-income-v2/, a copy of Kansas Frontier Matrix's county income release (monorepo
+// data/processed/settlements-infrastructure/kansas-county-income/v2, built by
 // pipelines/domains/settlements-infrastructure/kansas_county_income.py). Its checksums are checked first. No network.
+// Version 2 adds 2025 and changes nothing else. Version 1's files in public/data/kansas-county-income/v1 stay as they were.
 // Run after the dataset changes: node scripts/prepare-kansas-county-income.mjs
 //
 // Every number here is a released Census SAIPE estimate, or a rank or ratio of released estimates. Years SAIPE made no
@@ -13,13 +14,13 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseCsv } from './prepare-county-history.mjs';
 
-export const INCOME_DIR = 'data/kansas-county-income-v1';
+export const INCOME_DIR = 'data/kansas-county-income-v2';
 export const INCOME_FILES = ['county_income_years.csv', 'kansas_income_years.csv', 'validation_report.json'];
 export const INCOME_SOURCE = {
-  release: 'release:settlements-infrastructure:kansas-county-income:v1',
-  dataset: 'Kansas county income and poverty v1',
-  monorepoPath: 'data/processed/settlements-infrastructure/kansas-county-income/v1',
-  monorepoCommit: '74a5c1f31ef51f866a308622c7bf33db45474fb7',
+  release: 'release:settlements-infrastructure:kansas-county-income:v2',
+  dataset: 'Kansas county income and poverty v2',
+  monorepoPath: 'data/processed/settlements-infrastructure/kansas-county-income/v2',
+  monorepoCommit: '2404546ef4adf68a55befc4a14082fba6d3504ae',
   saipe: {
     title: 'Small Area Income and Poverty Estimates (SAIPE), state and county files',
     publisher: 'U.S. Census Bureau',
@@ -28,8 +29,8 @@ export const INCOME_SOURCE = {
 };
 /** Each measure: the column holding the estimate; its 90% interval is the same name with _lo and _hi. */
 const MEASURES = { income: 'median_household_income', poverty: 'poverty_all_ages_pct', child: 'poverty_under_18_pct' };
-export const DOWNLOAD_DIR = 'public/data/kansas-county-income/v1';
-export const DOWNLOAD_URL = '/data/kansas-county-income/v1';
+export const DOWNLOAD_DIR = 'public/data/kansas-county-income/v2';
+export const DOWNLOAD_URL = '/data/kansas-county-income/v2';
 const sha256 = text => createHash('sha256').update(text).digest('hex');
 
 export async function readIncomeInputs(dir = INCOME_DIR) {
