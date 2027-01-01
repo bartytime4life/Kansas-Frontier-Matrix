@@ -158,10 +158,17 @@ export function historyResearchKnowledgeLink(title: string): string {
 
 /** The years an entry can be filed under: 'before' for anything earlier than 1800, the first year of a ten-year group, or 'none'. */
 export const HISTORY_FIRST_GROUP = 1800;
-/** The first whole year written in an entry's own date. A date that opens with an unknown year, such as "18??-1890", stays unknown. */
+/**
+ * The first whole year written in an entry's own date, with years before the common era below zero. A date that opens with an
+ * unknown year, such as "18??-1890" or "??-1851", stays unknown, and so does one in words, such as "19th Century".
+ */
 export function firstStatedYear(date: string | null): number | null {
-  if (!date || /^\D*\d{1,3}\?/.test(date)) return null;
-  const found = /(?<!\d)(?:1[5-9]|20)\d\d(?!\d)/.exec(date);
+  if (!date || /^[^\d?]*\d{0,3}\?\?/.test(date)) return null;
+  const era = /(\d[\d,]*)[^\d]*(?:[\d,]+\s*)?\bBCE?\b|(\d+)\s*-\s*AD\b/.exec(date);
+  if (era) return -Number((era[1] ?? era[2]).replaceAll(",", ""));
+  const common = /\bAD\s*(\d+)|(\d+)\s*(?:-\s*\d+\s*)?\bAD\b/.exec(date);
+  if (common) return Number(common[1] ?? common[2]);
+  const found = /(?<!\d)(?:1\d|20)\d\d(?!\d)/.exec(date) ?? /(?<!\d)\d{3}(?!\d)/.exec(date);
   return found ? Number(found[0]) : null;
 }
 export function historyYears(record: Pick<HistoryResearchRecord, "date">): string {

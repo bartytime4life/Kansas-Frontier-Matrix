@@ -224,8 +224,9 @@ test('settler and booster texts carry a perspective note and stay listed', async
 
 test('a year is the first whole one an entry states, and an unknown one is never guessed', () => {
   for (const [date, year] of [['1861–1865', 1861], ['born 1954', 1954], ['24 May 1824 – 5 Oct 1894', 1824], ['1904-07-05', 1904], ['1890s', 1890], ['born ca. 1966', 1966], ['1650-1750', 1650], ['1853-19??', 1853],
-    ['18??-1890', null], ['17th century', null], ['', null], [null, null]]) assert.equal(model.firstStatedYear(date), year, String(date));
-  assert.deepEqual(['1799', '1800', '1809', '1810', null].map(date => model.historyYears({ date })), ['before', '1800', '1800', '1810', 'none']);
+    ['18??-1890', null], ['??-1851', null], ['??-1867?', null], ['17th century', null], ['World War II', null], ['1450', 1450], ['Apr 100 – 143', 100],
+    ['14000 BCE', -14000], ['6000-10,000 BC', -6000], ['6000-AD 1', -6000], ['AD 1-900', 1], ['900-1500 AD', 900], ['', null], [null, null]]) assert.equal(model.firstStatedYear(date), year, String(date));
+  assert.deepEqual(['14000 BCE', '1799', '1800', '1809', '1810', null].map(date => model.historyYears({ date })), ['before', 'before', '1800', '1800', '1810', 'none']);
   assert.deepEqual(['all', 'none', 'before', '1860'].map(model.historyYearsLabel), ['All years', 'No year given', 'Before 1800', '1860 to 1869']);
 });
 

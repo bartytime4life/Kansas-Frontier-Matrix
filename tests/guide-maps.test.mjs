@@ -45,6 +45,13 @@ test("a wildlife area in two pieces is listed once, and says when hunting differ
   assert.deepEqual(figures.counties["1"].areas, [{ name: "Hill", hunting: null, rules: [] }, { name: "Pond", hunting: "part", rules: ["Refuge"] }]); assert.equal(figures.counties["1"].archery, 3000); assert.equal(figures.areas, 2);
 });
 
+test("an area with pieces in two counties is listed in both", () => {
+  const east = square.map(([x, y]) => [x + 10, y]), two = [...shapes, { fips: "2", geometry: { type: "Polygon", coordinates: [east] } }], map2 = [...flat, { fips: "2", name: "Two County", path: "M10 0L20 0L20 10L10 10Z" }];
+  const tract = { geometry: { type: "Polygon", coordinates: [square] }, properties: { county: "One", acres: 1 } }, area = (name, coordinates) => ({ geometry: { type: "MultiPolygon", coordinates }, properties: { name } });
+  const { figures } = wildlife(feed("kdwp-wiha-access", many(3000, () => tract)), feed("kdwp-wildlife-areas", many(200, i => i ? area("(unnamed in source)", [[square]]) : area("Creek", [[square], [east]]))), map2, countyFinder(two, map2, same), same);
+  assert.deepEqual(["1", "2"].map(fips => figures.counties[fips].areas.map(item => item.name)), [["Creek"], ["Creek"]]); assert.equal(figures.areas, 1);
+});
+
 test("the drought map lands on the same drawing as the counties", async () => {
   const project = await kansasDrawing(), { lon, lat, x, y, perLon, perLat } = drawing.at; assert.equal(drawing.width, map.width);
   for (const point of [[-102, 37], [-94.7, 39.9], [-98, 38.5]]) { const [a, b] = project(point); assert.ok(Math.abs(a - (x + (point[0] - lon) * perLon)) < .6 && Math.abs(b - (y + (lat - point[1]) * perLat)) < .6, String(point)); }

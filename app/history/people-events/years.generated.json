@@ -2,12 +2,12 @@
  "checkedAt": "2026-10-10T04:49:31.295157+00:00",
  "sources": 15,
  "entries": 2279,
- "dated": 1880,
+ "dated": 1883,
  "groups": [
   {
    "id": "before",
    "people": 6,
-   "events": 17,
+   "events": 22,
    "topics": 1
   },
   {
@@ -42,13 +42,13 @@
   },
   {
    "id": "1850",
-   "people": 42,
+   "people": 41,
    "events": 17,
    "topics": 14
   },
   {
    "id": "1860",
-   "people": 68,
+   "people": 67,
    "events": 30,
    "topics": 16
   },

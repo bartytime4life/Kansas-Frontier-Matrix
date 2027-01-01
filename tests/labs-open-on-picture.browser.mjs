@@ -51,8 +51,8 @@ const LABS = [
   { path: '/explore/hunting-and-wildlife-areas', says: /^Marshall County: 144 walk-in tracts, 2 areas$/, next: /^Hamilton County: 117 walk-in tracts/, link: 'before-you-go' },
   { path: '/explore/hunting-and-wildlife-areas?county=riley', says: /^Riley County: 8 walk-in tracts, 2 areas$/, next: / County: /, link: 'wildlife-areas' },
   { path: '/explore/drought-and-water', says: / County: (severe|extreme|exceptional|moderate) drought on /, next: / County: /, link: 'dry-levels' },
-  { path: '/history/people-events', says: /^All years: 1,880 of 2,279 entries give a year$/, next: /^Before 1800: 6 people, 17 events, 1 topic$/, link: 'research-sources' },
-  { path: '/history/people-events?years=1860', says: /^1860 to 1869: 68 people, 30 events, 16 topics$/, next: /^1870 to 1879: 65 people/, link: 'about-entries' },
+  { path: '/history/people-events', says: /^All years: 1,883 of 2,279 entries give a year$/, next: /^Before 1800: 6 people, 22 events, 1 topic$/, link: 'research-sources' },
+  { path: '/history/people-events?years=1860', says: /^1860 to 1869: 67 people, 30 events, 16 topics$/, next: /^1870 to 1879: 65 people/, link: 'about-entries' },
   { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {

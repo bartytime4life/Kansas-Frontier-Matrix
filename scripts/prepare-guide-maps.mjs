@@ -49,7 +49,8 @@ export function wildlife(walkIn, areas, counties, find, project) {
   for (const { properties } of tracts) { const own = figures[fipsOf.get(properties.county)]; if (!own) throw new Error(`No Kansas county is named ${properties.county}.`); own.tracts++; own.acres += properties.acres ?? 0; if (properties.archeryOnly === 'Archery only') own.archery++; }
   const named = ({ properties }) => !/unnamed in source/.test(properties.name), state = new Set();
   // One area can be many pieces, and a reservoir's land can lie in two counties. Each county lists it once.
-  for (const item of places) {
+  const pieces = places.flatMap(item => item.geometry.type === 'Polygon' ? [item] : item.geometry.coordinates.map(coordinates => ({ ...item, geometry: { type: 'Polygon', coordinates } })));
+  for (const item of pieces) {
     const fips = find(center(item.geometry)); if (!fips || !named(item)) continue;
     const { name, huntingAccess, accessRestrictions } = item.properties, list = figures[fips].areas, known = list.find(area => area.name === name); state.add(name);
     const rule = [huntingAccess && !/^(yes|no)$/i.test(huntingAccess) ? huntingAccess : null, accessRestrictions && !/^(yes|no)$/i.test(accessRestrictions) ? accessRestrictions : null].filter(Boolean), hunting = /^no$/i.test(huntingAccess ?? '') ? 'no' : huntingAccess ? 'yes' : null;
