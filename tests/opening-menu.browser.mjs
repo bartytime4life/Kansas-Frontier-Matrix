@@ -202,9 +202,11 @@ test('a drag turns the land and never chooses a county, and a press does the sam
   const page = await visit(t, { width: 1280, height: 800 }), stage = page.locator('[data-held]'), held = () => stage.getAttribute('data-held');
   await page.goto(origin + '/kansas?topic=farms'); await ready(page);
   await page.mouse.move(520, 400); await page.mouse.down(); await page.mouse.move(700, 420, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300);
-  assert.equal(await held(), 'true'); assert.equal(await page.locator('[data-card]').count(), 0); assert.equal(new URL(page.url()).search, '?topic=farms');
+  assert.equal(await held(), 'true');
+  assert.equal(await page.locator('[data-card]').count(), 0); assert.equal(new URL(page.url()).search, '?topic=farms');
   const opener = page.getByRole('button', { name: 'Turn and come closer' }); await opener.click(); await page.getByRole('button', { name: 'Whole state' }).click(); assert.equal(await held(), 'false');
   for (const name of ['Turn left', 'Turn right']) await page.getByRole('button', { name }).click(); assert.equal(await held(), 'false', 'left and right undo each other');
+  await page.mouse.move(1278, 400); await page.mouse.down(); await page.mouse.move(1281, 400); await page.mouse.up(); await page.mouse.move(700, 400, { steps: 4 }); assert.equal(await held(), 'false', 'a press let go outside the land is over');
   await page.getByRole('button', { name: 'Closer', exact: true }).click(); await page.locator('[data-near=true]').waitFor(); await page.getByRole('button', { name: 'Farther' }).click(); await page.locator('[data-near=false]').waitFor(); await opener.click();
   await page.mouse.move(520, 400); await page.mouse.wheel(0, -400); await page.locator('[data-near=true]').waitFor(); await page.waitForTimeout(1500);
   await page.mouse.click(520, 400); await page.locator('[data-card]').waitFor(); assert.equal(await page.locator('[data-near]').getAttribute('data-near'), 'true', 'a chosen county stays close');

@@ -18,9 +18,9 @@ export function turnedEye(eye: Vec, { turn, tilt }: Held): Vec {
   const far = Math.hypot(...eye), up = clamp(heightOf(eye) + tilt, LOW, HIGH), round = Math.atan2(eye[1], eye[0]) + turn;
   return [Math.cos(round) * Math.cos(up) * far, Math.sin(round) * Math.cos(up) * far, Math.sin(up) * far];
 }
-/** Kept within reach: a tilt that still shows the land, and never moved off the screen. Whole, it can't be moved at all. */
+/** Kept within reach: a tilt that still shows the land, and some of Kansas always in the middle of its space. Whole, it can't be moved at all. `width` and `height` are the state's own, as it is turned. */
 export function keptIn(held: Held, eye: Vec, width: number, height: number): Held {
-  const near = clamp(held.near, 1, NEAREST), wide = width * 0.55 * (near - 1), tall = height * 0.9 * (near - 1), own = heightOf(eye);
+  const near = clamp(held.near, 1, NEAREST), wide = width * 0.42 * (near - 1), tall = height * 0.42 * (near - 1), own = heightOf(eye);
   return { turn: held.turn, tilt: clamp(held.tilt, LOW - own, HIGH - own), near, x: clamp(held.x, -wide, wide) + 0, y: clamp(held.y, -tall, tall) + 0 };
 }
 /** Closer or farther around one point, given from the middle of the land's box, so the place under the pointer stays there. */
