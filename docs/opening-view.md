@@ -83,6 +83,10 @@ Every map with a line of years has a Play button. It starts at the first year wh
 - Arrows lie on the land at airports and point where the wind is going. Longer is stronger. A diamond is calm air, or wind without a steady direction. They are measured, so they don't drift.
 - An alert the Weather Service drew a shape for, such as a tornado warning, keeps that shape. Any other alert tints the counties it names. Tints lie under the rain, so they never change what its colors say.
 
+## Room on a phone
+
+Kansas is about twice as wide as it is tall, so on an upright phone the screen's width decides how large the land is, and room is left over above or below it. How much depends on the topic: some have a legend and a row of choices, and History has neither. So on an upright phone at least 641 points tall, the page measures the room between the words and the controls and stands the land in the middle of it (`--mid`, set in `model.tsx`). Shorter screens, a chosen county and the cut keep their own fitted places.
+
 ## Stories on History
 
 *History*'s line of years stops at every year the county lines changed and at every one of the twelve checked stories (`app/kansas-stories.ts`), each in the year it happened: Nicodemus stands at 1877 and Greensburg at 2007, though their maps on *Kansas through time* stand at the next census. At a story's year the page says its date, title and place, names and outlines its counties, and links to the whole story. Only that one line of each story travels with the model.

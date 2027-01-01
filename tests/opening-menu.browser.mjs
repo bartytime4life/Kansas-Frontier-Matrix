@@ -305,3 +305,12 @@ test('History stops at a story in its own year, names its county and links to th
   await page.goto(origin + '/kansas?topic=history&year=1868'); await ready(page); await page.getByText(/counties, as the law drew them on December 31\./).waitFor(); assert.equal(await page.getByRole('link', { name: 'Read this story' }).count(), 0);
   await page.goto(origin + '/kansas-through-time#story-lawrence'); await page.locator('#story-lawrence').waitFor({ state: 'attached' });
 });
+
+test('on a phone the land stands in the middle of the room between the words and the controls', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 390, height: 844 }, { reducedMotion: 'reduce' });
+  for (const address of ['?topic=history', '?topic=people', '?topic=weather&show=tornadoes']) {
+    await page.goto(origin + '/kansas' + address); await ready(page); await page.waitForTimeout(400);
+    const { above, below } = await page.evaluate(() => { const box = selector => document.querySelector(selector).getBoundingClientRect(), land = box('[data-view] > div > [class*=frame]'), words = box('[class*=words]'), controls = box('[data-controls]'); return { above: land.top - words.bottom, below: controls.top + 30 - land.bottom }; });
+    assert.ok(Math.abs(above - below) <= 4, `${address}: ${above} above, ${below} below`); assert.ok(above > -2, `${address}: the land stays clear of the words`);
+  }
+});

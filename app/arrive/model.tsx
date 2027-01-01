@@ -59,6 +59,8 @@ const KNOWN = ["Wichita", "Topeka", "Hays", "Garden City", "Kansas City", "Salin
 const BORDERS = ["#6d5d45", "#8a7350", "#58684f", "#7b6a58", "#9a8258", "#66745a"];
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 const NO_STORIES: readonly Story[] = [];
+/** An upright phone tall enough to have room to spare. Shorter screens keep their own fitted places (model.module.css). */
+const PHONE = "(max-width: 760px) and (min-height: 641px) and (max-aspect-ratio: 4/5)";
 const rgb = (color: readonly number[]) => `rgb(${color.map(value => Math.round(value * 255)).join(" ")})`;
 const remember = (county: string) => { try { localStorage.setItem(ARRIVE_KEY, JSON.stringify({ ...parseRemembered(localStorage.getItem(ARRIVE_KEY)), county })); } catch { /* storage is blocked: nothing is kept */ } };
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric" });
@@ -272,6 +274,13 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
+  // On a phone the land stands in the middle of the room between the words and the controls, however tall those are for this topic.
+  const wordsBox = useRef<HTMLDivElement>(null), controlsBox = useRef<HTMLDivElement>(null), [mid, setMid] = useState<number | null>(null), spare = Boolean(topic) && !role && !picked && !cutting;
+  useLayoutEffect(() => {
+    const words = wordsBox.current, controls = controlsBox.current, root = words?.closest<HTMLElement>("[data-view]"); if (!words || !controls || !root) return;
+    const fit = () => { if (!spare || !matchMedia(PHONE).matches) { setMid(null); return; } const from = root.getBoundingClientRect().top, top = words.getBoundingClientRect().bottom, bottom = controls.getBoundingClientRect().top + 30; setMid(Math.round((top + bottom) / 2 - from)); };
+    const watch = new ResizeObserver(fit); watch.observe(words); watch.observe(controls); watch.observe(root); fit(); return () => watch.disconnect();
+  }, [spare]);
   const heading = !topic ? "This is Kansas, right now." : cutting ? "What lies under Kansas" : topic === "history" ? (latest ? "Today’s 105 counties" : `The counties of ${years![at]}`) : look ? years ? look.title(years[at], latest) : look.label : { weather: "Kansas weather, right now", water: "Kansas rivers, right now", ground: "The shape of the land" }[topic as "weather" | "water" | "ground"];
   const words = (() => {
     if (!topic) return "Choose your work, a topic or your county.";
@@ -312,7 +321,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     if (link.closest("[data-site-panel]")) event.stopPropagation(); write(); settle();
   };
 
-  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-weather={stormy || undefined} data-cut={cutting || undefined} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y } as React.CSSProperties}>
+  return <div className={styles.model} onClickCapture={out} data-topic={topic ?? "none"} data-weather={stormy || undefined} data-cut={cutting || undefined} data-view={view} data-near={near} data-picked={Boolean(county) || kit} data-role={role?.id} style={{ "--top": rgb(sky.top), "--middle": rgb(sky.middle), "--horizon": rgb(sky.horizon), "--floor": rgb(sky.floor), "--wide": FRAMES.wide.ratio, "--tall": FRAMES.tall.ratio, "--over": MARGIN.x, "--above": MARGIN.y, ...mid === null ? {} : { "--mid": `${mid}px` } } as React.CSSProperties}>
     <div className={styles.stage} ref={stage}>
       <div className={styles.frame} ref={frame}>{view !== "flat" && <picture className={styles.still}>
         <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcSet={`/arrive/${still}-tall.avif`} />
@@ -332,13 +341,13 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     </div>
     <div className={styles.head} ref={head}>
       <div className={styles.bar}><nav aria-label="Site" onSubmitCapture={settle}><SiteMenu small /></nav><p className={styles.name}>{topic || picked ? <button type="button" onClick={home} aria-label="Kansas Frontier Matrix, back to the start">Kansas Frontier Matrix</button> : "Kansas Frontier Matrix"}</p><PlaceField ref={field} label="Find a county or town" counties={counties} towns={towns} last={picked ? null : last} onPick={choice => pick(choice.fips, choice.town)} /></div>
-      <div className={styles.words}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{words}</p></div>
+      <div className={styles.words} ref={wordsBox}><h1 key={`${topic}-${shown}`} ref={title} tabIndex={-1}>{heading}</h1><p role="status" aria-live={running || radar.running ? "off" : "polite"}>{words}</p></div>
       {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <RoleChoice onPick={work} />}
     </div>
     {county && !toolsHere && <Card key={county.fips} still={!running} full={full} onFill={view === "3d" ? () => scene.current?.fill(!full) : null} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
     {county && role && toolsHere && <RoleKit key={`${role.id}-${county.fips}`} role={role} tables={roleTables} here={{ fips: county.fips, slug: county.slug, middle: spot(county.fips), name: county.name, figure: saying(answer(county.fips)) }} focus asks={asks} onChange={home} onClose={() => setPanel(null)} />}
     {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} asks={asks} onChange={home} onClose={shut} />}
-    <div className={styles.controls} data-controls>
+    <div className={styles.controls} ref={controlsBox} data-controls>
       {view === "3d" && <HoldButtons onStep={step => scene.current?.hold(step)} />}
       {(legend?.length || raining) ? <ul className={styles.legend} aria-label="What the colors mean">{raining && <li><i className={styles.rain} style={{ background: `linear-gradient(90deg, ${RAIN.join(", ")})` }} />{RAIN_ENDS}</li>}{legend?.map(([color, name]) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul> : null}
       <div className={styles.row}>
