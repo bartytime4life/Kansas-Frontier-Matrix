@@ -127,6 +127,7 @@ test('after 2015 a county moves only as far as the same wells moved, and three o
   assert.ok(Math.abs(stanton.change.at(-1) - stanton.lateChange - stanton.since.change.at(-1)) < 1e-9);
   for (const own of Object.values(table.counties)) own.since?.change.forEach((move, i) => assert.equal(move === null, own.since.wells[i] < 3));
   for (const own of Object.values(table.counties)) if (own.change) own.change.slice(55).forEach((value, i) => { if (value !== null) assert.ok(own.lateWells >= 3 && own.since.change[i] !== null); });
+  for (const own of Object.values(table.counties)) assert.equal(!own.change || own.change.slice(55).includes(null), own.lateWells < 3, 'the map’s reason for a missing figure is the true one');
   assert.ok(Object.values(table.counties).filter(own => own.change && own.change.at(-1) !== null).length >= 20, 'enough counties to draw the map');
 });
 

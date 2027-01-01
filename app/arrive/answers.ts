@@ -40,7 +40,8 @@ export function answerFor(fips: string, facts: Facts): Answer {
   }
   if (look && table) {
     const value = table.by[fips][at], year = table.years[at], from = sourceIn(look, year);
-    if (value === null) return { ...own, ...from, lead: "No figure", text: look.after && year > look.after.year ? `${look.after.none} Its figures run to ${table.years[table.by[fips].findLastIndex(known => known !== null)] ?? look.after.year} or earlier.` : `None was published for ${year}. That does not mean zero.` };
+    const lastKnown = table.years[table.by[fips].findLastIndex(known => known !== null)];
+    if (value === null) return { ...own, ...from, lead: "No figure", text: look.after && year > look.after.year ? `${look.after.none}${lastKnown && lastKnown < year ? ` Its last figure is for ${lastKnown}.` : ""}` : `None was published for ${year}. That does not mean zero.` };
     const [lead, unit] = cut(look.say(value)); return { ...from, value, lead, unit, text: [`${look.basis}, ${year}.`, standing(fips, facts), table.notes?.[fips]].filter(Boolean).join(" ") };
   }
   if (topic === "history") {
