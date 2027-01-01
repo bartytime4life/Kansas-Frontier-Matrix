@@ -1,0 +1,4 @@
+.open.open.open { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; box-sizing: border-box; border: 1px solid var(--kfm-gold); border-radius: 999px; color: var(--kfm-gold); font-weight: 700; text-decoration: none; }
+.places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 28px; margin: 0; padding: 0; list-style: none; }
+.places li { padding: 10px 0; border-top: 1px solid var(--kfm-line); }
+.places strong { display: block; } .places a { display: inline-block; padding: 10px 0; text-decoration: underline; } .places span { color: var(--kfm-quiet); font-size: 14px; }

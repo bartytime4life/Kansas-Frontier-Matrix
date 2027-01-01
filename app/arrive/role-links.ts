@@ -3,7 +3,7 @@ import { labSearch, placeState } from "../field-lab/lab-state.mjs";
 
 export type LinkCounty = Readonly<{ fips: string; slug: string; /** Its middle, once the map is here. */ middle: Readonly<{ lon: number; lat: number }> | null }>;
 /** Pages that read `?county=` as the county's short name, and as its number. */
-const BY_NAME = new Set(["/farm-season", "/science/wheat-trade", "/civic", "/datasets", "/journey", "/kansas-through-time", "/county-poster"]), BY_NUMBER = new Set(["/compare", "/labs/black-gold"]);
+const BY_NAME = new Set(["/farm-season", "/science/wheat-trade", "/civic", "/datasets", "/journey", "/kansas-through-time", "/county-poster", "/explore/historic-places"]), BY_NUMBER = new Set(["/compare", "/labs/black-gold"]);
 
 /** Any other page is about all of Kansas, so its link stays as it is. */
 export function withCounty(href: string, county: LinkCounty | null): string {

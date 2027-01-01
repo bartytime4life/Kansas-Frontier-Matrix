@@ -1,11 +1,7 @@
-.jump { display: flex; flex-wrap: wrap; gap: 8px; }
-.jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #51647a; border-radius: 999px; text-decoration: none; }
-.section { max-width: 1112px; margin: 36px auto 0; scroll-margin-top: 16px; }
-.section > h2 { margin: 0 0 12px; color: #dbbd7b; font-size: 22px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
-.card { min-width: 0; padding: 20px; border: 1px solid #344151; border-radius: 14px; background: #172330; scroll-margin-top: 16px; }
-.card:has(details[open]) { grid-column: 1 / -1; }
-.card h3 { margin: 0; font-size: 19px; }
+.when p { margin: 0 0 6px; color: var(--kfm-quiet); font-size: 15px; }
+.section { scroll-margin-top: 16px; }
+.section .topic { margin: 18px 0 8px; color: var(--kfm-gold); font-size: 15px; font-weight: 700; }
+.card { min-width: 0; max-width: 880px; }
 .card h4 { margin: 18px 0 8px; font-size: 16px; }
 .card p { margin: 8px 0 0; color: #c8d4df; line-height: 1.55; }
 .card .period { margin: 2px 0 0; color: #dbbd7b; font-size: 14px; }

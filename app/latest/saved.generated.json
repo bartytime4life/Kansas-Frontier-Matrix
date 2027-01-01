@@ -1,0 +1,956 @@
+{
+ "dataset": "kansas-latest",
+ "builtAt": "2027-01-01T00:32:49+00:00",
+ "rows": [
+  {
+   "id": "road-events",
+   "title": "Road work and closures",
+   "topic": "Travel",
+   "provider": "Kansas Department of Transportation",
+   "url": "https://www.kandrive.gov/",
+   "cadence": "hourly",
+   "note": "Check KanDrive before you travel. This copy can be hours old.",
+   "columns": [
+    {
+     "key": "road",
+     "label": "Road"
+    },
+    {
+     "key": "direction",
+     "label": "Direction"
+    },
+    {
+     "key": "type",
+     "label": "Type"
+    },
+    {
+     "key": "impact",
+     "label": "Impact"
+    },
+    {
+     "key": "starts",
+     "label": "Starts"
+    },
+    {
+     "key": "ends",
+     "label": "Ends"
+    }
+   ],
+   "period": "2027-01-01",
+   "retrievedAt": "2027-01-01T00:13:32.692765+00:00",
+   "rowCount": 216,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Road events under way",
+     "value": 194,
+     "unit": "events",
+     "note": "Each direction of a road is its own event."
+    },
+    {
+     "label": "With all lanes closed",
+     "value": 31,
+     "unit": "events",
+     "note": ""
+    },
+    {
+     "label": "Still to start",
+     "value": 22,
+     "unit": "events",
+     "note": ""
+    },
+    {
+     "label": "Road with the most events",
+     "value": "US 54",
+     "unit": "",
+     "note": "12 under way"
+    }
+   ]
+  },
+  {
+   "id": "fire-detections",
+   "title": "Fires seen from space this week",
+   "topic": "Weather and hazards",
+   "provider": "NASA FIRMS, NOAA-20 VIIRS",
+   "url": "https://firms.modaps.eosdis.nasa.gov/",
+   "cadence": "hourly",
+   "note": "Satellites detect heat, not confirmed fires. Do not use this for safety decisions.",
+   "columns": [
+    {
+     "key": "date",
+     "label": "Date"
+    },
+    {
+     "key": "time_utc",
+     "label": "Time (UTC)"
+    },
+    {
+     "key": "latitude",
+     "label": "Latitude"
+    },
+    {
+     "key": "longitude",
+     "label": "Longitude"
+    },
+    {
+     "key": "power_mw",
+     "label": "Heat (MW)"
+    },
+    {
+     "key": "confidence",
+     "label": "Confidence"
+    },
+    {
+     "key": "seen",
+     "label": "Seen"
+    }
+   ],
+   "period": "2026-12-24 to 2026-12-31",
+   "retrievedAt": "2027-01-01T00:13:25.726069+00:00",
+   "rowCount": 29,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Heat detections in the file",
+     "value": 29,
+     "unit": "detections",
+     "note": "One fire can be detected several times. Farm burns, flares and hot roofs can count too."
+    },
+    {
+     "label": "Busiest day",
+     "value": "2026-12-29",
+     "unit": "",
+     "note": "11 detections"
+    },
+    {
+     "label": "Strongest detection",
+     "value": 21.56,
+     "unit": "MW",
+     "note": "2026-12-29 at 19:38 UTC"
+    }
+   ]
+  },
+  {
+   "id": "smoke",
+   "title": "Smoke overhead",
+   "topic": "Weather and hazards",
+   "provider": "NOAA Hazard Mapping System",
+   "url": "https://www.ospo.noaa.gov/products/land/hms.html",
+   "cadence": "hourly",
+   "note": "Analysts draw smoke from satellite pictures. Clouds can hide it.",
+   "columns": [
+    {
+     "key": "date",
+     "label": "Date"
+    },
+    {
+     "key": "smoke_areas",
+     "label": "Smoke areas"
+    }
+   ],
+   "period": "2026-12-31",
+   "retrievedAt": "2027-01-01T00:13:27.831382+00:00",
+   "rowCount": 1,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Smoke areas drawn over Kansas",
+     "value": 0,
+     "unit": "areas",
+     "note": "Smoke high in the air. It says nothing about air quality at the ground."
+    }
+   ]
+  },
+  {
+   "id": "drought-resilience",
+   "title": "Drought and county resilience",
+   "topic": "Weather and hazards",
+   "provider": "U.S. Drought Monitor and FEMA National Risk Index",
+   "url": "https://droughtmonitor.unl.edu/",
+   "cadence": "daily",
+   "note": "The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the United States Department of Agriculture, and the National Oceanic and Atmospheric Administration.",
+   "columns": [
+    {
+     "key": "county",
+     "label": "County"
+    },
+    {
+     "key": "drought_area_pct",
+     "label": "Land in drought (%)"
+    },
+    {
+     "key": "severe_area_pct",
+     "label": "Land in severe drought (%)"
+    },
+    {
+     "key": "drought_people_pct",
+     "label": "People in drought (%)"
+    },
+    {
+     "key": "resilience_score",
+     "label": "Resilience score"
+    },
+    {
+     "key": "resilience_rating",
+     "label": "Resilience rating"
+    }
+   ],
+   "period": "2026-12-22",
+   "retrievedAt": "2026-12-31T09:43:43.395716+00:00",
+   "rowCount": 105,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Counties with any drought",
+     "value": 25,
+     "unit": "of 105",
+     "note": "Moderate drought (D1) or worse."
+    },
+    {
+     "label": "Counties with severe drought",
+     "value": 5,
+     "unit": "of 105",
+     "note": "Severe drought (D2) or worse."
+    },
+    {
+     "label": "Mostly in drought and rated low for resilience",
+     "value": 2,
+     "unit": "counties",
+     "note": "FEMA's rating is a general one. It does not measure recovery from this drought."
+    }
+   ]
+  },
+  {
+   "id": "flood-studies",
+   "title": "Flood maps",
+   "topic": "Weather and hazards",
+   "provider": "FEMA National Flood Hazard Layer",
+   "url": "https://msc.fema.gov/",
+   "cadence": "daily",
+   "note": "For one address, use FEMA's Flood Map Service Center.",
+   "columns": [
+    {
+     "key": "study",
+     "label": "Study"
+    },
+    {
+     "key": "county",
+     "label": "Countywide for"
+    },
+    {
+     "key": "mapped_areas",
+     "label": "Mapped areas"
+    },
+    {
+     "key": "high_risk_areas",
+     "label": "High-risk areas"
+    }
+   ],
+   "period": "Checked 2026-12-31",
+   "retrievedAt": "2026-12-31T09:44:20.842756+00:00",
+   "rowCount": 60,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Flood map studies in Kansas",
+     "value": 60,
+     "unit": "studies",
+     "note": "A place with no study may still flood."
+    },
+    {
+     "label": "Mapped high-risk areas",
+     "value": 22537,
+     "unit": "areas",
+     "note": "Counts of shapes on FEMA's maps, not of floods."
+    }
+   ]
+  },
+  {
+   "id": "crime-index",
+   "title": "Reported crime by county",
+   "topic": "Crime and justice",
+   "provider": "Kansas Bureau of Investigation",
+   "url": "https://www.kbi.ks.gov/information-center/statistics/crime-statistics-by-year/",
+   "cadence": "daily",
+   "note": "Only crimes reported to police and sent on to the KBI. Counties with missing reports look lower than they are.",
+   "columns": [
+    {
+     "key": "county",
+     "label": "County"
+    },
+    {
+     "key": "crimes_reported",
+     "label": "Crimes reported"
+    },
+    {
+     "key": "per_1000_people",
+     "label": "Per 1,000 people"
+    },
+    {
+     "key": "violent",
+     "label": "Violent"
+    },
+    {
+     "key": "property",
+     "label": "Property"
+    },
+    {
+     "key": "agencies_not_reporting",
+     "label": "Agencies not reporting"
+    },
+    {
+     "key": "agencies_with_gaps",
+     "label": "Agencies with gaps"
+    }
+   ],
+   "period": "2025",
+   "retrievedAt": "2026-12-31T16:52:15.353019+00:00",
+   "rowCount": 106,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Reported crimes",
+     "value": 66947,
+     "unit": "",
+     "note": "Violent and property crimes in the KBI index."
+    },
+    {
+     "label": "For every 1,000 people",
+     "value": 22.5,
+     "unit": "",
+     "note": ""
+    },
+    {
+     "label": "Agencies that sent no reports",
+     "value": 68,
+     "unit": "of 418",
+     "note": "Gaps in reporting make counties hard to compare."
+    }
+   ]
+  },
+  {
+   "id": "crime-monthly",
+   "title": "Crime month by month",
+   "topic": "Crime and justice",
+   "provider": "FBI Crime Data Explorer",
+   "url": "https://cde.ucr.cjis.gov/LATEST/webapp/",
+   "cadence": "daily",
+   "note": "The newest months are incomplete because agencies report late. Check the share of people covered.",
+   "columns": [
+    {
+     "key": "month",
+     "label": "Month"
+    },
+    {
+     "key": "group",
+     "label": "Group"
+    },
+    {
+     "key": "offenses",
+     "label": "Offenses"
+    },
+    {
+     "key": "cleared",
+     "label": "Cleared"
+    },
+    {
+     "key": "per_100k_people",
+     "label": "Per 100,000 people"
+    },
+    {
+     "key": "population_covered_pct",
+     "label": "People covered (%)"
+    }
+   ],
+   "period": "2023-12 to 2026-11",
+   "retrievedAt": "2026-12-31T16:52:18.031467+00:00",
+   "rowCount": 72,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Violent crimes per 100,000 people, 2026-01",
+     "value": 29.65,
+     "unit": "",
+     "note": "12% lower than a year earlier."
+    },
+    {
+     "label": "Property crimes per 100,000 people, 2026-01",
+     "value": 125.99,
+     "unit": "",
+     "note": "11% lower than a year earlier."
+    }
+   ]
+  },
+  {
+   "id": "court-outcomes",
+   "title": "How criminal cases ended",
+   "topic": "Crime and justice",
+   "provider": "Kansas Judicial Branch",
+   "url": "https://www.kscourts.gov/Cases-Decisions/Case-Statistics",
+   "cadence": "daily",
+   "note": "Counts of cases, not people. Fiscal years end June 30.",
+   "columns": [
+    {
+     "key": "area",
+     "label": "Area"
+    },
+    {
+     "key": "fiscal_year",
+     "label": "Fiscal year"
+    },
+    {
+     "key": "case_type",
+     "label": "Case type"
+    },
+    {
+     "key": "cases_closed",
+     "label": "Cases closed"
+    },
+    {
+     "key": "guilty_pleas",
+     "label": "Guilty pleas"
+    },
+    {
+     "key": "dismissed",
+     "label": "Dismissed"
+    },
+    {
+     "key": "jury_trials",
+     "label": "Jury trials"
+    },
+    {
+     "key": "bench_trials",
+     "label": "Bench trials"
+    }
+   ],
+   "period": "Fiscal year 2026",
+   "retrievedAt": "2026-12-31T16:52:16.695483+00:00",
+   "rowCount": 128,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Felony cases closed",
+     "value": 20452,
+     "unit": "cases",
+     "note": "8% fewer than the year before."
+    },
+    {
+     "label": "Misdemeanor cases closed",
+     "value": 12919,
+     "unit": "cases",
+     "note": "3% fewer than the year before."
+    },
+    {
+     "label": "Felony cases that went to trial",
+     "value": 1.5,
+     "unit": "%",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "corrections",
+   "title": "Prison and parole counts",
+   "topic": "Crime and justice",
+   "provider": "Kansas Department of Corrections",
+   "url": "https://www.doc.ks.gov/publications/publications/population-report",
+   "cadence": "daily",
+   "note": "Statewide counts on each report date.",
+   "columns": [
+    {
+     "key": "date",
+     "label": "Date"
+    },
+    {
+     "key": "measure",
+     "label": "Measure"
+    },
+    {
+     "key": "people",
+     "label": "People"
+    }
+   ],
+   "period": "2026-11-26 to 2026-12-22",
+   "retrievedAt": "2026-12-27T16:52:36.984752+00:00",
+   "rowCount": 189,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Adults in custody",
+     "value": 9932,
+     "unit": "people",
+     "note": "31 more than on 2026-11-26."
+    },
+    {
+     "label": "On parole, all",
+     "value": 6369,
+     "unit": "people",
+     "note": "37 more than on 2026-11-26."
+    }
+   ]
+  },
+  {
+   "id": "jails",
+   "title": "Local jails",
+   "topic": "Crime and justice",
+   "provider": "Bureau of Justice Statistics",
+   "url": "https://bjs.ojp.gov/library/publications/jail-inmates-2024-statistical-tables",
+   "cadence": "daily",
+   "note": "Statewide figures from the federal jail census.",
+   "columns": [
+    {
+     "key": "year",
+     "label": "Year"
+    },
+    {
+     "key": "held_at_midyear",
+     "label": "Held at midyear"
+    },
+    {
+     "key": "average_daily",
+     "label": "Average each day"
+    },
+    {
+     "key": "admissions",
+     "label": "Admissions"
+    },
+    {
+     "key": "per_100k_people",
+     "label": "Per 100,000 people"
+    }
+   ],
+   "period": "2024",
+   "retrievedAt": "2026-12-31T16:52:17.003906+00:00",
+   "rowCount": 1,
+   "stale": false,
+   "findings": [
+    {
+     "label": "People in local jails at midyear",
+     "value": 6032,
+     "unit": "people",
+     "note": ""
+    },
+    {
+     "label": "Jail admissions in the year",
+     "value": 120057,
+     "unit": "admissions",
+     "note": "One person can be booked more than once."
+    }
+   ]
+  },
+  {
+   "id": "water-wells",
+   "title": "Water wells by county",
+   "topic": "Land and water",
+   "provider": "Kansas Geological Survey, WWC5 records",
+   "url": "https://www.kgs.ku.edu/Magellan/WaterWell/index.html",
+   "cadence": "daily",
+   "note": "Depths are as drillers reported them.",
+   "columns": [
+    {
+     "key": "county",
+     "label": "County"
+    },
+    {
+     "key": "wells_recorded",
+     "label": "Well records"
+    },
+    {
+     "key": "median_depth_ft",
+     "label": "Middle depth (ft)"
+    },
+    {
+     "key": "deepest_ft",
+     "label": "Deepest (ft)"
+    }
+   ],
+   "period": "Records retrieved 2026-12-29",
+   "retrievedAt": "2026-12-31T09:43:14.473794+00:00",
+   "rowCount": 105,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Water well records",
+     "value": 316299,
+     "unit": "records",
+     "note": "Drillers' completion reports, not a count of wells in use. 4 more name no Kansas county."
+    },
+    {
+     "label": "County with the most",
+     "value": "Sedgwick",
+     "unit": "",
+     "note": "75,183 records"
+    },
+    {
+     "label": "Deepest typical well",
+     "value": "Haskell",
+     "unit": "",
+     "note": "half are deeper than 455 ft"
+    }
+   ]
+  },
+  {
+   "id": "wetlands",
+   "title": "Wetlands and water",
+   "topic": "Land and water",
+   "provider": "U.S. Fish and Wildlife Service, National Wetlands Inventory",
+   "url": "https://www.fws.gov/program/national-wetlands-inventory",
+   "cadence": "daily",
+   "note": "Mapped from aerial photos of different years. Not a legal boundary.",
+   "columns": [
+    {
+     "key": "wetland_type",
+     "label": "Type"
+    },
+    {
+     "key": "square_miles",
+     "label": "Square miles"
+    },
+    {
+     "key": "share_pct",
+     "label": "Share (%)"
+    }
+   ],
+   "period": "Map updated 2026-09-23",
+   "retrievedAt": "2026-12-31T09:43:18.088537+00:00",
+   "rowCount": 6,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Mapped wetlands and water",
+     "value": 1900,
+     "unit": "square miles",
+     "note": "Lakes, ponds and rivers are included."
+    },
+    {
+     "label": "Largest type",
+     "value": "Riverine",
+     "unit": "",
+     "note": "30.9% of the mapped area"
+    }
+   ]
+  },
+  {
+   "id": "minerals",
+   "title": "Mineral sites",
+   "topic": "Land and water",
+   "provider": "U.S. Geological Survey, Mineral Resources Data System",
+   "url": "https://mrdata.usgs.gov/mrds/",
+   "cadence": "daily",
+   "note": "USGS no longer updates this list.",
+   "columns": [
+    {
+     "key": "county",
+     "label": "County"
+    },
+    {
+     "key": "mineral",
+     "label": "Mineral"
+    },
+    {
+     "key": "records",
+     "label": "Records"
+    }
+   ],
+   "period": "Records retrieved 2026-11-03",
+   "retrievedAt": "2026-12-31T09:43:16.026284+00:00",
+   "rowCount": 78,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Mineral sites on record",
+     "value": 174,
+     "unit": "records",
+     "note": "A record is not proof of an active mine."
+    },
+    {
+     "label": "Most common mineral",
+     "value": "Stone, Crushed/Broken",
+     "unit": "",
+     "note": "52 records"
+    },
+    {
+     "label": "Counties with a record",
+     "value": 53,
+     "unit": "of 105",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "critical-habitat",
+   "title": "Critical habitat",
+   "topic": "Wildlife",
+   "provider": "U.S. Fish and Wildlife Service",
+   "url": "https://ecos.fws.gov/ecp/report/critical-habitat",
+   "cadence": "daily",
+   "note": "Names only. This page does not show where the animals are.",
+   "columns": [
+    {
+     "key": "species",
+     "label": "Species"
+    },
+    {
+     "key": "scientific_name",
+     "label": "Scientific name"
+    },
+    {
+     "key": "status",
+     "label": "Status"
+    },
+    {
+     "key": "listed_on",
+     "label": "Listed on"
+    }
+   ],
+   "period": "Checked 2026-12-31",
+   "retrievedAt": "2026-12-31T09:43:33.476467+00:00",
+   "rowCount": 6,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Species with critical habitat in Kansas",
+     "value": 6,
+     "unit": "species",
+     "note": ""
+    },
+    {
+     "label": "Listed as endangered",
+     "value": 3,
+     "unit": "species",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "animal-records",
+   "title": "Animal records",
+   "topic": "Wildlife",
+   "provider": "GBIF.org",
+   "url": "https://www.gbif.org/occurrence/search?country=US&gadm_gid=USA.17_1&taxon_key=1",
+   "cadence": "daily",
+   "note": "Totals from GBIF's public index for Kansas.",
+   "columns": [
+    {
+     "key": "record_type",
+     "label": "Record type"
+    },
+    {
+     "key": "records",
+     "label": "Records"
+    }
+   ],
+   "period": "Checked 2026-12-31",
+   "retrievedAt": "2026-12-31T09:42:41.270632+00:00",
+   "rowCount": 8,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Animal records for Kansas",
+     "value": 9510179,
+     "unit": "records",
+     "note": "Records, not animals. Popular places and species are reported more."
+    },
+    {
+     "label": "Reported by people",
+     "value": 92,
+     "unit": "%",
+     "note": "The rest are specimens, fossils and samples."
+    }
+   ]
+  },
+  {
+   "id": "rail-crossings",
+   "title": "Rail crossings by county",
+   "topic": "Travel",
+   "provider": "Federal Railroad Administration",
+   "url": "https://data.transportation.gov/Railroads/Crossing-Inventory-Data-Form-71-Current/m2f8-22s6",
+   "cadence": "daily",
+   "note": "From the national crossing inventory.",
+   "columns": [
+    {
+     "key": "county",
+     "label": "County"
+    },
+    {
+     "key": "public",
+     "label": "Public"
+    },
+    {
+     "key": "private",
+     "label": "Private"
+    },
+    {
+     "key": "not_stated",
+     "label": "Not stated"
+    }
+   ],
+   "period": "Records retrieved 2026-12-29",
+   "retrievedAt": "2026-12-31T09:44:55.577044+00:00",
+   "rowCount": 105,
+   "stale": false,
+   "findings": [
+    {
+     "label": "Rail crossing records",
+     "value": 15420,
+     "unit": "records",
+     "note": "Closed crossings stay in the inventory."
+    },
+    {
+     "label": "County with the most public crossings",
+     "value": "Sedgwick",
+     "unit": "",
+     "note": "558 records"
+    }
+   ]
+  }
+ ],
+ "history": {
+  "road-events": [
+   {
+    "label": "Road events under way",
+    "period": "2027-01-01",
+    "value": 194
+   },
+   {
+    "label": "Road events under way",
+    "period": "2026-12-31",
+    "value": 194
+   },
+   {
+    "label": "Road events under way",
+    "period": "2026-12-30",
+    "value": 198
+   },
+   {
+    "label": "Road events under way",
+    "period": "2026-12-29",
+    "value": 195
+   },
+   {
+    "label": "Road events under way",
+    "period": "2026-12-28",
+    "value": 196
+   },
+   {
+    "label": "Road events under way",
+    "period": "2026-12-27",
+    "value": 193
+   },
+   {
+    "label": "Road events under way",
+    "period": "2026-12-26",
+    "value": 192
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2027-01-01",
+    "value": 31
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2026-12-31",
+    "value": 31
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2026-12-30",
+    "value": 31
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2026-12-29",
+    "value": 29
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2026-12-28",
+    "value": 29
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2026-12-27",
+    "value": 30
+   },
+   {
+    "label": "With all lanes closed",
+    "period": "2026-12-26",
+    "value": 30
+   }
+  ],
+  "fire-detections": [
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-31",
+    "value": 29
+   },
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-30",
+    "value": 28
+   },
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-29",
+    "value": 23
+   },
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-28",
+    "value": 14
+   },
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-27",
+    "value": 12
+   },
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-26",
+    "value": 17
+   },
+   {
+    "label": "Heat detections in the file",
+    "period": "2026-12-25",
+    "value": 18
+   }
+  ],
+  "smoke": [
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-31",
+    "value": 0
+   },
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-30",
+    "value": 0
+   },
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-29",
+    "value": 0
+   },
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-28",
+    "value": 0
+   },
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-27",
+    "value": 0
+   },
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-26",
+    "value": 0
+   },
+   {
+    "label": "Smoke areas drawn over Kansas",
+    "period": "2026-12-25",
+    "value": 0
+   }
+  ]
+ }
+}

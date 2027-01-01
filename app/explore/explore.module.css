@@ -3,6 +3,8 @@
 .article p a:not(.cta), .index p a:not(.cta), .page :is(dd, figcaption, small) a { text-decoration: underline; }
 .related a { display: inline-flex; align-items: center; min-height: 44px; }
 .article, .related, .index { max-width: 880px; margin: 32px auto 0; }
+/* A page that opens on a picture: wider, and no empty space above it. */
+.pictured.pictured { padding: 4px clamp(16px, 4vw, 48px) 48px; } .frame { max-width: 72rem; margin-inline: auto; } .frame .article { margin: 0; }
 .kicker { color: var(--kfm-gold); font-size: 12px; letter-spacing: .16em; margin: 0; }
 .article h1, .index h1 { font-size: clamp(30px, 5vw, 50px); letter-spacing: -.03em; line-height: 1.1; margin: 10px 0 18px; }
 .article h2, .related h2 { color: var(--kfm-gold); font-size: 20px; margin-top: 34px; }

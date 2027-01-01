@@ -20,10 +20,16 @@ Steps 1 to 4 fit a phone's first screen (390 by 664). `tests/labs-open-on-pictur
 
 The Farm season planner, Grain markets and freight, and the Civic atlas open the same way since January 2027. They read `?county=`, and
 `app/county-pick.tsx` is the county menu of the first two.
+Latest Kansas numbers, the Surveyors' field notes and Historic places followed in the same month.
 
 - The planner draws one well as ground above water. `scripts/prepare-farm-wells.mjs` says how each county's well is chosen.
 - Grain markets draws bushels an acre in one county, because the site holds no prices or freight charges of its own.
 - The Civic atlas draws how many people live in each county, with three doors: voting, budgets and laws.
+- Latest Kansas numbers opens on the figure, of those checked every hour, that moved most for its size in the last week. Every subject is one
+  closed line below. When the feed is down it shows `app/latest/saved.generated.json`, with its date (`scripts/save-latest-kansas.mjs`).
+- The field notes open on a real page with one line outlined, ready to type. Three checked pages take turns by day. A page the visitor began comes first.
+- Historic places draws one dot for each listing, and reads `?county=`. Anything the National Register lists as a "site" is left out, because
+  some are archaeological (`scripts/prepare-historic-places.mjs`).
 - A calculator starts with an example, and says that it is one.
 
 ## The pictures

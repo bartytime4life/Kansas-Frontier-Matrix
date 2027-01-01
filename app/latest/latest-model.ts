@@ -58,3 +58,28 @@ export function pastValues(history: LatestTable["history"]) {
   if (periods.length < 2) return null;
   return { labels, rows: periods.map(period => ({ period, values: labels.map(label => history.find(item => item.label === label && item.period === period)?.value ?? null) })) };
 }
+
+/** One figure, day by day, over the last week. `days` has every date between the first and the last; a date with no figure is null. */
+export type Trend = Readonly<{ id: string; label: string; noun: string; note: string; days: readonly string[]; values: readonly (number | null)[]; first: number; last: number }>;
+const NOUNS: Readonly<Record<string, string>> = {
+  "Heat detections in the file": "heat spots seen from space in a week",
+  "Road events under way": "road events under way", "With all lanes closed": "road events with all lanes closed",
+  "Still to start": "road events still to start", "Smoke areas drawn over Kansas": "smoke areas drawn over Kansas",
+};
+const DAY = 86_400_000, isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
+
+/** The figures checked every hour, from the one that moved most to the one that moved least. A change from 1 to 2 is not a big one, so small numbers count as ten. */
+export function trends(products: readonly ProductSummary[], history: Readonly<Record<string, LatestTable["history"]>>): Trend[] {
+  const moved = ({ first, last }: Trend) => Math.abs(last - first) / Math.max(10, first, last);
+  return products.flatMap(product => {
+    const kept = (history[product.id] ?? []).filter(item => isDay(item.period));
+    return [...new Set(kept.map(item => item.label))].flatMap(label => {
+      const found = new Map(kept.filter(item => item.label === label).map(item => [item.period, item.value])), dates = [...found.keys()].sort();
+      if (dates.length < 3) return [];
+      const end = Date.parse(dates.at(-1)!), days: string[] = [];
+      for (let at = Math.max(Date.parse(dates[0]), end - 7 * DAY); at <= end; at += DAY) days.push(new Date(at).toISOString().slice(0, 10));
+      const from = days.find(day => found.has(day))!;
+      return [{ id: `${product.id}:${label}`, label, noun: NOUNS[label] ?? label.toLowerCase(), note: product.findings.find(item => item.label === label)?.note ?? "", days: days.slice(days.indexOf(from)), values: days.slice(days.indexOf(from)).map(day => found.get(day) ?? null), first: found.get(from)!, last: found.get(dates.at(-1)!)! }];
+    });
+  }).sort((a, b) => moved(b) - moved(a));
+}
