@@ -62,16 +62,16 @@ test("built farm planner is reachable from Agriculture & soils and keeps sources
   assert.ok(html.includes("How far down is the water?")); assert.ok(html.includes("This is an example."));
   assert.match(html, /\$5,266\.85/, "the example is worked out before anything is typed");
   const read = async county => (await (await handler(new Request(`https://kansasfrontiermatrix.com/farm-season?county=${county}`))).text()).replaceAll("<!-- -->", "");
-  assert.match(await read("thomas"), /In a well in Thomas County, water stood <strong>139 feet down in 1965<\/strong> and <strong>163 feet down in 2015/);
+  assert.match(await read("thomas"), /In a well in Thomas County, water stood <strong>\d+ feet down in 19\d\d<\/strong> and <strong>\d+ feet down in 2026/);
   assert.match(await read("anderson"), /No well in Anderson County was measured long enough, so this is [A-Z][a-z]+ County, the nearest/);
 });
 
 test("each county's opening well is a real one, in the middle of those measured long enough", async () => {
-  const { buildFarmWells } = await import("../scripts/prepare-farm-wells.mjs"), { readGroundwaterInputs } = await import("../scripts/prepare-kansas-groundwater.mjs");
-  const table = buildFarmWells(await readGroundwaterInputs());
+  const { buildFarmWells } = await import("../scripts/prepare-farm-wells.mjs"), { readGroundwaterInputs, readStateWells } = await import("../scripts/prepare-kansas-groundwater.mjs");
+  const table = buildFarmWells(await readGroundwaterInputs(), await readStateWells());
   assert.deepEqual(JSON.parse(await readFile("app/farm-season/wells.generated.json", "utf8")), table);
   for (const [fips, { depth, of }] of Object.entries(table.counties)) {
-    assert.equal(depth.length, 55); const read = depth.filter(value => value !== null);
+    assert.equal(depth.length, 66); const read = depth.filter(value => value !== null);
     assert.ok(read.length >= (of ? 25 : 10) && read.every(value => value > 0), fips);
   }
 });

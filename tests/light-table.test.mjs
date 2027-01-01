@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import ts from 'typescript';
 import { parseCsv } from '../scripts/prepare-county-history.mjs';
+import { readStateWells } from '../scripts/prepare-kansas-groundwater.mjs';
 import { buildLightTable } from '../scripts/prepare-light-table.mjs';
 
 const cache = new Map();
@@ -33,8 +34,8 @@ test('every light is a released record, with its own place and value', async () 
   assert.equal(surface.towns.length + surface.uncounted, counts.length);
   for (const [lon, lat, count, name, gnis] of surface.towns) { const row = towns.get(gnis); assert.equal(row.name, name); assert.equal(people.get(row.place_id), count, name); near(lon, row.longitude, 6e-5); near(lat, row.latitude, 6e-5); }
 
-  const wells = new Map((await csv('data/kansas-groundwater-levels-v1/wells.csv')).map(row => [row.site_id, row])), winter = (await csv('data/kansas-groundwater-levels-v1/winter_levels.csv')).filter(row => row.winter === '2015');
-  assert.equal(below.winter, 2015); assert.equal(below.wells.length, winter.length); assert.equal(winter.length, 1436);
+  const wells = new Map((await csv('data/kansas-groundwater-levels-v1/wells.csv')).map(row => [row.site_id, row])), winter = (await readStateWells()).levels.filter(row => row.winter === '2026');
+  assert.equal(below.winter, 2026); assert.equal(below.wells.length, winter.length); assert.equal(winter.length, 1568);
   const depth = new Map(winter.map(row => [row.site_id, row.depth_ft]));
   for (const [lon, lat, feet, site] of below.wells) { near(feet, depth.get(site), 0.051); near(lon, wells.get(site).longitude, 6e-5); near(lat, wells.get(site).latitude, 6e-5); }
 
@@ -92,13 +93,13 @@ test('every year shows only what was counted, measured or recorded then', async 
   const census = await csv('public/data/kansas-places/v1/place_population.csv'), at1950 = people.years.indexOf(1950), values = new Set(census.filter(row => row.year === '1950').map(row => Number(row.population)));
   for (const [, , name, counts] of people.places) { assert.equal(counts.length, people.years.length); if (counts[at1950] !== null) assert.ok(values.has(counts[at1950]), name); }
   assert.ok(people.places.some(row => row[3][at1950] === null), 'a town with no figure stays empty');
-  const levels = await csv('data/kansas-groundwater-levels-v1/winter_levels.csv'), depths = new Map(levels.map(row => [`${row.site_id} ${row.winter}`, Number(row.depth_ft)])); let seen = 0;
+  const levels = [...(await csv('data/kansas-groundwater-levels-v1/winter_levels.csv')).filter(row => Number(row.winter) <= 2015), ...(await readStateWells()).levels], depths = new Map(levels.map(row => [`${row.site_id} ${row.winter}`, Number(row.depth_ft)])); let seen = 0;
   for (const well of wells.wells) for (let winter = wells.first; winter <= wells.last; winter++) { const depth = time.depthIn(well, wells.first, winter), source = depths.get(`${well[2]} ${winter}`); if (depth === null) assert.equal(source, undefined, `${well[2]} ${winter}`); else { near(depth, source, 0.051); seen++; } }
   assert.equal(seen, levels.filter(row => row.winter >= wells.first && row.winter <= wells.last).length);
   for (const year of [1910, 1937, 1961, 1999, 2014, 2025]) near(time.yearAt(time.secondsAt(year)), year, 1e-9);
   for (let s = 1; s <= time.PLAY_SECONDS; s++) assert.ok(time.yearAt(s) >= time.yearAt(s - 1));
   const years = { towns: people, wells }, say = year => time.yearWords(year, years, below.quakes);
-  assert.match(say(1935).words, /towns counted in the 1930 census$/); assert.match(say(2015).words, /^216 earthquakes of magnitude 2\.5 or more in 2015$/); assert.equal(say(2015).note, ''); assert.match(say(2020).note, /winter 2015, the last one/);
+  assert.match(say(1935).words, /towns counted in the 1930 census$/); assert.match(say(2015).words, /^216 earthquakes of magnitude 2\.5 or more in 2015$/); assert.equal(say(2015).note, ''); assert.equal(say(2025).note, '', 'the wells go on to the last year played');
   assert.equal(below.quakes.filter(row => row[4].startsWith('2015-') && row[3] >= 2.5).length, 216);
   near(time.momentOf(['', '', '', '', '2016-07-01']), 2016.5, 0.01);
 });

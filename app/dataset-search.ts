@@ -79,7 +79,7 @@ export const APPROVED_DATASETS: Dataset[] = [
     years: span(FLOW_FIRST_YEAR, FLOW_LAST_YEAR), source: RIVER_FLOW_SOURCE, sources: [RIVER_FLOW_SOURCE.usgs], files: RIVER_FLOW_DOWNLOADS.dataset,
     fact: fips => { const gauges = countyFlowGauges(fips); return gauges.length ? `Yearly flow at ${number(gauges.length)} ${gauges.length === 1 ? "gauge" : "gauges"}, including ${readableStation(gauges[0].name)}.` : null; } },
   { section: "county-groundwater", topic: "Groundwater", about: "Winter depth to water in Kansas wells.", words: "aquifer well water table", wide: "ogallala high plains irrigation",
-    years: span(KANSAS_GROUNDWATER_SOURCE.releaseWinters[0], KANSAS_GROUNDWATER_SOURCE.releaseWinters[1]), source: KANSAS_GROUNDWATER_SOURCE, sources: [KANSAS_GROUNDWATER_SOURCE.usgs], files: KANSAS_GROUNDWATER_DOWNLOADS.dataset,
+    years: span(KANSAS_GROUNDWATER_SOURCE.releaseWinters[0], KANSAS_GROUNDWATER_SOURCE.releaseWinters[1]), source: KANSAS_GROUNDWATER_SOURCE, sources: [KANSAS_GROUNDWATER_SOURCE.usgs, KANSAS_GROUNDWATER_SOURCE.state], files: [...KANSAS_GROUNDWATER_DOWNLOADS.dataset, ...KANSAS_GROUNDWATER_DOWNLOADS.later],
     fact: fips => { const water = countyGroundwater(fips); return water ? `Winter water levels from ${number(water.wells)} ${water.wells === 1 ? "well" : "wells"}, measured between ${water.firstWinter} and ${water.lastWinter}.` : null; } },
   { section: "county-climate", topic: "Climate", about: "Yearly temperature, rain and drought for every county.", words: "weather temperature rain rainfall precipitation drought heat warming hot dry",
     years: span(CLIMATE_FIRST_YEAR, CLIMATE_LAST_YEAR), source: KANSAS_CLIMATE_SOURCE, sources: [KANSAS_CLIMATE_SOURCE.noaa], files: KANSAS_CLIMATE_DOWNLOADS.dataset,

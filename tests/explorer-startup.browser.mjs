@@ -6420,10 +6420,10 @@ for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [3
   await p.wait(`document.querySelector('[role=slider]').getAttribute('aria-valuetext')==='Fully apart'`, 'the handle opens the stack');
   await pause(1500);
   const water = await box('button[data-layer=water]'); await mouse('mousePressed', water.x, water.y); await mouse('mouseReleased', water.x, water.y);
-  await p.wait(`document.querySelector('button[data-layer=water]').ariaPressed==='true' && document.querySelector('[role=status]').textContent.includes('1,436 wells')`, 'a layer comes forward and states its scale');
+  await p.wait(`document.querySelector('button[data-layer=water]').ariaPressed==='true' && document.querySelector('[role=status]').textContent.includes('1,568 wells')`, 'a layer comes forward and states its scale');
   await p.evaluate(`(()=>{const s=document.querySelector('main select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'20055');s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   await p.wait(`document.querySelector('#plumb-title')?.textContent==='Finney County' && document.querySelectorAll('main ol li[data-on=true]').length===4`, 'the line reaches every layer');
-  assert.match(await p.evaluate(`document.querySelector('main ol').textContent`), /Garden City.*28,151 people.*feet to water.*winter 2015.*No earthquake recorded within 25 miles/);
+  assert.match(await p.evaluate(`document.querySelector('main ol').textContent`), /Garden City.*28,151 people.*feet to water.*winter 2026.*No earthquake recorded within 25 miles/);
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('main button,main a,main [role=slider]')].filter(n=>{const r=n.getBoundingClientRect();return r.width&&!n.closest('ol,[inert],details')&&!n.matches('section>a')&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)}).map(n=>n.textContent||n.ariaLabel)`), [], 'every control is on screen');
   assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight'), false);
   if (graphics) assert.equal(await p.evaluate(`document.querySelector('path[data-rings]').getAttribute('d').split('M').length-1`), 614, 'an often-assigned depth stays a ring without 3D');

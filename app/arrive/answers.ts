@@ -3,7 +3,7 @@ import type { FeatureCollection } from "geojson";
 import { kansasTime, readingNear } from "../arrive-model";
 import { droughtSentence, flowWords, gaugeReadings, share } from "../county-today";
 import type { LiveMap } from "./live";
-import { LOOKS, type Table, type TopicId } from "./topics";
+import { LOOKS, sourceIn, type Table, type TopicId } from "./topics";
 
 export type Answer = Readonly<{ lead: string; unit: string; text: string; source: string; href: string; /** For comparing two counties, where that makes sense. */ value: number | null }>;
 export type Era = Readonly<{ name: string; fips: string | null; start: string; end: string; path: string }>;
@@ -39,8 +39,9 @@ export function answerFor(fips: string, facts: Facts): Answer {
     const smoke = live.counties[fips]; return { ...own, ...from, lead: look.say(live.values[fips] ?? -1), text: `${smoke ? `Drawn over ${smoke.percent >= 99.95 ? "all" : share(smoke.percent)} of the county in the past 24 hours.` : "Clouds and night can hide smoke from the satellites."}${when}` };
   }
   if (look && table) {
-    const value = table.by[fips][at], from = { source: look.source, href: look.href }, year = table.years[at];
-    if (value === null) return { ...own, ...from, lead: "No figure", text: `None was published for ${year}. That does not mean zero.` };
+    const value = table.by[fips][at], year = table.years[at], from = sourceIn(look, year);
+    const lastKnown = table.years[table.by[fips].findLastIndex(known => known !== null)];
+    if (value === null) return { ...own, ...from, lead: "No figure", text: look.after && year > look.after.year ? `${look.after.none}${lastKnown && lastKnown < year ? ` Its last figure is for ${lastKnown}.` : ""}` : `None was published for ${year}. That does not mean zero.` };
     const [lead, unit] = cut(look.say(value)); return { ...from, value, lead, unit, text: [`${look.basis}, ${year}.`, standing(fips, facts), table.notes?.[fips]].filter(Boolean).join(" ") };
   }
   if (topic === "history") {
@@ -63,6 +64,7 @@ export function answerFor(fips: string, facts: Facts): Answer {
 /** Where the county stands among the others that year, and its share of Kansas. */
 export function standing(fips: string, { shown, table, at }: Pick<Facts, "shown" | "table" | "at">): string {
   const look = LOOKS[shown], value = table!.by[fips][at]!, others = Object.values(table!.by).flatMap(row => row[at] === null ? [] : [row[at]!]);
+  if (look.after && table!.years[at] > look.after.year) return look.after.more;
   if (look.more && !look.times) return look.more;
   const above = others.filter(other => other > value).length, ties = others.filter(other => other === value).length, state = table!.state?.[at] ?? null, share = state && value > 0 && look.part ? state / value : null;
   const place = value === 0 ? "" : `That is ${above === 0 ? "the most of any county" : `${ordinal(above + 1)} of the ${others.length === 105 ? "105 counties" : `${others.length} counties with a figure`}`}${ties > 1 ? ", shared" : ""}.`;

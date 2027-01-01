@@ -4,7 +4,7 @@ import { COUNTY_PAGES } from "../county-pages";
 import { KANSAS_GROUNDWATER_DOWNLOADS, KANSAS_GROUNDWATER_SOURCE } from "../kansas-groundwater";
 import { LabControls, LabEnd, LabOpening, LabPart, LabPicture, LabSay } from "../labs/lab-frame.jsx";
 import { feet } from "./feet";
-import { farmWell, WELL_YEARS, WINTERS_NEEDED } from "./farm-wells";
+import { FEDERAL_LAST, farmWell, WELL_YEARS, WINTERS_NEEDED } from "./farm-wells";
 import { ForageScenario, PumpingScenario } from "./season-scenarios";
 import { WellPicture } from "./well-picture";
 import styles from "./farm-season.module.css";
@@ -74,9 +74,9 @@ export default async function FarmSeasonPage({ searchParams }: { searchParams: P
       <LabPart title="Sources and method">
       <section id="references">
         <p>The picture shows one well, read in winter (December to March), before pumping starts. {of > 0
-          ? `${at.name} has ${of === 1 ? "one well" : `${of} wells`} measured in at least ${WINTERS_NEEDED} winters over those years.${of > 1 ? " They were put in order by how far their water moved, and this is the one in the middle." : ""}`
+          ? `${at.name} has ${of === 1 ? "one well" : `${of} wells`} measured in at least ${WINTERS_NEEDED} winters over those years.${of > 1 ? " They were put in order by how far their water moved, and this is the one in the middle." : ""} Where some are still measured, only those count.`
           : `No well in ${at.name} was measured in enough winters to compare, so this is the one measured most often.`} It is U.S. Geological Survey well {site}. Other wells nearby can be much deeper or shallower.</p>
-        <p>Well figures: <a href={KANSAS_GROUNDWATER_SOURCE.usgs.url}>{KANSAS_GROUNDWATER_SOURCE.usgs.title}</a>, {KANSAS_GROUNDWATER_SOURCE.usgs.publisher}. After {WELL_YEARS[1]} too few Kansas wells are in these records to go on. Every reading is in <a href={KANSAS_GROUNDWATER_DOWNLOADS.dataset[0].href} download>one file</a>.</p>
+        <p>Well figures: <a href={KANSAS_GROUNDWATER_SOURCE.usgs.url}>{KANSAS_GROUNDWATER_SOURCE.usgs.title}</a>, {KANSAS_GROUNDWATER_SOURCE.usgs.publisher}. After {FEDERAL_LAST}, the same well in the <a href={KANSAS_GROUNDWATER_SOURCE.state.url}>Kansas Geological Survey&rsquo;s record</a>. {KANSAS_GROUNDWATER_SOURCE.state.credit} Every reading: <a href={KANSAS_GROUNDWATER_DOWNLOADS.dataset[0].href} download>to {FEDERAL_LAST}</a> and <a href={KANSAS_GROUNDWATER_DOWNLOADS.later[0].href} download>after</a>.</p>
         <dl className={styles.sources}>
           <div>
             <dt>Well levels and water use</dt>

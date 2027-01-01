@@ -8,9 +8,9 @@ import styles from "./counties.module.css";
 
 export type FlowStripeRow = { label: string; colors: (string | null)[]; notes: string[] };
 /** `worth` is the one stripe worth pointing at, and the word for it. */
-type Props = { label: string; first: number; rows: FlowStripeRow[]; worth?: { row: number; year: number; word: string } };
+type Props = { label: string; first: number; rows: FlowStripeRow[]; worth?: { row: number; year: number; word: string }; /** A year the record passes to another source: a line is drawn before it. */ turn?: number };
 
-export function FlowStripes({ label, first, rows, worth }: Props) {
+export function FlowStripes({ label, first, rows, worth, turn }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState<{ row: number; year: number } | null>(null);
@@ -60,6 +60,7 @@ export function FlowStripes({ label, first, rows, worth }: Props) {
             {row.colors.map((color, i) => color && <rect key={i} x={i * slot} y={top + labelH} width={slot + 0.6} height={bandH} fill={color} />)}
           </g>;
         })}
+        {turn !== undefined && turn > first && <line x1={(turn - first) * slot} x2={(turn - first) * slot} y1={labelH - 3} y2={height - axis - gap + 3} className={styles.stripeTurn} />}
         {ring && <rect x={ring.year * slot - 1} y={ring.row * rowH + labelH - 1} width={slot + 2} height={bandH + 2} className={styles.stripeActive} />}
         {ticks.map(year => <text key={year} x={(year - first + 0.5) * slot} y={height - 4} textAnchor="middle" className={styles.axis}>{year}</text>)}
       </svg>

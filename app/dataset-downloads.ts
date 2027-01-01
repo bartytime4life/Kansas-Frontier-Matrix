@@ -5,7 +5,7 @@ import { APPROVED_DATASETS } from "./dataset-search";
 
 export type DatasetFile = { name: string; about: string; format: "CSV" | "GeoJSON"; href: string; bytes: number; sha256: string };
 export type DatasetDownload = {
-  id: string; title: string; about: string; years: string; terms: Terms; know: string | null; release: string; checksums: string;
+  id: string; title: string; about: string; years: string; terms: Terms; know: string | null; release: string; /** One list for each folder the files are in. */ checksums: readonly string[];
   sources: { title: string; publisher: string; url: string }[]; files: DatasetFile[];
 };
 type Terms = { text: string; url?: string };
@@ -87,10 +87,13 @@ const NOTES: Record<string, Note> = {
     },
   },
   "county-groundwater": {
-    know: "Wells were measured across the whole state only from 1961 to 2015. Other winters cover fewer places.",
+    terms: { text: "Free for any use, paid work included. The federal files are public domain. Anyone who shares the state files must add: “The source of this material is the Kansas Geological Survey website at http://www.kgs.ku.edu/. All Rights Reserved.”", url: "https://www.kgs.ku.edu/General/copyright.html" },
+    know: "Federal readings cover the whole state from 1961 to 2015. After that, the two state files carry on the same wells to 2026, mostly in the west.",
     files: {
       "winter_levels.csv": "One row per well and winter: depth to water in feet.",
       "wells.csv": "One row per well: location, depth and the winters it was measured.",
+      "state_winter_levels.csv": "The same wells after 2015, read by the state: depth to water in feet.",
+      "state_wells.csv": "One row per state-read well: how closely the two records agree, and its 2011 to 2015 level.",
     },
   },
   "county-climate": {
@@ -146,7 +149,7 @@ function download(section: string): DatasetDownload {
   if (!dataset || !note) throw new Error(`No released dataset with notes for ${section}`);
   return {
     id: section.replace("county-", ""), title: dataset.topic, about: dataset.about, years: note.years ?? dataset.years, terms: note.terms ?? PUBLIC_DOMAIN, know: note.know ?? null,
-    release: dataset.source.release, checksums: dataset.files[0].href.replace(/[^/]+$/, "sha256sums.txt"),
+    release: dataset.source.release, checksums: [...new Set(dataset.files.map(file => file.href.replace(/[^/]+$/, "sha256sums.txt")))],
     sources: dataset.sources.map(({ title, publisher, url }) => ({ title, publisher, url })),
     files: dataset.files.map(({ href, bytes, sha256 }) => {
       const name = href.split("/").at(-1)!, about = note.files[name];

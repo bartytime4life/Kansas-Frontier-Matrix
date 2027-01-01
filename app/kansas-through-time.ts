@@ -57,6 +57,8 @@ export type TimeData = {
   /** Winters with statewide well coverage, first … last, and the reference period each well is compared with. */
   groundwaterYears: [number, number];
   groundwaterReference: [number, number];
+  /** The last winter of the federal record. Later winters are state readings of the same wells. */
+  groundwaterFederalLast: number;
   /** Per county with a reference well: the median well's water-table change in feet (negative = fell), per winter; null where none measured. */
   groundwater: Record<string, (number | null)[]>;
   /** NASS crop years, first … last, and harvested acres per county per year; null where NASS did not publish the county. */
@@ -167,23 +169,29 @@ export function kansasThroughTime(): TimeData {
     const values = Object.values(table).map(row => row[i]);
     return Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10 ** digits) / 10 ** digits;
   });
-  const middle = (table: Record<string, (number | null)[]>, length: number, digits: number) => Array.from({ length }, (_, i) => {
-    const values = Object.values(table).map(row => row[i]).filter((value): value is number => value !== null).sort((a, b) => a - b);
+  const medianOf = (row: (number | null)[], digits: number) => {
+    const values = row.filter((value): value is number => value !== null).sort((a, b) => a - b);
     if (!values.length) return null;
     const mid = values.length >> 1;
     return values.length % 2 ? values[mid] : Math.round(((values[mid - 1] + values[mid]) / 2) * 10 ** digits) / 10 ** digits;
-  });
+  };
+  const middle = (table: Record<string, (number | null)[]>, length: number, digits: number) => Array.from({ length }, (_, i) => medianOf(Object.values(table).map(row => row[i]), digits));
   const flowYears = RIVER_FLOW_SOURCE.years;
   const riverMedians = middle(rivers, flowYears[1] - flowYears[0] + 1, 0);
-  const groundwaterYears = KANSAS_GROUNDWATER_SOURCE.years;
-  const groundwaterMedians = middle(groundwater, groundwaterYears[1] - groundwaterYears[0] + 1, 1);
+  // The slider ends with the last whole year, so a winter after it waits. Fewer counties have a figure once the federal
+  // record ends, so a plain median would jump with them: later winters add the counties' median move to the late span's.
+  const { federalLast } = KANSAS_GROUNDWATER_SOURCE, groundwaterYears: [number, number] = [KANSAS_GROUNDWATER_SOURCE.years[0], Math.min(KANSAS_GROUNDWATER_SOURCE.years[1], quakeYears[1])];
+  for (const fips of Object.keys(groundwater)) groundwater[fips] = groundwater[fips].slice(0, groundwaterYears[1] - groundwaterYears[0] + 1);
+  const federal = middle(groundwater, federalLast - groundwaterYears[0] + 1, 1), late = medianOf(federal.slice(KANSAS_GROUNDWATER_SOURCE.lateSpan[0] - groundwaterYears[0]), 1);
+  const moves = middle(Object.fromEntries(Object.keys(groundwater).flatMap(fips => { const own = countyGroundwater(fips)!; return own.since ? [[fips, own.since.change.map((move, i) => own.change![federalLast - groundwaterYears[0] + 1 + i] === null ? null : move)]] : []; })), groundwaterYears[1] - federalLast, 1);
+  const groundwaterMedians = [...federal, ...moves.map(move => move === null || late === null ? null : Math.round((late + move) * 10) / 10)];
   const sum = (table: Record<string, (number | null)[]>, length: number) => Array.from({ length }, (_, i) => Object.values(table).reduce<number>((total, row) => total + (row[i] ?? 0), 0));
   return {
     first: 1855, last: quakeYears[1],
     censusYears, stormDecades, quakeYears, counties, people, density, storms, quakes,
     climateYears, climateBaseline: KANSAS_CLIMATE_SOURCE.baseline, temp, rain, drought,
     flowYears, flowNormals: RIVER_FLOW_SOURCE.normals, rivers, riverMedians,
-    groundwaterYears, groundwaterReference: KANSAS_GROUNDWATER_SOURCE.reference, groundwater, groundwaterMedians,
+    groundwaterYears, groundwaterFederalLast: federalLast, groundwaterReference: KANSAS_GROUNDWATER_SOURCE.reference, groundwater, groundwaterMedians,
     cropYears: [CROPS_FIRST, CROPS_LAST], wheat, corn,
     cattleYears: [CATTLE_FIRST, CATTLE_LAST], cattle,
     povertyYears: [INCOME_FIRST, INCOME_LAST], poverty, kansasPoverty: KANSAS_INCOME.poverty,

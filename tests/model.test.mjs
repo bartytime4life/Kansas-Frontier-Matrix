@@ -81,6 +81,8 @@ test('the card answers with one figure, its date and its source', () => {
   const none = Object.entries(tables.homes.by).find(([, row]) => row.every(value => value === null))[0], missing = answerFor(none, facts({ topic: 'people', shown: 'homes', table: tables.homes }));
   assert.equal(missing.lead, 'No figure'); assert.equal(missing.value, null); assert.match(missing.text, /does not mean zero/);
   const butler = answerFor(fipsOf('butler'), facts({ topic: 'history', shown: 'borders', eras: borders() })); assert.equal(butler.lead, '1855'); assert.doesNotMatch(butler.text, /land of|belong|empty|tribe/i);
+  const barton = answerFor(fipsOf('barton'), facts({ topic: 'water', shown: 'levels', table: tables.levels, at: tables.levels.years.length - 1 }));
+  assert.equal(barton.lead, 'No figure'); assert.match(barton.text, /three wells that have been measured since the 1960s, and this county has fewer\. Its last figure is for 2015\.$/, 'Barton has 23 wells read in 2026, so the reason is the old record');
   assert.equal(answerFor(sumner, facts({ topic: 'ground' })).lead, '1,500');
   assert.equal(answerFor(sumner, facts({ topic: 'water', gauges: [], flow: { type: 'FeatureCollection', features: [] } })).lead, 'No gauge');
   assert.match(answerFor(sumner, facts({ topic: 'weather', warnings: ['Winter Storm Warning'] })).text, /In force: Winter Storm Warning/);

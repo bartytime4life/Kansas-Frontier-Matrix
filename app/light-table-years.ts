@@ -33,5 +33,5 @@ export function yearWords(year: number, { towns, wells }: Years, quakes: readonl
   const measured = year <= wells.last ? wells.wells.filter(well => depthIn(well, wells.first, year) !== null).length : 0;
   if (year < 2014) return { words: `${number(measured)} wells measured in winter ${year}`, note: "Each thread reaches down to the water." };
   const shook = quakes.filter(quake => quake[3] >= FAIR_MAGNITUDE && quake[4].startsWith(`${year}-`)).length;
-  return { words: `${number(shook)} earthquake${shook === 1 ? "" : "s"} of magnitude ${FAIR_MAGNITUDE} or more in ${year}`, note: year > wells.last ? `The wells stay at winter ${wells.last}, the last one measured statewide.` : "" };
+  return { words: `${number(shook)} earthquake${shook === 1 ? "" : "s"} of magnitude ${FAIR_MAGNITUDE} or more in ${year}`, note: year > wells.last ? `The wells stay at winter ${wells.last}, the last one on record.` : "" };
 }

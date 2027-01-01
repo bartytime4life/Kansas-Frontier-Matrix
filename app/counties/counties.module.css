@@ -202,6 +202,7 @@
 }
 
 /* Climate stripes */
+.stripeTurn { stroke: #e6edf5; stroke-width: 1.5; }
 .stripeActive { fill: none; stroke: #e6edf5; stroke-width: 2; }
 .flowTrack { fill: #16212d; }
 .scaleKey i.flowGap { background: #16212d; box-shadow: inset 0 0 0 1px #3a4a5c; }

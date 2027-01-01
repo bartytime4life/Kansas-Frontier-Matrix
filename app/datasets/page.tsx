@@ -70,7 +70,7 @@ export default async function Page({ searchParams }: Query) {
         <dt>Source</dt><dd>{set.sources.map(source => <span key={source.url}><a href={source.url}>{source.title}</a>, {source.publisher}</span>)}</dd>
         <dt>Terms</dt><dd>{set.terms.text}{set.terms.url && <> <a href={set.terms.url}>Read the license</a></>}</dd>
         <dt>Release</dt><dd><code>{set.release}</code></dd>
-        <dt>File checks</dt><dd>{set.files.map(item => <span key={item.name}>{item.name}<br /><code>{item.sha256}</code></span>)}<span><a href={set.checksums}>File checks</a></span></dd>
+        <dt>File checks</dt><dd>{set.files.map(item => <span key={item.name}>{item.name}<br /><code>{item.sha256}</code></span>)}{set.checksums.map((href, i) => <span key={href}><a href={href}>File checks{i > 0 ? ` ${i + 1}` : ""}</a></span>)}</dd>
       </dl></details>
     </section>
 

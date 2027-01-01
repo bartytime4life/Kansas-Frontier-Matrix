@@ -2,7 +2,7 @@
 // Every figure comes from the same released tables as the map and the county pages. No model writes any of it.
 import { figures } from "./arrive/figures";
 import { standing } from "./arrive/answers";
-import { LOOKS } from "./arrive/topics";
+import { LOOKS, sourceIn } from "./arrive/topics";
 import { COUNTY_PAGES, number, type CountyPage } from "./county-pages";
 import { APPROVED_DATASETS, matchDatasets, stem, words, type DatasetSearchEntry } from "./dataset-search";
 import { countyPlaces, PLACE_KIND_LABELS, type CountyPlace } from "./kansas-places";
@@ -107,10 +107,10 @@ function figure(subject: Subject, county: CountyPage | null, asked: number | nul
   const wanted = asked === null ? table.years.findLastIndex((_, at) => known[at] >= (shown === "levels" ? 20 : 40)) : table.years.indexOf(asked);
   const missing = asked !== null && wanted < 0, at = missing ? table.years.length - 1 : wanted, year = table.years[at];
   const picture: SearchLink = { href: mapOf(subject, county, at === table.years.length - 1 ? null : year), label: "See it on the map" };
-  const base = { kind: "figure", unit: `${county ? look.basis : look.basis.replace("in the county", "in Kansas")}, ${year}`, source: look.source } as const;
+  const base = { kind: "figure", unit: `${county ? look.basis : look.basis.replace("in the county", "in Kansas")}, ${year}`, source: sourceIn(look, year).source } as const;
   if (county) {
     const links = [{ href: `/counties/${county.slug}#${subject.section}`, label: `More on ${subject.name} in ${county.name}` }, picture], value = table.by[county.fips][at], title = `${look.label} in ${county.name}`;
-    if (missing || value === null) return { ...base, title, lead: "No figure", unit: missing ? `for ${asked}` : `for ${year}`, text: missing ? `These records run from ${table.years[0]} to ${table.years.at(-1)}.` : "Nothing was published for this county that year. That does not mean zero.", links };
+    if (missing || value === null) return { ...base, title, lead: "No figure", unit: missing ? `for ${asked}` : `for ${year}`, text: missing ? `These records run from ${table.years[0]} to ${table.years.at(-1)}.` : look.after && year > look.after.year ? look.after.none : "Nothing was published for this county that year. That does not mean zero.", links };
     return { ...base, title, lead: look.say(value), text: standing(county.fips, { shown: shown!, table, at }), links };
   }
   const links = [picture, ...(subject.page ? [{ href: subject.page, label: titleOf(subject.page) }] : [])], title = `${look.label} in Kansas`;
