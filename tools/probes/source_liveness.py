@@ -4,7 +4,8 @@
 Offline (default, no network): validates ``data/registry/source_lifecycle.yaml``,
 confirms that every URL pinned in a ``data/raw/**/capture-manifest.json`` belongs
 to a calendar entry, and warns about announced dates that fall within the
-calendar's ``warn_days`` while the entry's action is still open.
+calendar's ``warn_days`` while the entry's action is still open. It also says
+which yearly tables have a new year to look for (``yearly_tables``).
 
 Live (``--live``): also sends a HEAD request (falling back to a one-byte GET) to
 every pinned URL and reports any that no longer answer. A missing file is an
@@ -35,6 +36,8 @@ MANIFEST_GLOB = "data/raw/*/*/capture-manifest.json"
 STATUSES = {"active", "rolling_edition", "superseded", "sunsetting", "retired", "watch"}
 ACTION_STATUSES = {"none", "open", "done"}
 DATE_FIELDS = ("degradation_starts", "sunset_date", "expected_change", "checked_on")
+DATE_BASES = {"published", "usual", "none"}
+YEARLY_FIELDS = ("table", "title", "last_year", "next_year", "look_on", "date_basis", "dates_page", "checked_on")
 USER_AGENT = "kfm-source-liveness/1"
 
 
@@ -75,6 +78,34 @@ def match_entry(url: str, entries: list[dict[str, Any]]) -> dict[str, Any] | Non
         if entry.get("host") == host and not entry.get("url_prefix"):
             return entry
     return None
+
+
+def check_yearly_tables(tables: list[dict[str, Any]], source_ids: set[str], today: date, errors: list[str], notes: list[str]) -> None:
+    """A table whose day has come is a note, never a failure: the publisher may be late."""
+    seen: set[str] = set()
+    for row in tables:
+        name = row.get("table", "<missing table>")
+        missing = [field for field in YEARLY_FIELDS if field not in row]
+        errors.extend(f"{name}: missing {field}" for field in missing)
+        if name in seen:
+            errors.append(f"{name}: listed twice in yearly_tables")
+        seen.add(name)
+        if missing:
+            continue
+        if row["next_year"] != row["last_year"] + 1:
+            errors.append(f"{name}: next_year must follow last_year")
+        if row["date_basis"] not in DATE_BASES:
+            errors.append(f"{name}: unknown date_basis {row['date_basis']!r}")
+        if "source" in row and row["source"] not in source_ids:
+            errors.append(f"{name}: unknown source {row['source']!r}")
+        try:
+            look_on = _as_date(row["look_on"])
+            _as_date(row["checked_on"])
+        except ValueError:
+            errors.append(f"{name}: look_on and checked_on must be YYYY-MM-DD dates")
+            continue
+        if look_on <= today:
+            notes.append(f"{name}: look for {row['next_year']} now, see {row['dates_page']}")
 
 
 def check_calendar(calendar: dict[str, Any], pins: list[dict[str, str]], root: Path, today: date) -> dict[str, list[str]]:
@@ -130,6 +161,8 @@ def check_calendar(calendar: dict[str, Any], pins: list[dict[str, str]], root: P
                 notes.append(f"{eid}: {label} {when} is in {days} days (action {entry.get('action_status')})")
         if "checked_on" in dates and (today - dates["checked_on"]).days > 180 and status != "retired":
             warnings.append(f"{eid}: last checked {dates['checked_on']}, more than 180 days ago")
+
+    check_yearly_tables(calendar.get("yearly_tables") or [], seen, today, errors, notes)
 
     for pin in pins:
         entry = match_entry(pin["url"], entries)

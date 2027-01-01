@@ -52,6 +52,45 @@ class RepositoryCalendarTests(unittest.TestCase):
         self.assertEqual(report["errors"], [])
 
 
+    def test_each_yearly_table_has_the_last_year_it_was_released_with(self):
+        rows = {row["table"]: row for row in mod.load_calendar(ROOT)["yearly_tables"]}
+        for name, row in rows.items():
+            reports = list((ROOT / "data/published").glob(f"*/{name}/v*/validation_report.json"))
+            if not reports:
+                self.assertIn(name, {"kansas-state-well-levels", "kansas-statewide-crops"}, "only the website holds these two")
+                continue
+            newest = max(reports, key=lambda path: int(path.parent.name[1:]))
+            report = json.loads(newest.read_text(encoding="utf-8"))
+            years = [value for key, value in report.items() if key in {"years", "storm_events_years"}]
+            years += [crop["years"] for crop in report["crops"].values()] if name == "kansas-county-crops" else []
+            if years and name != "kansas-river-flow":
+                self.assertEqual(row["last_year"], years[-1][-1], name)
+
+
+class YearlyTableTests(unittest.TestCase):
+    ROW = {"table": "demo", "title": "Demo", "source": "demo-source", "last_year": 2025, "next_year": 2026,
+           "look_on": "2027-01-12", "date_basis": "published", "dates_page": "https://example.gov", "checked_on": "2027-01-01"}
+
+    def check(self, *rows, today=date(2027, 1, 1)):
+        errors, notes = [], []
+        mod.check_yearly_tables(list(rows), {"demo-source"}, today, errors, notes)
+        return errors, notes
+
+    def test_a_table_is_quiet_until_its_day_and_then_a_note(self):
+        self.assertEqual(self.check(self.ROW), ([], []))
+        errors, notes = self.check(self.ROW, today=date(2027, 1, 12))
+        self.assertEqual(errors, [])
+        self.assertEqual(notes, ["demo: look for 2026 now, see https://example.gov"])
+
+    def test_mistakes_are_errors(self):
+        for change, text in (({"next_year": 2027}, "must follow"), ({"date_basis": "guess"}, "date_basis"),
+                             ({"source": "nobody"}, "unknown source"), ({"look_on": "soon"}, "YYYY-MM-DD")):
+            errors, _ = self.check({**self.ROW, **change})
+            self.assertTrue(any(text in error for error in errors), change)
+        self.assertTrue(any("listed twice" in error for error in self.check(self.ROW, self.ROW)[0]))
+        self.assertIn("demo: missing title", self.check({k: v for k, v in self.ROW.items() if k != "title"})[0])
+
+
 class CalendarRuleTests(unittest.TestCase):
     def run_check(self, entries, sources=None, today=date(2026, 12, 23)):
         with tempfile.TemporaryDirectory() as tmp:
