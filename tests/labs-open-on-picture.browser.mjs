@@ -1,6 +1,7 @@
 // Every finished lab opens on its question, its picture, one sentence and at most two controls, all on a phone's first screen.
 // Needs Playwright on NODE_PATH and a built site on the loopback origin.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -38,6 +39,10 @@ const LABS = [
   { path: '/science/wheat-trade?county=thomas', says: /2025: 38.7 bushels an acre/, next: /2025: 38.7/, link: 'grain-bids' },
   { path: '/civic', says: /Johnson County: 636,906 people/, next: /Sedgwick County: /, link: 'sources' },
   { path: '/civic?county=finney', says: /Finney County: 37,505 people/, next: / County: /, link: 'compass' },
+  { path: '/latest', says: /^[A-Z][a-z]+ \d+, \d{4}: /, next: /^[A-Z][a-z]+ \d+, \d{4}: /, link: 'road-events' },
+  { path: '/field-notes', says: /^Line 1 of \d+$/, next: /^Line 2 of \d+$/, link: 'how-to' },
+  { path: '/explore/historic-places', says: /^Sedgwick County: 121 listed places$/, next: /^Shawnee County: \d+ listed places$/, link: 'county-places' },
+  { path: '/explore/historic-places?county=thomas', says: /^Thomas County: 4 listed places$/, next: / County: \d+ listed places?$/, link: 'sources' },
   { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
@@ -55,6 +60,39 @@ test('a phone shows the question, the picture, the sentence and the controls bef
     if (link) { const linked = await context.newPage(); linked.setDefaultTimeout(15000); await linked.goto(new URL(`${path}#${link}`, origin).href); await linked.locator(`#${link}`).waitFor({ state: 'visible' }); await linked.close(); }
     assert.deepEqual(errors, []); await page.close();
   }
+});
+
+test('a line of the field notes is typed, kept on this device, and found again after a reload', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await (await browser.newContext(PHONE)).newPage(); page.setDefaultTimeout(15000);
+  await page.goto(new URL('/field-notes', origin).href); const picture = page.locator(PICTURE), box = page.getByLabel('What the dashed line says');
+  await page.waitForFunction(() => !document.querySelector('main header form input').disabled);
+  await box.fill('Second Standard Parallel'); await page.getByRole('button', { name: 'Save line' }).click();
+  await page.waitForFunction(() => /^Line 2 of/.test(document.querySelector('main header [role=slider]').getAttribute('aria-valuetext')));
+  assert.equal(await box.inputValue(), ''); assert.match(await page.locator('main header [role=status]').innerText(), /^1 of \d+ lines done/);
+  await page.getByRole('button', { name: 'Previous line' }).click(); assert.equal(await box.inputValue(), 'Second Standard Parallel'); assert.match(await picture.getAttribute('aria-valuetext'), /, typed$/);
+  const first = await page.locator('main header image').getAttribute('href');
+  await page.reload(); await page.waitForFunction(() => /^Line 2 of/.test(document.querySelector('main header [role=slider]').getAttribute('aria-valuetext')));
+  assert.equal(await page.locator('main header image').getAttribute('href'), first);
+  await page.getByRole('button', { name: 'Another page' }).click(); await page.waitForFunction(was => document.querySelector('main header image').getAttribute('href') !== was, first);
+  await page.getByText('Your pages, and sending them in').click(); await page.getByRole('button', { name: /1 of \d+ lines/ }).click();
+  assert.equal(await page.locator('main header image').getAttribute('href'), first);
+});
+
+test('Latest Kansas numbers shows live figures, and saved ones with their date when the feed is down', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const saved = JSON.parse(await readFile('app/latest/saved.generated.json', 'utf8')), context = await browser.newContext(PHONE); let down = true;
+  await context.route('**/api/local-data/kansas-latest*', route => {
+    if (down) return route.fulfill({ status: 503, json: {} });
+    const id = new URL(route.request().url()).searchParams.get('product'), { history, ...list } = saved, product = list.rows.find(row => row.id === id);
+    return route.fulfill({ json: id ? { dataset: list.dataset, total: 0, product, rows: [], history: history[id] ?? [] } : list });
+  });
+  const page = await context.newPage(); page.setDefaultTimeout(15000); await page.goto(new URL('/latest', origin).href);
+  await page.getByText('The newest numbers could not be loaded. These were saved').waitFor(); await page.locator(PICTURE).waitFor();
+  down = false; await page.getByRole('button', { name: 'Try again' }).click(); await page.getByText('Last worked out').waitFor(); await page.locator(PICTURE).waitFor();
+  const before = await page.locator('main header [role=status]').innerText(); await page.getByLabel('Figure').selectOption({ label: 'Road events under way' });
+  assert.match(await page.locator('main header [role=status]').innerText(), /^The number of road events under way /); assert.notEqual(before, '');
+  await page.locator('summary', { hasText: 'Rail crossings by county' }).click(); await page.locator('#rail-crossings').getByText('Rail crossing records').waitFor();
 });
 
 test('choosing a day with the keyboard keeps the picture ready for the next arrow key', { timeout: 60000 }, async t => {

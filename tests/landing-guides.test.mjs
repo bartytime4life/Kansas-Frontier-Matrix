@@ -49,6 +49,6 @@ test("the sitemap lists every guide", async () => {
   for (const guide of guides.LANDING_GUIDES) {
     const page = await readFile(`app/explore/${guide.slug}/page.tsx`, "utf8");
     assert.match(page, new RegExp(`guideMetadata\\("${guide.slug}"\\)`));
-    assert.match(page, new RegExp(`<GuidePage slug="${guide.slug}" />`));
+    assert.match(page, new RegExp(`<GuidePage slug="${guide.slug}"[ \\n]`));
   }
 });

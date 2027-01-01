@@ -62,6 +62,23 @@ test('health reports when the summaries were built, and a PC without them keeps 
  assert.equal(entry({}).reason,'DATABASE_NOT_CONFIGURED');
 });
 
+test('the figure that moved most for its size comes first, over one week, with missing days left empty',()=>{
+ const days=(label,entries)=>entries.map(([period,value])=>({label,period,value})),product=id=>({id,findings:[{label:'Fires',value:1,unit:'',note:'One fire can count twice.'}]});
+ const found=model.trends([product('roads'),product('fires'),product('yearly')],{
+  roads:[...days('Open',[['2026-12-31',194],['2026-12-29',190],['2026-12-25',192]]),...days('Few',[['2026-12-29',1],['2026-12-30',1],['2026-12-31',2]])],
+  fires:days('Fires',[['2026-12-31',29],['2026-12-28',14],['2026-12-25',18],['2026-11-01',900]]),yearly:days('Crimes',[['2024',1],['2025',90],['2026',5]])});
+ assert.deepEqual(found.map(item=>item.label),['Fires','Few','Open']);
+ assert.deepEqual([found[0].first,found[0].last,found[0].days[0],found[0].days.length,found[0].note],[18,29,'2026-12-25',7,'One fire can count twice.']);
+ assert.deepEqual(found[0].values,[18,null,null,14,null,null,29]);
+ assert.deepEqual(model.trends([product('fires')],{}),[]);
+});
+
+test('the saved figures shown when the feed is down are complete and dated',async()=>{
+ const saved=JSON.parse(await readFile('app/latest/saved.generated.json','utf8'));
+ assert.equal(model.isLatestList(saved),true);assert.ok(Number.isFinite(Date.parse(saved.builtAt)));
+ assert.ok(model.trends(saved.rows,saved.history).length>1);
+});
+
 test('values and dates read as plain words',()=>{
  assert.deepEqual([2026,316039,0,null,true,'2026-12-05','US 54'].map(model.showValue),['2026','316,039','0','–','Yes','Dec 5, 2026','US 54']);
  assert.equal(model.showDate('2023-12 to 2026-11'),'Dec 2023 to Nov 2026');

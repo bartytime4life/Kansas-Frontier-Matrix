@@ -42,7 +42,9 @@ function useOpenedByLink(asked = null) {
 /** @param {{ title: string, hint?: string, open?: boolean, asked?: RegExp | null, onToggle?: (open: boolean) => void, children: any }} props `asked` is what an address must hold for the part to start open. */
 export function LabPart({ title, hint = '', open = false, asked = null, onToggle = undefined, children }) {
   // Only the start is ours: later the visitor opens and closes it, and Back must not close it for them.
-  const part = useOpenedByLink(asked), [first] = useState(open);
+  const part = useOpenedByLink(asked), [first] = useState(open), told = useRef(onToggle);
+  // A browser opens the part by itself for a link to something inside, sometimes before the page is ready to hear it.
+  useEffect(() => { if (part.current.open) told.current?.(true); }, [part]);
   return <details ref={part} className={styles.part} open={first || undefined} onToggle={onToggle && (event => { if (event.target === event.currentTarget) onToggle(event.currentTarget.open); })}><summary><h2>{title}</h2>{hint && <span>{hint}</span>}</summary><div className={styles.inside}>{children}</div></details>;
 }
 /** Something in the last row that opens, such as saving. */
