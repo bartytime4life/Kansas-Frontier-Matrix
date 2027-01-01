@@ -296,3 +296,12 @@ test('the tornadoes of a year lie on the land, play year by year, and a county c
   await flat.goto(origin + '/kansas?topic=weather&show=tornadoes&year=2007'); await flat.locator('[data-view=flat]').waitFor(); await flat.waitForFunction(() => document.querySelectorAll('#arrive-land ~ path, [clip-path="url(#arrive-land)"] path').length > 100);
   assert.ok(await flat.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing scrolls sideways');
 });
+
+test('History stops at a story in its own year, names its county and links to the whole story', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }, { reducedMotion: 'reduce' });
+  await page.goto(origin + '/kansas?topic=history&year=1863'); await ready(page); await page.getByText('August 21, 1863: The Lawrence raid. Lawrence · Douglas County.').waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Read this story' }).getAttribute('href'), '/kansas-through-time#story-lawrence'); await page.locator('span[data-tag]').getByText('Douglas').waitFor();
+  assert.equal(await page.locator('label i[style*=left]').count(), 12, 'a mark for each story on the line of years');
+  await page.goto(origin + '/kansas?topic=history&year=1868'); await ready(page); await page.getByText(/counties, as the law drew them on December 31\./).waitFor(); assert.equal(await page.getByRole('link', { name: 'Read this story' }).count(), 0);
+  await page.goto(origin + '/kansas-through-time#story-lawrence'); await page.locator('#story-lawrence').waitFor({ state: 'attached' });
+});

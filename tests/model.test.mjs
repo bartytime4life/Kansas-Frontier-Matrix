@@ -27,7 +27,7 @@ const { ROLES, roleTables } = await load('app/arrive/roles.ts');
 const { DATASET_GROUPS } = await load('app/dataset-downloads.ts');
 const { SITE_PAGES } = await load('app/site-pages.ts');
 const { OFFICIAL_CONTEXT_SOURCES } = await load('app/live-context.ts');
-const { answerFor, against, yearsRedrawn } = await load('app/arrive/answers.ts');
+const { answerFor, against, yearsRedrawn, historyYears } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { paceOf, QUICKEST } = await load('app/arrive/pace.ts');
 const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST, filling } = await load('app/arrive/hold.ts');
@@ -239,4 +239,13 @@ test('tornado paths are the recorded ones: each counted once, a missing end stay
   assert.equal(yearWords(2007, table.paths[2007]), `${table.paths[2007].length} tornadoes were recorded. The strongest was rated EF5, on May 4.`); assert.match(yearWords(1991, table.paths[1991]), /rated F5, on April 26\.$/);
   assert.equal(yearWords(2000, []), 'No tornado was recorded.'); assert.equal(yearWords(2000, [[1, 1, 1, 1, -1, 601, 0]]), '1 tornado was recorded. None was rated.'); assert.equal(dayWords(1231), 'December 31');
   assert.deepEqual([-1, 0, 1, 2, 3, 4, 5].map(trackKind).map(kind => TRACK_KINDS[kind][1]), ['Not rated', 'Weak (F0, F1)', 'Weak (F0, F1)', 'Strong (F2, F3)', 'Strong (F2, F3)', 'Violent (F4, F5)', 'Violent (F4, F5)']);
+});
+
+test('History stops at every year the lines changed and at every story, each in the year it happened', async () => {
+  const { historyStories } = await load('app/arrive/figures.ts'), { KANSAS_STORIES } = await load('app/kansas-stories.ts'), stories = historyStories(), eras = borders(), years = historyYears(eras, stories, 2027);
+  assert.equal(stories.length, KANSAS_STORIES.length); assert.deepEqual(years, [...years].sort((a, b) => a - b)); assert.equal(new Set(years).size, years.length); assert.equal(years.at(-1), 2027); assert.equal(years[0], 1855);
+  for (const year of yearsRedrawn(eras, 2027)) assert.ok(years.includes(year)); for (const story of stories) { assert.ok(years.includes(story.year), story.id); assert.ok(story.when.includes(String(story.year)) || /\d{4}–\d{4}/.test(story.when), `${story.id} stands in a year its date names`); assert.ok(story.fips.every(fips => COUNTY_PAGES.some(item => item.fips === fips))); }
+  // A story's map on /kansas-through-time may stand at a later census; here it stands where it happened.
+  const at = id => stories.find(story => story.id === id).year; assert.deepEqual([at('bleeding-kansas'), at('nicodemus'), at('greensburg'), at('dust-bowl')], [1856, 1877, 2007, 1935]);
+  assert.ok(JSON.stringify(stories).length < 3000, 'only a line of each story travels with the model');
 });

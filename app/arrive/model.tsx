@@ -15,7 +15,7 @@ import { SiteMenu } from "../site-menu";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { labSearch, placeState } from "../field-lab/lab-state.mjs";
 import { useFeed } from "../today/use-feed";
-import { answerFor, type Era, WELL_LOGS, yearsRedrawn } from "./answers";
+import { answerFor, type Era, historyYears, type Story, WELL_LOGS } from "./answers";
 import { FIRST_LINE, KINDS, LINES, lineAt, lineY, logAt, logWords, madeOf, NO_LOG, UNCLEAR, WATER } from "./cuts";
 import { Card, type CardPanel } from "./card";
 import { HoldButtons } from "./hold-buttons";
@@ -41,7 +41,7 @@ import styles from "./model.module.css";
 // Only a device without 3D asks for the flat map.
 const FlatMap = lazy(() => import("./flat-map").then(({ FlatMap }) => ({ default: FlatMap })));
 /** What the server sends along for the address asked for. Everything else is fetched when it is chosen. */
-export type Loaded = Readonly<{ tables: Readonly<Record<string, Table>>; eras: readonly Era[] | null }>;
+export type Loaded = Readonly<{ tables: Readonly<Record<string, Table>>; eras: readonly Era[] | null; stories: readonly Story[] | null }>;
 type Props = { startedAt: number; first: Shown; loaded: Loaded; edition: string; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; roleTables: readonly RoleTable[]; counties: readonly { fips: string; name: string; slug: string }[] };
 type Feed = { retrievedAt: string; data: FeatureCollection };
 export type Tag = Named & Readonly<{ name: string; value: string | null }>;
@@ -50,7 +50,7 @@ type Gauges = Record<string, readonly (readonly [string, string])[]>;
 const isWeather = (value: unknown): value is { records: MetarObservation[] } => validSurfaceEnvelope(value);
 const isFeed = (value: unknown): value is Feed => Array.isArray((value as Feed | null)?.data?.features);
 const isAlerts = (value: unknown): value is { countyAlerts: CountyAlert[]; data?: FeatureCollection } => Array.isArray((value as { countyAlerts?: unknown } | null)?.countyAlerts);
-const isBorders = (value: unknown): value is { eras: Era[] } => Array.isArray((value as { eras?: unknown } | null)?.eras);
+const isBorders = (value: unknown): value is { eras: Era[]; stories?: Story[] } => Array.isArray((value as { eras?: unknown } | null)?.eras);
 const isGauges = (value: unknown): value is { gauges: Gauges } => typeof (value as { gauges?: unknown } | null)?.gauges === "object";
 const QUIET = "(prefers-reduced-motion: reduce)", MINUTE = 60_000, HOUR = 60 * MINUTE;
 // The airports of cities most people can place. When too few of them have reported, any Kansas airport will do.
@@ -58,6 +58,7 @@ const STATIONS = ["KICT", "KTOP", "KGCK", "KHYS", "KGLD", "KSLN", "KPTS", "KEMP"
 const KNOWN = ["Wichita", "Topeka", "Hays", "Garden City", "Kansas City", "Salina", "Dodge City", "Goodland", "Emporia", "Pittsburg"];
 const BORDERS = ["#6d5d45", "#8a7350", "#58684f", "#7b6a58", "#9a8258", "#66745a"];
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+const NO_STORIES: readonly Story[] = [];
 const rgb = (color: readonly number[]) => `rgb(${color.map(value => Math.round(value * 255)).join(" ")})`;
 const remember = (county: string) => { try { localStorage.setItem(ARRIVE_KEY, JSON.stringify({ ...parseRemembered(localStorage.getItem(ARRIVE_KEY)), county })); } catch { /* storage is blocked: nothing is kept */ } };
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric" });
@@ -157,7 +158,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const weather = useFeed(up && airy ? SURFACE_OBS_API_PATH : null, isWeather, 5 * MINUTE), flow = useFeed(up && wet ? "/api/live-context?feed=usgs-streamflow" : null, isFeed, 15 * MINUTE), alerts = useFeed(up && airy ? "/api/live-context?feed=nws-alerts" : null, isAlerts, 2 * MINUTE);
   const drought = useFeed(up && dry ? "/api/drought-monitor" : null, validDroughtMap, 6 * HOUR), smoke = useFeed(up && smoky ? "/api/live-context?feed=noaa-hms-smoke" : null, isFeed, 30 * MINUTE), outlines = useFeed(up && (dry || smoky) ? "/api/live-context?feed=census-counties" : null, isFeed);
   const borders = useFeed(topic === "history" && !loaded.eras ? `/api/kansas-figures?id=borders&v=${edition}` : null, isBorders), gaugeNames = useFeed(up && topic === "water" && picked ? `/api/kansas-figures?id=gauges&v=${edition}` : null, isGauges);
-  const eras = loaded.eras ?? borders.data?.eras ?? null;
+  const eras = loaded.eras ?? borders.data?.eras ?? null, stories = loaded.stories ?? borders.data?.stories ?? NO_STORIES;
   // A temperature more than two hours old is no longer "right now". When there is nothing newer, the last ones stay up with their time.
   const { records, stale } = useMemo(() => { const all = weather.data?.records ?? [], fresh = all.filter(record => now - Date.parse(record.observedAt) < 2 * HOUR); return fresh.length ? { records: fresh, stale: false } : { records: all, stale: all.length > 0 }; }, [weather.data, now]);
   const measured = records.length ? Math.max(...records.map(record => Date.parse(record.observedAt))) : null;
@@ -172,11 +173,12 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const liveDay = dry && drought.data ? `Map of ${usdmDateLabel(drought.data.date)}.` : smoky && smoke.data ? `Checked at ${when(Date.parse(smoke.data.retrievedAt), now)}.` : null;
 
   // ---- Time ----
-  const eraYears = useMemo(() => eras ? yearsRedrawn(eras, new Date(startedAt).getUTCFullYear()) : null, [eras, startedAt]);
+  const eraYears = useMemo(() => eras ? historyYears(eras, stories, new Date(startedAt).getUTCFullYear()) : null, [eras, stories, startedAt]);
   const years = topic === "history" ? eraYears : table?.years ?? null, at = !years ? 0 : seen.year === null ? years.length - 1 : Math.max(0, years.findLastIndex(value => value <= seen.year!)), newest = years?.at(-1) ?? 0, latest = !years || at === years.length - 1;
 
   const twisting = topic === "weather" && shown === "tornadoes", paths = twisting ? table?.paths : undefined, yearNow = years?.[at];
   const tracks = useMemo<Tracks | null>(() => paths && yearNow !== undefined ? { key: String(yearNow), list: paths[yearNow] ?? [] } : null, [paths, yearNow]);
+  const story = topic === "history" && !latest ? stories.find(item => item.year === yearNow) ?? null : null;
   // The years play only when asked, one published year at a time, and stop at the newest or when the page is out of sight.
   const running = playing && !latest;
   useEffect(() => {
@@ -206,6 +208,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   }; }, [logs, write, settle]);
   const names = useMemo<readonly Tag[]>(() => {
     const tag = (fips: string): Tag[] => { const place = spot(fips), value = table?.by[fips][at]; return place ? [{ id: fips, name: counties.find(item => item.fips === fips)!.name.replace(" County", ""), value: look && table && value !== null && value !== undefined ? look.short(value) : null, ...place }] : []; }, own = [picked, other].flatMap(fips => fips ? tag(fips) : []);
+    if (story) return [...own, ...story.fips.filter(fips => fips !== picked && fips !== other).flatMap(tag)];
     // The largest towns on the line and a little north of it, far enough apart to read.
     if (cutting && map) { const lat = map.at.lat - (lineY(map, line) - map.at.y) / map.at.perLat, apart = narrow ? 1.9 : 0.85, kept: Town[] = []; for (const town of towns.filter(town => (town[5] ?? 0) > 0 && town[4] >= lat - 0.03 && town[4] <= lat + 0.3).sort((a, b) => b[5]! - a[5]!)) if (kept.every(other => Math.abs(other[3] - town[3]) > apart)) kept.push(town); return [...own, ...kept.slice(0, narrow ? 4 : 8).map(([name, , county, lon, lat2]) => ({ id: `${name}-${county}`, name, value: null, lon, lat: lat2 }))]; }
     if (table) return [...own, ...order.filter(item => item.value !== 0 && item.fips !== picked && item.fips !== other).slice(0, narrow ? 3 : 5).flatMap(item => tag(item.fips))];
@@ -213,7 +216,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     const known = records.filter(record => STATIONS.includes(record.station)), readings = spreadReadings(known.length > 4 ? known : records, narrow ? 6 : 10);
     // Known towns keep their names on the land when no temperature has come in.
     return readings.length ? readings.map(item => ({ id: item.station, name: item.place, value: `${item.degrees}°`, lon: item.lon, lat: item.lat })) : KNOWN.flatMap(name => { const town = towns.find(item => item[0] === name && (item[5] ?? 0) > 4000); return town ? [{ id: name, name, value: null, lon: town[3], lat: town[4] }] : []; });
-  }, [look, table, order, at, airy, picked, other, records, spot, counties, narrow, towns, cutting, map, line]);
+  }, [look, table, order, at, airy, picked, other, records, spot, counties, narrow, towns, cutting, map, line, story]);
 
   // ---- The land itself. The map's shapes, the towns and the 3D code are all fetched after the first picture is up. ----
   const groundFile = useRef(ground);
@@ -265,7 +268,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   }, [riversHref]);
   const riversShown = topic === null || topic === "water" || topic === "ground" && (shown === "now" || cutting);
   useEffect(() => { nearby.current = { said: new Set(names.map(item => item.name)), rivers: riversShown, full }; }, [names, riversShown, full]);
-  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? null, names, gauges, paint, weather: weatherNow, tracks, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, names, gauges, paint, weatherNow, tracks, cut, topic, riversShown, view, kit]);
+  useEffect(() => { scene.current?.show({ ms: now, picked, other, hover: hover?.fips ?? story?.fips[0] ?? null, names, gauges, paint, weather: weatherNow, tracks, cut, rivers: riversShown, lights: topic === null, card: Boolean(picked) || kit }); }, [now, picked, other, hover?.fips, story, names, gauges, paint, weatherNow, tracks, cut, topic, riversShown, view, kit]);
 
   // ---- Words ----
   const sun = sunFrom(now), sky = openingSky(sun.altitude, sun.morning), still = sceneAt(now), top = order[0], lead = counties.find(item => item.fips === top?.fips), state = table?.state?.[at] ?? null;
@@ -273,7 +276,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
   const words = (() => {
     if (!topic) return "Choose your work, a topic or your county.";
     if (cutting) return noLogs ? "The drillers’ logs didn’t load. Reload the page to try again." : !logs ? "Getting the drillers’ logs." : "One cut from west to east. Each stripe is what one driller wrote down.";
-    if (topic === "history") return !eras ? borders.failed ? "The older maps didn’t load. Reload the page to try again." : "Getting the older maps." : latest ? "Slide back to see how the lines were drawn." : `${paint?.shapes?.length ?? 0} counties, as the law drew them on December 31.`;
+    if (topic === "history") return !eras ? borders.failed ? "The older maps didn’t load. Reload the page to try again." : "Getting the older maps." : latest ? "Slide back to see how the lines were drawn." : story ? `${story.when}: ${story.title}. ${story.place}.` : `${paint?.shapes?.length ?? 0} counties, as the law drew them on December 31.`;
     if (dry || smoky) {
       const source = dry ? drought : smoke; if (!live) return source.failed || outlines.failed ? `The ${dry ? "drought" : "smoke"} map isn’t available right now.` : `Getting the latest ${dry ? "drought" : "smoke"} map.`;
       const many = Object.values(live.values).filter(value => value >= (dry ? 1 : 0)).length, where = many === 105 ? "every county" : `${many} ${many === 1 ? "county" : "counties"}`;
@@ -342,9 +345,9 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         {!role && group && group.options.length > 1 && <div className={styles.options} role="group" aria-label={`${group.label}: what to show`}>{group.options.map(id => <button key={id} type="button" aria-pressed={shown === id} onPointerEnter={() => load(id)} onFocus={() => load(id)} onClick={() => choose(group.id, id)}>{optionName(id, group)}</button>)}</div>}
         {cutting && <div className={styles.time} data-line><span className={styles.year} aria-hidden="true"><small>Through</small> {along[line] ?? "open country"}</span><label><span className={styles.hidden}>Where the ground is cut, from south to north</span><input type="range" min={0} max={LINES - 1} value={line} aria-valuetext={`Through ${along[line] ?? "open country"}`} onChange={event => { const next = Number(event.target.value); setOnCut(null); go({ line: next === FIRST_LINE ? null : next }, true); }} style={{ "--at": `${(line / (LINES - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>South</i><i>North</i></span></label></div>}
         {stormy && <RadarTime radar={radar} />}
-        {years && <div className={styles.time}>{years.length > 1 && <button type="button" className={styles.play} onClick={play} aria-label={running ? "Pause the years" : "Play the years"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={running ? "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" : "M8 4.500v15l12-7.500z"} /></svg></button>}<span className={styles.year} aria-hidden="true">{years[at]}</span><label><span className={styles.hidden}>Year</span><input type="range" min={0} max={years.length - 1} value={at} aria-valuetext={String(years[at])} onChange={event => { const next = Number(event.target.value); setPlaying(false); go({ year: next === years.length - 1 ? null : years[next] }, true); }} style={{ "--at": `${(at / Math.max(1, years.length - 1)) * 100}%` } as React.CSSProperties} /><span className={styles.ends} aria-hidden="true"><i>{years[0]}</i><i>{newest}</i></span></label><button type="button" disabled={latest} onClick={() => go({ year: null })}>{topic === "history" ? "Today" : "Latest"}</button></div>}
+        {years && <div className={styles.time}>{years.length > 1 && <button type="button" className={styles.play} onClick={play} aria-label={running ? "Pause the years" : "Play the years"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={running ? "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" : "M8 4.500v15l12-7.500z"} /></svg></button>}<span className={styles.year} aria-hidden="true">{years[at]}</span><label><span className={styles.hidden}>Year</span><input type="range" min={0} max={years.length - 1} value={at} aria-valuetext={String(years[at])} onChange={event => { const next = Number(event.target.value); setPlaying(false); go({ year: next === years.length - 1 ? null : years[next] }, true); }} style={{ "--at": `${(at / Math.max(1, years.length - 1)) * 100}%` } as React.CSSProperties} />{topic === "history" && <span className={styles.marks} aria-hidden="true">{stories.map(item => { const i = years.indexOf(item.year); return i < 0 ? null : <i key={item.id} data-on={item === story || undefined} style={{ left: `${(i / Math.max(1, years.length - 1)) * 100}%` }} />; })}</span>}<span className={styles.ends} aria-hidden="true"><i>{years[0]}</i><i>{newest}</i></span></label><button type="button" disabled={latest} onClick={() => go({ year: null })}>{topic === "history" ? "Today" : "Latest"}</button></div>}
       </div>
-      <p className={styles.note}><span>{note.filter(Boolean).join(" ")}</span>{from && <> Source{stormy ? "s" : ""}: {stormy && <><a href="https://nowcoast.noaa.gov/">NOAA radar</a>, <a href="https://www.weather.gov/">National Weather Service</a>, </>}<a href={from.href}>{from.name}</a>.</>}{topic === "history" && <> <a href="/kansas-through-time">Watch the stories of Kansas through time</a></>}{shown === "deep" && !picked && <> <a href="/field-lab?tool=drill">Drill down and see what is there</a></>}</p>
+      <p className={styles.note}><span>{note.filter(Boolean).join(" ")}</span>{from && <> Source{stormy ? "s" : ""}: {stormy && <><a href="https://nowcoast.noaa.gov/">NOAA radar</a>, <a href="https://www.weather.gov/">National Weather Service</a>, </>}<a href={from.href}>{from.name}</a>.</>}{topic === "history" && <> <a href={story ? `/kansas-through-time#story-${story.id}` : "/kansas-through-time"}>{story ? "Read this story" : "Watch the stories of Kansas through time"}</a></>}{shown === "deep" && !picked && <> <a href="/field-lab?tool=drill">Drill down and see what is there</a></>}</p>
       <div className={styles.topics} style={{ "--count": role?.views.length ?? 6 } as React.CSSProperties} role="group" aria-label={role ? `Maps for ${role.many}` : "Topic"}>{role ? role.views.map(item => <button key={item.label} type="button" aria-pressed={topic === item.topic && shown === item.shown} onPointerEnter={() => load(item.shown)} onFocus={() => load(item.shown)} onClick={() => choose(item.topic, item.shown)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.topic]} /></svg>{item.label}</button>) : TOPICS.map(item => <button key={item.id} type="button" aria-pressed={topic === item.id} onPointerEnter={() => load(item.options[0])} onFocus={() => load(item.options[0])} onClick={() => topic === item.id ? go({ topic: null, shown: "now", year: null }) : choose(item.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[item.id]} /></svg>{item.label}</button>)}</div>
     </div>
     {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- only shown without JavaScript */}

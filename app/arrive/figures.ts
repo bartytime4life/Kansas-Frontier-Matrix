@@ -13,7 +13,8 @@ import { countyHousing, HOUSING_FIRST, HOUSING_LAST, KANSAS_HOUSING } from "../k
 import { countyJobs, JOBS_FIRST, JOBS_LAST } from "../kansas-county-jobs";
 import { KANSAS_MAP } from "../kansas-county-map";
 import { countyWater, readableStation } from "../kansas-watersheds";
-import type { Era } from "./answers";
+import { KANSAS_STORIES } from "../kansas-stories";
+import type { Era, Story } from "./answers";
 import type { Table } from "./topics";
 import holes from "./deep-wells.generated.json";
 import wells from "./well-records.generated.json";
@@ -73,11 +74,13 @@ function measured(all: readonly number[], by: Readonly<Record<string, readonly (
 }
 /** The county lines the law set, from the first to today's. */
 export const borders = (): Era[] => KANSAS_MAP.eras.filter(era => era.kind === "county").map(({ name, fips, start, end, path }) => ({ name, fips, start, end, path }));
+/** The stories, each at the year it happened. On /kansas-through-time a story's map may stand at a later census year; here the first year its date names is used, unless the story's own year lies inside a span of years. */
+export const historyStories = (): Story[] => KANSAS_STORIES.map(({ id, when, title, place, year, counties }) => { const named = [...when.matchAll(/\b(1[89]|20)\d\d\b/g)].map(found => Number(found[0])); return { id, year: named.length > 1 && year >= named[0] && year <= named.at(-1)! ? year : named[0] ?? year, when, title, place, fips: counties }; });
 /** Each county's own river gauges, with names people can read. */
 export const gaugeNames = () => Object.fromEntries(COUNTY_PAGES.map(({ fips }) => [fips, (countyWater(fips)?.gauges ?? []).filter(gauge => gauge.reporting).map(gauge => [gauge.site, readableStation(gauge.name)] as const)]));
 let held: { tables: Record<string, Table>; edition: string } | null = null;
 /** The tables, made once, and a name for this edition of them, so a browser can keep a copy until the figures change. */
 export function figures() {
-  if (!held) { const tables = build(); held = { tables, edition: createHash("sha256").update(JSON.stringify([tables, borders(), gaugeNames()])).digest("hex").slice(0, 12) }; }
+  if (!held) { const tables = build(); held = { tables, edition: createHash("sha256").update(JSON.stringify([tables, borders(), gaugeNames(), historyStories()])).digest("hex").slice(0, 12) }; }
   return held;
 }

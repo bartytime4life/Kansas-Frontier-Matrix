@@ -83,6 +83,12 @@ Every map with a line of years has a Play button. It starts at the first year wh
 - Arrows lie on the land at airports and point where the wind is going. Longer is stronger. A diamond is calm air, or wind without a steady direction. They are measured, so they don't drift.
 - An alert the Weather Service drew a shape for, such as a tornado warning, keeps that shape. Any other alert tints the counties it names. Tints lie under the rain, so they never change what its colors say.
 
+## Stories on History
+
+*History*'s line of years stops at every year the county lines changed and at every one of the twelve checked stories (`app/kansas-stories.ts`), each in the year it happened: Nicodemus stands at 1877 and Greensburg at 2007, though their maps on *Kansas through time* stand at the next census. At a story's year the page says its date, title and place, names and outlines its counties, and links to the whole story. Only that one line of each story travels with the model.
+
+Towns are not shown appearing through the years. The places table knows a town only from the first census table that lists it, which is 1900 or 1910 for most, so it would show towns arriving decades after they were founded.
+
 ## Tornadoes
 
 *Weather* has a choice *Tornadoes*: every tornado the Storm Prediction Center recorded as starting in Kansas, 1950 to 2025, one year at a time. A line joins the reported start and end; it is not the damage it did. A tornado with no reported end is a dot, and no end is made up. Stronger ones are thicker and drawn last, so a weak one never hides them. Counties are tinted by how many touched them, which counts a long path in each county it crossed; the number in the title counts each tornado once.
