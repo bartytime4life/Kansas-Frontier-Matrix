@@ -18,6 +18,8 @@ The page is drawn on the server, so it works without scripts, and Back, Reload a
 - **Places**: the 105 counties and every place the census counted. A shared name means the one with the most people, unless "county" follows it.
 - **A year**, from 1850 on.
 - **A subject**, from the `SUBJECTS` list: the words people use, the section of the county page, and the topic on the map.
+- **An everyday topic**, from `app/search-topics.ts`: "salt mine", "flood zone", "property tax". Its words can come in any order. It answers
+  before a subject does when it says more than the subject's name, so "wheat prices" is not the wheat harvest. A town's own name is never a topic.
 - Words that only ask ("how many", "which county") are left out.
 
 A place and a subject give that county's figure; a subject alone gives Kansas and the county at the top; two places give Compare.
@@ -32,8 +34,22 @@ No model writes any of it.
 - A page is found by its title and description in `app/site-pages.ts`.
 - A dataset is found once it is in `APPROVED_DATASETS` (`app/dataset-search.ts`, see `docs/knowledge-search-20261222.md`).
 - A subject on the map needs one line in `SUBJECTS`.
+- Anything else people type needs one entry in `SEARCH_TOPICS`: the words, one or two plain sentences and at most three links. `near` gives a better
+  first link when a place was named.
+- When the site has nothing, set `elsewhere`, say "We don’t have …" in the title and link the office that does. Open the link before adding it.
+- Archaeological sites and burial places stay out on purpose. Their answers must never lead to a map of them.
+
+## The 60 questions
+
+`tests/search-questions.mjs` lists 60 things a Kansan might type, from all eight kinds of work, with the best answer and its first link.
+`tests/site-search.test.mjs` checks every one. Change an answer there only for a better one.
 
 The Data library keeps its own filter for its records.
+
+## A misspelled subject
+
+A word the site uses nowhere, one letter off a subject ("wheet", "ogalalla"), is put right and the page says which words it used. A town one letter
+off has the first claim.
 
 ## A misspelled place
 

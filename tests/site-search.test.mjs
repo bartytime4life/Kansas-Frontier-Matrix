@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
+import { QUESTIONS } from './search-questions.mjs';
 
 const require = createRequire(import.meta.url), cache = new Map();
 /** Compiles an app module with its real imports, including the generated tables. */
@@ -16,6 +17,9 @@ async function load(path) {
   return exports;
 }
 const { siteSearch, readSearch, apart, RECORDS_PAGE } = await load('app/site-search');
+const { SEARCH_TOPICS } = await load('app/search-topics');
+const { KANSAS_STORIES } = await load('app/kansas-stories');
+const { ROLES } = await load('app/arrive/roles');
 const { figures } = await load('app/arrive/figures');
 const { SITE_PAGES } = await load('app/site-pages');
 const { COUNTY_PAGES } = await load('app/county-pages');
@@ -52,7 +56,7 @@ test('pages are found by name and come first when they are what was asked for', 
   }
   assert.equal(first('compare').links[0].href, '/compare');
   assert.equal(first('field lab').links[0].href, '/field-lab');
-  assert.equal(first('crime Wichita').links[0].href, '/latest');
+  assert.equal(first('crime Wichita').links[0].href, '/latest#crime-index');
 });
 
 test('two places lead to Compare, with both already chosen', () => {
@@ -108,4 +112,44 @@ test('every link an answer gives leads somewhere', async () => {
     }
   }
   await access('app/kansas/page.tsx');
+});
+
+test('60 plain questions from all eight kinds of work each lead to their best answer first', () => {
+  assert.equal(QUESTIONS.length, 60); assert.equal(new Set(QUESTIONS.map(([, typed]) => typed)).size, 60);
+  assert.deepEqual([...new Set(QUESTIONS.map(([role]) => role))].sort(), ROLES.map(role => role.id).sort());
+  for (const [, typed, title, href] of QUESTIONS) { const { answer } = siteSearch(typed); assert.deepEqual([answer?.title, answer?.links[0].href], [title, href], typed); }
+});
+
+test('where the site has nothing it says so and leads on', () => {
+  for (const topic of SEARCH_TOPICS.filter(topic => topic.elsewhere)) {
+    assert.match(topic.title, /^We don’t |left out on purpose$/, topic.title); assert.ok(topic.links.length, topic.title);
+  }
+  const tax = first('property tax in Johnson County'); assert.equal(tax.kind, 'elsewhere'); assert.match(tax.text, /county appraiser.*county treasurer/); assert.match(tax.links[0].href, /^https:/);
+  // Nothing about a protected place may lead to a map of it.
+  for (const typed of ['archaeological sites near Salina', 'indian burial sites', 'arrowheads in Rice County', 'human remains']) assert.doesNotMatch(JSON.stringify(first(typed).links), /ctx=|c=-/, typed);
+});
+
+test('every everyday word finds its topic, and every link of a topic leads somewhere', async () => {
+  const pages = new Set(SITE_PAGES.map(page => page.href)), slugs = new Set(COUNTY_PAGES.map(county => county.slug)), latest = await readFile('app/latest/saved.generated.json', 'utf8');
+  const layers = (await Promise.all((await readdir('app')).filter(name => /^(live-context|external-context-sources|kansas-(reference|discovery)-layers|wind-turbines)\.ts$/.test(name)).map(name => readFile(`app/${name}`, 'utf8')))).join('');
+  const said = SEARCH_TOPICS.flatMap(topic => topic.says); assert.equal(new Set(said).size, said.length, 'no word leads to two topics');
+  const spot = { name: 'Hays', county: 'Ellis County', slug: 'ellis', at: [-99.3, 38.9] };
+  for (const topic of SEARCH_TOPICS) {
+    for (const words of topic.says) assert.equal(siteSearch(words).answer?.title, topic.as ? 'Weather in Kansas' : topic.title, words);
+    assert.ok(topic.links.length <= 3, topic.title);
+    for (const { href, label } of [...topic.links, ...(topic.near ? [topic.near(spot)] : [])]) {
+      assert.ok(label, href); if (href.startsWith('https://')) { assert.ok(URL.canParse(href), href); continue; }
+      const { pathname, hash, searchParams } = new URL(href, 'https://example.test'), slug = pathname.match(/^\/counties\/(.+)$/)?.[1];
+      assert.ok(slug ? slugs.has(slug) : pathname === '/' ? searchParams.has('ctx') : pages.has(pathname), href);
+      for (const id of searchParams.get('ctx')?.split(',') ?? []) assert.ok(layers.includes(`"${id}"`), `${href}: a layer called ${id}`);
+      if (hash.startsWith('#story-')) assert.ok(KANSAS_STORIES.some(story => `#story-${story.id}` === hash), href);
+      else if (pathname === '/latest') assert.ok(latest.includes(`"id":"${hash.slice(1)}"`) || latest.includes(`"id": "${hash.slice(1)}"`), href);
+    }
+  }
+});
+
+test('a town’s own name is never taken for a topic, and a misspelled subject is put right', () => {
+  for (const [typed, title] of [['Hays', 'Hays'], ['Hill City', 'Hill City'], ['Fort Scott', 'Fort Scott'], ['Medicine Lodge', 'Medicine Lodge'], ['school creek', 'School Creek-Republican River watershed'], ['coal valley', 'Coal Valley']]) assert.equal(first(typed).title, title, typed);
+  const wheet = siteSearch('wheet Sumner'); assert.deepEqual([wheet.said, wheet.term, wheet.answer.title], ['wheet Sumner', 'wheat sumner', 'Wheat in Sumner County']);
+  assert.equal(siteSearch('wheat Sumner').term, siteSearch('wheat Sumner').said);
 });

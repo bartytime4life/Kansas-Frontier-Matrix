@@ -3,17 +3,20 @@
 import { figures } from "./arrive/figures";
 import { standing } from "./arrive/answers";
 import { LOOKS, sourceIn } from "./arrive/topics";
+import { countyHistory, historyDate } from "./county-history";
 import { COUNTY_PAGES, number, type CountyPage } from "./county-pages";
 import { APPROVED_DATASETS, matchDatasets, stem, words, type DatasetSearchEntry } from "./dataset-search";
 import { countyPlaces, PLACE_KIND_LABELS, type CountyPlace } from "./kansas-places";
+import spots from "./kansas-place-search.generated.json";
+import { SEARCH_TOPICS, type Spot, type Topic } from "./search-topics";
 import { pagesFor, SITE_PAGES, type SitePage } from "./site-pages";
 
 export type SearchLink = Readonly<{ href: string; label: string }>;
 /** What to read first. The first link is the way to all of it. */
-export type SearchAnswer = Readonly<{ kind: "place" | "figure" | "page" | "record"; title: string; lead: string | null; unit: string | null; text: string; source: string | null; links: readonly SearchLink[]; /** The county whose topics to list. */ county?: string }>;
+export type SearchAnswer = Readonly<{ kind: "place" | "figure" | "page" | "record" | "elsewhere"; title: string; lead: string | null; unit: string | null; text: string; source: string | null; links: readonly SearchLink[]; /** The county whose topics to list. */ county?: string }>;
 export type PlaceFound = Readonly<{ href: string; title: string; about: string }>;
 export type SiteSearch = Readonly<{
-  term: string; answer: SearchAnswer | null; places: readonly PlaceFound[]; pages: readonly SitePage[];
+  /** What was typed. */ said: string; /** What was looked for: the same, or with a misspelled subject put right. */ term: string; answer: SearchAnswer | null; places: readonly PlaceFound[]; pages: readonly SitePage[];
   records: readonly DatasetSearchEntry[]; recordCount: number; data: readonly SearchLink[];
   /** A place spelled nearly like the words typed. */ meant: string | null; /** Nothing was found, so the page may show the results for `meant` instead. */ nothing: boolean;
 }>;
@@ -22,16 +25,17 @@ export const RECORDS_PAGE = 40;
 const SHORT = 4;
 
 /** A subject people ask for: the words for it, its section on a county page and, where the map can show it, its topic there. */
-type Subject = Readonly<{ words: string; section: string; name: string; /** What the map says, where it reads the figures live or has none of its own. */ live?: string; map?: readonly [topic: string, shown: string]; page?: string }>;
+type Subject = Readonly<{ words: string; /** Words that only belong to it beside one of its own. */ beside?: string; section: string; name: string; /** What the map says, where it reads the figures live or has none of its own. */ live?: string; map?: readonly [topic: string, shown: string]; page?: string }>;
 const SUBJECTS: readonly Subject[] = [
-  { words: "wheat", section: "county-crops", name: "wheat", map: ["farms", "wheat"], page: "/labs/harvest-since-1866" },
-  { words: "corn maize", section: "county-crops", name: "corn", map: ["farms", "corn"], page: "/labs/harvest-since-1866" },
-  { words: "soybean soy", section: "county-crops", name: "soybeans", map: ["farms", "soybeans"], page: "/labs/harvest-since-1866" },
+  { words: "oil petroleum", beside: "well drill drilling drilled hole", section: "county-topic-ground", name: "oil wells", map: ["ground", "deep"], page: "/labs/black-gold" },
+  { words: "wheat", beside: "harvest crop bushel yield farm grain", section: "county-crops", name: "wheat", map: ["farms", "wheat"], page: "/labs/harvest-since-1866" },
+  { words: "corn maize", beside: "harvest crop bushel yield farm grain", section: "county-crops", name: "corn", map: ["farms", "corn"], page: "/labs/harvest-since-1866" },
+  { words: "soybean soy", beside: "harvest crop bushel yield farm grain", section: "county-crops", name: "soybeans", map: ["farms", "soybeans"], page: "/labs/harvest-since-1866" },
   { words: "crop sorghum milo harvest", section: "county-crops", name: "crops", page: "/labs/harvest-since-1866" },
   { words: "cattle cow beef livestock feedlot", section: "county-cattle", name: "cattle", map: ["farms", "cattle"] },
   { words: "farm farmland farming agriculture", section: "county-farms", name: "farms" },
   { words: "population people resident", section: "county-population", name: "people", map: ["people", "people"] },
-  { words: "job employment employer work", section: "county-jobs", name: "jobs", map: ["people", "jobs"] },
+  { words: "job employment employer work", beside: "farm farming", section: "county-jobs", name: "jobs", map: ["people", "jobs"] },
   { words: "housing home house construction", section: "county-housing", name: "new homes", map: ["people", "homes"] },
   { words: "age older elderly senior", section: "county-age", name: "ages" },
   { words: "income poverty earning wage", section: "county-income", name: "income" },
@@ -49,7 +53,7 @@ const SUBJECTS: readonly Subject[] = [
   { words: "border boundary boundaries", section: "county-history", name: "borders", map: ["history", "borders"] },
 ];
 /** Words that ask, rather than name anything. */
-const FILLER = new Set("a an and about are at by can compare count counties county data did do does each every find for from had has have history how in is kansa kansas ks last latest level list live lives living long many map me most much near new now number of on or output per production record show since the there to today total town city versus vs was water were what when where which who with year years".split(" "));
+const FILLER = new Set("a an and about are at average be been by can change compare could count counties county data did do does each every find for from get go gone got grew grow growing grown had happen happened has have her here his history how i if in is it its kansa kansas ks last latest level list live lives living long many map me median most much my near nearest nearby new now number of on or our output per please production rate record should show since so tell than that the them there these they this to today tomorrow tonight total town city us versus very vs was water we were what when where which who why will with would year years you your".split(" "));
 
 type Town = Readonly<{ kind: "town"; name: string; county: CountyPage; place: CountyPlace; people: number }>;
 type Found = Town | Readonly<{ kind: "county"; name: string; county: CountyPage; people: number }>;
@@ -67,10 +71,10 @@ function places() {
   return named;
 }
 
-type Asked = Readonly<{ places: readonly Found[]; subject: Subject | null; year: number | null; /** Words that are none of these. */ left: readonly string[] }>;
+type Asked = Readonly<{ places: readonly Found[]; subject: Subject | null; year: number | null; /** Words that are none of these. */ left: readonly string[]; /** The words of places with a longer name: in "Fort Scott" nobody asks for forts. */ names: readonly string[] }>;
 /** Takes the words apart: names of places first, then a year, then a subject. */
 export function readSearch(term: string): Asked {
-  const typed = words(term).map(word => word === "saint" ? "st" : word), known = places(), found: Found[] = [], used = new Set<number>();
+  const typed = words(term).map(word => word === "saint" ? "st" : word), known = places(), found: Found[] = [], used = new Set<number>(), names: string[] = [];
   for (let size = Math.min(4, typed.length); size > 0; size--) for (let at = 0; at + size <= typed.length; at++) {
     if (typed.slice(at, at + size).some((_, i) => used.has(at + i))) continue;
     const options = known.get(typed.slice(at, at + size).join(" ")), next = typed[at + size];
@@ -78,14 +82,51 @@ export function readSearch(term: string): Asked {
     // "Wichita" is the city, "Wichita County" the county. A name that is also a subject, or an everyday word, is only a place with "county" after it.
     const county = /^(?:county|co)$/.test(next ?? "") ? options.find(item => item.kind === "county") : undefined;
     if (!county && size === 1 && (FILLER.has(typed[at]) || SUBJECTS.some(subject => subject.words.split(" ").includes(stem(typed[at]))))) continue;
+    if (size > 1) names.push(...typed.slice(at, at + size));
     found.push(county ?? options[0]); for (let i = at; i < at + size + (county ? 1 : 0); i++) used.add(i);
   }
   const rest = typed.filter((_, at) => !used.has(at)), year = rest.map(Number).find(value => Number.isInteger(value) && value >= 1850 && value <= 2100) ?? null;
-  const subject = SUBJECTS.find(item => rest.some(word => item.words.split(" ").includes(stem(word)))) ?? null;
-  const said = new Set(subject?.words.split(" "));
+  // The subject that leaves the fewest words unread: "farm jobs" are jobs.
+  const unread = (item: Subject) => rest.filter(word => !`${item.words} ${item.beside ?? ""}`.split(" ").includes(stem(word))).length;
+  const subject = SUBJECTS.filter(item => rest.some(word => item.words.split(" ").includes(stem(word)))).sort((a, b) => unread(a) - unread(b))[0] ?? null;
+  const said = new Set([...(subject?.words.split(" ") ?? []), ...(subject?.beside?.split(" ") ?? [])]);
   // The Kansas River is a river, not all of Kansas.
   const river = rest.some((word, at) => word === "kansas" && /^rivers?$/.test(rest[at + 1] ?? ""));
-  return { places: found, subject, year, left: river ? ["kansas river"] : rest.filter(word => word !== String(year) && !FILLER.has(word) && !FILLER.has(stem(word)) && !said.has(stem(word))) };
+  return { places: found, subject, year, names, left: river ? ["kansas river"] : rest.filter(word => word !== String(year) && !FILLER.has(word) && !FILLER.has(stem(word)) && !said.has(stem(word))) };
+}
+
+const stems = (text: string) => words(text).map(stem);
+let phrases: { topic: Topic; say: string[] }[] | undefined;
+type Everyday = Readonly<{ topic: Topic; /** How many words of it were typed. */ size: number; /** The places named, apart from the topic's own words. */ places: readonly Found[]; /** True when nothing else was typed but places, years, subjects and small words. */ whole: boolean }>;
+/** The everyday topic whose words were all typed, in any order. The one with the most words wins. */
+export function everyday(term: string): Everyday | null {
+  phrases ??= SEARCH_TOPICS.flatMap(topic => topic.says.map(say => ({ topic, say: stems(say) }))).sort((a, b) => b.say.length - a.say.length);
+  const { names } = readSearch(term), known = places();
+  // "Hays" is a town, not hay, and a town's own name is no topic.
+  const typed = words(term), free = typed.filter(word => !names.includes(word) && (stem(word) === word || !known.has(word))).map(stem);
+  const found = known.has(key(term)) && !phrases.some(({ say }) => say.join(" ") === key(term)) ? undefined : phrases.find(({ say }) => say.every(word => free.includes(word)));
+  if (!found) return null;
+  const rest = readSearch(typed.filter(word => !found.say.includes(stem(word))).join(" "));
+  return { topic: found.topic, size: found.say.length, places: rest.places, whole: !rest.left.length };
+}
+/** The middle of a town. A county is as good as its largest town. */
+function spotOf(found: Found): Spot {
+  const county = found.county.name.replace(/ County$/, ""), towns = (spots as [string, string, string, number, number, number][]).filter(row => row[2] === county).sort((a, b) => b[5] - a[5]);
+  const town = (found.kind === "town" && towns.find(row => row[0] === found.name)) || towns[0];
+  return { name: town?.[0] ?? found.county.name, county: found.county.name, slug: found.county.slug, at: town ? [town[3], town[4]] : found.county.center };
+}
+function topicAnswer({ topic, places: [found] }: Everyday): SearchAnswer {
+  const near = found && topic.near?.(spotOf(found)), own = found && !near ? [{ href: `/counties/${found.county.slug}`, label: `Open ${found.county.name}` }] : [];
+  return { kind: topic.elsewhere ? "elsewhere" : "page", title: topic.title, lead: null, unit: null, text: topic.text, source: topic.source ?? null, links: [...(near ? [near] : []), ...topic.links.filter(link => !near || link.href.split("&c=")[0] !== near.href.split("&c=")[0]), ...own].slice(0, 3) };
+}
+
+/** "When was Topeka founded": the site has the day each county was created, and no town's. */
+function founding(found: Found): SearchAnswer {
+  const { county } = found, town = found.kind === "town", created = historyDate(countyHistory(county.fips)!.created);
+  return { kind: town ? "elsewhere" : "figure", title: town ? `We don’t have ${found.name}’s founding date` : `When ${county.name} was created`, lead: town ? null : created, unit: null,
+    text: town ? `${county.name}, where it stands, was created ${created}. The Kansas Historical Society has the history of each county and its towns.` : "The day the county was created, in the atlas of county boundaries.",
+    source: APPROVED_DATASETS.find(row => row.section === "county-history")!.sources[0].title,
+    links: [{ href: `/counties/${county.slug}#county-history`, label: `History of ${county.name}` }, ...(town ? [{ href: "https://www.kansashistory.gov/p/kansas-counties/11304", label: "Kansas Historical Society" }] : []), { href: "/county-family-tree", label: titleOf("/county-family-tree") }] };
 }
 
 const titleOf = (href: string) => SITE_PAGES.find(page => page.href === href)!.title;
@@ -111,7 +152,7 @@ function figure(subject: Subject, county: CountyPage | null, asked: number | nul
   if (county) {
     const links = [{ href: `/counties/${county.slug}#${subject.section}`, label: `More on ${subject.name} in ${county.name}` }, picture], value = table.by[county.fips][at], title = `${look.label} in ${county.name}`;
     if (missing || value === null) return { ...base, title, lead: "No figure", unit: missing ? `for ${asked}` : `for ${year}`, text: missing ? `These records run from ${table.years[0]} to ${table.years.at(-1)}.` : look.after && year > look.after.year ? look.after.none : "Nothing was published for this county that year. That does not mean zero.", links };
-    return { ...base, title, lead: look.say(value), text: standing(county.fips, { shown: shown!, table, at }), links };
+    return { ...base, title, lead: look.say(value), text: [standing(county.fips, { shown: shown!, table, at }), shown === "quakes" && asked === null ? APPROVED_DATASETS.find(row => row.section === subject.section)!.fact(county.fips) : null].filter(Boolean).join(" "), links };
   }
   const links = [picture, ...(subject.page ? [{ href: subject.page, label: titleOf(subject.page) }] : [])], title = `${look.label} in Kansas`;
   if (missing) return { ...base, title, lead: "No figure", unit: `for ${asked}`, text: `These records run from ${table.years[0]} to ${table.years.at(-1)}.`, links };
@@ -156,21 +197,45 @@ function nearest(term: string, most: number): string | null {
   return best?.text ?? null;
 }
 
+let known: Set<string> | undefined, subjectWords: string[] | undefined;
+/** The words typed with a misspelled subject put right ("wheet" is wheat), or null. Only for a word the site uses nowhere, one letter off. */
+function respelled(term: string): string | null {
+  known ??= new Set([...FILLER, ...[...places().keys()].flatMap(name => name.split(" ")), ...SITE_PAGES.flatMap(page => stems(`${page.title} ${page.about}`))]);
+  subjectWords ??= [...new Set([...SUBJECTS.flatMap(subject => subject.words.split(" ")), ...SEARCH_TOPICS.flatMap(topic => topic.says.flatMap(stems))])].filter(word => word.length > 3);
+  let changed = false;
+  const typed = words(term).map(word => {
+    const own = stem(word); if (own.length < 4 || /\d/.test(own) || known!.has(word) || known!.has(own) || subjectWords!.includes(own) || matchDatasets(word).length) return word;
+    const room = own.length > 7 ? 2 : 1, best = subjectWords!.map(want => ({ want, off: apart(own, want) })).filter(({ want, off }) => off <= room && want[0] === own[0]).sort((a, b) => a.off - b.off)[0];
+    // A town one letter off has the first claim: "Pittsberg" is a place.
+    if (!best || [...places().keys()].some(name => apart(word, name) <= Math.min(best.off, 1))) return word;
+    changed = true; return best.want;
+  });
+  return changed ? typed.join(" ") : null;
+}
+
 const same = (a: string, b: string) => { const plain = (text: string) => words(text).filter(word => word !== "the").map(stem).join(" "); return plain(a) === plain(b); };
 
 /** Everything one search shows. `listed` asks for one page of the full list of records instead of the first few. */
 export function siteSearch(typed: string, listed: number | null = null): SiteSearch {
   const term = typed.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MOST_TYPED);
-  if (!words(term).length) return { term, answer: null, places: [], pages: [], records: [], recordCount: 0, data: [], meant: null, nothing: true };
+  if (!words(term).length) return { said: term, term, answer: null, places: [], pages: [], records: [], recordCount: 0, data: [], meant: null, nothing: true };
+  const fixed = respelled(term); if (fixed) return { ...siteSearch(fixed, listed), said: term };
+  const exact = matchDatasets(term), typedWords = words(term), everydayWords = everyday(term);
+  // "Coal Valley" and "School Creek" are names. Only the very words of a topic come before them.
+  const record = exact.some(row => (row.kind === "place" || row.kind === "water") && (key(row.title) === key(term) || (typedWords.length > 1 && words(row.title).join(" ").startsWith(typedWords.join(" ")))));
+  const topic = record && everydayWords?.size !== typedWords.length ? null : everydayWords; if (topic?.topic.as && topic.whole) return { ...siteSearch([topic.topic.as, ...topic.places.map(found => found.name)].join(" "), null), said: term, term, records: [], recordCount: 0 };
   const asked = readSearch(term), { subject, year, left } = asked, [first, second] = asked.places, clear = !left.length;
-  const useful = words(term).map(stem).filter(word => !FILLER.has(word)), phrase = words(term).join(" ");
+  const useful = words(term).map(stem).filter(word => !FILLER.has(word)), sought = left[0] === "kansas river" ? "kansas river" : term, phrase = words(sought).join(" ");
   // Rows whose name starts with exactly what was typed come before the rest.
-  const matches = matchDatasets(term).map((row, at) => ({ row, at, off: words(row.title).join(" ").startsWith(phrase) ? 0 : 1 })).sort((a, b) => a.off - b.off || a.at - b.at).map(({ row }) => row), named = SITE_PAGES.find(page => page.href !== "/knowledge" && same(page.title, term));
+  const matches = (sought !== term ? matchDatasets(sought) : exact.length || !useful.length || left.length ? exact : matchDatasets(useful.join(" "))).map((row, at) => ({ row, at, off: words(row.title).join(" ").startsWith(phrase) ? 0 : 1 })).sort((a, b) => a.off - b.off || a.at - b.at).map(({ row }) => row), named = SITE_PAGES.find(page => page.href !== "/knowledge" && same(page.title, term));
   let pages = pagesFor(term, 5);
 
   let answer: SearchAnswer | null = null, two: SearchLink | null = null;
   if (first && second && first.county !== second.county) two = { href: `/compare?what=places&county=${first.county.fips}&with=${second.county.fips}`, label: `Compare ${first.county.name} and ${second.county.name}` };
   if (named && !(subject?.map && words(term).length === 1)) answer = pageAnswer(named);
+  else if (first && left.length && left.every(word => /^(?:found|founded|created|create|formed|established|settled|incorporated|begin|began|start|started|old)$/.test(word)) && !subject) answer = founding(first);
+  // Everyday words come before a subject when they say more than its name: "wheat prices", "1951 flood".
+  else if (topic?.whole && !topic.topic.as && !(subject && clear && topic.size === 1 && !topic.topic.elsewhere)) answer = topicAnswer(topic);
   else if (clear && two) answer = { kind: "page", title: `${first.county.name} and ${second.county.name}`, lead: null, unit: null, text: `${[first, second].some(item => item.kind === "town") ? `Figures are by county: ${[first, second].filter(item => item.kind === "town").map(item => `${item.name} is in ${item.county.name}`).join(", and ")}.` : "See the two side by side, with the same figures for each."}`, source: null, links: [two, ...asked.places.slice(0, 2).map(({ county }) => ({ href: `/counties/${county.slug}`, label: `Open ${county.name}` }))] };
   else if (clear && first?.kind === "town" && year === null && subject?.section === "county-population") answer = placeAnswer(first);
   else if (clear && subject && !(subject.live && year !== null && subject.name !== "water")) {
@@ -193,13 +258,14 @@ export function siteSearch(typed: string, listed: number | null = null): SiteSea
   if (!answer && !rowFirst && pages[0] && inName(pages[0]) && !matches.some(row => row.kind !== "topic" && row.kind !== "dataset" && same(row.title, term))) answer = pageAnswer(pages[0]);
   const lead = !answer ? byName : undefined;
   if (lead) answer = recordAnswer(lead);
-  const set = !answer ? matches.find(row => row.kind === "dataset") : undefined;
+  if (!answer && topic && !topic.topic.as) answer = topicAnswer(topic);
+  const set = !answer ? matches.find(row => row.kind === "dataset") ?? (clear && !first && year === null ? matchDatasets("").find(row => row.id === `dataset:${subject?.section}`) : undefined) : undefined;
   if (set) answer = { kind: "page", title: set.title.replace(/ dataset$/, ""), lead: null, unit: set.years, text: set.summary, source: set.sources.map(source => source.title).join("; "), links: [{ href: `/datasets?set=${set.id.slice("dataset:county-".length)}`, label: "Download the figures" }, { href: "/counties", label: "Choose a county" }] };
   if (!answer && !pages.length && first && left.length) pages = pagesFor(left.join(" "), 5);
   if (!answer && pages[0]) answer = pageAnswer(pages[0]);
   if (!answer && first) answer = placeAnswer(first);
 
-  const shownPages = pages.filter(page => !answer?.links.some(link => link.href === page.href)).slice(0, SHORT);
+  const shownPages = pages.filter(page => !answer?.links.some(link => link.href.split("#")[0] === page.href)).slice(0, SHORT);
   const here = first ? [...new Set([...places().get(key(first.kind === "county" ? first.name.replace(/ County$/, "") : first.name)) ?? []])] : [];
   // Other places by name. Wheat is a crop first, so Wheaton stays out of it.
   const found = subject && !first ? [] : matches.filter(row => (row.kind === "county" || row.kind === "place") && row !== lead && words(row.title).map(stem).some(word => useful.some(want => word.startsWith(want))));
@@ -213,7 +279,7 @@ export function siteSearch(typed: string, listed: number | null = null): SiteSea
   const sets = new Set([...(subject ? [subject.section] : []), ...matches.filter(row => row.kind === "dataset").map(row => row.id.slice("dataset:".length))]);
   const data = APPROVED_DATASETS.filter(row => sets.has(row.section)).slice(0, 3).map(row => ({ href: `/datasets?set=${row.section.replace("county-", "")}`, label: row.topic }));
   const nothing = !answer && !shownPlaces.length && !records.length && !shownPages.length;
-  return { term, answer, places: shownPlaces, pages: shownPages, records: listed === null ? telling.slice(0, SHORT) : records.slice(listed * RECORDS_PAGE, (listed + 1) * RECORDS_PAGE), recordCount: records.length, data, nothing,
+  return { said: term, term, answer, places: shownPlaces, pages: shownPages, records: listed === null ? telling.slice(0, SHORT) : records.slice(listed * RECORDS_PAGE, (listed + 1) * RECORDS_PAGE), recordCount: records.length, data, nothing,
     // "Wheat production" is not Protection, Kansas: once something was found, only a one-letter slip is worth asking about.
-    meant: nothing ? nearest(term, 2) : left.length > 0 && !matches.length && !named ? nearest(term, 1) : null };
+    meant: nothing ? nearest(term, 2) : left.length > 0 && !matches.length && !named && !topic ? nearest(term, 1) : null };
 }

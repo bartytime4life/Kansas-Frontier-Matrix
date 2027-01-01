@@ -21,7 +21,7 @@ function Answer({ answer }: { answer: SearchAnswer }) {
     {answer.lead && <p className={styles.lead}>{answer.lead}</p>}
     {answer.unit && <p className={styles.unit}>{answer.unit}</p>}
     <p>{answer.text}</p>
-    <div className={styles.links}>{answer.links.map((link, i) => <Link key={link.href} href={link.href} prefetch={false} className={i ? styles.second : styles.first}>{link.label}</Link>)}</div>
+    <div className={styles.links}>{answer.links.map((link, i) => link.href.startsWith("https://") ? <a key={link.href} href={link.href} className={i ? styles.second : styles.first}>{link.label}</a> : <Link key={link.href} href={link.href} prefetch={false} className={i ? styles.second : styles.first}>{link.label}</Link>)}</div>
     {answer.county && <nav className={styles.topics} aria-label={`Topics in ${answer.title}`}>{TOPICS.map(topic => <Link key={topic} href={`/counties/${answer.county}#county-topic-${topic}`} prefetch={false}>{topic[0].toUpperCase() + topic.slice(1)}</Link>)}</nav>}
     {answer.source && <p className={styles.source}>Source: {answer.source}</p>}
   </section>;
@@ -31,7 +31,7 @@ export default async function SearchPage({ searchParams }: Query) {
   const query = await searchParams, typed = one(query.term), asked = /^[1-9]\d{0,2}$/.test(one(query.records)) ? Number(one(query.records)) : 0;
   let result = siteSearch(typed, asked ? asked - 1 : null);
   // A place is put in for the words typed only when they found nothing. Otherwise it is a question under the results they did find.
-  const meant = result.nothing ? result.meant : null, maybe = result.nothing ? null : result.meant, said = result.term;
+  const meant = result.nothing ? result.meant : null, maybe = result.nothing ? null : result.meant, said = result.said, fixed = result.term !== said && !result.nothing ? result.term : null;
   if (meant) result = siteSearch(meant);
   const { term, answer, places, pages, records, recordCount, data } = result, list = asked > 0 && !meant, last = Math.ceil(recordCount / RECORDS_PAGE);
   const nothing = Boolean(said) && !answer && !places.length && !pages.length && !recordCount && !data.length;
@@ -44,6 +44,7 @@ export default async function SearchPage({ searchParams }: Query) {
     {!said && <><p className={styles.examples}>Try {EXAMPLES.map(example => <Link key={example} href={at(example)} prefetch={false}>{example}</Link>)}</p>
       <p>Or look through <Link href="/all-pages">all the pages</Link> or <Link href="/datasets">all the data</Link>.</p></>}
     {meant && <p role="status" className={styles.note}>Nothing matches “{said}”. These are the results for <strong>{meant}</strong>.</p>}
+    {fixed && <p role="status" className={styles.note}>These are the results for <strong>{fixed}</strong>.</p>}
     {maybe && !list && <p className={styles.note}>Did you mean <Link href={at(maybe)} prefetch={false}>{maybe}</Link>?</p>}
     {nothing && <div role="status" className={styles.note}><p>Nothing matches “{said}”.</p><p>Try fewer words, or a county, town, river, crop or year. You can also look through <Link href="/counties">the counties</Link> or <Link href="/all-pages">all the pages</Link>.</p></div>}
     {list ? recordCount > 0 && <section className={styles.group}>
