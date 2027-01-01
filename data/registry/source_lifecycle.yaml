@@ -23,11 +23,14 @@
 #
 # action_status values: none, open, done
 #
+# yearly_tables, at the end of this file, is the calendar of the next year of
+# each yearly table: what we hold, what comes next, and when to look for it.
+#
 # Every date is a calendar date (YYYY-MM-DD). checked_on is the last time a
 # person or Claude confirmed the entry against the publisher's own page.
 
 schema_version: 1
-updated: "2026-12-23"
+updated: "2027-01-01"
 warn_days: 60
 
 sources:
@@ -289,3 +292,159 @@ sources:
     replacement: The rebuilt GLO Records site; old deep links do not carry over
     action_status: none
     checked_on: "2026-12-21"
+
+# The next year of each yearly table, soonest first. Released versions stay as
+# they are: a new year is a new version, and old downloads keep working.
+#
+# last_year     the newest year the released table holds
+# next_year     the year that comes next. Add it only when it is final: no
+#               forecasts and no part-years
+# look_on       the day to look for it
+# date_basis    published   the publisher names this day or month
+#               usual       when it came out last time; no date is given yet
+#               none        nobody gives a date; this is our own reminder
+# dates_page    where the publisher says so
+# source        an id from the list above, where there is one
+#
+# Not listed: census counts (towns, old counties) and the 2022 Census of
+# Agriculture, which are not yearly.
+yearly_tables:
+  - table: kansas-county-income
+    title: Income and poverty by county
+    source: census-www2-files
+    last_year: 2024
+    next_year: 2025
+    look_on: "2026-12-10"
+    date_basis: published
+    dates_page: https://www.census.gov/programs-surveys/saipe/newsroom/updates.html
+    note: "Out now: the 2025 files are on the Census Bureau's server. The 2026 figures are planned for December 2027."
+    checked_on: "2027-01-01"
+  - table: kansas-county-climate
+    title: Temperature, rain and drought by county
+    source: noaa-nclimdiv-current
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-01-08"
+    date_basis: usual
+    dates_page: https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/
+    note: "The January edition is the first with a whole 2026. NOAA recalculates older years in every edition, so compare them."
+    checked_on: "2027-01-01"
+  - table: kansas-statewide-crops
+    title: Statewide wheat, corn, sorghum and soybeans
+    source: nass-quickstats-bulk
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-01-12"
+    date_basis: published
+    dates_page: https://www.nass.usda.gov/Publications/Reports_By_Release_Day/index.php
+    note: "Crop Production Annual Summary, noon Eastern. Until then the corn, sorghum and soybean figures for 2026 are forecasts. The harvest ledger on the website takes the same figures."
+    checked_on: "2027-01-01"
+  - table: kansas-county-earthquakes
+    title: Earthquakes by county
+    source: usgs-comcat-fdsn
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-02-01"
+    date_basis: none
+    dates_page: https://earthquake.usgs.gov/fdsnws/event/1/
+    note: "The catalog is live and 2026 is over. Waiting a month lets USGS finish reviewing December."
+    checked_on: "2027-01-01"
+  - table: kansas-county-jobs
+    title: Jobs by county and industry
+    source: census-www2-files
+    last_year: 2023
+    next_year: 2024
+    look_on: "2027-02-01"
+    date_basis: none
+    dates_page: https://www.census.gov/programs-surveys/cbp.html
+    note: "The 2023 figures came out on June 26, 2025. On January 1, 2027, the 2024 files were not up and no date was given. Look again each month."
+    checked_on: "2027-01-01"
+  - table: kansas-state-well-levels
+    title: Water wells, winter readings by the state
+    last_year: 2026
+    next_year: 2027
+    look_on: "2027-02-28"
+    date_basis: usual
+    dates_page: https://geohydro.kgs.ku.edu/geohydro/wizard/
+    note: "The Kansas Geological Survey measures in January and puts the readings up within weeks. How to add a winter: the README of data/kansas-state-well-levels-v1 on the website branch."
+    checked_on: "2027-01-01"
+  - table: kansas-county-crops
+    title: Crops by county
+    source: nass-quickstats-bulk
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-03-05"
+    date_basis: usual
+    dates_page: https://www.nass.usda.gov/Publications/Reports_By_Release_Day/index.php
+    note: "In 2026 winter wheat came out on March 5 and corn, sorghum and soybeans on May 5. Add the year once, after all four are out."
+    checked_on: "2027-01-01"
+  - table: kansas-county-population-estimates
+    title: People by county
+    source: census-www2-files
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-03-31"
+    date_basis: published
+    dates_page: https://www.census.gov/programs-surveys/popest/about/schedule.html
+    note: "The Census Bureau says March 2027, with no day. Each vintage replaces every year back to 2020, so compare them."
+    checked_on: "2027-01-01"
+  - table: kansas-river-flow
+    title: River flow by water year
+    source: usgs-waterdata-ogcapi-v0
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-04-01"
+    date_basis: none
+    dates_page: https://waterdata.usgs.gov/
+    note: "Water year 2026 is in the files but waits for the charts until USGS has approved it at most gauges. In December 2026 it had for about a quarter."
+    checked_on: "2027-01-01"
+  - table: kansas-county-storms
+    title: Storm records by county
+    source: noaa-storm-events-csv
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-04-15"
+    date_basis: usual
+    dates_page: https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/
+    note: "NOAA adds each month about three months later, so December 2026 should be in by April."
+    checked_on: "2027-01-01"
+  - table: kansas-county-housing-permits
+    title: New homes permitted by county
+    source: census-www2-files
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-05-03"
+    date_basis: published
+    dates_page: https://www.census.gov/construction/bps/schedule.html
+    note: "Yearly figures come out on the first workday of May."
+    checked_on: "2027-01-01"
+  - table: kansas-county-cattle
+    title: Cattle on hand on January 1 by county
+    source: nass-quickstats-bulk
+    last_year: 2026
+    next_year: 2027
+    look_on: "2027-05-12"
+    date_basis: usual
+    dates_page: https://www.nass.usda.gov/Publications/Reports_By_Release_Day/index.php
+    note: "The 2026 county counts came out on May 12."
+    checked_on: "2027-01-01"
+  - table: kansas-county-age
+    title: Age groups by county
+    source: census-www2-files
+    last_year: 2025
+    next_year: 2026
+    look_on: "2027-06-30"
+    date_basis: published
+    dates_page: https://www.census.gov/programs-surveys/popest/about/schedule.html
+    note: "The Census Bureau says June 2027, with no day. The website shows ages and head counts for the same July, so release both before moving either."
+    checked_on: "2027-01-01"
+  - table: kansas-county-health-insurance
+    title: Health insurance by county
+    source: census-www2-files
+    last_year: 2024
+    next_year: 2025
+    look_on: "2027-08-06"
+    date_basis: usual
+    dates_page: https://www.census.gov/programs-surveys/sahie.html
+    note: "The 2024 figures came out on August 6, 2026."
+    checked_on: "2027-01-01"
