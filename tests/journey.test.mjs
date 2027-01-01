@@ -39,7 +39,7 @@ test('every chapter draws every county at every step, up to the released years',
         assert.doesNotMatch(frame.values[fips], /NaN|undefined|null/, id);
       }
     }
-    const steps = { nations: data.treatyDates.length, lines: 36, rush: 8, dust: 11, flood: 5, wells: 55, storms: 8, split: 46 };
+    const steps = { nations: data.treatyDates.length, lines: 36, rush: 8, dust: 11, flood: 5, wells: 66, storms: 8, split: 46 };
     assert.equal(keys.size, steps[id] ?? 1, id);
   }
   assert.equal(model.frameAt(data, 'split', 1).when, String(data.growthYears[1]));
@@ -51,7 +51,7 @@ test('a county without a figure is gray and says so, and falling wells hang belo
   assert.equal(finney.census[0], null);
   assert.equal(first.colors['20055'], model.NO_DATA); assert.equal(first.values['20055'], 'no count');
   const wells = model.frameAt(data, 'wells', 1);
-  assert.ok(wells.heights['20055'] < -100); assert.equal(wells.values['20055'], 'down 90 feet');
+  assert.ok(wells.heights['20055'] < -100); assert.equal(wells.values['20055'], 'down 113 feet');
   const split = model.frameAt(data, 'split', 1);
   for (const county of data.counties) if (county.people[1] < county.people[0] * 0.98) assert.ok(split.heights[county.fips] < 0, county.name);
 });
@@ -60,7 +60,7 @@ test('the story figures match the tables they come from', () => {
   const text = Object.fromEntries(model.chapters(data).map(story => [story.id, story.text]));
   assert.match(text.rush, /103,116 people in 1860 and 1,880,999 in 1930\..*68 of the 105/);
   assert.match(text.split, /26% after 1980, to about 2,977,000 people\. But 77 of the 105/);
-  assert.match(text.wells, /Stanton County the middle well fell about 146 feet/);
+  assert.match(text.wells, /Haskell County the middle well fell about 173 feet/);
   assert.match(text.ground, /Montgomery County averages about 830 feet.*Greeley County, on the Colorado line, averages about 3,670/);
   // "By 1953 the rivers were low again": most gauged counties ran under their usual year.
   const share = year => data.counties.map(county => county.rivers?.[year - model.FLOOD[0]] ?? null).filter(value => value !== null).sort((a, b) => a - b);

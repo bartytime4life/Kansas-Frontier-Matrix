@@ -75,7 +75,7 @@ export function findings({ surface, below, feet, lon, lat, chosen }: { surface: 
   if (well && well.miles <= MILES) {
     const [, , depth, site] = below.wells[well.index];
     out.push({ layer: "water", index: well.index, big: depth < 0 ? "Water at the surface" : `${number(Math.round(depth))} feet to water`, small: `in the ${chosen?.layer === "water" ? "well you touched" : "nearest measured well"}, winter ${below.winter}, ${away(well.miles)}`,
-      ...(depth < 0 ? { note: "Water stood above the ground in this well." } : {}), link: { href: `https://waterdata.usgs.gov/monitoring-location/${site}/`, label: "USGS well record" } });
+      ...(depth < 0 ? { note: "Water stood above the ground in this well." } : {}), link: { href: `https://geohydro.kgs.ku.edu/geohydro/wizard/wizardwelldetail.cfm?usgs_id=${site.slice(site.indexOf("-") + 1)}`, label: "State well record" } });
   } else out.push({ layer: "water", index: null, big: "Dark here", small: `No well within ${MILES} miles was measured in winter ${below.winter}.`, link: null });
   if (quake && quake.miles <= MILES) {
     const [, , km, magnitude, date, id] = below.quakes[quake.index];

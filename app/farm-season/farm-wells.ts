@@ -4,7 +4,7 @@ import table from "./wells.generated.json";
 
 type Well = { site: string; /** How many wells here were measured long enough; 0 when none was. */ of: number; depth: (number | null)[] };
 const WELLS = table.counties as unknown as Record<string, Well>;
-export const WELL_YEARS = table.source.years as [number, number], WINTERS_NEEDED = table.source.long;
+export const WELL_YEARS = table.source.years as [number, number], WINTERS_NEEDED = table.source.long, FEDERAL_LAST = table.source.federalLast;
 /** Shown until a visitor picks a county. */
 const FIRST_COUNTY = "finney";
 

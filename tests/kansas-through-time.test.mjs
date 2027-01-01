@@ -161,13 +161,13 @@ test('the rivers layer shows each county’s gauges against their own medians, a
 
 test('the groundwater layer shows each county’s wells against their 1960s levels, and leaves counties without one gray', () => {
   const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging } = explorer.exports;
-  assert.deepEqual(data.groundwaterYears, [1961, 2015]);
+  assert.deepEqual(data.groundwaterYears, [1961, 2025], 'the slider ends with the last whole year'); assert.equal(data.groundwaterFederalLast, 2015);
   assert.deepEqual(data.groundwaterReference, [1961, 1970]);
   assert.equal(Object.keys(data.groundwater).length, data.counties.filter(county => groundwater.countyGroundwater(county.fips)?.change).length);
-  assert.deepEqual(data.groundwater['20187'], groundwater.countyGroundwater('20187').change);
+  assert.deepEqual(data.groundwater['20187'], groundwater.countyGroundwater('20187').change.slice(0, -1));
   assert.equal(valueAt(data, 'groundwater', '20187', 2015).period, 'winter 2015');
   assert.equal(valueAt(data, 'groundwater', '20187', 1960), null);
-  assert.equal(valueAt(data, 'groundwater', '20187', 2016), null, 'no winter after statewide coverage ended');
+  assert.equal(valueAt(data, 'groundwater', '20187', 2026), null, 'no winter past the slider');
   const empty = data.counties.find(county => !data.groundwater[county.fips]);
   assert.equal(valueAt(data, 'groundwater', empty.fips, 2015).value, null);
   const layer = LAYERS.find(item => item.id === 'groundwater');
@@ -177,8 +177,9 @@ test('the groundwater layer shows each county’s wells against their 1960s leve
   assert.equal(format('groundwater', -154.2), 'fell 154 ft'); assert.equal(format('groundwater', 2), 'rose 2 ft'); assert.equal(format('groundwater', 0.4), 'within 1 ft');
   assert.equal(format('groundwater', null), 'No reference well');
   assert.ok(isDiverging('groundwater'));
-  assert.equal(data.groundwaterMedians.length, 55);
-  assert.ok(data.groundwaterMedians.at(-1) < data.groundwaterMedians[0], 'the median county’s water table is lower in 2015 than in 1961');
+  assert.equal(data.groundwaterMedians.length, 65);
+  for (let i = 55; i < 65; i += 1) assert.ok(Math.abs(data.groundwaterMedians[i] - data.groundwaterMedians[i - 1]) < 5, 'fewer counties after 2015 do not look like a fall');
+  assert.ok(data.groundwaterMedians.at(-1) < data.groundwaterMedians[0], 'the median county’s water table is lower in 2025 than in 1961');
   let tree = draw(explorer, { data, map: time.THROUGH_TIME_MAP, stories: stories.KANSAS_STORIES });
   findNode(tree, node => node.type === 'button' && /^Groundwater/.test(text(node))).props.onClick();
   tree = draw(explorer, { data, map: time.THROUGH_TIME_MAP, stories: stories.KANSAS_STORIES });

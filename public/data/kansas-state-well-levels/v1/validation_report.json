@@ -1,0 +1,46 @@
+{
+  "dataset_id": "kansas-state-well-levels",
+  "version": "v1",
+  "retrieved": "2027-01-01",
+  "source": "https://geohydro.kgs.ku.edu/geohydro/wizard/",
+  "terms": "https://www.kgs.ku.edu/General/copyright.html",
+  "credit": "The source of this material is the Kansas Geological Survey website at http://www.kgs.ku.edu/. All Rights Reserved.",
+  "winters": [
+    2016,
+    2026
+  ],
+  "base_winters": [
+    2011,
+    2015
+  ],
+  "agree_within_ft": 1,
+  "wells": 2138,
+  "wells_with_base": 2122,
+  "well_winters": 18959,
+  "wells_per_winter": {
+    "2016": 2097,
+    "2017": 1962,
+    "2018": 1771,
+    "2019": 1692,
+    "2020": 1694,
+    "2021": 1687,
+    "2022": 1684,
+    "2023": 1587,
+    "2024": 1619,
+    "2025": 1598,
+    "2026": 1568
+  },
+  "compared": {
+    "well_winters_in_both_records": 111090,
+    "within_agree_ft": 110407
+  },
+  "wells_left_out": {
+    "no_shared_winter": 15,
+    "records_disagree": 16
+  },
+  "notes": [
+    "Depth to water is in feet below land surface. A larger number means the water is further down.",
+    "Only wells that are also in Kansas groundwater levels v1 are here, under the same site_id.",
+    "The names of well owners, and remarks about wells, were left out."
+  ]
+}

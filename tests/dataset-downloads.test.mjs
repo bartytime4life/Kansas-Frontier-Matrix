@@ -38,7 +38,7 @@ test('each file is served with the size and checksum the page shows', async () =
     assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256, file.href);
   }
   for (const row of datasets) {
-    const sums = await readFile(`public${row.checksums}`, 'utf8');
+    const sums = (await Promise.all(row.checksums.map(href => readFile(`public${href}`, 'utf8')))).join('\n');
     for (const file of row.files) assert.ok(sums.includes(file.sha256), file.href);
   }
 });

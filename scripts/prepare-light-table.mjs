@@ -1,6 +1,6 @@
 // Packs the records behind /light-table into small files the browser reads:
 //   surface: every Kansas place with a 2020 census count
-//   below:   every well measured in the latest winter with statewide coverage, and every catalogued earthquake
+//   below:   every well read in the latest winter on record (the state's readings after winter 2015), and every catalogued earthquake
 //   people:  every place's count at each census back to 1900, and wells: every well's winter depth since 1961, for the
 //            years to play; loaded only then
 //   rivers:  the named rivers of data/lab-sources/light-table-paths, as drawn there
@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { parseCsv } from './prepare-county-history.mjs';
+import { readStateWells } from './prepare-kansas-groundwater.mjs';
 
 export const OUT = 'public/data/light-table';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -31,7 +32,9 @@ export async function buildLightTable() {
   const wells = await release('data/kansas-groundwater-levels-v1', ['wells.csv', 'winter_levels.csv', 'validation_report.json']);
   const quakes = await release('data/kansas-county-earthquakes-v1', ['county_earthquakes.csv', 'validation_report.json']);
   const place = new Map(towns['places.csv'].map(row => [row.place_id, row])), well = new Map(wells['wells.csv'].map(row => [row.site_id, row]));
-  const census = Math.max(...towns['place_population.csv'].map(row => Number(row.year))), winter = wells['validation_report.json'].full_coverage_winters[1];
+  const census = Math.max(...towns['place_population.csv'].map(row => Number(row.year))), state = await readStateWells(), winter = state.report.winters[1], federalLast = wells['validation_report.json'].full_coverage_winters[1];
+  // After the federal record, the state's readings of the same wells.
+  const levels = [...wells['winter_levels.csv'].filter(row => Number(row.winter) <= federalLast), ...state.levels];
   const surface = { format: 'kfm-light-table-surface-v1', census, uncounted: 0, towns: [] };
   for (const row of towns['place_population.csv']) {
     if (Number(row.year) !== census) continue;
@@ -40,7 +43,7 @@ export async function buildLightTable() {
     surface.towns.push([places(at.longitude), places(at.latitude), Number(row.population), at.name, at.gnis_id]);
   }
   const below = { format: 'kfm-light-table-below-v1', winter, years: quakes['validation_report.json'].years, wells: [], quakes: [] };
-  for (const row of wells['winter_levels.csv']) {
+  for (const row of levels) {
     if (Number(row.winter) !== winter) continue;
     const at = well.get(row.site_id);
     below.wells.push([places(at.longitude), places(at.latitude), round(row.depth_ft, 1), row.site_id]);
@@ -61,7 +64,7 @@ export async function buildLightTable() {
     people.places.push([places(at.longitude), places(at.latitude), at.name, row]);
   }
   const [first] = wells['validation_report.json'].full_coverage_winters, readings = new Map();
-  for (const row of wells['winter_levels.csv']) {
+  for (const row of levels) {
     const at = Number(row.winter) - first; if (at < 0 || Number(row.winter) > winter) continue;
     if (!readings.has(row.site_id)) readings.set(row.site_id, []);
     readings.get(row.site_id)[at] = Math.round(Number(row.depth_ft) * 10);

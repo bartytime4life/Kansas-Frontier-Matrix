@@ -13,7 +13,7 @@ One rule decides what may be drawn: **if it glows, it is a record.** Every light
 | People | One hundred people in a town's 2020 census count. A town's lights lie on the ground around it and cover more land where there are more people. Where one light falls is not a record | `public/data/kansas-places/v1` | 738 towns, each with at least one light. One counted place has no location and is left out |
 | Land | A measured height | USGS 3DEP, through the site's own elevation tiles | About 56 times taller than life |
 | Rivers | A named river of stream order 6 or more | `data/lab-sources/light-table-paths` (USGS 3DHP) | 37 rivers, laid on the ground |
-| Water | A well measured in winter 2015. Its thread is the depth to water | `data/kansas-groundwater-levels-v1` | 1,436 wells, about 1,330 times deeper than life |
+| Water | A well measured in winter 2026. Its thread is the depth to water | `data/kansas-groundwater-levels-v1`, then `data/kansas-state-well-levels-v1` after winter 2015 | 1,568 wells, about 1,330 times deeper than life |
 | Deep | An earthquake, larger with a higher magnitude. A ring marks a depth of exactly 5 km | `data/kansas-county-earthquakes-v1` | 4,602 earthquakes, about 8.5 times deeper than life |
 
 The page states each scale when its layer comes forward, and says that the gap under the ground is only for viewing. Wells are points, never a smooth surface: a place with no well stays dark. A depth of exactly 5 km (614 earthquakes) is often assigned instead of measured, and the finding for one of those says so.
@@ -28,7 +28,7 @@ Every county is drawn about 30 times taller than life, gentler than the state's 
 
 ## 1910 to 2025
 
-Play runs the years in 34 seconds: towns at each census, then the ground lifts and the wells appear winter by winter from 1961, then earthquakes flare on their own dates from 2014. Each year shows only what was counted, measured or recorded then. A town or well with no figure goes dark, and nothing is filled in. The wells stop at winter 2015, the last one measured statewide, and the page says so. Only magnitude 2.5 and up plays, because smaller ones were often missed before 2014. No cause is claimed. The slider stops on any year.
+Play runs the years in 34 seconds: towns at each census, then the ground lifts and the wells appear winter by winter from 1961, then earthquakes flare on their own dates from 2014. Each year shows only what was counted, measured or recorded then. A town or well with no figure goes dark, and nothing is filled in. After winter 2015 the wells are the ones the state still reads, mostly in the west, and the page says so. Only magnitude 2.5 and up plays, because smaller ones were often missed before 2014. No cause is claimed. The slider stops on any year.
 
 ## Moving it
 
