@@ -45,12 +45,14 @@ test("each spot is magnified and stays inside the frame", () => {
 const all = (node, match, found = []) => { if (Array.isArray(node)) node.forEach(child => all(child, match, found)); else if (node?.props) { if (match(node)) found.push(node); all(node.props.children, match, found); } return found; };
 
 test("choosing the year already on the other side swaps the two", async () => {
-  const h = await componentHarness("app/sanborn/sanborn-compare.tsx", { "../sanborn": lib, "./sanborn.module.css": { default: {} } });
-  const render = () => h.render(h.exports.SanbornCompare, { sheet });
+  const h = await componentHarness("app/sanborn/sanborn-compare.tsx", { "../sanborn": lib, "./sanborn.module.css": { default: {} }, "../labs/then-now/then-now.module.css": { default: {} }, "../labs/lab-frame.jsx": Object.fromEntries(["LabOpening", "LabPicture", "LabSay", "LabControls", "LabMore"].map(name => [name, name])) });
+  const render = () => h.render(h.exports.SanbornCompare, { sheet, total: 93, gone: 36 });
   const shown = () => all(render(), node => node.type === "img").map(node => node.props.src).reverse();
+  // The year lists are under "Change what you see". The first list picks a spot.
+  const years = () => all(all(render(), node => node.type === "LabMore"), node => node.type === "select");
   assert.deepEqual(shown(), [lib.picture(1920), lib.picture(2023)]);
-  all(render(), node => node.type === "select")[0].props.onChange({ target: { value: "2023" } });
+  years()[0].props.onChange({ target: { value: "2023" } });
   assert.deepEqual(shown(), [lib.picture(2023), lib.picture(1920)]);
-  all(render(), node => node.type === "select")[1].props.onChange({ target: { value: "1939" } });
+  years()[1].props.onChange({ target: { value: "1939" } });
   assert.deepEqual(shown(), [lib.picture(2023), lib.picture(1939)]);
 });

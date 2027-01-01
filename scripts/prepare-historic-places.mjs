@@ -13,10 +13,10 @@ const OUT = 'app/explore/historic-places/places.generated.json';
 export const leftOut = ({ resourceType, name }) => resourceType === 'site' || /^Site No\b/i.test(name);
 
 /** Whether a point is in a county's drawing, or within about a mile and a half of it: the drawing's edges are simplified. */
-export function drawnIn(path, [x, y]) {
+export function drawnIn(path, [x, y], slack = true) {
   const edges = path.split('Z').flatMap(ring => { const points = [...ring.matchAll(/(\d+) (\d+)/g)].map(point => [Number(point[1]), Number(point[2])]); return points.map((point, i) => [point, points.at(i - 1)]); });
   const inside = (px, py) => edges.reduce((within, [[ax, ay], [bx, by]]) => (ay > py) !== (by > py) && px < (bx - ax) * (py - ay) / (by - ay) + ax ? !within : within, false);
-  return [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, -3], [3, -3], [-3, 3]].some(([dx, dy]) => inside(x + dx, y + dy));
+  return [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, -3], [3, -3], [-3, 3]].slice(0, slack ? 9 : 1).some(([dx, dy]) => inside(x + dx, y + dy));
 }
 
 export function historicPlaces(feed, counties, project) {
@@ -34,7 +34,7 @@ export function historicPlaces(feed, counties, project) {
 }
 
 /** The same drawing as app/kansas-county-map.generated.json, so a dot lands in its county. */
-async function kansasDrawing() {
+export async function kansasDrawing() {
   const { versions, boundaries } = await readHistoryInputs(), today = new Set(versions.filter(row => row.end_date === HISTORY_SOURCE.boundaries.through && row.fips).map(row => row.version_id));
   return projector(boundaries.features.filter(feature => today.has(feature.properties.version_id)).map(feature => feature.geometry)).project;
 }
