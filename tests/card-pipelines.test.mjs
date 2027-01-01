@@ -122,7 +122,10 @@ test('built cards endpoint is bounded, read-only and useful before publication s
   const response = await fetch(new URL('/api/pipeline/v1/cards', origin));
   assert.equal(response.status, 200); assert.match(response.headers.get('cache-control'), /no-store/);
   const text = await response.text(); assert.ok(Buffer.byteLength(text) < 256 * 1024);
-  const snapshot = JSON.parse(text); assert.equal(snapshot.cards.length, 32); assert.equal(snapshot.authority, 'COVERAGE_METADATA_ONLY');
+  const snapshot = JSON.parse(text);
+  const cardIds = cards => cards.map(card => card.id).sort();
+  assert.deepEqual(cardIds(snapshot.cards), cardIds(model.CARD_PIPELINE_BINDINGS), 'built cards must match the current registry');
+  assert.equal(snapshot.authority, 'COVERAGE_METADATA_ONLY');
   const metadata = sources => sources.map(({ id, cadence, owner }) => ({ id, cadence, owner }));
   assert.deepEqual(metadata(snapshot.sources), metadata(model.PIPELINE_DEFINITIONS), 'built metadata must match current source');
   assert.doesNotMatch(text, /workerSecret|DB_PASSWORD|\/run\/media|pipeline-journal\.sqlite/);

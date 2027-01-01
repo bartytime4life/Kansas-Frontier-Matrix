@@ -15,7 +15,8 @@ test('capabilities retain only real calendar days from the requested year and PM
  assert.deepEqual(previewDays(xml.replaceAll('09.28','02.30'),2026,'2026-09-27'),['2026-09-27']);
  assert.throws(()=>previewDays('<ServiceException/>',2026));
 });
-test('preview uses fixed provider and 4326 latitude-first Kansas bounds; rejects unknown days and malformed images',async()=>{
+test('preview uses fixed provider and 4326 latitude-first Kansas bounds; rejects unknown days and malformed images',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-31T23:40:00Z')});
  const original=globalThis.fetch,calls=[];const {cropCasmaPreview}=await load();
  globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response(String(url).includes('GetCapabilities')?xml:'not a PNG',{headers:{'Content-Type':String(url).includes('GetCapabilities')?'text/xml':'image/png'}});};
  try {
@@ -24,6 +25,12 @@ test('preview uses fixed provider and 4326 latitude-first Kansas bounds; rejects
   assert.equal((await cropCasmaPreview(new Request('https://site/api?url=https://evil'))).status,400);
   assert.equal((await cropCasmaPreview(new Request('https://site/api?day=2026-09-28'))).status,502);
   const url=new URL(calls.at(-1).url);assert.equal(url.hostname,'cloud.csiss.gmu.edu');assert.equal(url.searchParams.get('CRS'),'EPSG:4326');assert.equal(url.searchParams.get('BBOX'),'36.95,-102.1,40.05,-94.55');assert.equal(calls.at(-1).options.redirect,'manual');
+  // After the 15-minute cache expires, try the new year's map before falling back.
+  t.mock.timers.setTime(Date.parse('2027-01-01T00:00:00Z'));
+  const next=await (await cropCasmaPreview(new Request('https://site/api'))).json();
+  assert.equal(next.day,'2026-09-28');
+  assert.deepEqual(calls.slice(2).map(call=>new URL(call.url).searchParams.get('MAP')),
+   ['/WMS/SMAP-HYB-1KM-DAILY_2027.map','/WMS/SMAP-HYB-1KM-DAILY_2026.map']);
  }finally{globalThis.fetch=original;}
 });
 test('image reprojection uses monotonic nearest rows with correct north/south placement',()=>{
@@ -31,7 +38,8 @@ test('image reprojection uses monotonic nearest rows with correct north/south pl
  assert.ok(rows.every((n,i)=>Number.isInteger(n)&&n>=0&&n<512&&(i===0||n>=rows[i-1])));
  assert.notEqual(rows[256],256,'latitude rows are not incorrectly treated as Mercator rows');
 });
-test('an upstream image stream that errors mid-read answers 502 without an unhandled rejection',async()=>{
+test('an upstream image stream that errors mid-read answers 502 without an unhandled rejection',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-10-09T00:00:00Z')});
  const original=globalThis.fetch,rejections=[];const {cropCasmaPreview}=await load();
  const record=reason=>rejections.push(reason);process.on('unhandledRejection',record);
  globalThis.fetch=async url=>{

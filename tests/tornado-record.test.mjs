@@ -72,7 +72,8 @@ test('the view filters by year and rating, stacks the years by rating, and lists
  assert.equal(key.title,'Kansas tornadoes · 1950–2007');assert.equal(key.items.length,7);assert.match(key.note,/not the path on the ground/);
 });
 
-test('the route reads the newest file that answers and keeps it a day; it fails closed',async()=>{
+test('the route reads the newest file that answers and keeps it a day; it fails closed',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-31T00:00:00Z')});
  const original=globalThis.fetch;const asked=[];
  const {GET}=await route('a');
  try{
@@ -81,6 +82,10 @@ test('the route reads the newest file that answers and keeps it a day; it fails 
   const body=await ok.json();assert.equal(body.tornadoes.length,5);assert.match(body.source,/1950-2024_actual_tornadoes\.csv$/);
   assert.equal(asked.length,2,'the newest name first, then the year before');
   await GET();assert.equal(asked.length,2,'kept');
+  t.mock.timers.setTime(Date.parse('2027-01-01T00:00:00Z'));
+  const next=await (await GET()).json();
+  assert.equal(next.source,'https://www.spc.noaa.gov/wcm/data/1950-2026_actual_tornadoes.csv');
+  assert.deepEqual(asked.slice(2),[next.source],'after one day, try the newly completed year first');
  }finally{globalThis.fetch=original;}
  const fresh=await route('b');
  try{
