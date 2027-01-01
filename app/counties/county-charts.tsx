@@ -144,8 +144,10 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
     .reduce<{ index: number; s: number; value: number } | null>((top, item) => item.value > (top?.value ?? 0) ? item : top, null);
   const say = high && best ? `${high}: ${named && kind !== "stacked" ? `${names[best.s]}, ` : ""}${formatValue(best.value, format)}, ${rows[best.index].x}` : "";
   const sayX = best ? Math.max(pad.left + wide(say) / 2, Math.min((named ? pad.left + plotW + 4 : width - 4) - wide(say) / 2, centre(best.index))) : 0;
-  // The words go under the point when the line it is held against runs just above it.
-  const under = kind === "line" && best !== null && series.some((item, s) => { const other = rows[best.index].values[s]; return item.beside && other !== null && other >= best.value; });
+  // On a line chart the words stay clear of every line they pass: just above them all, or just below, whichever is nearer.
+  const passed = kind === "line" && best ? rows.flatMap((item, index) => Math.abs(centre(index) - sayX) > wide(say) / 2 + slot ? [] : item.values.flatMap(value => value === null ? [] : [y(value)])) : [];
+  const point = best ? y(best.value) : 0, above = Math.min(point, ...passed) - 9, below = Math.max(point, ...passed) + 21;
+  const sayY = above >= 12 && (point - above <= below - point || below > pad.top + plotH - 4) ? above : below > pad.top + plotH - 4 ? point - 9 : below;
   // Bars leave the same empty space for "none" and for "nobody wrote it down". A run with no record is hatched.
   const missing: [number, number][] = [];
   if (kind !== "line") rows.forEach((item, index) => { if (item.values.some(value => value !== null)) return; const run = missing.at(-1); if (run && run[1] === index - 1) run[1] = index; else missing.push([index, index]); });
@@ -209,7 +211,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
         </g>)}
         {best && say && <g className={styles.said} data-said>
           {kind === "line" && <circle cx={centre(best.index)} cy={y(best.value)} r={5} className={styles.saidRing} />}
-          <text x={sayX} y={y(best.value) + (under ? 21 : -9)} textAnchor="middle">{say}</text>
+          <text x={sayX} y={sayY} textAnchor="middle">{say}</text>
         </g>}
         {/* A line chart also labels its last row, unless that would crowd the regular label just before it. */}
         {rows.map((item, index) => index % every === 0 || index === rows.length - 1 && kind === "line" && index % every >= every / 2

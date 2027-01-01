@@ -30,7 +30,7 @@ export default function Page() {
       <h2>Find a county</h2>
       <CountyDirectory counties={COUNTY_PAGES.map(county => ({ name: county.name, href: countyPath(county) }))} />
       <h2>More to do with a county</h2>
-      <ul>
+      <ul className={explore.linked}>
         <li><Link href="/compare?what=places">Compare</Link> sets two counties side by side.</li>
         <li><Link href="/my-places">My places</Link> keeps the counties and rivers you choose together.</li>
         <li><Link href="/county-poster">County posters and postcards</Link> gives you a picture of any county to print.</li>
