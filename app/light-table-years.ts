@@ -1,4 +1,4 @@
-// Kansas through the years on the Light Table: 1910 to 2025 in about half a minute. Every year shows only what was counted,
+// Kansas through the years on the Light Table: 1910 to LAST_YEAR in about half a minute. Every year shows only what was counted,
 // measured or recorded that year. A gap stays dark, and nothing is carried over from another year.
 import type { Quake } from "./light-table-model";
 
@@ -10,8 +10,8 @@ export type Years = Readonly<{ towns: TownYears; wells: WellYears }>;
 export const FIRST_YEAR = 1910, LAST_YEAR = 2025;
 /** Small earthquakes were often missed before more instruments arrived in 2014, so only these are compared over time. */
 export const FAIR_MAGNITUDE = 2.5;
-/** Seconds into the play, and the year it has reached. The end of 2025 is 2026. */
-const PACE: readonly (readonly [number, number])[] = [[1, 1910], [9, 1960], [11.4, 1961], [18.6, 2012], [20, 2014], [27, 2019], [30, 2025.99]];
+/** Seconds into the play, and the year it has reached. The end of 2025 is 2025.99. */
+const PACE: readonly (readonly [number, number])[] = [[1, 1910], [9, 1960], [11.4, 1961], [18.6, 2012], [20, 2014], [27, 2019], [30, LAST_YEAR + 0.99]];
 export const PLAY_SECONDS = 34;
 const along = (from: 0 | 1, value: number) => {
   const to = 1 - from as 0 | 1; if (value <= PACE[0][from]) return PACE[0][to]; const i = PACE.findIndex(stop => stop[from] >= value); if (i < 0) return PACE.at(-1)![to];

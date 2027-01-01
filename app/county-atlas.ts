@@ -4,8 +4,8 @@
 // (server/kansas-county-measures.mjs, checked in tests/county-atlas.test.mjs).
 import { COUNTY_PAGES, countyPath } from "./county-pages";
 import { countyHistory, populationSeries } from "./county-history";
-import { countyStorms } from "./kansas-county-storms";
-import { countyQuakes } from "./kansas-county-earthquakes";
+import { countyStorms, KANSAS_STORMS_SOURCE } from "./kansas-county-storms";
+import { countyQuakes, KANSAS_QUAKES_SOURCE } from "./kansas-county-earthquakes";
 import { countyFarms } from "./kansas-county-farms";
 import { KANSAS_CLIMATE_SOURCE, RECENT_PERIOD, climateSummary, countyClimate } from "./kansas-county-climate";
 import { CROPS_LAST, countyCrops, cropValue, type CropId } from "./kansas-county-crops";
@@ -114,17 +114,17 @@ export function countyAtlas(): { counties: AtlasCounty[]; metrics: AtlasMetric[]
       values: each(fips => { const climate = countyClimate(fips); return climate ? round1(climateSummary(climate).warming) : null; }),
     },
     {
-      id: "tornadoes", label: "Tornado records", group: "Weather and earthquakes", legend: "NOAA tornado records, 1950–2025", format: "count", scale: "sequential",
+      id: "tornadoes", label: "Tornado records", group: "Weather and earthquakes", legend: `NOAA tornado records, ${KANSAS_STORMS_SOURCE.years.join("–")}`, format: "count", scale: "sequential",
       source: "NOAA Storm Events, via Kansas county storm history v1", rank: { order: "high", heading: "Most tornado records" },
       values: each(fips => countyStorms(fips)?.groups.tornado ?? null),
     },
     {
-      id: "hail", label: "Hail records", group: "Weather and earthquakes", legend: "NOAA hail records, 1955–2025", format: "count", scale: "sequential",
+      id: "hail", label: "Hail records", group: "Weather and earthquakes", legend: `NOAA hail records, 1955–${KANSAS_STORMS_SOURCE.years[1]}`, format: "count", scale: "sequential",
       source: "NOAA Storm Events, via Kansas county storm history v1", rank: { order: "high", heading: "Most hail records" },
       values: each(fips => countyStorms(fips)?.groups.hail ?? null),
     },
     {
-      id: "earthquakes", label: "Earthquakes", group: "Weather and earthquakes", legend: "USGS earthquakes centered in the county, 1973–2025", format: "count", scale: "sequential",
+      id: "earthquakes", label: "Earthquakes", group: "Weather and earthquakes", legend: `USGS earthquakes centered in the county, ${KANSAS_QUAKES_SOURCE.years.join("–")}`, format: "count", scale: "sequential",
       source: "USGS ComCat, via Kansas county earthquakes v1", rank: { order: "high", heading: "Most earthquakes" },
       values: each(fips => countyQuakes(fips)?.earthquakes ?? null),
     },

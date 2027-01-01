@@ -13,7 +13,7 @@ import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_EDGES, GROUNDWATER_LABELS, GROUNDWAT
 import type { KansasStory } from "../kansas-stories";
 import { comesLater, LATER_HREF, type LaterFigures } from "./later";
 import { KansasStories } from "./stories";
-import { extremes, TimeStage } from "./time-stage";
+import { openingYear, TimeStage } from "./time-stage";
 import styles from "./through-time.module.css";
 
 export type TimeMap = { width: number; height: number; counties: MapCounty[]; eras: MapEra[]; through: string };
@@ -41,7 +41,7 @@ const RIVER_LABELS = ["Under 25% of its median", "25–50%", "50–80%", "80–1
 export const LAYERS: Layer[] = [
   { id: "people", label: "People", unit: "people counted", edges: [1000, 3000, 10000, 30000, 100000], from: 1860, to: data => data.censusYears.at(-1)!, note: "Census counts, 1860–2020, for each county as it existed that year." },
   { id: "density", label: "People per square mile", unit: "people per square mile", edges: [2, 6, 18, 50, 150], from: 1860, to: data => data.censusYears.at(-1)!, note: "Census count divided by the area of the boundary in force on census day." },
-  { id: "storms", label: "Storm records", unit: "NOAA records that decade", edges: [10, 30, 60, 120, 250], ramp: SHADES.shaken, from: 1950, to: data => Math.min(data.stormDecades.at(-1)! + 9, data.last), note: "NOAA Storm Events records by decade. Only tornadoes were recorded in 1950–54, then tornado, hail and wind until 1995." },
+  { id: "storms", label: "Storm records", unit: "NOAA records that decade", edges: [10, 30, 60, 120, 250], ramp: SHADES.shaken, from: 1950, to: data => data.stormLast, note: "NOAA Storm Events records by decade. Only tornadoes were recorded in 1950–54, then tornado, hail and wind until 1995." },
   { id: "quakes", label: "Earthquakes", unit: "earthquakes that year", edges: [1, 3, 10, 30, 100], ramp: SHADES.shaken, from: 1973, to: data => data.quakeYears[1], note: "USGS earthquakes centered in the county. Few small Kansas earthquakes were located before 2014." },
   { id: "temp", label: "Temperature", unit: "against each county’s 1901–2000 average", edges: TEMP_EDGES, ramp: TEMP_RAMP, labels: TEMP_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s average temperature against the county’s own 1901–2000 average. NOAA nClimDiv county estimates: station records gridded and averaged over each county, not single thermometer readings." },
   { id: "rain", label: "Rain and snow", unit: "of each county’s 1901–2000 average", edges: RAIN_EDGES, ramp: RAIN_RAMP, labels: RAIN_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s precipitation as a share of the county’s own 1901–2000 average. NOAA nClimDiv county estimates." },
@@ -51,8 +51,8 @@ export const LAYERS: Layer[] = [
   { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], ramp: SHADES.corn, from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
   { id: "cattle", label: "Cattle", unit: "cattle and calves on hand January 1", edges: [10000, 25000, 50000, 100000, 200000], ramp: SHADES.plain, from: 1975, to: data => Math.min(data.cattleYears[1], data.last), note: "USDA NASS county estimates of all cattle and calves on hand each January 1, feedlot cattle included. Dark, unshaded counties are years NASS did not publish separately, not zero. The southwest's big numbers are its feedlots, which grew beside the irrigated corn and sorghum that feed them." },
   { id: "poverty", label: "Poverty", unit: "of people in poverty (estimate)", edges: [8, 10, 12, 14, 17], from: 1993, to: data => data.povertyYears[1], note: "The Census Bureau's Small Area Income and Poverty Estimates: the share of each county's people living below the poverty line. These are model estimates with a 90% range, not counts; small counties' ranges are wide. Dark, unshaded counties in 1994 and 1996 are years with no county estimates, not zero. Counties with a university read higher, because poverty counts students living off campus." },
-  { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: GROWTH_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, Vintage 2025 after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Slate shows population loss, gray shows little change and rose shows growth." },
-  { id: "older", label: "Age 65 and older", unit: "of people 65 or older (estimate)", edges: [12, 15, 18, 21, 25], from: 1990, to: data => Math.min(data.olderYears[1], data.last), note: "The share of each county's people who were 65 or older on July 1, from the Census Bureau's age estimates (intercensal to 2019, Vintage 2025 after). Estimates, not counts. A county shades lighter as its older share grows, which can mean more older people or fewer young ones; the county pages show both." },
+  { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: GROWTH_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, the Census Bureau’s newest estimates after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Slate shows population loss, gray shows little change and rose shows growth." },
+  { id: "older", label: "Age 65 and older", unit: "of people 65 or older (estimate)", edges: [12, 15, 18, 21, 25], from: 1990, to: data => Math.min(data.olderYears[1], data.last), note: "The share of each county's people who were 65 or older on July 1, from the Census Bureau's age estimates (intercensal to 2019, the Census Bureau’s newest estimates after). Estimates, not counts. A county shades lighter as its older share grows, which can mean more older people or fewer young ones; the county pages show both." },
   { id: "homes", label: "New homes", unit: "new homes permitted", edges: [10, 50, 200, 1000, 3000], ramp: SHADES.plain, from: 1990, to: data => Math.min(data.homesYears[1], data.last), note: "New housing units authorized by building permits each year, from the Census Bureau's Building Permits Survey, with its estimates for permit offices that did not answer. Only places that issue permits report, and much of rural Kansas has none, so a county's count is the homes permitted in its permit places. Dark, unshaded counties had no reporting permit place that year, which is not the same as no building. A permit is permission to build, not a finished home." },
   { id: "uninsured", label: "Uninsured", unit: "of people under 65 uninsured (estimate)", edges: [6, 8, 10, 12, 15], from: 2008, to: data => data.uninsuredYears[1], note: "The Census Bureau's Small Area Health Insurance Estimates: the share of each county's people under 65 with no health insurance when surveyed. These are model estimates with a 90% range, not counts; small counties' ranges are wide. People 65 and older are not estimated, because nearly all have Medicare." },
   { id: "jobs", label: "Jobs", unit: "paid private employees in mid-March", edges: [500, 1500, 5000, 15000, 50000], ramp: SHADES.plain, from: 1998, to: data => Math.min(data.jobsYears[1], data.last), note: "Paid employees at private businesses in the week of March 12, from the Census Bureau's County Business Patterns. No self-employed, no government workers and almost no farm work, so farming counties look smaller than their real work. Dark, unshaded counties are years the Census Bureau withheld the county total to protect a business, not zero. Since 2007 it adds a little noise to every count." },
@@ -183,8 +183,8 @@ export function TimeExplorer({ data: opening, map, groundHref, stories }: { data
     if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
     return () => removeEventListener("load", start);
   }, [fetchLater]);
-  // The page opens on the warmest year, with the coldest one left for the visitor to find.
-  const [year, setYear] = useState(() => extremes(data).warmest);
+  // The page opens on the warmest year, with the coldest one left for the visitor to find, until 2026 is in the record.
+  const [year, setYear] = useState(() => openingYear(data));
   const [layerId, setLayerId] = useState<TimeLayerId>("temp");
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<"map" | "3d">("3d");
@@ -220,7 +220,8 @@ export function TimeExplorer({ data: opening, map, groundHref, stories }: { data
     if (!linked.current) { linked.current = true; return; }
     if (playing) return;
     keepInAddress("county", county);
-    keepInAddress("year", year === extremes(opening).warmest ? null : String(year));
+    // The year the page opens on moves with the record, so an address that says anything says its year too.
+    keepInAddress("year", year === openingYear(opening) && !county && shown === "temp" ? null : String(year));
     keepInAddress("show", shown === "temp" ? null : shown);
   }, [county, year, shown, playing, opening]);
 
@@ -340,7 +341,7 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
   const width = 1000, height = 120, left = 8, right = 8, top = 10, bottom = 22;
   const x = (value: number) => left + ((value - data.first) / (data.last - data.first + 1)) * (width - left - right);
   const series: { at: number; span: number; value: number; label: string }[] = layer === "storms"
-    ? data.stormDecades.map((decade, i) => ({ at: decade, span: Math.min(10, data.last + 1 - decade), value: data.totals.storms[i], label: `${decade}s: ${whole.format(data.totals.storms[i])} storm records` }))
+    ? data.stormDecades.map((decade, i) => ({ at: decade, span: Math.min(10, data.stormLast + 1 - decade), value: data.totals.storms[i], label: `${decade}s: ${whole.format(data.totals.storms[i])} storm records` }))
     : layer === "wheat" || layer === "corn"
       ? data.totals[layer].map((value, i) => ({ at: data.cropYears[0] + i, span: 1, value, label: value > 0 ? `${data.cropYears[0] + i}: ${whole.format(value)} ${LAYERS.find(item => item.id === layer)!.unit} in the counties NASS published` : `${data.cropYears[0] + i}: no county figures published` }))
         .filter(item => item.at >= LAYERS.find(spec => spec.id === layer)!.from)

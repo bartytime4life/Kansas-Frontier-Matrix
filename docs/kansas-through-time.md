@@ -15,7 +15,7 @@ The rules are in `app/kansas-through-time/time-stand.ts`, apart from the drawing
 
 ## The first screen
 
-- It opens on the warmest year of the statewide record (2012) and asks the visitor to find the coldest (1912). Both come from the data, not from the text.
+- It opens on the warmest year of the statewide record (2012) and asks the visitor to find the coldest (1912). Both come from the data, not from the text. Once 2026 is in, it opens on the newest year and says how that year ranks: [adding-a-year.md](adding-a-year.md).
 - Resting on or next to the year of a [Kansas story](kansas-stories.md) offers that story. It opens beside the land.
 - Sound is off until turned on. It plays one note for each new figure of the chosen county, or of Kansas, placed between the least and the most in its own record and rounded to a five-note scale. It is silent while a story is open, and storms and earthquakes are never played.
 - `?county=riley` opens with that county chosen.

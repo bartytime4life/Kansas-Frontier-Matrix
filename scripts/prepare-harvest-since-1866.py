@@ -16,7 +16,7 @@ import pathlib
 import re
 import sys
 
-FIRST, LAST = 1866, 2025  # The newest corn, sorghum and soybean rows are forecasts until January, so 2026 is left out.
+FIRST, LAST = 1866, 2025  # docs/adding-a-year.md. The newest corn, sorghum and soybean rows are forecasts until January, so 2026 is left out.
 # "WHEAT" is all wheat. NASS lists winter wheat on its own only from 1909.
 CROPS = {
     "wheat": ("WHEAT", "WHEAT"),
@@ -69,6 +69,8 @@ def build(bulk, history, source):
                        for measure, name in names.items()}
     wheat = crops["wheat"]
     for i, year in enumerate(years):
+        if year > max(history) and year == LAST:
+            continue  # The booklet comes out later than the January report, so its newest year may be missing for a while.
         planted, *rest = history[year]
         if rest != [wheat["harvested"][i], wheat["yield"][i], wheat["production"][i]] or wheat["planted"][i] not in (None, planted):
             raise SystemExit(f"Wheat {year} differs between the bulk file and Kansas Wheat History")

@@ -27,6 +27,8 @@ export type TimeData = {
   first: number; last: number;
   censusYears: number[];
   stormDecades: number[];
+  /** The last year of storm records; the last decade is counted to here. */
+  stormLast: number;
   quakeYears: [number, number];
   counties: TimeCounty[];
   /** Census count per county, aligned with censusYears; null where the county had no count. */
@@ -111,6 +113,14 @@ export type TimeData = {
   groundwaterMedians: (number | null)[];
 };
 
+/**
+ * Where the slider ends: the newest year any whole-year table covers, so one table can move on before the others. Each
+ * measure still ends at its own last year. Cattle and wells are counted in January, so they never open a year alone.
+ */
+export const THROUGH_TIME_LAST = Math.max(KANSAS_CLIMATE_SOURCE.years[1], KANSAS_STORMS_SOURCE.years[1], KANSAS_QUAKES_SOURCE.years[1], RIVER_FLOW_SOURCE.years[1], CROPS_LAST);
+/** The last winter the slider can show. */
+export const THROUGH_TIME_LAST_WINTER = Math.min(KANSAS_GROUNDWATER_SOURCE.years[1], THROUGH_TIME_LAST);
+
 // Census day: June 1 through 1900, April 15 in 1910, January 1 in 1920, then April 1. The boundary in force that day is the one the
 // census counted; a month either way only matters for a handful of 1870s and 1880s changes.
 const censusDay = (year: number) => year === 1910 ? "1910-04-15" : year === 1920 ? "1920-01-01" : year <= 1900 ? `${year}-06-01` : `${year}-04-01`;
@@ -180,15 +190,15 @@ export function kansasThroughTime(): TimeData {
   const riverMedians = middle(rivers, flowYears[1] - flowYears[0] + 1, 0);
   // The slider ends with the last whole year, so a winter after it waits. Fewer counties have a figure once the federal
   // record ends, so a plain median would jump with them: later winters add the counties' median move to the late span's.
-  const { federalLast } = KANSAS_GROUNDWATER_SOURCE, groundwaterYears: [number, number] = [KANSAS_GROUNDWATER_SOURCE.years[0], Math.min(KANSAS_GROUNDWATER_SOURCE.years[1], quakeYears[1])];
+  const { federalLast } = KANSAS_GROUNDWATER_SOURCE, groundwaterYears: [number, number] = [KANSAS_GROUNDWATER_SOURCE.years[0], THROUGH_TIME_LAST_WINTER];
   for (const fips of Object.keys(groundwater)) groundwater[fips] = groundwater[fips].slice(0, groundwaterYears[1] - groundwaterYears[0] + 1);
   const federal = middle(groundwater, federalLast - groundwaterYears[0] + 1, 1), late = medianOf(federal.slice(KANSAS_GROUNDWATER_SOURCE.lateSpan[0] - groundwaterYears[0]), 1);
   const moves = middle(Object.fromEntries(Object.keys(groundwater).flatMap(fips => { const own = countyGroundwater(fips)!; return own.since ? [[fips, own.since.change.map((move, i) => own.change![federalLast - groundwaterYears[0] + 1 + i] === null ? null : move)]] : []; })), groundwaterYears[1] - federalLast, 1);
   const groundwaterMedians = [...federal, ...moves.map(move => move === null || late === null ? null : Math.round((late + move) * 10) / 10)];
   const sum = (table: Record<string, (number | null)[]>, length: number) => Array.from({ length }, (_, i) => Object.values(table).reduce<number>((total, row) => total + (row[i] ?? 0), 0));
   return {
-    first: 1855, last: quakeYears[1],
-    censusYears, stormDecades, quakeYears, counties, people, density, storms, quakes,
+    first: 1855, last: THROUGH_TIME_LAST,
+    censusYears, stormDecades, stormLast, quakeYears, counties, people, density, storms, quakes,
     climateYears, climateBaseline: KANSAS_CLIMATE_SOURCE.baseline, temp, rain, drought,
     flowYears, flowNormals: RIVER_FLOW_SOURCE.normals, rivers, riverMedians,
     groundwaterYears, groundwaterFederalLast: federalLast, groundwaterReference: KANSAS_GROUNDWATER_SOURCE.reference, groundwater, groundwaterMedians,
