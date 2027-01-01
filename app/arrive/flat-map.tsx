@@ -30,7 +30,7 @@ export function FlatMap({ map, towns, feet, ms, picked, other, names, gauges, pa
     {cut && <><clipPath id="arrive-north"><path d={`M-20 -60H1020V${south}H-20Z`} /></clipPath><rect x={7} y={south} width={984} height={DEEP} fill={NO_LOG} />
       {logs && <image href={logs} y={south} width={map.width} height={DEEP} preserveAspectRatio="none" className={styles.logs} pointerEvents="all" onClick={event => { const box = event.currentTarget.getBoundingClientRect(); onCut(((event.clientX - box.left) / box.width) * map.width); }} />}
       <g className={styles.feet}>{[100, 200, 300].map(feet => <text key={feet} x={12} y={south + (feet / SHOWN_FEET) * DEEP - 5}>{feet} ft</text>)}</g></>}
-    <g clipPath={cut ? "url(#arrive-north)" : undefined}>
+    <g className={styles.land} clipPath={cut ? "url(#arrive-north)" : undefined}>
     <path d={outline} transform="translate(0 16)" className={styles.edge} />
     {paint?.shapes && <g pointerEvents="none"><path d={outline} fill={paint.blank} />{paint.shapes.map((shape, i) => <path key={i} d={shape.path} fill={shape.fill} className={styles.era} />)}</g>}
     {map.counties.map(county => <path key={county.fips} d={county.path} fill={fill(county.fips)} pointerEvents="all" style={{ filter: `brightness(${1.05 - 0.62 * night})` }} onClick={() => onPick(county.fips)}><title>{county.name}</title></path>)}

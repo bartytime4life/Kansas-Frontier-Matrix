@@ -39,7 +39,9 @@ export const validCuts = (value: unknown): value is Cuts => { const lines = (val
 export function madeOf({ layers }: Pick<CutLog, "layers">): string | null {
   const feet = PLAIN.map(() => 0); let all = 0; for (const [top, bottom, kind] of layers) { if (kind === GAP) continue; all += bottom - top; if (kind < PLAIN.length) feet[kind] += bottom - top; }
   const [first, second] = feet.map((sum, kind) => ({ sum, kind })).filter(item => item.sum > 0).sort((a, b) => b.sum - a.sum); if (!first) return null;
-  return first.sum / all > 0.57 || !second ? `mostly ${PLAIN[first.kind]}` : `${PLAIN[first.kind]}, then ${PLAIN[second.kind]}`;
+  // "Mostly" needs most of the log. Where the driller's words for the rest can't be sorted, say so instead.
+  if (first.sum / all > 0.57) return `mostly ${PLAIN[first.kind]}`;
+  return second ? `${PLAIN[first.kind]}, then ${PLAIN[second.kind]}` : `some ${PLAIN[first.kind]}, the rest unclear`;
 }
 const feetWords = (feet: number) => `${Math.round(feet).toLocaleString("en-US")} ${Math.round(feet) === 1 ? "foot" : "feet"}`;
 export const logWords = (log: CutLog) => `${feetWords(log.depth)}${log.year ? `, drilled in ${log.year}` : ""}`;

@@ -99,6 +99,8 @@ test('with less motion and without 3D the model shows the same things', { timeou
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; });
   await page.goto(origin + '/kansas?topic=people&place=riley'); await page.locator('[data-view=flat] svg path title', { hasText: 'Riley County' }).waitFor({ state: 'attached' });
   assert.equal(await page.locator('[data-card] h2').innerText(), 'Riley County');
+  // The chosen county is an outline, not a filled shape that would cover the map and take its taps, and county lines are drawn.
+  assert.deepEqual(await page.evaluate(() => { const own = getComputedStyle(document.querySelector('[data-view=flat] svg path[class*=own]')), county = getComputedStyle(document.querySelector('[data-view=flat] svg path:has(title)')); return [own.fill, own.pointerEvents, county.strokeWidth]; }), ['none', 'none', '1.2px']);
   await page.getByRole('button', { name: 'Compare' }).click(); await page.locator('svg path', { has: page.locator('title', { hasText: 'Geary County' }) }).click(); await page.locator('[data-second]').first().waitFor();
 });
 

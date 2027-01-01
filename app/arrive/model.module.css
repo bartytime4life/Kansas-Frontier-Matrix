@@ -71,8 +71,8 @@
 .more { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / .2); } .more .place { width: 100%; } .said { font-size: 14px; color: #c9d6e4; } .said a { color: inherit; } .said:empty { display: none; }
 .keep { display: flex; gap: 8px; margin: 0 !important; } .keep button { flex: 1 1 auto; white-space: nowrap; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .12); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .keep [aria-pressed=true] { background: #f0cf86; color: #14202b; }
 .flat { position: absolute; z-index: 2; left: 50%; top: 53.5%; width: min(88vw, 92vh); max-height: 50%; transform: translate(-50%, -50%); } .model[data-picked=true] .flat { left: calc(50% - 196px); top: 49%; width: min(calc(100vw - 440px), 84vh); }
-.flat > path { stroke: rgb(16 28 42 / .55); stroke-width: 1.2; cursor: pointer; } .flat > .edge { fill: #6b4426; stroke: #6b4426; stroke-width: 3; } .flat .era { stroke: #20242c; stroke-width: 1.5; }
-.flat .marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .flat .water { fill: #7fd4ff; } .flat > .own, .flat > .second { fill: none; stroke: #fff0c9; stroke-width: 5; pointer-events: none; } .flat > .second { stroke: #8fdcff; }
+.flat .land > path { stroke: rgb(16 28 42 / .55); stroke-width: 1.2; cursor: pointer; } .flat .land > .edge { fill: #6b4426; stroke: #6b4426; stroke-width: 3; } .flat .era { stroke: #20242c; stroke-width: 1.5; }
+.flat .marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .flat .water { fill: #7fd4ff; } .flat .land > .own, .flat .land > .second { fill: none; stroke: #fff0c9; stroke-width: 5; pointer-events: none; } .flat .land > .second { stroke: #8fdcff; }
 .flat text { fill: #fff; font-size: 19px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgb(6 12 24 / .85); stroke-width: 5px; stroke-linejoin: round; } .flat .degrees { font-size: 1.35em; }
 .noscript { position: absolute; z-index: 7; bottom: 130px; width: 100%; text-align: center; font-size: 18px; } .noscript a { color: #fff; }
 
