@@ -1,0 +1,7 @@
+/* The picture never takes a tap from the county under it. */
+.art { pointer-events: none; }
+.marks { display: flex; flex-wrap: wrap; gap: 2px 16px; } .marks > span { display: inline-flex; align-items: center; gap: 7px; } .marks i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #ffffff47; } .marks i[data-shape="dot"] { width: 8px; height: 8px; border: 0; border-radius: 50%; }
+.figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0 28px; margin: 0; } .figures > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 10px 0; border-top: 1px solid var(--kfm-line); } .figures dt { color: var(--kfm-soft); } .figures dd { margin: 0; color: var(--kfm-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.list { margin: 0; padding: 0; list-style: none; } .list li { padding: 10px 0; border-top: 1px solid var(--kfm-line); } .list span { display: block; color: var(--kfm-quiet); font-size: 15px; }
+.words p { max-width: 760px; margin: 0 0 12px; color: var(--kfm-soft); line-height: 1.6; }
+.again { min-height: 44px; padding: 0 16px; border: 1px solid var(--kfm-gold); border-radius: 999px; background: none; color: var(--kfm-gold); font: inherit; font-weight: 700; cursor: pointer; }

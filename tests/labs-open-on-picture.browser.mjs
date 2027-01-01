@@ -46,11 +46,17 @@ const LABS = [
   { path: '/explore/frontier-trails', says: /^6 trails, each where the Park Service draws it$/, next: /^Santa Fe Trail: 21 counties$/, link: 'trail-counties' },
   { path: '/explore/frontier-trails?trail=chisholm', says: /^Chisholm Trail: 12 counties$/, next: /^Western Trail: 9 counties$/, link: 'sources' },
   { path: '/sanborn', at: 'main header input[type=range][aria-valuetext]', says: /^50% of the 1920 map$/, next: /^51% of the 1920 map$/, link: 'sources', below: 40 }, // Its tall sheet is shown whole, so the button for other years sits just below the first screen.
+  { path: '/explore/kansas-bridges', says: /^Sedgwick County: 1,347 bridges$/, next: /^\w+ County: [\d,]+ bridges$/, link: 'bridge-figures' },
+  { path: '/explore/kansas-bridges?county=wallace', says: /^Wallace County: \d+ bridges$/, next: / County: \d+ bridges$/, link: 'sources' },
+  { path: '/explore/hunting-and-wildlife-areas', says: /^Marshall County: 144 walk-in tracts, 2 areas$/, next: /^Hamilton County: 117 walk-in tracts/, link: 'before-you-go' },
+  { path: '/explore/hunting-and-wildlife-areas?county=riley', says: /^Riley County: 8 walk-in tracts, 2 areas$/, next: / County: /, link: 'wildlife-areas' },
+  { path: '/explore/drought-and-water', says: / County: (severe|extreme|exceptional|moderate) drought on /, next: / County: /, link: 'dry-levels' },
   { path: '/labs/county-coverage', says: /air quality: \d+ of 26 years/, next: /air quality: \d+ of 26 years/, link: 'county-coverage-table' },
 ];
 test('a phone shows the question, the picture, the sentence and the controls before any scrolling', { timeout: 180000 }, async t => {
   const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
   const context = await browser.newContext({ ...PHONE, reducedMotion: 'reduce' }); await context.route(url => url.origin !== origin.origin, route => route.abort());
+  await context.route('**/api/drought-monitor', route => route.fulfill({ status: 503, json: {} })); // So the saved week stays, whatever the weather.
   for (const { path, says, next, link, at, below = 0 } of LABS) {
     const page = await context.newPage(), errors = []; page.on('pageerror', error => errors.push(error.message)); page.setDefaultTimeout(15000);
     await page.goto(new URL(path, origin).href); const picture = page.locator(at ?? PICTURE); await picture.waitFor();
@@ -216,6 +222,29 @@ test('the county family tree opens on its map, and the map, the list and the old
   await page.locator('main header svg a[aria-label="Marion County"]').click(); await page.waitForURL('**/county-family-tree?county=marion'); await page.getByText(/^Marion County was created/).first().waitFor();
   assert.ok((await names()).length >= 2); assert.ok(apart(await names())); assert.ok(await page.evaluate(() => scrollY) < 5, 'the map stays in view');
   await page.locator('main header select[name=county]').selectOption('kiowa-1867'); await page.getByRole('button', { name: 'Show tree' }).click(); await page.waitForURL('**county=kiowa-1867**');
+  // A dissolved county is a see-through outline, so today's counties and its relatives show beneath it.
+  await page.waitForFunction(() => { const last = [...document.querySelectorAll('main header svg > path')].at(-1); return last && /^rgba/.test(getComputedStyle(last).fill) && getComputedStyle(last).strokeWidth === '2.5px'; });
   await page.goto(new URL('/county-family-tree?county=harvey#family-name', origin).href); await page.locator('#family-name').waitFor({ state: 'visible' });
   assert.deepEqual(errors, []);
+});
+
+test('the drought page shows its saved week with a date, and the newest one when it arrives', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const saved = JSON.parse(await readFile('app/explore/drought-and-water/saved.generated.json', 'utf8')), page = await (await browser.newContext(PHONE)).newPage(); page.setDefaultTimeout(15000); let down = true;
+  const all = [[[-103, 36.5], [-94, 36.5], [-94, 40.5], [-103, 40.5], [-103, 36.5]]], newest = { ...saved, date: '20350102', kansas: [100, 100, 100, 100, 0], data: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { dm: 3 }, geometry: { type: 'Polygon', coordinates: all } }] } };
+  await page.route('**/api/drought-monitor', route => down ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: newest }));
+  await page.goto(new URL('/explore/drought-and-water?county=riley', origin).href); await page.getByText('The newest map did not load.').waitFor();
+  const words = page.locator('main header [role=status]'); assert.match(await words.innerText(), /20\d\d\. Riley County: /);
+  down = false; await page.getByRole('button', { name: 'Try again' }).click(); await page.getByText('Jan 2, 2035.').waitFor();
+  assert.match(await words.innerText(), /Riley County: Drought covers all of the county\. The worst is extreme drought/); assert.equal(await page.getByText('The newest map did not load.').count(), 0);
+});
+
+test('a tap picks the trail under it, and where trails share a path each tap goes on to the next', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  const page = await (await browser.newContext(PHONE)).newPage(); page.setDefaultTimeout(15000); await page.goto(new URL('/explore/frontier-trails', origin).href);
+  const list = page.getByLabel('Trail', { exact: true }).or(page.locator('main header select')).first(), map = page.locator('main header svg[viewBox="0 0 1000 522"]');
+  const tap = async (x, y) => { const at = await map.evaluate((svg, [x, y]) => { const point = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()); return [point.x, point.y]; }, [x, y]); await page.touchscreen.tap(...at); await page.waitForTimeout(150); return list.inputValue(); };
+  assert.equal(await tap(528, 430), 'chisholm'); assert.equal(await tap(528, 430), 'chisholm');
+  const first = await tap(695, 23), second = await tap(695, 23), third = await tap(695, 23); assert.deepEqual([first, second, third].sort(), ['california', 'oregon', 'pony-express']);
+  assert.equal(await tap(100, 60), '');
 });

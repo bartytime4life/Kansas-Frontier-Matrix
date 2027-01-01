@@ -14,3 +14,19 @@ export const TRAILS: Readonly<Record<string, Words>> = {
 export const TOWN_SIDE: Readonly<Record<string, "right" | "above">> = { Wichita: "right", Abilene: "right", Topeka: "above", Ellsworth: "above" };
 /** Left off a phone, where its name would run into a trail's. */
 export const WIDE_ONLY: ReadonlySet<string> = new Set(["Marysville", "Ellsworth"]);
+
+/**
+ * The trail nearest a point, if it is within reach. Some run side by side for miles, so every trail within `close` of the
+ * nearest one is given too, in the order they came in.
+ */
+export function trailsNear(trails: readonly Trail[], [x, y]: readonly [number, number], reach: number, close: number): string[] {
+  const far = trails.map(({ id, path }) => {
+    let least = Infinity;
+    for (const line of path.split("M").filter(Boolean)) {
+      const points = line.split("L").map(pair => pair.trim().split(/[ ,]/).map(Number));
+      points.forEach(([bx, by], i) => { const [ax, ay] = points[i ? i - 1 : 0], length = (bx - ax) ** 2 + (by - ay) ** 2, along = length ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length)) : 0; least = Math.min(least, Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay))); });
+    }
+    return { id, least };
+  }), nearest = Math.min(...far.map(({ least }) => least));
+  return nearest > reach ? [] : far.filter(({ least }) => least - nearest <= close).map(({ id }) => id);
+}

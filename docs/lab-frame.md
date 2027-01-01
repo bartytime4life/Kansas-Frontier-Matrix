@@ -34,6 +34,9 @@ Latest Kansas numbers, the Surveyors' field notes and Historic places followed i
   always dashed, because it is a route that was studied and not an official trail.
 - The county family tree is drawn on the server, and a tap on a county is an ordinary link. A name that would run into another one on a phone is left to the tree below.
 - Downtown Garden City shows its whole sheet, because the sentence counts every building on it.
+- Bridges, wildlife areas and drought share one opening, `app/explore/county-guide.tsx`, and all read `?county=`. Their pictures and figures come from
+  `scripts/prepare-guide-maps.mjs`, which says what to save first. Drought asks for the newest week and shows the saved one, with its date, until it arrives.
+- Walk-in hunting tracts are dots and counts only. Their contract numbers and notes stay out of the picture and the figures.
 - A calculator starts with an example, and says that it is one.
 
 ## The pictures

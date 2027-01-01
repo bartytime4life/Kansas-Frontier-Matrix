@@ -3,7 +3,7 @@
 .trail { fill: none; stroke: #f0d9a5; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .trail[data-cattle] { stroke: #f09a5a; stroke-dasharray: 7 5; stroke-linecap: butt; }
 .trail[data-quiet] { opacity: .35; } .trail[data-here] { stroke: #fff; stroke-width: 4; }
-.touch { fill: none; stroke: transparent; stroke-width: 26; vector-effect: non-scaling-stroke; cursor: pointer; pointer-events: stroke; }
+.land[data-over] { cursor: pointer; }
 .town { pointer-events: none; } .town circle { fill: #101923; stroke: #aebdcb; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .town text, .name { text-anchor: middle; paint-order: stroke; stroke: #101923; stroke-linejoin: round; pointer-events: none; } .town text { fill: #c8d4df; } .town text[data-side="right"] { text-anchor: start; }
 .name { fill: #ffe9b8; font-weight: 700; } .name[data-here] { fill: #fff; }

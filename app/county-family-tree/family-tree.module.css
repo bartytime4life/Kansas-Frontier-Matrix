@@ -36,7 +36,7 @@
 .picker path { fill: #1a2a3a; stroke: #40566d; stroke-width: 1; }
 .picker a:hover path { stroke: #fff; stroke-width: 2; }
 .picker path.self { fill: #c98500; } .picker path.older { fill: #3987e5; } .picker path.younger { fill: #199e70; }
-.was { fill: #c9850088; stroke: #f0c25c; stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
+.picker path.was { fill: #c9850088; stroke: #f0c25c; stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
 /* The map is a third as wide on a phone, so its words are drawn larger there. */
 .relative { fill: #fff; font-size: 15px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: #101923; stroke-width: 4px; stroke-linejoin: round; }
 .numbered { margin: 12px 0 0; padding-left: 24px; list-style: decimal; }
