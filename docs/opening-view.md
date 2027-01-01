@@ -66,6 +66,21 @@ The first screen offers eight kinds of work: farmer, engineer, scientist, econom
 
 One large figure, one or two sentences with the date, the county's whole record as a line, the source, and three buttons: See the county, Compare, Save or share. `app/arrive/answers.ts` writes all of it from the records. Compare takes a second county from the search box or from a tap on the land. Save keeps the county in My places, in this browser. Share sends the address.
 
+## Playing the years
+
+Every map with a line of years has a Play button. It starts at the first year when the newest is showing, goes on from the year in view otherwise, and stops at the newest. Only published years are shown, with nothing made up in between. A gap of more than a year lasts up to three times as long. `app/arrive/pace.ts` never lets a color change more than three times a second, because faster flashing can harm people. It slows down for visitors who ask for less motion. Another map, a year chosen by hand, or leaving the tab stops it. Another county doesn't. Figures are not read aloud while they play, and the address is written once it stops.
+
+## Turning it and coming closer
+
+A drag turns and tilts the land. The wheel or two fingers bring it closer, up to five times, around the pointer. Once closer, a drag moves it, and two fingers still turn it. A drag never chooses a county. The same things work from one small button, "Turn and come closer", which opens five more; on a small screen it makes way for a county's card. `app/arrive/hold.ts` holds the arithmetic.
+
+- However it is turned, the whole state fits the space between the words and the controls.
+- A county chosen while the land is close comes to the middle and stays close.
+- The stars stand in the north, so they go out when the land no longer faces north.
+- Turned or close, "See the county" opens the county page from its own beginning instead of handing over the picture.
+- Inside another site's frame the wheel and touch belong to that site. The mouse and the buttons still work.
+- The turn is not kept in the address.
+
 ## What is real in the live view
 
 | On screen | Source |
@@ -81,7 +96,7 @@ The colors of the sky and of the light are mood (`openingSky` in `app/arrive-mod
 
 ## What moves
 
-The land is lit from the first picture. Light then crosses it from the east, the rivers run in, the town lights come up and the names appear, over in about four seconds (`BEATS` in `app/arrive/scene.ts`). Nothing waits for it. Choosing a county keeps the whole state in sight beside the card, turns it a little and traces the border. From the live view, "See the county" hands its last picture to the county page, which flies down out of it. With reduced motion every one of these is a cut.
+The land is lit from the first picture. Light then crosses it from the east, the rivers run in, the town lights come up and the names appear, over in about four seconds (`BEATS` in `app/arrive/scene.ts`). Nothing waits for it. Without a drag the camera moves only for a chosen county. Choosing a county keeps the whole state in sight beside the card, turns it a little and traces the border. From the live view, "See the county" hands its last picture to the county page, which flies down out of it. With reduced motion every one of these is a cut.
 
 ## Without 3D
 
