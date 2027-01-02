@@ -18,6 +18,7 @@ import unittest
 from unittest.mock import patch
 import urllib.error
 import urllib.parse
+import urllib.request
 import zipfile
 
 from tests.local_data import test_intake as fixtures
@@ -300,6 +301,20 @@ class CoreTests(FeedCase):
             core.http_download("https://x/file", dest, limit=10)
         self.assertEqual(opened.call_count, 2)
         self.assertEqual(dest.read_bytes(), b"abcdef")
+
+    def test_every_source_sees_our_name_and_eias_api_the_librarys(self):
+        def name_sent(url):
+            """The User-Agent as it goes out: urllib adds its own where the request has none."""
+            with patch("urllib.request.urlopen", side_effect=ConnectionResetError()) as opened, self.assertRaises(core.FeedError):
+                core.http_fetch(url, limit=10, attempts=1)
+            request, opener = opened.call_args.args[0], urllib.request.OpenerDirector()
+            handler = urllib.request.HTTPHandler()
+            handler.parent = opener
+            return handler.do_request_(request).get_header("User-agent")
+
+        self.assertRegex(name_sent("https://api.eia.gov/v2/seds/data/?frequency=annual&api_key=TestKey"), r"^Python-urllib/3\.\d+$")
+        for url in ("https://x/file", "https://www.eia.gov/opendata/bulk/SEDS.zip", "https://api.eia.gov.example/v2/seds/data/"):
+            self.assertEqual(name_sent(url), core.USER_AGENT)
 
     def test_a_refused_answer_carries_the_providers_retry_after(self):
         def refuse(code, **headers):

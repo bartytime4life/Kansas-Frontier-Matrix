@@ -187,7 +187,8 @@ def _get(url: str, read: Callable, *, timeout: int, missing_ok: bool, attempts: 
     as ``retry_after`` seconds, for feeds that wait it out with a Throttle."""
     for attempt in range(attempts):
         try:
-            headers = {"User-Agent": USER_AGENT}
+            # EIA's API answered our name with HTTP 403 and the library's own with data (2026-12-29). The key in the URL says who asks.
+            headers = {} if url.startswith("https://api.eia.gov/v2/seds/data/") else {"User-Agent": USER_AGENT}
             if data is not None:
                 headers["Content-Type"] = "application/x-www-form-urlencoded; charset=utf-8"
             request = urllib.request.Request(url, data=data, headers=headers)
