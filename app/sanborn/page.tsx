@@ -7,12 +7,13 @@ import { READINGS, count, type SanbornSheet } from "../sanborn";
 import data from "../sanborn-garden-city.json";
 import { SanbornCompare } from "./sanborn-compare";
 import styles from "./sanborn.module.css";
+import { generalPreview } from "../share-pictures";
 
 const title = "What vanished from downtown Garden City", description = "Slide between a 1920 fire insurance map and photos from 1939 and 2023 to see which buildings are gone.";
 const url = `${PUBLIC_SITE_ORIGIN}/sanborn`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url }),
 };
 const sheet = data as SanbornSheet, { buildings } = sheet;
 const gone = buildings.filter(building => building.in2023 === "open");

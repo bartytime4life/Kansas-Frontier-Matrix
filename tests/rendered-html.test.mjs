@@ -77,13 +77,13 @@ test("renders the map-first Kansas explorer shell", async () => {
   assert.ok(!preloads.some(link => /\/assets\/(?:report-story-workspaces-|scientific-report-)[^"]+\.js/.test(link)),
     "Explorer startup leaves the editors and report renderer for Reports and Stories");
   assertHeaderWorkflowOrder(html);
-  assert.match(html, /https:\/\/kansasfrontiermatrix\.com\/og-guided\.png/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/kansasfrontiermatrix\.com\/share\/kansas-wide-[0-9a-f]{16}\.jpg"/);
   assert.doesNotMatch(html, /untrusted\.example/);
   // Icons stay on this deployment; only social-card images use the canonical host.
   assert.match(html, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml"\/>/);
   assert.match(html, /<link rel="shortcut icon" href="\/favicon\.ico"\/>/);
   assert.doesNotMatch(html, /<link[^>]*rel="(?:shortcut )?icon"[^>]*href="https?:/);
-  assert.match(html, /Kansas Frontier Matrix Explorer/i);
+  assert.match(html, /<meta property="og:title" content="Kansas Frontier Matrix"\/>/);
   const buildYear = Math.max(2026, new Date().getUTCFullYear());
   assert.match(html, new RegExp(`Map time · <strong>${buildYear}</strong>`));
   assert.match(html, /Layer Catalog/i);
@@ -377,15 +377,12 @@ test("retired demonstration layers stay out of the catalog and temporal comparis
   assert.match(css, /\.temporal-compare-lab/);
 });
 
-test("uses the existing social card with canonical registered-origin metadata", async () => {
+test("uses the front page's picture with canonical registered-origin metadata", async () => {
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
-  const socialCard = await readFile(new URL("../public/og-guided.png", import.meta.url));
 
   assert.doesNotMatch(layout, /x-forwarded-host/);
   assert.match(layout, /new URL\(PUBLIC_SITE_ORIGIN\)/);
-  assert.match(layout, /new URL\("\/og-guided\.png", metadataBase\)/);
-  assert.match(layout, /real MapLibre Kansas vector context/);
-  assert.ok(socialCard.byteLength > 100_000);
+  assert.match(layout, /generalPreview\(\{[^}]*url: PUBLIC_SITE_ORIGIN/);
 });
 
 test("keeps Focus Mode fail closed and share state complete", async () => {

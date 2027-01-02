@@ -1,3 +1,4 @@
+import { generalPreview } from "../share-pictures";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
@@ -9,7 +10,7 @@ import styles from "./search.module.css";
 type Query = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const title = "Search · Kansas Frontier Matrix", url = `${PUBLIC_SITE_ORIGIN}/knowledge`;
 const description = "Find a Kansas county, town, river, storm, topic, page or dataset. The answer or the page comes first.";
-export const metadata: Metadata = { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
+export const metadata: Metadata = { title, description, alternates: { canonical: url }, ...generalPreview({ title, description, url }) };
 
 const EXAMPLES = ["Sedgwick", "wheat Sumner", "tornado 1991", "Arkansas River", "ghost towns"];
 const TOPICS = ["weather", "water", "farms", "people", "ground", "history"];
