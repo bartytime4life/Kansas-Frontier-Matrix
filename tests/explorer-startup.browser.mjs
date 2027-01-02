@@ -6398,6 +6398,24 @@ for (const [width, height, graphics] of [[1366, 768], [390, 844], [844, 390], [3
   await p.evaluate(`(()=>{const s=document.querySelector('select[aria-label="Your county"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'20161');s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   await p.wait(`${first}.textContent.includes('Riley County:')`, 'the visitor can follow one county');
 });
+test('light table sends its view, tells a story in its year, and fills the screen for a group', { timeout: 120000 }, async t => {
+  const b = await browser(t), p = await pageSession(b, 1440, 900), ready = () => p.wait(`document.querySelector('[data-view]')?.dataset.view==='3d'`, 'the model is ready');
+  await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.sent=text}}})` });
+  const open = path => p.call('Page.navigate', { url: new URL(path, origin).href }), status = `document.querySelector('header [role=status]').textContent`;
+  const press = async words => { const at = await p.evaluate(`(()=>{const r=[...document.querySelectorAll('main button,main summary')].find(node=>node.textContent===${JSON.stringify(words)}).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()`); for (const type of ['mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1 }); };
+  await open('/light-table?open=1&layer=water&view=-20,5,1'); await ready();
+  await p.wait(`document.querySelector('[role=slider]').getAttribute('aria-valuetext')==='Fully apart' && document.querySelector('button[data-layer=water]').ariaPressed==='true'`, 'a link opens its own view');
+  await press('Share'); await press('Send this view'); await p.wait('window.sent', 'the link is copied');
+  assert.equal(new URL(await p.evaluate('window.sent')).search, '?open=1&layer=water&view=-20,5,1', 'the link gives back the same view');
+  await open('/light-table?county=riley'); await ready(); await p.wait(`document.querySelector('#plumb-title')?.textContent==='Riley County'`, 'a link raises its county');
+  await open('/light-table?year=1951'); await ready(); await p.wait(`${status}.startsWith('1951: The great flood of 1951, July 1951, Topeka, Manhattan, Lawrence.')`, 'a link stops on its year, which tells its story');
+  assert.equal(await p.evaluate(`new URL([...document.querySelectorAll('main a')].find(node=>node.textContent==='Read this story').href).hash`), '#story-flood-1951');
+  await p.wait(`['Topeka','Manhattan'].every(name=>document.querySelector('[data-kind=story][data-id="story-'+name+'"]'))`, 'the places of the story are named', 30000);
+  await press('Share'); await press('Fill the screen'); await p.wait(`document.fullscreenElement?.dataset.big==='true'`, 'the screen is filled');
+  assert.equal(await p.evaluate(`[...document.querySelectorAll('main a')].filter(node=>node.getBoundingClientRect().width).length`), 0, 'nothing leads away from a filled screen');
+  await press('Put it back'); await p.wait(`!document.querySelector('main input[type=range]') && location.search===''`, 'putting it back clears the address');
+  await press('Leave full screen'); await p.wait(`!document.fullscreenElement && document.querySelector('[data-big=false]')`, 'the page comes back');
+});
 for (const [width, height, graphics] of [[1440, 900], [390, 844], [844, 390], [390, 844, 'none'], [360, 740, 'none']]) test(`light table pulls apart and drops a line at ${width}x${height}${graphics ? ' without 3D' : ''}`, { timeout: 90000 }, async t => {
   const b = await browser(t), p = await pageSession(b, width, height);
   if (graphics) await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}}` });
