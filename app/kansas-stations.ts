@@ -1,7 +1,7 @@
 import { boundedFetch } from "./api/event-atlas/upstream";
 import { validDate, type Station } from "./growing-degree-days";
 
-const STATIONS_URL = "https://mesonet.agron.iastate.edu/geojson/network/KS_ASOS.geojson";
+const STATIONS_URL = "https://iem.weather.im/geojson/network/KS_ASOS.geojson";
 const DAY_MS = 86_400_000;
 let stationList: { at: number; stations: Station[] } | null = null;
 let pending: Promise<Station[]> | null = null;
