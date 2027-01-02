@@ -10,7 +10,7 @@ export const CLIENT_ADDRESS_HEADER='x-kfm-client-address';
 // visitors, so they are never used: a missing header means "no address",
 // never one shared bucket. KFM_CLIENT_ADDRESS_HEADER names another edge
 // header; "none" turns address keying off.
-const sourceHeader=env=>{
+export const clientAddressHeader=(env=process.env)=>{
  const value=String(env.KFM_CLIENT_ADDRESS_HEADER??'cf-connecting-ip').trim().toLowerCase();
  return value==='none'||!/^[a-z0-9-]{1,64}$/.test(value)?null:value;
 };
@@ -37,7 +37,7 @@ export function normalizeClientAddress(value){
 // Called for every request before the application sees it.
 export function stampClientAddress(request,env=process.env){
  delete request.headers[CLIENT_ADDRESS_HEADER];
- const header=sourceHeader(env);
+ const header=clientAddressHeader(env);
  if(!header)return null;
  const address=normalizeClientAddress(request.headers[header]);
  if(address)request.headers[CLIENT_ADDRESS_HEADER]=address;

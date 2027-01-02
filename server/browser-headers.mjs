@@ -2,6 +2,7 @@ import { stampClientAddress } from './client-address.mjs';
 import { sendToRightPage } from './friendly-addresses.mjs';
 import { chooseOpening } from './opening-view.mjs';
 import { withRequestBodyTransport } from './request-body-transport.mjs';
+import { createTrap } from './trap-trail.mjs';
 // Browser policy for this separate GoDaddy Node composition. Resource origins
 // remain HTTPS-capable for attributed map providers; hydration/MapLibre require
 // inline script/style and WebAssembly. This is not a nonce-based script policy.
@@ -86,6 +87,7 @@ function keepUpstreamFailureBody(request, response) {
 
 export function installPublicDelivery(server) {
   const handlers=server.listeners('request');
+  const trap=createTrap();
   server.removeAllListeners('request');
   server.on('request',(request,response)=>{
     // Replace any client-sent internal address header with the edge's visitor address.
@@ -103,6 +105,7 @@ export function installPublicDelivery(server) {
       response.writeHead(308,{Location:'https://kansasfrontiermatrix.com'+target});
       response.end();request.resume();return;
     }
+    if(trap(request,response))return;
     if(sendToRightPage(request,response))return;
     chooseOpening(request,response);
     welcomeVideoHeaders(request,response);
