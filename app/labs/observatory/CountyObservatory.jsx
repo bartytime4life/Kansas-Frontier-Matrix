@@ -10,6 +10,9 @@ import { countyHistory, findCountyPeers, HISTORY_METRICS } from '../county-inves
 import { populationBalanceReport } from '../population-components.mjs';
 import { readCountyCSV } from '../county-csv.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../public-snapshots.mjs';
+import { loadPublicLabSnapshot } from '../snapshot-loader.mjs';
+// Each county's bridge figures, already counted. The whole list is 1.2 MB and only the full record of a comparison needs it.
+import COUNTY_BRIDGES from '../county-bridges.generated.json';
 import { decodeWorkbenchView, encodeWorkbenchView } from '../workbench-view.mjs';
 import NotebookPanel from '../NotebookPanel.jsx';
 import CountyHistory from './CountyHistory.jsx';
@@ -92,12 +95,12 @@ function CountyScatter({ rows, xMetric, yMetric, countyA, countyB, onSelect }) {
 }
 
 export default function CountyObservatory() {
-  const population = useStoryBundle('census-mosaic'), conditions = useStoryBundle('county-conditions'), bridges = useStoryBundle('built-kansas'), air = useStoryBundle('air-and-health');
+  const population = useStoryBundle('census-mosaic'), conditions = useStoryBundle('county-conditions'), air = useStoryBundle('air-and-health');
   const [settings, setSettings] = useState(DEFAULTS), [privateData, setPrivateData] = useState(null), [importStatus, setImportStatus] = useState(''), [status, setStatus] = useState(''), [shareURL, setShareURL] = useState(''), [asked, setAsked] = useState('');
   const answer = useRef(null), readRequest = useRef(0), replayed = useRef(false);
-  const ready = [population,conditions,bridges,air].every(reply => reply.state === 'ready');
-  const failed = [population,conditions,bridges,air].some(reply => reply.state === 'offline' || reply.state === 'waiting');
-  const bundles = useMemo(() => ({ 'census-mosaic': population.bundle, 'county-conditions': conditions.bundle, 'built-kansas': bridges.bundle, 'air-and-health': air.bundle }), [population.bundle,conditions.bundle,bridges.bundle,air.bundle]);
+  const ready = [population,conditions,air].every(reply => reply.state === 'ready');
+  const failed = [population,conditions,air].some(reply => reply.state === 'offline' || reply.state === 'waiting');
+  const bundles = useMemo(() => ({ 'census-mosaic': population.bundle, 'county-conditions': conditions.bundle, 'built-kansas': COUNTY_BRIDGES, 'air-and-health': air.bundle }), [population.bundle,conditions.bundle,air.bundle]);
   const base = useMemo(() => ready ? buildCountyModel(bundles, { populationYear: settings.populationYear, acsYear: settings.acsYear, aqiYear: settings.aqiYear, inventoryYear: settings.inventoryYear, snapshots: PUBLIC_LAB_SNAPSHOTS }) : null, [ready,bundles,settings.populationYear,settings.acsYear,settings.aqiYear,settings.inventoryYear]);
   const sourceBindings = useMemo(() => Object.fromEntries(INPUTS.filter(id => PUBLIC_LAB_SNAPSHOTS[id]).map(id => [id,PUBLIC_LAB_SNAPSHOTS[id].sha256])), []);
   const metrics = useMemo(() => [...(base?.metrics || []), ...(privateData?.columns || []).map(column => ({ ...column, sourceId: 'private-csv', period: `Private file: ${privateData.fileName || 'county CSV'}`, kind: 'estimate' }))], [base,privateData]);
@@ -141,14 +144,22 @@ export default function CountyObservatory() {
     try{const parsed=await readCountyCSV(file);if(request!==readRequest.current)return;setPrivateData(parsed);change({mapMetric:parsed.columns[0].key,yMetric:parsed.columns[0].key});setImportStatus(`${parsed.rows.length} county rows and ${parsed.columns.length} numeric measures loaded from ${parsed.fileName || file.name}. The file stays in this browser.`);}catch(error){if(request===readRequest.current)setImportStatus(error.message||'The CSV could not be read.');}finally{event.target.value='';}
   };
   const exportTable = () => downloadCSV('kfm-county-investigation.csv', [['county_fips','county_name',...metrics.flatMap(metric=>metric.moeKey?[metric.key,metric.moeKey]:[metric.key]),'population_year','acs_year','aqi_year','bridge_inventory_year','source_snapshot_hashes'],...shown.map(row=>[row.fips,safeCell(row.name),...metrics.flatMap(metric=>metric.moeKey?[row[metric.key]??'',row[metric.moeKey]??'']:[row[metric.key]??'']),settings.populationYear,settings.acsYear,settings.aqiYear,settings.inventoryYear,JSON.stringify(sourceBindings)])]);
-  const receipt = () => downloadJSON('kfm-county-investigation-receipt.json',{
-    format:'kfm-county-investigation-v1',exportedAt:new Date().toISOString(),state:settings,sourceBindings,sourceMetadata:base?.sourceBindings,
+  const receipt = async () => {
+    setStatus('Putting the full record together…');
+    // The record lists every request behind the state bridge list, so it reads that list now, and only now.
+    const list=await loadPublicLabSnapshot('built-kansas').catch(()=>null);
+    if(!list?.bundle){setStatus('The full record could not be put together just now. Try again in a moment.');return;}
+    const sourceMetadata=base?.sourceBindings.map(source=>source.id==='built-kansas'?{...source,sourceSnapshots:list.bundle.data.sourceSnapshots||[]}:source);
+    downloadJSON('kfm-county-investigation-receipt.json',{
+    format:'kfm-county-investigation-v1',exportedAt:new Date().toISOString(),state:settings,sourceBindings,sourceMetadata,
     periods:base?.periods,diagnostics:base?.diagnostics,metrics,history:historyAnalysis,populationBalance:populationAnalysis,peers:peerAnalysis,
     selectedCounties:[countyA,countyB].filter(Boolean).map(row=>Object.fromEntries(Object.entries(row).filter(([key])=>key!=='geometry'))),
     relationship:{xMetric:xMetric?.key,yMetric:yMetric?.key,pairedCount:crossAnalysis.count,excludedCount:crossAnalysis.excluded,pearson:crossAnalysis.pearson,spearman:crossAnalysis.spearman,rSquared:crossAnalysis.rSquared,slope:crossAnalysis.slope,intercept:crossAnalysis.intercept,reason:crossAnalysis.reason,pairs:crossAnalysis.pairs.map(pair=>({fips:pair.record.fips,x:pair.x,y:pair.y}))},
     privateData:privateData||null,privacy:privateData?'This file has the figures from your own county file. A shared link does not.':'No private county data attached.',
     interpretation:'Descriptive county comparisons across independently dated sources. No causal, safety or individual-level claim.',
-  });
+    });
+    setStatus('The full record is in your downloads.');
+  };
   const share = async () => {
     try{const publicState={...settings};for(const key of ['mapMetric','xMetric','yMetric'])if(String(publicState[key]).startsWith('csv_'))publicState[key]=DEFAULTS[key];const publicPeerKeys=peerKeys.filter(key=>!key.startsWith('csv_'));publicState.peerKeys=publicPeerKeys.length>=2?publicPeerKeys.join(','):DEFAULTS.peerKeys;const token=encodeWorkbenchView({workspace:'county',state:publicState,sourceBindings});const url=new URL(window.location.href);url.searchParams.delete('investigation');url.searchParams.set('view',token);setShareURL(url.href);try{await navigator.clipboard.writeText(url.href);setStatus(`Link copied.${privateData?' Your own figures are not in it.':''}`);}catch{setStatus(`Copy the link below.${privateData?' Your own figures are not in it.':''}`);}}catch(error){setStatus(error.message||'The link could not be made.');}
   };
@@ -167,7 +178,7 @@ export default function CountyObservatory() {
   return <div className={styles.page}>
     <div className={styles.main}>
       {status && <div className={styles.status} role="status"><span>{status}</span><button type="button" aria-label="Close this message" onClick={()=>{setStatus('');setShareURL('');}}>×</button>{shareURL && <label>Link to this comparison<input readOnly value={shareURL} onFocus={event=>event.currentTarget.select()}/></label>}</div>}
-      {!ready ? <section className={styles.loading} role="status"><h2>{failed?'A source could not be loaded.':'Loading the county figures…'}</h2><p>{failed?'Try again, or come back in a few minutes.':'People, income, schooling, bridges and air quality for both counties.'}</p><button type="button" disabled={!failed} onClick={()=>{ for (const resource of [population,conditions,bridges,air]) if (['offline','waiting'].includes(resource.state)) resource.retry(); }}>Try again</button></section> : <>
+      {!ready ? <section className={styles.loading} role="status"><h2>{failed?'A source could not be loaded.':'Loading the county figures…'}</h2><p>{failed?'Try again, or come back in a few minutes.':'People, income, schooling, bridges and air quality for both counties.'}</p><button type="button" disabled={!failed} onClick={()=>{ for (const resource of [population,conditions,air]) if (['offline','waiting'].includes(resource.state)) resource.retry(); }}>Try again</button></section> : <>
         <section className={compare.pick} aria-label="Two counties">
           <label><span><i data-side="a"/>First county</span><select aria-label="First county" value={countyA?.fips||''} onChange={event=>chooseCounty(event.target.value)}>{byName.map(row=><option key={row.fips} value={row.fips}>{row.name}</option>)}</select></label>
           <label><span><i data-side="b"/>Second county</span><select aria-label="Second county" value={countyB?.fips||''} onChange={event=>chooseOther(event.target.value)}>{byName.map(row=><option key={row.fips} value={row.fips}>{row.name}</option>)}</select></label>

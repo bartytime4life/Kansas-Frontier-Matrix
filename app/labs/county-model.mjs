@@ -10,6 +10,7 @@ const rowsOf = bundle => bundle?.data?.kind === 'records' && Array.isArray(bundl
 const asBundle = value => value?.bundle || value;
 const validFips = value => typeof value === 'string' && /^20\d{3}$/.test(value) ? value : null;
 const YEARS = rows => [...new Set(rows.map(row => finite(row.year)).filter(value => Number.isInteger(value)))].sort((a, b) => a - b);
+const inventoryYearOf = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Number(value.slice(0, 4)) : null;
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 export const normalizeCountyName = value => typeof value === 'string' ? value.trim().replace(/\s+County(?:,\s*Kansas)?$/i, '').toLocaleLowerCase('en-US') : '';
 
@@ -42,29 +43,13 @@ const ACS_RATES = {
 };
 
 /**
- * bundles is keyed by public story ID; options.snapshots can provide the exact
- * verified loader manifest for receipts. Selected source years are independent.
- * Unsupported requested years stay unavailable, never silently substituted.
+ * Each county's bridge figures from the whole state list. `scripts/prepare-county-bridges.mjs` saves the same
+ * answer in `county-bridges.generated.json`, so the page does not have to fetch 24,877 records to count them.
  */
-export function buildCountyModel(input = {}, options = {}) {
-  const bundles = Object.fromEntries(SOURCE_IDS.map(id => [id, asBundle(input[id])]));
-  const populationRows = rowsOf(bundles['census-mosaic']), acsRows = rowsOf(bundles['county-conditions']);
-  const bridgeRows = rowsOf(bundles['built-kansas']), airRows = rowsOf(bundles['air-and-health']);
-  const available = { populationYears: YEARS(populationRows), acsYears: YEARS(acsRows), aqiYears: YEARS(airRows) };
-  const select = (key, years, fallback) => options[key] === undefined ? years.at(-1) ?? fallback : Number(options[key]);
-  const populationYear = select('populationYear', available.populationYears, 2025), acsYear = select('acsYear', available.acsYears, 2024), aqiYear = select('aqiYear', available.aqiYears, 2025);
-  const inventoryAsOf = bundles['built-kansas']?.data?.inventoryAsOf || null;
-  const inventoryYear = typeof inventoryAsOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(inventoryAsOf) ? Number(inventoryAsOf.slice(0, 4)) : null;
-  const known = new Set(KANSAS_COUNTIES.map(county => county.fips));
+export function countyBridges(bundle) {
+  const bridgeRows = rowsOf(bundle), available = bundle?.data?.kind === 'records', inventoryYear = inventoryYearOf(bundle?.data?.inventoryAsOf);
   const names = new Map(KANSAS_COUNTIES.map(county => [normalizeCountyName(county.name), county.fips]));
-  const populations = exactIndex(populationRows, populationYear, known, 'census-mosaic');
-  const baselines = exactIndex(populationRows, 2020, known, 'census-mosaic');
-  const conditions = exactIndex(acsRows, acsYear, known, 'county-conditions');
-  const air = exactIndex(airRows, aqiYear, known, 'air-and-health');
-  const geometries = new Map();
-  for (const row of [...populationRows, ...acsRows]) if (known.has(row.fips) && row.geometry && !geometries.has(row.fips)) geometries.set(row.fips, row.geometry);
-  const grouped = new Map(KANSAS_COUNTIES.map(county => [county.fips, []]));
-  const unmatched = new Map(), identities = new Map();
+  const grouped = new Map(KANSAS_COUNTIES.map(county => [county.fips, []])), unmatched = new Map(), identities = new Map();
   let matched = 0;
   for (const row of bridgeRows) {
     // Exact normalized official county labels only. Coordinates never choose a county.
@@ -77,6 +62,44 @@ export function buildCountyModel(input = {}, options = {}) {
       identities.set(identity, (identities.get(identity) || 0) + 1);
     }
   }
+  const counties = Object.fromEntries([...grouped].map(([fips, bridges]) => {
+    const scores = bridges.map(row => finite(row.sufficiency)).filter(value => value !== null && value >= 0 && value <= 100);
+    const ages = inventoryYear === null ? [] : bridges.flatMap(row => Number.isInteger(row.year) && row.year > 0 && row.year <= inventoryYear ? [inventoryYear - row.year] : []);
+    const traffic = bridges.flatMap(row => finite(row.traffic) !== null && row.traffic >= 0 ? [row] : []);
+    const trafficYears = traffic.flatMap(row => Number.isInteger(row.trafficYear) && row.trafficYear >= 1900 && inventoryYear !== null && row.trafficYear <= inventoryYear ? [row.trafficYear] : []);
+    return [fips, { bridgeRecords: available ? bridges.length : null, bridgeScoreMean: mean(scores), bridgeScoreCount: scores.length,
+      bridgeMedianAge: quantile(ages, .5), bridgeAgeCount: ages.length, bridgeAgeMissing: available ? bridges.length - ages.length : null,
+      bridgeTrafficMedian: quantile(traffic.map(record => record.traffic), .5), bridgeTrafficCount: traffic.length,
+      bridgeTrafficDatedCount: trafficYears.length, bridgeTrafficUndatedCount: traffic.length - trafficYears.length,
+      bridgeTrafficFirstYear: trafficYears.length ? Math.min(...trafficYears) : null, bridgeTrafficLastYear: trafficYears.length ? Math.max(...trafficYears) : null }];
+  }));
+  return { counties, totals: { records: bridgeRows.length, matched, unmatchedLabels: [...unmatched].map(([label, records]) => ({ label, records })),
+    repeatedIdentities: [...identities.values()].filter(count => count > 1).length,
+    repeatedExtraRecords: [...identities.values()].reduce((sum, count) => sum + Math.max(0, count - 1), 0) } };
+}
+
+/**
+ * bundles is keyed by public story ID; options.snapshots can provide the exact
+ * verified loader manifest for receipts. Selected source years are independent.
+ * Unsupported requested years stay unavailable, never silently substituted.
+ */
+export function buildCountyModel(input = {}, options = {}) {
+  const bundles = Object.fromEntries(SOURCE_IDS.map(id => [id, asBundle(input[id])]));
+  const populationRows = rowsOf(bundles['census-mosaic']), acsRows = rowsOf(bundles['county-conditions']);
+  const airRows = rowsOf(bundles['air-and-health']);
+  const available = { populationYears: YEARS(populationRows), acsYears: YEARS(acsRows), aqiYears: YEARS(airRows) };
+  const select = (key, years, fallback) => options[key] === undefined ? years.at(-1) ?? fallback : Number(options[key]);
+  const populationYear = select('populationYear', available.populationYears, 2025), acsYear = select('acsYear', available.acsYears, 2024), aqiYear = select('aqiYear', available.aqiYears, 2025);
+  const inventoryAsOf = bundles['built-kansas']?.data?.inventoryAsOf || null;
+  const inventoryYear = inventoryYearOf(inventoryAsOf);
+  const known = new Set(KANSAS_COUNTIES.map(county => county.fips));
+  const populations = exactIndex(populationRows, populationYear, known, 'census-mosaic');
+  const baselines = exactIndex(populationRows, 2020, known, 'census-mosaic');
+  const conditions = exactIndex(acsRows, acsYear, known, 'county-conditions');
+  const air = exactIndex(airRows, aqiYear, known, 'air-and-health');
+  const geometries = new Map();
+  for (const row of [...populationRows, ...acsRows]) if (known.has(row.fips) && row.geometry && !geometries.has(row.fips)) geometries.set(row.fips, row.geometry);
+  const bridges = bundles['built-kansas']?.data?.counties ? bundles['built-kansas'].data : countyBridges(bundles['built-kansas']);
   const bridgeAvailable = !!bundles['built-kansas']?.data && bundles['built-kansas'].data.kind === 'records';
   const periods = {
     population: `July 1, ${populationYear} population estimate`, populationChange: `July 1, 2020 to July 1, ${populationYear}`,
@@ -88,27 +111,19 @@ export function buildCountyModel(input = {}, options = {}) {
     const bundle = bundles[id], binding = options.snapshots?.[id] || input[id]?.snapshot || bundle?.snapshotBinding || {};
     return { id, story: id, loaded: !!bundle?.data, sha256: binding.sha256 || null, bytes: binding.bytes || null, path: binding.path || null,
       observed: bundle?.observed || binding.observed || null, retrievedAt: binding.retrievedAt || bundle?.built_at || null,
-      records: rowsOf(bundle).length, urls: (bundle?.sources || []).map(source => source.url), sources: bundle?.sources || [],
+      records: id === 'built-kansas' ? bridges.totals.records : rowsOf(bundle).length, urls: (bundle?.sources || []).map(source => source.url), sources: bundle?.sources || [],
       sourceSnapshots: bundle?.data?.sourceSnapshots || [], limits: bundle?.data?.limits || [] };
   });
   const rows = KANSAS_COUNTIES.map(county => {
-    const p = populations.get(county.fips), a = conditions.get(county.fips), e = air.get(county.fips), bridges = grouped.get(county.fips);
+    const p = populations.get(county.fips), a = conditions.get(county.fips), e = air.get(county.fips);
     const population = finite(p?.population), population2020 = finite(baselines.get(county.fips)?.population);
     const changeAllowed = populationYear >= 2020 && populationYear <= 2025;
     const populationChange = changeAllowed && population !== null && population2020 !== null ? population - population2020 : null;
-    const scores = bridges.map(row => finite(row.sufficiency)).filter(value => value !== null && value >= 0 && value <= 100);
-    const ages = inventoryYear === null ? [] : bridges.flatMap(row => Number.isInteger(row.year) && row.year > 0 && row.year <= inventoryYear ? [inventoryYear - row.year] : []);
-    const traffic = bridges.flatMap(row => finite(row.traffic) !== null && row.traffic >= 0 ? [row] : []);
-    const trafficYears = traffic.flatMap(row => Number.isInteger(row.trafficYear) && row.trafficYear >= 1900 && inventoryYear !== null && row.trafficYear <= inventoryYear ? [row.trafficYear] : []);
     const row = { ...county, id: county.fips, geometry: geometries.get(county.fips) || null, populationYear, acsYear, aqiYear, inventoryAsOf,
       population, population2020, populationChange, populationChangePct: populationChange !== null && population2020 > 0 ? 100 * populationChange / population2020 : null,
       births: finite(p?.births), deaths: finite(p?.deaths), netMigration: finite(p?.netMigration), naturalChange: finite(p?.naturalChange),
       acsPeriod: `${acsYear - 4}–${acsYear}`, acsSourceFlags: a?.sourceFlags || {}, acsMoeMethods: a?.moeMethods || {},
-      bridgeRecords: bridgeAvailable ? bridges.length : null, bridgeScoreMean: mean(scores), bridgeScoreCount: scores.length,
-      bridgeMedianAge: quantile(ages, .5), bridgeAgeCount: ages.length, bridgeAgeMissing: bridgeAvailable ? bridges.length - ages.length : null,
-      bridgeTrafficMedian: quantile(traffic.map(record => record.traffic), .5), bridgeTrafficCount: traffic.length,
-      bridgeTrafficDatedCount: trafficYears.length, bridgeTrafficUndatedCount: traffic.length - trafficYears.length,
-      bridgeTrafficFirstYear: trafficYears.length ? Math.min(...trafficYears) : null, bridgeTrafficLastYear: trafficYears.length ? Math.max(...trafficYears) : null,
+      ...bridges.counties[county.fips],
       aqi90th: finite(e?.aqi90th), aqiMedian: finite(e?.medianAqi), aqiMax: finite(e?.maxAqi), aqiMonitoredDays: finite(e?.daysWithAqi),
       aqiCoveragePct: finite(e?.coveragePct), aqiAbove100Days: finite(e?.daysAbove100), aqiAbove100Pct: finite(e?.above100Pct), aqiGoodPct: finite(e?.goodPct),
       calendarDays: new Date(Date.UTC(aqiYear + 1, 0, 1)).getTime() - new Date(Date.UTC(aqiYear, 0, 1)).getTime(),
@@ -139,10 +154,9 @@ export function buildCountyModel(input = {}, options = {}) {
     descriptor('aqiCoveragePct', 'Calendar days with AQI observations', '%', 'air-and-health', periods.aqi, 'rate', 'Monitored days divided by calendar days in the selected year.', { rate: { numerator: 'aqiMonitoredDays', denominator: 'calendarDays', scale: 100, denominatorPeriod: String(aqiYear) } }),
   ];
   const diagnostics = { countyCount: rows.length, populationMatched: populations.size, acsMatched: conditions.size, aqiMatched: air.size,
-    bridgeTotalRecords: bridgeRows.length, bridgeMatchedRecords: matched, bridgeUnmatchedRecords: bridgeRows.length - matched,
-    bridgeUnmatchedCountyLabels: [...unmatched].map(([label, records]) => ({ label, records })),
-    bridgeRepeatedStructureIdentities: [...identities.values()].filter(count => count > 1).length,
-    bridgeRepeatedIdentityExtraRecords: [...identities.values()].reduce((sum, count) => sum + Math.max(0, count - 1), 0),
+    bridgeTotalRecords: bridges.totals.records, bridgeMatchedRecords: bridges.totals.matched, bridgeUnmatchedRecords: bridges.totals.records - bridges.totals.matched,
+    bridgeUnmatchedCountyLabels: bridges.totals.unmatchedLabels,
+    bridgeRepeatedStructureIdentities: bridges.totals.repeatedIdentities, bridgeRepeatedIdentityExtraRecords: bridges.totals.repeatedExtraRecords,
     bridgeJoin: 'Exact normalized county names to verified county FIPS; no point-in-polygon or nearest-county assignment.',
     missingGeometry: rows.filter(row => !row.geometry).length,
     warnings: options.inventoryYear !== undefined && Number(options.inventoryYear) !== inventoryYear ? ['The present inventory is fixed to its source observation date; a requested inventory year cannot reconstruct an earlier inventory.'] : [] };
