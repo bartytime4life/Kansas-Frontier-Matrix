@@ -63,12 +63,12 @@ sources:
     used_by:
       - dataset: kansas-groundwater-levels
         manifest: data/raw/hydrology/kansas-groundwater-levels/capture-manifest.json
-    action: Move the groundwater capture to v1 before the next re-capture. USGS says older versions are not kept indefinitely and announces end dates on its Water Data blog.
-    action_status: open
+    action: "Done 2027-01-02: the groundwater capture code now requests v1. Checked on Greeley County: v1 returns the same 2,059 rows with the same values, but writes date-only times, so a re-capture is a new dataset version. Released v1 keeps its v0 URLs and digests; do not re-capture it."
+    action_status: done
     evidence:
       - https://api.waterdata.usgs.gov/docs/ogcapi/versioning
       - https://waterdata.usgs.gov/blog/api-v1-release/
-    checked_on: "2026-12-23"
+    checked_on: "2027-01-02"
 
   - id: noaa-nclimdiv-current
     title: NOAA nClimDiv county files (monitoring-content/data/us/climdiv/monthly/current)
@@ -82,8 +82,8 @@ sources:
     used_by:
       - dataset: kansas-county-climate
         manifest: data/raw/atmosphere/kansas-county-climate/capture-manifest.json
-    action: NCEI keeps only the latest edition, so the pinned 20261207 files disappear when the January edition posts. Raw bytes are not in git. Re-pinning means a new version. Decide whether to archive a copy of the pinned edition before then.
-    action_status: open
+    action: "NCEI keeps only the latest edition, so the pinned 20261207 files disappear when the January edition posts. Raw bytes are not in git. Re-pinning means a new version. Decide whether to archive a copy of the pinned edition before then. Done 2026-12-23: the four pinned files and SHA256SUMS are in the GitHub pre-release raw-archive-nclimdiv-20261207, matching the manifest pins."
+    action_status: done
     evidence:
       - https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/
     checked_on: "2026-12-23"
