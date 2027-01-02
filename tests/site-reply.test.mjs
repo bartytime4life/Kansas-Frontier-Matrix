@@ -7,6 +7,7 @@ import { QUESTIONS, ASKED } from './search-questions.mjs';
 import { chat, picked, validateAIResponse, origin } from './public-chat-harness.mjs';
 import { droughtWeeks } from '../scripts/prepare-drought-weeks.mjs';
 import { newestEarthquakes } from '../scripts/prepare-newest-earthquakes.mjs';
+import { parseCsv } from '../scripts/prepare-county-history.mjs';
 import { PUBLIC_AI_GUEST_LIMIT, saysNoData } from '../server/public-ai-handler.mjs';
 
 const require = createRequire(import.meta.url), cache = new Map();
@@ -20,7 +21,7 @@ async function load(path) {
   new Function('exports', 'require', ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)(exports, name => modules[name] ?? require(name));
   return exports;
 }
-const { siteReply, tableAnswer } = await load('app/site-reply'), { siteSearch } = await load('app/site-search');
+const { siteReply, tableAnswer } = await load('app/site-reply'), { siteSearch, readSearch } = await load('app/site-search'), { PARTS, PAGE_PARTS } = await load('app/site-question');
 const { bigDroughts, questionAnswer, TREATY_NATIONS } = await load('app/site-answers'), { TREATY_LANDS } = await load('app/labs/treaty-lands/treaty-model');
 const { SEARCH_TOPICS } = await load('app/search-topics'), { SITE_PAGES } = await load('app/site-pages');
 const weeks = JSON.parse(await readFile('app/drought-weeks.generated.json', 'utf8'));
@@ -84,6 +85,111 @@ test('a year, a strength, an age or “right now” in the question is never pas
   assert.match(ask('What was the strongest tornado in Butler County?'), /F5\. April 26, 1991\./); assert.match(ask('What was the deadliest tornado in Butler County?'), /June 10, 1958\. Butler County, rated F4/);
   assert.match(ask('What was the strongest tornado in Kansas?'), /F5 or EF5[^]*May 25, 1955 \(Cowley, Sumner\)[^]*May 4, 2007 \(Kiowa\)/);
   for (const question of ['How much water flows in the Kansas River right now?', 'What is the current flow of the Kansas River?']) { assert.doesNotMatch(ask(question), /cubic feet/, question); assert.equal(siteReply(question).answer.references[0].url, '/kansas?topic=water&show=now', question); }
+});
+
+/** For each rule in app/site-question.ts, questions that it must pass on to the AI: the subject is known, and something else is asked. */
+const PASSED_ON = {
+  'a county that is described': ['How many people live in the county with the most wheat?', 'How much corn is in the county with the most people?'],
+  'a town that is described': ['How many tornadoes have hit the largest city?', 'How much oil does the largest city produce?'],
+  'all the years since one': ['How much wheat has Kansas grown since 2000?', 'How many tornadoes have hit Kansas since 2000?'],
+  'a figure for each': ['How much wheat per farm does Kansas grow?', 'How many cattle per person are in Reno County?'],
+  'an average': ['What is the average wheat harvest in Kansas?', 'How many cattle does Kansas usually have?'],
+  'a share': ['What percentage of Kansas wheat does Reno County grow?'],
+  'how many, or how much': ['How much water is in Reno County?'],
+  'how many wells, or how much water is in them': ['How many wells are in Haskell County?', 'How much groundwater is in Finney County?'],
+  'a number of people': ['How many people have cattle in Reno County?'],
+  'whether someone can': ['Can I grow wheat in Reno County?'],
+  'the harvest from an acre': ['What is the wheat yield in Kansas?'],
+  'feedlots': ['How many feedlots are in Kansas?'],
+  'all homes, or what one costs': ['How many homes are in Reno County?'],
+  'only the new ones': ['How many new jobs are in Reno County?'],
+  'a day': ['How much rain fell in Hays today?'],
+  'the county that leads': ['Which county has the most smoke?', 'Who has the most wells?'],
+  'a change': ['How has the rain changed in Reno County?', 'Where has corn grown the most?'],
+  'when people settled': ['When was Reno County settled?'],
+  'who': ['Who has cattle in Reno County?', 'Who founded Reno County?'],
+  'where': ['Where are the cattle in Reno County?'],
+  'when': ['When does it rain in Reno County?'],
+  'how long': ['How long does it rain in Reno County?', 'How long was the worst tornado?'],
+  'what kind, or what people do': ['What people live in Finney County?', 'What do people do in Reno County?'],
+  'the most of all years': ['What was the most oil in Reno County?'],
+  'which town, or how many': ['Which town in Reno County has jobs?'],
+  'the nearest one': ['What is the nearest earthquake to Hays?'],
+};
+/** The same for a page that is only near the question. */
+const NO_PAGE_FOR = {
+  'a county or a town that is described': ['Are there bridges in the largest county?', 'crime in the largest city'],
+  'how many': ['How many trails are in Kansas?', 'How many people are in prison?'],
+  'how much, how long or how big': ['How long is the Santa Fe Trail?', 'How long does a tornado last?', 'How much snow fell in Reno County?'],
+  'an average': ['What is the average snow in Kansas?'],
+  'a share': ['What percentage of crimes are murders?'],
+  'when': ['When was the most snow in Kansas?', 'When was the most hail in Kansas?'],
+  'the most, the first or the last': ['What is the biggest lake in Kansas?', 'What was the worst blizzard in Kansas?'],
+  'which one': ['Which town has wind turbines?', 'Who was John Brown?'],
+  'what kind': ['What kinds of fish are in Kansas?'],
+};
+
+test('a figure or a page is no answer where a question asks for something else, and every rule for that has its question here', () => {
+  for (const [rules, questions] of [[PARTS, PASSED_ON], [PAGE_PARTS, NO_PAGE_FOR]]) {
+    assert.deepEqual(rules.map(rule => rule.asks), Object.keys(questions));
+    for (const { asks, test: finds } of rules) for (const question of questions[asks]) {
+      const { said, subject, places } = readSearch(question);
+      assert.ok(finds(said, { subject: subject?.name ?? null, place: places.length > 0, whole: false }), `“${question}” is not caught by “${asks}”`);
+      assert.equal(ask(question), null, question);
+    }
+  }
+  // The same subjects, asked plainly.
+  for (const [question, says] of [['How much wheat does Reno County grow?', /bushels/], ['How many cattle are in Kansas?', /\d,\d{3} cattle\. All cattle and calves/], ['How many jobs are in Reno County?', /jobs|payrolls/], ['How many new homes were built in Reno County?', /homes/], ['Is there lead in Kansas?', /Lead and zinc near Treece/], ['How long did the last drought last?', /August 2022 to October 2023/], ['How many counties are in Kansas?', /105 counties/], ['How much water is in Milford Lake?', /no lake levels/], ['When was the Lawrence raid?', /August 21, 1863/], ['Which counties are losing people?', /lost the most people/]]) assert.match(ask(question) ?? '', says, question);
+});
+
+const table = async path => parseCsv(await readFile(path, 'utf8')), number = value => Number(value).toLocaleString('en-US'), sum = values => values.reduce((total, value) => total + value, 0);
+
+test('a river, a town and a thing that share a word are told apart', async () => {
+  // The Neosho River is not Neosho County, and the Fall River is not the town.
+  for (const river of ['Neosho', 'Saline', 'Republican', 'Pawnee', 'Cimarron', 'Fall', 'Smoky Hill', 'Big Blue']) assert.match(ask(`How much water flows in the ${river} River?`), new RegExp(`^### ${river} River (?:at|near) [^]*cubic feet per second`), river);
+  assert.equal(ask('Where is the Neosho River?'), null); assert.match(ask('How many people live in Neosho County?'), /^### People in Neosho County/); assert.match(ask('How many people live in Fall River?'), /^### Fall River\n/);
+  for (const [town, county] of [['Gas', 'Allen'], ['Speed', 'Phillips'], ['Liberal', 'Seward'], ['Independence', 'Montgomery']]) assert.match(ask(`How many people live in ${town}?`), new RegExp(`^### ${town}\n[^]*${county} County`), town);
+  for (const question of ['Is gas produced in Kansas?', 'What is the speed of a tornado?', 'Is Kansas liberal?', 'How much natural gas is in Kansas?']) assert.doesNotMatch([ask(question), ...siteReply(question).pages.map(page => page.url)].join(' '), /census count|counties\/(?:allen|phillips|seward)/i, question);
+  // "Least" is not "last", and a county that leads has no lead mine.
+  const cattle = (await table('data/kansas-county-cattle-v1/county_cattle_years.csv')).filter(row => row.all_cattle_head), newest = Math.max(...cattle.map(row => Number(row.year))), [top] = cattle.filter(row => Number(row.year) === newest).sort((a, b) => b.all_cattle_head - a.all_cattle_head);
+  for (const question of ['Who leads in cattle?', 'Who has the most cattle?', 'Who raises the most cattle?']) assert.match(ask(question), new RegExp(`^${top.county} County had the most cattle on January 1, ${newest}: ${number(top.all_cattle_head)}`), question);
+  for (const question of ['Who has the least rain?', 'Who gets the least rain?']) assert.match(ask(question), /the least rain and snow/, question);
+  // A county and a city of one name: whoever asks for its people gets both.
+  const cities = (await table('public/data/kansas-places/v1/places.csv')).filter(row => row.kind === 'city' && row.last_counted === '2020'), counts = await table('public/data/kansas-places/v1/place_population.csv'), counties = new Set((await table('data/kansas-county-cattle-v1/county_cattle_years.csv')).map(row => row.county));
+  const shared = cities.filter(city => counties.has(city.name)); assert.ok(shared.length > 30);
+  for (const { place_id, name } of shared) assert.ok(ask(`How many people live in ${name}?`)?.includes(number(counts.find(row => row.place_id === place_id && row.year === '2020').population)), name);
+});
+
+test('all of Kansas is added up only where every county has a figure', async () => {
+  const cattle = Map.groupBy(await table('data/kansas-county-cattle-v1/county_cattle_years.csv'), row => row.year), jobs = Map.groupBy((await table('data/kansas-county-jobs-v1/county_sector_years.csv')).filter(row => row.naics === 'total'), row => row.year);
+  for (const [years, column, question, unit] of [[cattle, 'all_cattle_head', 'How many cattle were in Kansas in', 'cattle'], [jobs, 'employees', 'How many jobs were in Kansas in', 'jobs']]) {
+    let whole = 0;
+    for (const [year, rows] of years) {
+      const known = rows.filter(row => row[column] !== ''), said = ask(`${question} ${year}?`);
+      if (known.length === 105) { assert.ok(said.includes(`${number(sum(known.map(row => Number(row[column]))))} ${unit}`), `${unit} ${year}: ${said}`); assert.match(said, /This adds up the 105 counties\./); whole++; }
+      else { assert.match(said, /Not every county has a figure for that year, so they are not added up\./, `${unit} ${year}`); assert.doesNotMatch(said.split('\n\n')[1], /\d,\d{3}/); }
+    }
+    assert.ok(whole > 10 && whole < years.size, `${unit}: ${whole} of ${years.size} years`);
+  }
+  const rain = Map.groupBy(await table('data/kansas-county-climate-v1/county_climate_annual.csv'), row => row.year);
+  for (const year of ['1895', '1934', '1951', '2012', [...rain.keys()].at(-1)]) assert.match(ask(`How much rain did Kansas get in ${year}?`), new RegExp(`${(sum(rain.get(year).map(row => Number(row.precip_in))) / 105).toFixed(1).replace('.', '\\.')} inches[^]*plain average of the 105 counties`), year);
+});
+
+test('a record is the top of every year on file, and a year is the one that was meant', async () => {
+  const crops = Map.groupBy((await table('data/kansas-county-crops-v1/county_crop_years.csv')).filter(row => row.crop === 'winter_wheat' && row.production_bu), row => row.county), cattle = Map.groupBy((await table('data/kansas-county-cattle-v1/county_cattle_years.csv')).filter(row => row.all_cattle_head), row => row.county);
+  for (const [counties, column, question] of [[crops, 'production_bu', county => `What was the most wheat ${county} County has ever grown?`], [cattle, 'all_cattle_head', county => `When did ${county} County have the most cattle?`]]) for (const [county, rows] of counties) {
+    const most = Math.max(...rows.map(row => Number(row[column]))), years = rows.filter(row => Number(row[column]) === most).map(row => row.year), { lead } = siteSearch(question(county)).answer;
+    if (years.length <= 3) assert.deepEqual(lead.match(/\d{4}/g), years, county); else assert.equal(lead, `${years.length} different years`, county);
+  }
+  // Every tornado and every earthquake on file, and not only the newest year's.
+  const quakes = await table('public/data/kansas-county-earthquakes/v1/county_earthquakes.csv'); assert.match(ask('How many earthquakes has Kansas had?'), new RegExp(`${number(quakes.length)} earthquakes\\. From 1973 to`));
+  assert.match(ask('How many tornadoes has Kansas had?'), /^### All tornadoes recorded in Kansas\n\n\d,\d{3} tornadoes\. From 1950 to/);
+  // "Last year" is a year, whether or not its figures are out.
+  assert.equal(siteSearch('How much wheat did Kansas grow last year?', null, Date.parse('2013-06-01')).answer.unit, 'Bushels harvested, 2012'); assert.equal(siteSearch('How much wheat did Kansas grow last year?', null, Date.parse('2099-06-01')).answer.lead, 'No figure');
+  // Oil before the counties’ own figures begin, its change, and a question that is about the top of them.
+  assert.match(ask('How much oil did Kansas produce in 1980?'), /59,871,228 barrels/); assert.match(ask('Has Kansas oil production gone down?'), /(?:Up|Down) \d+%\. From \d{4} to \d{4}\./); assert.match(ask('Which county has the most oil?'), /^### The county with the most oil in \d{4}/);
+  for (const question of ['What was the highest oil in Reno County?', 'What was the lowest oil in Ellis County?', 'When did Kansas produce the most oil?']) assert.equal(ask(question), null, question);
+  assert.match(ask('Is Kansas growing?'), /^### People in Kansas over the years/); assert.equal(ask('What is grown in Kansas?'), null);
 });
 
 test('every link that Search or the chat can show passes the browser’s own check', () => {

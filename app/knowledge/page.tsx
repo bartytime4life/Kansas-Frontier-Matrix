@@ -37,7 +37,7 @@ export default async function SearchPage({ searchParams }: Query) {
   if (meant) result = siteSearch(meant);
   const { term, places, pages, records, recordCount, data } = result, list = asked > 0 && !meant, last = Math.ceil(recordCount / RECORDS_PAGE);
   // The chat and this page say the same: a question that the county tables settle is answered from them in both.
-  const answer = tableAnswer(term) ?? result.answer;
+  const answer = tableAnswer(term, result) ?? result.answer;
   const nothing = Boolean(said) && !answer && !places.length && !pages.length && !recordCount && !data.length;
   return <main className={`kfm-look kfm-paper ${styles.page}`}>
     <h1>Search</h1>
