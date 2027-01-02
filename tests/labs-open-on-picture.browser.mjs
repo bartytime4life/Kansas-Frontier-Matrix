@@ -31,6 +31,7 @@ const LABS = [
   { path: '/labs/treaty-lands', says: /May 10, 1854: Shawnee/, next: /May 17, 1854: Iowa/, link: 'treaty-date' },
   { path: '/labs/kansas-in-congress', says: /1898: 7 Populists, 3 Republicans/, next: /1899: /, link: 'congress-people' },
   { path: '/labs/ghost-towns', says: /Bloomington: 1855 to 1858/, next: /1855/, link: 'postal-records' },
+  { path: '/labs/post-offices', says: /^Butler County, 1890: \d+ open$/, next: / County, 1890: \d+ open$/, link: 'post-office-list', at: `${PICTURE}[aria-label^=County]` },
   { path: '/labs/where-from-1875', says: /Leavenworth County, 1875: Missouri/, next: /County, 1875: /, link: 'origins-table' },
   { path: '/labs/newspaper-pulse', says: /January 2, 1890, page 1: /, next: /January 2, 1890, page 2: /, link: 'pulse-source-pages' },
   { path: '/labs/then-now', at: 'main header input[type=range][aria-valuetext]', says: /50 percent shows 2021/, next: /51 percent shows 2021/, link: 'source-title' },
@@ -276,4 +277,19 @@ test('on a phone the two map tools show their map first, with nothing off the si
     } else { await page.getByText('The satellite source is not answering.').waitFor(); assert.ok(await page.getByRole('button', { name: 'Check dates again' }).isVisible()); }
     await page.close();
   }
+});
+
+test('the years of the post offices play, stop, and follow a finger, a mouse and the arrow keys', { timeout: 60000 }, async t => {
+  const browser = await chromium.launch(process.env.KFM_TEST_CHROME ? { executablePath: process.env.KFM_TEST_CHROME } : {}); t.after(() => browser.close());
+  for (const options of [PHONE, { viewport: { width: 1280, height: 900 } }]) {
+    const page = await browser.newPage(options); page.setDefaultTimeout(15000); await page.goto(new URL('/labs/post-offices', origin).href);
+    const years = page.getByRole('slider', { name: 'Year' }), now = async () => Number(await years.getAttribute('aria-valuenow')), reach = year => page.waitForFunction(least => { const at = Number(document.querySelector('main header [role=slider][aria-label=Year]').getAttribute('aria-valuenow')); return at >= least && at < 1889; }, year);
+    await years.waitFor(); assert.equal(await now(), 1890);
+    await page.getByRole('button', { name: 'Play the years' }).click(); await reach(1853); await page.getByRole('button', { name: 'Pause' }).click(); const held = await now(); await page.waitForTimeout(400); assert.equal(await now(), held);
+    const box = await years.boundingBox(), middle = [box.x + box.width / 2, box.y + 10]; await (options.hasTouch ? page.touchscreen.tap(...middle) : page.mouse.click(...middle)); assert.ok(Math.abs(await now() - 1925) <= 1);
+    const from = await now(); await years.press('ArrowRight'); assert.equal(await now(), from + 1); assert.match(await page.locator('main header').innerText(), new RegExp(`In ${from + 1}, [\\d,]+ post offices were open`));
+    await page.locator('main header select').selectOption('20015'); assert.match(await page.locator('main header').innerText(), /Butler County had \d+ post offices? open/); await page.waitForURL(/county=20015/); await page.close();
+  }
+  const still = await browser.newPage({ reducedMotion: 'reduce' }); await still.goto(new URL('/labs/post-offices?year=1861', origin).href); await still.getByRole('button', { name: 'Play the years' }).click();
+  const years = still.getByRole('slider', { name: 'Year' }); await still.waitForTimeout(1000); assert.equal(await years.getAttribute('aria-valuenow'), '1861'); await still.waitForFunction(() => document.querySelector('main header [aria-label=Year]').getAttribute('aria-valuenow') === '1870');
 });

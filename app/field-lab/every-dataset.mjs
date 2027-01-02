@@ -49,6 +49,7 @@ export const EVERY_DATASET = [
     { name: 'The shape of the ground', page: '/labs/terrain', covers: 'data:terrain lab:/labs/terrain record:neon-terrain', tools: 'The Drill, for its ground', note: 'Hills don’t change from year to year.' },
     { name: 'The Light Table', page: '/light-table', covers: 'data:light-table', tools: 'The Drill, for its map', note: 'The same rivers, wells and ground, packed for drawing.' },
     { name: 'The Field Lab’s own files', page: '/field-lab', covers: 'data:field-lab', tools: 'Every tool', note: 'The records above, packed small.' },
+    { name: 'Kansas post offices', page: '/labs/post-offices', covers: 'data:kansas-post-offices lab:/labs/post-offices', tools: '', note: 'Opening and closing years, 1850 to 2000. The years are played on its own map.' },
     { name: 'Paper towns', page: '/labs/paper-towns', covers: 'data:kansas-paper-towns lab:/labs/paper-towns', tools: '', note: 'Towns planned but never built. There is nothing to measure.' },
     { name: 'Air routes and airspace', page: '/', covers: 'data:aviation', tools: '', note: 'A map of today and a few recorded flights.' },
     { name: 'Railroads and bridges', page: '/labs', covers: 'record:iron-horse record:built-kansas', tools: '', note: 'Lines on old maps, and a list of bridges as they stand now.' },

@@ -1,0 +1,12 @@
+.picture { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; }
+.map { position: relative; flex: 1; min-height: 0; }
+.closed { fill: none; stroke: #e5a13c; stroke-width: 3.6px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.open { fill: none; stroke: #7fd6cc; stroke-width: 3.2px; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* How many were open each year. Drag along it to change the year. */
+.years { position: relative; flex: none; height: 34px; margin-bottom: 17px; border-bottom: 1px solid var(--kfm-line); cursor: ew-resize; touch-action: pan-y; } .years:focus-visible { outline: 2px solid var(--kfm-gold); outline-offset: 2px; }
+.years svg { display: block; width: 100%; height: 100%; } .years path { fill: #2f6f72; }
+.years i { position: absolute; inset-block: 0; width: 3px; margin-left: -1px; background: var(--kfm-gold); }
+.years span { position: absolute; top: 100%; transform: translateX(-50%); font-size: 12px; line-height: 17px; color: var(--kfm-quiet); } .years span:last-of-type { transform: translateX(-100%); }
+.play.play { max-width: 340px !important; border-color: var(--kfm-gold) !important; background: var(--kfm-gold) !important; color: var(--kfm-bg) !important; }
+@media (max-width: 480px) { .years span:nth-of-type(7) { display: none; } }
+@media (min-width: 900px) { .open { stroke-width: 4.6px; } .closed { stroke-width: 5px; } .years { height: 46px; } }
