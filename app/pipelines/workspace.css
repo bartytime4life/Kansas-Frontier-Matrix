@@ -14,3 +14,6 @@
 .pipeline-cards li span { display: block; font-size: .9rem; color: var(--kfm-soft); }
 .pipeline-status { color: var(--kfm-gold); font-weight: 600; }
 .pipeline-workspace h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.2; margin: 24px 0 16px; font-weight: 650; }
+.pipeline-next a { display: inline-flex; align-items: center; min-height: 44px; }
+.pipeline-fold { margin: 8px 0 20px; }
+.pipeline-fold > summary { min-height: 44px; padding: 10px 0; cursor: pointer; color: var(--kfm-gold); }

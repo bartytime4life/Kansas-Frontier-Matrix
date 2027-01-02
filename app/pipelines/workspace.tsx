@@ -39,14 +39,20 @@ export default function PipelineDashboard({ initial }: { initial: Snapshot }) {
     return () => clearInterval(interval);
   }, []);
   const sources = new Map(snapshot.sources.map(source => [source.id, source]));
+  // While nothing is published, the sentence at the top already says so.
+  const quiet = !error && snapshot.state === 'setup-pending';
+  const status = <p role="status">{error ? 'Snapshot check failed. Last checked details may be out of date.' : checking ? 'Checking hosted snapshots…' : snapshot.state === 'setup-pending' ? 'Nothing has been published yet.' : snapshot.state === 'degraded' ? 'Some hosted snapshots could not be checked.' : `Hosted snapshots checked ${snapshot.checkedAt}`}</p>;
   return <main className="kfm-look pipeline-workspace">
     <h1>Card pipelines &amp; source coverage</h1>
-    <p>Follow each current topic card and map recipe to its source context, planned data and review requirements.</p>
-    <p>This page checks the records already published. Map layers are checked when you switch them on.</p>
+    <p>This page is for checking which saved records stand behind each topic and map on this site{snapshot.state === 'setup-pending' ? ', and nothing has been published here yet' : ''}.</p>
+    <p className="pipeline-next"><Link href="/datasets">See the data tables →</Link></p>
+    {!quiet && status}
+    <details className="pipeline-fold"><summary>See the list: {snapshot.cards.filter(card => card.kind === 'topic').length} topics and {snapshot.cards.filter(card => card.kind === 'recipe').length} map recipes, with what each one needs</summary>
+    {quiet && status}
+    <p>Map layers are checked when you switch them on.</p>
     <div className="pipeline-toolbar"><label>Show <select value={filter} onChange={event => setFilter(event.target.value)}>
       {(['topic', 'recipe'] as const).map(kind => <option key={kind} value={kind}>{snapshot.cards.filter(card => card.kind === kind).length} {kind === 'topic' ? 'welcome topics' : 'map recipes'}</option>)}
     </select></label><button type="button" disabled={checking} onClick={() => setAttempt(value => value + 1)}>{checking ? 'Checking…' : 'Check snapshots'}</button></div>
-    <p role="status">{error ? 'Snapshot check failed. Last checked details may be out of date.' : checking ? 'Checking hosted snapshots…' : snapshot.state === 'setup-pending' ? 'Nothing has been published yet.' : snapshot.state === 'degraded' ? 'Some hosted snapshots could not be checked.' : `Hosted snapshots checked ${snapshot.checkedAt}`}</p>
     <div className="pipeline-cards">{snapshot.cards.filter(card => card.kind === filter).map(card => <article key={card.id}>
       <h2>{card.title}</h2><p className="pipeline-status">{error ? 'Current snapshot status unknown' : labels[card.state] ?? card.state}</p>
       {card.demo && <p>Illustrative demonstrations are separate from factual evidence.</p>}
@@ -66,6 +72,7 @@ export default function PipelineDashboard({ initial }: { initial: Snapshot }) {
       })}
       <small>{card.expansion === 'review-required' ? 'Some requested domain data still needs qualification.' : 'Source context does not establish admitted evidence.'}</small>
     </article>)}</div>
+    </details>
     <p><Link href="/data-status">Database &amp; intake status</Link> · <Link href="/curated">Inspect approved snapshots</Link> · <Link href="/observatory/sources">Source observatory</Link></p>
   </main>;
 }
