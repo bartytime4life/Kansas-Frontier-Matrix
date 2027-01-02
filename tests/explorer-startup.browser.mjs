@@ -5796,6 +5796,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
       await p.call('Page.navigate', { url: shared.replace('mag=3', 'mag=4.1') });
       await p.wait(`document.querySelector('#catalog-map')?.closest('section').textContent.includes('The linked event is outside this view')`, 'an event below the threshold is explained rather than highlighted');
+      // The page opens the linked part and brings it into view a frame after its records arrive. Let that finish before moving to a button.
+      await p.wait(`(()=>{const top=document.querySelector('#catalog-map').getBoundingClientRect().top;return top>=-1&&top<innerHeight;})()`, 'the linked map is brought into view');
       assert.equal(await p.evaluate(`!!(${focused})`), false);
       await enter(button('Copy view link'));
       await p.wait(`!!document.querySelector('[aria-label="Earthquake view link"]')`, 'the resolved view remains shareable');
