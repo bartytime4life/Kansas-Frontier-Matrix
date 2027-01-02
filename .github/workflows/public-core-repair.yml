@@ -5,6 +5,10 @@ on:
     branches: [a0-hosted-ai-web-20261017, codex/fix-public-core-visibility-20261014]
 permissions:
   contents: read
+# A newer commit on a pull request replaces the older one's runs. A push to the live branch has a group of its own, so it is never canceled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   # Explorer matrix cases that run in welcome-layout-browser instead of explorer-browser.
   WELCOME_LAYOUT_CASES: '^(?:welcome|startup|delayed startup|interrupted welcome|expanded welcome|Sky daylight|responsive) '

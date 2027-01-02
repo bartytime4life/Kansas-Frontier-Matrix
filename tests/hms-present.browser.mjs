@@ -9,6 +9,8 @@ assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname));
 assert.equal(origin.pathname, '/');
 assert.equal(origin.search + origin.hash + origin.username + origin.password, '');
 const feed = 'noaa-hms-smoke', day = '2026-10-01';
+// The map holds live sources at any other year, so the test opens on the year it runs in.
+const thisYear = String(new Date().getUTCFullYear());
 const fixture = dated => ({ feed, state: 'ready', featureCount: 1, retrievedAt: dated ? '2026-10-02T12:00:00Z' : '2026-10-21T12:00:00Z',
   source: 'SYNTHETIC HMS BROWSER FIXTURE', limitation: 'Invented geometry; no evidence admission.', upstreamUpdatedAt: null, truncated: false,
   smokeCoverage: { day: dated ? day : null, firstDay: '2005-08-05', availableDays: [day], missingDays: [] },
@@ -50,7 +52,7 @@ for (const exit of ['advanced Present', 'compact Present', 'restored Present']) 
     if (!url.pathname.startsWith('/api/') || url.pathname === '/api/build') return route.continue();
     return route.fulfill({ status: 503, json: { error: 'Unrelated provider intentionally unavailable in HMS fixture' } });
   });
-  const params = new URLSearchParams({ ctx: feed, l: '', t: '2026', layerView: 'selected', topic: 'all' });
+  const params = new URLSearchParams({ ctx: feed, l: '', t: thisYear, layerView: 'selected', topic: 'all' });
   await page.goto(new URL('?'+params,origin).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => history.state?.kfmExplorerView);
   // The catalog's actual source controls start the independent HmsFrameCache path.
@@ -67,7 +69,7 @@ for (const exit of ['advanced Present', 'compact Present', 'restored Present']) 
   await page.getByRole('button', { name: /Layers/ }).first().click();
   if (exit === 'restored Present') {
     await page.evaluate(() => {
-      const p = new URLSearchParams(history.state.kfmExplorerView); p.delete('ctxd'); p.delete('calendar'); p.set('t','2026');
+      const p = new URLSearchParams(history.state.kfmExplorerView); p.delete('ctxd'); p.delete('calendar'); p.set('t',String(new Date().getUTCFullYear()));
       history.replaceState({ ...history.state, kfmExplorerView: p.toString() }, '', location.href);
       dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
     });
