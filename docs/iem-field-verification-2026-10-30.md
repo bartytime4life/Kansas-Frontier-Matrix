@@ -40,6 +40,10 @@ retrieval times, byte sizes and SHA-256 digests.
   `archive_end`; closed stations are included. Salina is `America/Chicago`,
   Goodland `America/Denver`. `1K1` ended 2022-12-29, yet its 2024 query still
   returns dated rows whose observation fields are all `M`.
+  By 2027-01-02 this address answered 301 to
+  `https://iem.weather.im/geojson/network/KS_ASOS.geojson`, which the site now
+  reads directly. All 69 stations there matched the captured fixture. The daily
+  summaries and the radar archive still answer at the old address.
 - Trace precipitation is numeric `0.0001`, a categorical sentinel rather than
   measured depth. The captured Salina and Goodland rows contain this value.
 - IEM combines local-calendar calculations and explicit reported totals.

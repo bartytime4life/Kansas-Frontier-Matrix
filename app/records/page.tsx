@@ -6,13 +6,13 @@ import { formatDownloadBytes } from "../local-download-client";
 import explore from "../explore/explore.module.css";
 import styles from "../counties/counties.module.css";
 import provenance from "./records.module.css";
+import { generalPreview } from "../share-pictures";
 
 const title = "Kansas records", url = `${PUBLIC_SITE_ORIGIN}/records`;
 const description = "The most and fewest people, the oldest and longest bridges, the widest and longest tornado paths: the extremes in the public datasets behind the Kansas map, each with its source and limits.";
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-  twitter: { card: "summary_large_image", title, description, images: [`${PUBLIC_SITE_ORIGIN}/og-guided.png`] },
+  ...generalPreview({ title, description, url }),
 };
 
 export default function Page() {

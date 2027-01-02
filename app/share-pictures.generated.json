@@ -187,9 +187,17 @@
   "tall": "journey-tall-edf82d4dc112b473.jpg",
   "wide": "journey-wide-e9a5fb869ade9d84.jpg"
  },
+ "kansas": {
+  "tall": "kansas-tall-2ba3350cad081557.jpg",
+  "wide": "kansas-wide-d564aa8ce883b664.jpg"
+ },
  "kansas-guess": {
   "tall": "kansas-guess-tall-73013b76f777bb01.jpg",
   "wide": "kansas-guess-wide-e42eba7153607436.jpg"
+ },
+ "kansas-through-time": {
+  "tall": "kansas-through-time-tall-cd949906ed0f9e10.jpg",
+  "wide": "kansas-through-time-wide-5f4ab08cc81ce1f5.jpg"
  },
  "kearny": {
   "tall": "kearny-tall-4d2ea59301e5ad92.jpg",
@@ -214,6 +222,10 @@
  "leavenworth": {
   "tall": "leavenworth-tall-a352c501c569066a.jpg",
   "wide": "leavenworth-wide-6d57ba39da502784.jpg"
+ },
+ "light-table": {
+  "tall": "light-table-tall-c682488f3cf1c005.jpg",
+  "wide": "light-table-wide-abda94f0f9647a9d.jpg"
  },
  "lincoln": {
   "tall": "lincoln-tall-29ec60ae8d1d7c9c.jpg",

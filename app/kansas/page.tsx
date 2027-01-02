@@ -10,7 +10,7 @@ import averages from "../journey/ground.generated.json";
 import ground from "../light-table/ground.generated.json";
 import records from "../light-table/records.generated.json";
 import { DATASET_GROUPS } from "../dataset-downloads";
-import { countyPreview } from "../share-pictures";
+import { countyPreview, generalPreview } from "../share-pictures";
 import { trapEntrance } from "../../server/trap-trail.mjs";
 
 // The model. "/" is answered with this page too (server/opening-view.mjs). The still picture matches the light in Kansas
@@ -23,7 +23,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   const { place } = await searchParams;
   return {
     title, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/` },
-    openGraph: { title, description, url: PUBLIC_SITE_ORIGIN, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...generalPreview({ title, description, url: PUBLIC_SITE_ORIGIN }),
     ...countyPreview(place, `${PUBLIC_SITE_ORIGIN}/kansas?place=${place}`),
   };
 }

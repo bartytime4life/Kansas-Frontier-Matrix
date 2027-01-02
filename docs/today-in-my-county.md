@@ -2,7 +2,9 @@
 
 Today is the first part of every county page (`/counties/sedgwick#county-today`), above the six topics. It asks its sources for
 nothing until a visitor opens it, or a link leads to it. `app/today/today-board.tsx` draws it. The line on the page's first screen has the
-nearest airport's temperature and any alert that names the county, and leads here.
+nearest airport's temperature, and leads here. An alert that names the county shows in a button beside the menu (`app/counties/county-now.tsx`):
+the most severe one, how many more there are, and when it ends. It is red for severe and extreme alerts and amber for the rest. It shows while
+the opening plays, ends above the county's name on a phone, and leaves no empty box when there is no alert. It loads after the page does.
 
 It was a page of its own, `/today`, until 2026-12-30. `/today?county=sedgwick` opens the county's page at Today, and `/today` alone
 opens the list of counties (`server/friendly-addresses.mjs`). The map of counties named in an alert is the Weather topic of the Kansas map.

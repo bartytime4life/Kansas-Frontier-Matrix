@@ -23,6 +23,21 @@ export function clockTime(value: string | number, fips: string, now: number): st
   return day(at) === day(now) ? time : `${new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric" }).format(at)}, ${time}`;
 }
 
+/** The same moment in as few words as a small button holds: "7:50 AM", "7:50 AM Sat", or "Jan 9" when it is days away. */
+export function shortTime(value: string, fips: string, now: number): string {
+  const at = Date.parse(value), timeZone = countyTimeZone(fips), say = (options: Intl.DateTimeFormatOptions, ms = at) => new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(ms);
+  if (!Number.isFinite(at)) return "an unknown time";
+  if (at - now > 6 * 86_400_000) return say({ month: "short", day: "numeric" });
+  const time = say({ hour: "numeric", minute: "2-digit" });
+  return say({ dateStyle: "short" }) === say({ dateStyle: "short" }, now) ? time : `${time} ${say({ weekday: "short" })}`;
+}
+
+/** When an alert starts, if it hasn't yet, and when it ends, by the county's own clock. */
+export function alertTimes(alert: Pick<CountyAlert, "onset" | "ends" | "expires">, fips: string, now: number, say: (value: string, fips: string, now: number) => string = clockTime): { starts: string | null; until: string | null } {
+  const until = alert.ends ?? alert.expires;
+  return { starts: alert.onset && Date.parse(alert.onset) > now ? say(alert.onset, fips, now) : null, until: until ? say(until, fips, now) : null };
+}
+
 /** The growing season to show: this year's from April on, and last year's before then. `day` is YYYY-MM-DD. */
 export const seasonYear = (day: string) => Number(day.slice(0, 4)) - (day.slice(5) < "04-01" ? 1 : 0);
 

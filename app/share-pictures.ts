@@ -21,6 +21,9 @@ export function linkPreview({ title, description, url, picture, alt }: { title: 
   };
 }
 
+/** For a page without a picture of its own: the front page's Kansas. */
+export const generalPreview = (page: { title: string; description: string; url: string }) => linkPreview({ ...page, picture: "kansas", alt: "Kansas in 3D at night, with its rivers and one light for every 100 people in its towns." });
+
 /** The same for a page about one county: its own picture and its own fact. `about` names the page when it isn't the county's own. */
 export function countyPreview(slug: unknown, url: string, about?: string) {
   const county = COUNTY_PAGES.find(item => item.slug === slug);

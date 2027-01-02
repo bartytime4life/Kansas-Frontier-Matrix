@@ -4,7 +4,7 @@ import { FAMILY, ancestors, children, familyCounty, familyPath, largestFamilies,
 import { COUNTY_HISTORY_SOURCE, historyDate, readableChange } from "../county-history";
 import { COUNTY_PAGES, countyPath, number } from "../county-pages";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
-import { countyPreview } from "../share-pictures";
+import { countyPreview, generalPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { LabControls, LabEnd, LabOpening, LabPart, LabPicture, LabSay } from "../labs/lab-frame.jsx";
 import { PickSelect } from "../pick-select";
@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   const { county } = await searchParams;
   return {
     title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...generalPreview({ title, description, url }),
     ...countyPreview(county, `${url}?county=${county}`, "its family tree"),
   };
 }

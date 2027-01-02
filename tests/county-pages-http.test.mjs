@@ -44,7 +44,7 @@ test('the production server links to the directory and renders all county profil
     // A sent link shows this county's own picture, in both kinds of tag, and never the general one.
     const image = `https://kansasfrontiermatrix.com/share/${pictures[slug].wide}`;
     for (const tag of [`<meta property="og:image" content="${image}"/>`, `<meta name="twitter:image" content="${image}"/>`, '<meta name="twitter:card" content="summary_large_image"/>']) assert.ok(html.includes(tag), `${slug} link picture: ${tag}`);
-    assert.ok(!html.includes('og-guided.png'), `${slug} general picture`);
+    assert.ok(!html.includes('/share/kansas-'), `${slug} general picture`);
     assert.ok(html.includes('people lived in'), `${slug} population`);
     assert.ok(html.includes('<h3 id="county-bridges">Bridges</h3>'), `${slug} bridge inventory`);
     assert.ok(html.includes(`highlighted`) && html.includes('aria-label="What to do next"'), `${slug} locator map and the choices at the end`);

@@ -5,12 +5,13 @@ import explore from "../../explore/explore.module.css";
 import crops from "../harvest-since-1866/crops.module.css";
 import { FIRST_YEAR, LAST_FULL_YEAR, LAST_YEAR, LATEST_MONTHS, MONTHS, readView, REGIONS, regionSlug, WEATHER } from "./twin-model";
 import { WeatherTwin, type Place } from "./weather-twin";
+import { generalPreview } from "../../share-pictures";
 
 const title = "Weather twin", description = `Find the past year whose weather was most like this one in Kansas, or in your part of it, from monthly temperature and rain since ${FIRST_YEAR}.`;
 const url = `${PUBLIC_SITE_ORIGIN}/labs/weather-twin`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url }),
 };
 
 const COUNTIES: Place[] = COUNTY_PAGES.map(county => ({ slug: county.slug, name: county.name, area: WEATHER.counties[county.fips] }));

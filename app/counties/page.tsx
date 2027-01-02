@@ -9,11 +9,12 @@ import { KeptCounties } from "../my-places/kept-counties";
 import { CountyAtlasMap } from "./county-atlas-map";
 import { countyAtlas } from "../county-atlas";
 import { KANSAS_MAP } from "../kansas-county-map";
+import { generalPreview } from "../share-pictures";
 
 const title = "Kansas counties", description = "All 105 Kansas counties: income, age, housing, education and poverty from the Census Bureau, each with a map of the county.";
 export const metadata: Metadata = {
   title: "Counties · Kansas Frontier Matrix", description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/counties` },
-  openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/counties`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url: `${PUBLIC_SITE_ORIGIN}/counties` }),
 };
 
 export default function Page() {
