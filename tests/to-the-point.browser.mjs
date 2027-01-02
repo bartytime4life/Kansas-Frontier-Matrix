@@ -85,13 +85,20 @@ for (const [name, screen] of [['phone', PHONE], ['desktop', DESKTOP]]) {
 
   test(`${name}: an empty map shows all of Kansas, one search box and a few starting maps`, { timeout: 90000 }, async t => {
     const { page, go } = await visit(t, screen);
+    // The county outlines arrive, as they do for a visitor, whatever this machine can reach.
+    let outlines = 0;
+    await page.route('**/api/live-context?feed=census-counties', route => { outlines++; return route.fulfill({ json: {
+      feed: 'census-counties', state: 'ready', featureCount: 1, retrievedAt: new Date().toISOString(),
+      data: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { GEOID: '20173', NAME: 'Sedgwick' }, geometry: { type: 'Polygon', coordinates: [[[-97.8, 37.5], [-97.2, 37.5], [-97.2, 37.9], [-97.8, 37.9], [-97.8, 37.5]]] } }] },
+    } }); });
     await go('/?topic=all'); await page.locator('.atlas-studio[data-startup=ready]').waitFor();
     const search = page.getByRole('button', { name: 'Find a county or place' });
     assert.equal(await search.count(), 1); assert.ok((await search.boundingBox()).width > 100, 'a box, not only a symbol');
     assert.ok(await page.locator('.map-start button').count() >= 5);
     await page.waitForFunction(() => new URLSearchParams(location.search).get('z') || document.querySelector('.maplibregl-canvas'));
     await page.waitForTimeout(3000);
-    assert.equal(await page.locator('.toast[data-visible=true]').count(), 0, 'no notice covers the map');
+    assert.ok(outlines, 'the county outlines were asked for');
+    assert.deepEqual(await page.locator('.toast[data-visible=true]').allTextContents(), [], 'no notice covers the map');
     await page.locator('.map-start button', { hasText: 'Rivers' }).click();
     await page.locator('.map-topic-edit').first().waitFor({ state: 'attached' });
     if (name === 'phone') assert.ok((await page.locator('.topbar').boundingBox()).height <= 54, 'the bar gives the space back to the map');
