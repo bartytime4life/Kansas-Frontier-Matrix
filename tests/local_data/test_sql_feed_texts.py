@@ -331,6 +331,48 @@ class DirectoryTests(FeedCase):
         self.assertEqual((result["rows"], result["titles"]), (230, 230))
         self.assertEqual(directory.asked, [(100, 1), (100, 2), (100, 2), (25, 5), (25, 6), (25, 7), (25, 8), (100, 3)])
 
+    BROKEN_117 = {(100, 2): 2, (25, 5): 1, (5, 24): 2, (1, 117): 9}   # title 117 cannot be read in a page of any size
+
+    def broken(self, count=230, asks=BROKEN_117):
+        return FakeDirectory(count, {page: ["HTTP_404"] * n for page, n in asks.items()})
+
+    def test_a_record_that_answers_404_alone_is_skipped_and_its_loaded_copy_kept_and_marked(self):
+        self.run_with(FakeDirectory(229))
+        self.ctx.now = lambda: datetime(2026, 12, 8, 15, 0, tzinfo=timezone.utc)
+        directory = self.broken()
+        result = self.run_with(directory)
+        gone = title(116)["id"]
+        self.assertEqual((result["rows"], result["titles"], result["broken_positions"], result["kept_titles"]), (230, 230, [117], [gone]))
+        self.assertEqual(directory.asked[-1], (1, 117))   # asked once more at the end
+        row = self.q("SELECT title, json_extract(record_json,'$.kfm_kept_from'), description_json FROM kfm_loc_newspaper_directory WHERE id=?", gone)[0]
+        self.assertEqual(row[:2], ("The Prairie News 116", "2026-11-04"))
+        self.assertIn("Saved copy from 2026-11-04", row[2])
+        self.assertEqual(self.q("SELECT count(*) FROM kfm_loc_newspaper_directory WHERE record_json LIKE '%kfm_kept_from%'"), [(1,)])
+        # A week later, still broken: the copy keeps its first date. Then LOC mends it, and the mark goes.
+        self.ctx.now = lambda: datetime(2026, 12, 15, 15, 0, tzinfo=timezone.utc)
+        self.assertEqual(self.run_with(self.broken())["kept_titles"], [gone])
+        self.assertEqual(self.q("SELECT json_extract(record_json,'$.kfm_kept_from') FROM kfm_loc_newspaper_directory WHERE id=?", gone), [("2026-11-04",)])
+        self.ctx.now = lambda: datetime(2026, 12, 22, 15, 0, tzinfo=timezone.utc)
+        self.assertNotIn("kept_titles", self.run_with(FakeDirectory(230)))
+        self.assertEqual(self.q("SELECT count(*) FROM kfm_loc_newspaper_directory WHERE record_json LIKE '%kfm_kept_from%'"), [(0,)])
+        self.ctx.now = lambda: datetime(2026, 12, 29, 15, 0, tzinfo=timezone.utc)
+        self.assertEqual(self.run_with(FakeDirectory(230))["state"], "not_due")
+
+    def test_a_broken_record_that_answers_at_the_end_is_loaded_as_usual(self):
+        result = self.run_with(self.broken(asks={**self.BROKEN_117, (1, 117): 2}))
+        self.assertEqual((result["rows"], "kept_titles" in result), (230, False))
+
+    def test_a_broken_record_never_loaded_before_leaves_a_counted_gap(self):
+        result = self.run_with(self.broken())
+        self.assertEqual((result["rows"], result["broken_positions"], result["kept_titles"]), (229, [117], []))
+
+    def test_more_than_five_broken_records_stop_the_run_and_change_nothing(self):
+        self.run_with(FakeDirectory(229))
+        self.ctx.now = lambda: datetime(2026, 12, 8, 15, 0, tzinfo=timezone.utc)
+        with self.assertRaisesRegex(core.FeedError, "LOC_PAGE_FAILED HTTP_404 6 records"):
+            self.run_with(self.broken(asks={(100, 2): 9, (25, 5): 9, **{(5, n): 9 for n in (21, 22)}, **{(1, n): 9 for n in range(101, 108)}}))
+        self.assertEqual(self.q("SELECT count(*) FROM kfm_loc_newspaper_directory"), [(229,)])
+
     def test_broken_json_and_a_cloudflare_error_are_temporary_too(self):
         directory = FakeDirectory(230, {(100, 1): [b'{"pagination": {"cur'], (100, 2): ["HTTP_520"], (100, 3): ["FETCH_FAILED"]})
         self.assertEqual(self.run_with(directory)["rows"], 230)
@@ -350,9 +392,9 @@ class DirectoryTests(FeedCase):
         self.assertEqual(years({}), (None, None))
 
     def test_a_failed_run_resumes_without_asking_for_finished_pages_again(self):
-        broken = {(100, 2): ["HTTP_404", "HTTP_404"], (25, 5): ["HTTP_404"]}
+        broken = {(100, 2): ["HTTP_404", "HTTP_404"], (25, 5): ["HTTP_404"], (5, 21): ["HTTP_404"], (1, 101): ["HTTP_500"] * 2}
         directory = FakeDirectory(230, broken)
-        with self.assertRaisesRegex(core.FeedError, "LOC_PAGE_FAILED HTTP_404"):
+        with self.assertRaisesRegex(core.FeedError, "LOC_PAGE_FAILED HTTP_500"):
             self.run_with(directory)
         state = json.loads(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='newspaper-directory'")[0][0])
         self.assertEqual((state["spool"]["offset"], state["spool"]["of"]), (100, 230))
@@ -363,14 +405,14 @@ class DirectoryTests(FeedCase):
 
     def test_a_run_interrupted_after_writing_a_page_ignores_the_unrecorded_part(self):
         with self.assertRaises(core.FeedError):
-            self.run_with(FakeDirectory(230, {(100, 2): ["HTTP_404", "HTTP_404"], (25, 5): ["HTTP_404"]}))
+            self.run_with(FakeDirectory(230, {(100, 2): ["HTTP_404", "HTTP_404"], (25, 5): ["HTTP_404"], (5, 21): ["HTTP_404"], (1, 101): ["HTTP_500"] * 2}))
         with open(self.root / "tmp-sql-feeds/newspaper-directory-spool.jsonl", "ab") as out:
             out.write(b'{"half written')
         self.assertEqual(self.run_with(FakeDirectory(230))["rows"], 230)
 
     def test_a_stale_spool_is_not_continued(self):
         with self.assertRaises(core.FeedError):
-            self.run_with(FakeDirectory(230, {(100, 2): ["HTTP_404", "HTTP_404"], (25, 5): ["HTTP_404"]}))
+            self.run_with(FakeDirectory(230, {(100, 2): ["HTTP_404", "HTTP_404"], (25, 5): ["HTTP_404"], (5, 21): ["HTTP_404"], (1, 101): ["HTTP_500"] * 2}))
         self.ctx.now = lambda: START + timedelta(days=7)
         directory = FakeDirectory(230)
         self.run_with(directory)

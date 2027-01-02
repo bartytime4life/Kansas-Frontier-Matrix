@@ -785,6 +785,10 @@ POST_OFFICES_DOI = "doi:10.7910/DVN/NUKCNA"
 POST_OFFICES_FILE = "us-post-offices.tab"
 POST_OFFICES_ABOUT = "https://cblevins.github.io/us-post-offices/"
 POST_OFFICES_RECHECK_DAYS = 28
+# The authors' own published copy of the same file. It only confirms the loaded rows while Dataverse refuses requests;
+# nothing is loaded from it. Its one different column is a match score where Dataverse's has a distance.
+POST_OFFICES_AUTHORS = "https://raw.githubusercontent.com/cblevins/us-post-offices/main/us-post-offices.csv"
+POST_OFFICES_REFUSED_DAYS = 7
 POST_OFFICES_HEADER = ["Name", "AltName", "OrigName", "State", "County1", "County2", "County3", "OrigCounty", "Established", "Discontinued",
                        "Continuous", "StampIndex", "ID", "Coordinates", "Duration", "GNIS.Match", "GNIS.Name", "GNIS.County", "GNIS.State",
                        "GNIS.FEATURE_ID", "GNIS.Feature.Class", "GNIS.OrigName", "GNIS.OrigCounty", "GNIS.Latitude", "GNIS.Longitude",
@@ -816,6 +820,43 @@ def _post_office_rows(path: Path):
             yield tuple(values)
 
 
+def _post_offices_confirmed(ctx, db) -> bool:
+    """Whether the authors' copy has exactly the loaded Kansas rows, apart from the column the two files do not share."""
+    only_here, only_there = "GNIS.Dist", "GNIS.MatchScore"
+    path = core.temp_path(ctx, "us-post-offices-authors.csv")
+    try:
+        core.download(ctx, POST_OFFICES_AUTHORS, path, limit=512_000_000, timeout=600)
+        with open(path, encoding="utf-8", newline="") as handle:
+            reader = csv.reader(handle)
+            header = next(reader, [])
+            if set(header) ^ {only_there} != set(POST_OFFICES_HEADER) ^ {only_here}:
+                return False
+            order = [(header.index(h), column(h) in POST_OFFICES_TYPES) for h in POST_OFFICES_HEADER if h != only_here]
+            state = header.index("State")
+            plain = lambda value: float(value) if isinstance(value, int) else value   # SQLite stores a REAL column's 39 as 39.0
+            theirs = sorted(repr(tuple(plain(number(row[i])) if numeric else row[i] for i, numeric in order))
+                            for row in reader if len(row) == len(header) and row[state] == "KS")
+    finally:
+        path.unlink(missing_ok=True)
+    names = ", ".join(c for h, c in zip(POST_OFFICES_HEADER, POST_OFFICES_COLUMNS) if h != only_here)
+    return bool(theirs) and theirs == sorted(repr(tuple(map(plain, row))) for row in db.execute(f"SELECT {names} FROM {POST_OFFICES_TABLE}"))
+
+
+def _post_offices_refused(ctx, db, state: dict, today: date, error: FeedError) -> dict:
+    """Dataverse refused. Leave it alone for a week, and say whether the authors' copy still matches the loaded rows."""
+    state = {**state, "refused": str(today)}
+    try:
+        confirmed = bool(state.get("checksum")) and _post_offices_confirmed(ctx, db)
+    except (FeedError, ValueError) as other:
+        ctx.note("post_offices_authors_copy_failed", reason=str(other)[:200])
+        confirmed = False
+    if not confirmed:
+        save_state(ctx, db, "post-offices", state)
+        raise error
+    save_state(ctx, db, "post-offices", {**state, "checked": str(today), "confirmed_by": POST_OFFICES_AUTHORS})
+    return {"state": "unchanged", "rows": 0, "confirmed_by": POST_OFFICES_AUTHORS, "source_refused": str(error)[:200]}
+
+
 def post_offices(ctx) -> dict:
     db = core.open_db(ctx)
     try:
@@ -823,8 +864,11 @@ def post_offices(ctx) -> dict:
             db.executescript(POST_OFFICES_DDL)
         state, today = core.get_state(db, "post-offices"), ctx.now().date()
         age = age_days(state, "checked", today)
-        if age is not None and age < POST_OFFICES_RECHECK_DAYS:
+        refused = age_days(state, "refused", today)
+        if age is not None and age < (POST_OFFICES_REFUSED_DAYS if refused is not None else POST_OFFICES_RECHECK_DAYS):
             return {"state": "not_due", "checked": state["checked"]}
+        if refused is not None and refused < POST_OFFICES_REFUSED_DAYS:
+            raise FeedError(f"POST_OFFICES_RATE_LIMITED refused on {state['refused']}, asked again after {POST_OFFICES_REFUSED_DAYS} days")
         try:
             payload = json.loads(_fetch(ctx, f"{DATAVERSE}datasets/:persistentId?persistentId={POST_OFFICES_DOI}", "POST_OFFICES", limit=16_000_000).body)
             version = payload["data"]["latestVersion"]
@@ -832,8 +876,13 @@ def post_offices(ctx) -> dict:
             license_ = version.get("license") or {}
             dataset_version = f"{version['versionNumber']}.{version.get('versionMinorNumber', 0)}"
             published = str(version.get("publicationDate") or version.get("releaseTime") or "")[:4]
+        except FeedError as error:
+            if str(error).startswith(("POST_OFFICES_RATE_LIMITED", "HTTP_403")):
+                return _post_offices_refused(ctx, db, state, today, error)
+            raise
         except (ValueError, KeyError, TypeError, AttributeError):
             raise FeedError("POST_OFFICES_RESPONSE_SHAPE") from None
+        state = {k: v for k, v in state.items() if k not in ("refused", "confirmed_by")}
         if "zero/1.0" not in str(license_.get("uri", "")) and license_.get("name") != "CC0 1.0":
             raise FeedError(f"POST_OFFICES_LICENSE_CHANGED {license_.get('name')!r}")
         if POST_OFFICES_FILE not in files:

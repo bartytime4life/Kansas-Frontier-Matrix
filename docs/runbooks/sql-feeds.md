@@ -213,6 +213,11 @@ kept-file format and receipt key. A daily timer invokes each feed; its saved
 state determines whether any download is due. Provider throttling or a schema
 change stops the affected run and retains the previous completed version.
 
+`post-offices` confirms its loaded Kansas rows against the authors' own published file while
+Harvard Dataverse answers 403 or 429 (`confirmed_by` in its state), and leaves Dataverse alone
+for 7 days. Nothing is loaded from that file. If it differs or cannot be read, the run fails and
+the loaded rows stay; runs in the next 7 days fail without sending a request.
+
 `nps-places` also holds back a list that returns fewer than 75% of its saved
 Kansas records. The saved list stays loaded, the other lists still refresh, and
 the run fails with `NPS_LAYER_SHORT` and both counts. Each later run tries the
@@ -249,7 +254,7 @@ header records the provider details.
 | Feed | Source | Tables | Each run and revisions |
 |---|---|---|---|
 | `archive-texts` | Internet Archive Scrape, metadata and `_djvu.txt` (bulk database) | `kfm_ia_items`, `kfm_ia_texts`, `kfm_ia_texts_fts`, `kfm_ia_text_status` | Listing every 28 days; about 300 items a run, at least 1 s between requests; re-downloaded when the MD5 changes; items that stop qualifying are retired; 429/503 stops with `IA_RATE_LIMITED` |
-| `newspaper-directory` | LOC Directory of U.S. Newspapers, Kansas facet | `kfm_loc_newspaper_directory` | Every 28 days; 70 pages at least 6 s apart; resumes from a spool; a changed directory replaces the old one |
+| `newspaper-directory` | LOC Directory of U.S. Newspapers, Kansas facet | `kfm_loc_newspaper_directory` | Every 28 days; 70 pages at least 6 s apart; resumes from a spool; a changed directory replaces the old one. Up to 5 records that answer 404 even alone are skipped; meanwhile loaded titles missing from the list keep their earlier copy, marked `kfm_kept_from`, and the list is pulled again after 7 days |
 | `towers` | FCC ASR weekly `r_tower.zip`, from documented FCC web routes | `kfm_asr_registrations`, `_locations`, `_entities`, `_history`, `_remarks`, `_special_conditions` | Every 7 days; Kansas cut per record type; `FCC_BLOCKED` in state if no route serves it |
 
 | `census-acs-full` | ACS 5-year table-based summary files on `www2.census.gov`, 2021-2024, every table (bulk database) | `kfm_census_acs_values`, `kfm_census_acs_geographies`, `kfm_census_acs_variables` | Each table's national file is cut to Kansas and loaded in transactions of at most 1M rows or 60 seconds, with the lock free between them. A run lasts about 45 minutes and resumes where the last stopped; about 40-70 runs. A file is loaded again when its listed time changes. Firewall-rejected tables are listed under `rejected` and retried |
@@ -771,8 +776,10 @@ every five minutes and shows a desktop notification when:
 - a drive reports bad sectors or failing health, stops reporting its health, or disappears
 
 It says each problem once, once more if a drive gets worse, and once when it is
-fixed. It reads receipts, service states and drive health only, and opens no
-database. A check that cannot run is reported after an hour and never counts as
+fixed. A feed alert says whether the source refuses requests, sends an incomplete list
+or does not work, and the date of the data still in use. It reads receipts, service
+states and drive health, and opens no database except for that one date, when a feed
+alert is first sent (`feed_state_db` in the config). A check that cannot run is reported after an hour and never counts as
 fixed. `DIR/incidents.json` holds what is open and `DIR/sent.jsonl` what was shown.
 
 ### Read the recovery report on dev

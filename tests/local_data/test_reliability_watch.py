@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import sqlite3
 
 import pytest
 
@@ -224,3 +225,53 @@ def test_live_needs_a_current_answer():
 
     assert "internet" in rw.check_live({"answer_url": "a"}, get=offline)["live"]["body"]
     assert rw.check_live({}, get=offline) == {}
+
+
+def test_a_feed_alert_says_whose_fault_it_is_and_how_old_the_data_is_once(tmp_path, desk):
+    asked, bodies = [], []
+
+    def explain():
+        asked.append(1)
+        return "The f feed can't update: its source is refusing us", "The data from December 1, 2026 stays in use."
+
+    def show(title, body, *, urgent):
+        bodies.append(body)
+        return desk(title, body, urgent=urgent)
+
+    for minute in (0, 5, 10):
+        found = {"feed:f": {**rw.problem("The f feed has missed two runs", ""), "explain": explain}}
+        turn(tmp_path, show, minute, feeds=found)
+    turn(tmp_path, show, 15)
+    title = "The f feed can't update: its source is refusing us"
+    assert desk.shown == [(title, True), ("Fixed: " + title, False)]
+    assert (len(asked), bodies[0]) == (1, "The data from December 1, 2026 stays in use.")
+
+
+@pytest.mark.parametrize("reason, says", [
+    ("POST_OFFICES_RATE_LIMITED https://x", "refusing us"), ("HTTP_403 https://x", "refusing us"),
+    ("NPS_LAYER_SHORT pois 0 of 213", "list is incomplete"), ("LOC_PAGE_FAILED HTTP_404 6 records", "not working"),
+    ("PIPELINE_LOCK_BUSY", "this PC was busy"), ("SOMETHING_ELSE", "has missed two runs"), ("", "has missed two runs")])
+def test_each_reason_is_put_in_plain_words(reason, says):
+    title, body = rw.explain_feed("f", "f.service", "db", reason=lambda unit: reason, dated=lambda db, name: "2026-12-01")
+    assert says in title
+    assert body.endswith("The data from December 1, 2026 stays in use until it works again.")
+
+
+def test_the_data_date_is_the_check_date_or_the_oldest_list(tmp_path):
+    path = tmp_path / "state.sqlite"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE kfm_feed_state (feed TEXT PRIMARY KEY, state_json TEXT, updated_at TEXT)")
+    db.executemany("INSERT INTO kfm_feed_state VALUES (?,?,'')", [
+        ("one", '{"checked":"2026-12-01","refused":"2026-11-01","rows":3}'), ("lists", '{"pois":"2026-12-02","trails":"2026-12-05","n":1}')])
+    db.commit()
+    db.close()
+    assert [rw.data_date(str(path), name) for name in ("one", "lists", "absent")] == ["2026-12-01", "2026-12-02", None]
+    assert rw.data_date(None, "one") is None
+    title, body = rw.explain_feed("one", "u", str(tmp_path / "missing.sqlite"), reason=lambda unit: "HTTP_403")
+    assert body.endswith("Its last good data stays in use until it works again.")
+
+
+def test_the_last_logged_reason_is_read_from_the_feeds_own_journal(monkeypatch):
+    lines = ['{"event": "feed_failed", "reason": "HTTP_500 old"}', "Starting...", '{"event": "feed_failed", "reason": "HTTP_403 new"}', "Failed."]
+    monkeypatch.setattr(rw, "run", lambda *args, **kw: "\n".join(lines))
+    assert rw.last_reason("f.service") == "HTTP_403 new"

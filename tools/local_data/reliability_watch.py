@@ -1,12 +1,13 @@
 """Tell the PC's owner once when backups, feeds, the live connection or a drive need attention, and once when fixed.
 
 Run from a timer every few minutes. Every check reads receipts, service states and drive health that
-already exist; none opens a database. What is wrong is compared with what was wrong last time, so an
+already exist; none opens a database, except for one small read of a feed's own record when its alert is first sent. What is wrong is compared with what was wrong last time, so an
 incident produces one desktop notification when it starts, one more only if it gets worse, and one
 when it ends. A notification that could not be shown is tried again on the next run.
 
 Config (JSON): answer_url, live_minutes, databases: [{name, stem, store, status}],
-jobs: [{name, receipt, max_age_hours}], drives: [{name, model}], timers: [extra timer units].
+jobs: [{name, receipt, max_age_hours}], drives: [{name, model}], timers: [extra timer units],
+feed_state_db: the database holding kfm_feed_state, for the date of a failing feed's data.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import tempfile
 import urllib.request
@@ -133,11 +135,65 @@ def feed_states(extra: list[str]) -> dict:
         name = re.sub(r"^kfm-(sql-feed-)?|\.timer$", "", timer["Id"])
         states[name] = {"trigger": stamp(timer.get("LastTriggerUSec")), "exit": stamp(service.get("ExecMainExitTimestamp")),
                         "ok": service.get("Result") == "success", "running": service.get("ActiveState") in {"active", "activating"},
-                        "scheduled": timer.get("ActiveState") == "active"}
+                        "scheduled": timer.get("ActiveState") == "active", "unit": timer.get("Unit", "")}
     return states
 
 
-def check_feeds(states: dict, memory: dict, now: datetime) -> dict:
+CAUSES = [   # what the reason a feed logged says about its source, most specific first
+    (r"_LOCK_BUSY", "this PC was busy", "Another job was using the database each time it tried."),
+    (r"HTTP_40[13]\b|HTTP_429|RATE_LIMITED|BLOCKED", "its source is refusing us", "The site that publishes this data is turning our requests away."),
+    (r"_SHORT\b|_EMPTIED|_SHRANK|_SHIFTED|_EMPTY\b", "its source's list is incomplete", "The site that publishes this data is sending too little of it."),
+    (r"HTTP_404|HTTP_5\d\d|PAGE_FAILED|FETCH_FAILED|UNAVAILABLE", "its source is not working", "The site that publishes this data did not supply it."),
+]
+
+
+def last_reason(unit: str) -> str:
+    """The reason the feed's last failed run logged, or nothing."""
+    for line in reversed(run("journalctl", "--user", "-u", unit, "-n", "60", "-o", "cat", "--no-pager").splitlines()):
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("event") in {"feed_failed", "feed_done"}:
+            return str(event.get("reason", ""))
+    return ""
+
+
+def data_date(database: str | None, name: str) -> str | None:
+    """The day the feed last confirmed its data: its check date, or the oldest of its lists' dates."""
+    if not database:
+        return None
+    db = sqlite3.connect(f"{Path(database).as_uri()}?mode=ro", uri=True, timeout=2)
+    try:
+        row = db.execute("SELECT state_json FROM kfm_feed_state WHERE feed=?", (name,)).fetchone()
+    finally:
+        db.close()
+    state = json.loads(row[0]) if row else {}
+    days = [state["checked"]] if state.get("checked") else [v for v in state.values() if isinstance(v, str)]
+    return min((d for d in days if re.fullmatch(r"\d{4}-\d\d-\d\d", d)), default=None)
+
+
+def explain_feed(name: str, unit: str, database: str | None, reason=last_reason, dated=data_date) -> tuple[str, str]:
+    """An alert's title and body: whether the source or this PC is at fault, and how old the data in use is."""
+    title, body, day = f"The {name} feed has missed two runs", "", None
+    try:
+        why = reason(unit)
+        cause = next(((short, long) for pattern, short, long in CAUSES if re.search(pattern, why)), None)
+        if cause:
+            title, body = f"The {name} feed can't update: {cause[0]}", cause[1] + " "
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        day = dated(database, name)
+    except (OSError, ValueError, sqlite3.Error):
+        pass
+    if day:
+        when_ = datetime.strptime(day, "%Y-%m-%d")
+        return title, f"{body}The data from {when_:%B} {when_.day}, {when_.year} stays in use until it works again."
+    return title, body + "Its last good data stays in use until it works again."
+
+
+def check_feeds(states: dict, memory: dict, now: datetime, explain=None) -> dict:
     """Two scheduled runs in a row without a success, counting a run only once it can no longer succeed."""
     found = {}
     for name, s in states.items():
@@ -154,6 +210,8 @@ def check_feeds(states: dict, memory: dict, now: datetime) -> dict:
         if m["missed"] + bool(failed) >= 2 or m.get("reported"):
             m["reported"] = True
             found["feed:" + name] = problem(f"The {name} feed has missed two runs", "Its last good data stays in use until it works again.")
+            if explain:
+                found["feed:" + name]["explain"] = lambda name=name, unit=s.get("unit", ""): explain(name, unit)
         if not s.get("scheduled", True):
             found["feed-off:" + name] = problem(f"The {name} feed's schedule has stopped", "It will not run again until its timer is started.", after=1800)
     for name in set(memory) - set(states):
@@ -253,7 +311,10 @@ def settle(found: dict, incidents: dict, unknown: set[str], now: datetime, send=
     for key, p in found.items():
         entry = incidents.setdefault(key, {"since": now.isoformat(), "told": None})
         entry.pop("clear", None)
-        entry["title"] = p["title"]
+        if entry["told"] is None and "explain" in p:   # looked up once, when it is about to be told
+            p["title"], p["body"] = p["explain"]()
+        if entry["told"] is None or "explain" not in p:
+            entry["title"] = p["title"]
         waited = (now - when(entry["since"])).total_seconds()
         if entry["told"] is None:
             if waited >= p["after"] and tell(key, "problem", p["title"], p["body"]):
@@ -275,7 +336,8 @@ def watch(config: dict, state: Path, *, now: datetime | None = None, send=notify
     held = read_json(book) if book.exists() else {"incidents": {}, "feeds": {}}
     sources = sources or {
         "backups": lambda: check_backups(config, now),
-        "feeds": lambda: check_feeds(feed_states(config.get("timers", [])), held["feeds"], now),
+        "feeds": lambda: check_feeds(feed_states(config.get("timers", [])), held["feeds"], now,
+                                     lambda name, unit: explain_feed(name, unit, config.get("feed_state_db"))),
         "live": lambda: check_live(config),
         "drives": lambda: check_drives(config, drive_health(udisks_listing())),
     }
