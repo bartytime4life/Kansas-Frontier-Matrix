@@ -308,6 +308,12 @@ test('History stops at a story in its own year, names its county and links to th
   await page.goto(origin + '/kansas-through-time#story-lawrence'); await page.locator('#story-lawrence').waitFor({ state: 'attached' });
 });
 
+test('History counts the towns of today that had a post office under their name, and more of them later', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }, { reducedMotion: 'reduce' }), count = async year => { await page.goto(origin + '/kansas?topic=history&year=' + year); await ready(page); const words = await page.getByText(/of today’s towns had a post office under their name\./).innerText(); return Number(words.match(/(\d+) of today/)[1]); };
+  const early = await count(1861), later = await count(1868); assert.ok(early > 40 && early < later, `${early} then ${later}`);
+  await page.getByText('Town with a post office under its name').waitFor(); await page.getByRole('link', { name: 'Blevins and Helbock, US Post Offices' }).waitFor(); await page.getByText(/47 towns with no such office on the list are never shown\./).waitFor();
+});
+
 test('on a phone the land stands in the middle of the room between the words and the controls', { timeout: 60000 }, async t => {
   const page = await visit(t, { width: 390, height: 844 }, { reducedMotion: 'reduce' });
   for (const address of ['?topic=history', '?topic=people', '?topic=weather&show=tornadoes']) {

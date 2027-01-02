@@ -99,7 +99,7 @@ Kansas is about twice as wide as it is tall, so on an upright phone the screen's
 
 *History*'s line of years stops at every year the county lines changed and at every one of the twelve checked stories (`app/kansas-stories.ts`), each in the year it happened: Nicodemus stands at 1877 and Greensburg at 2007, though their maps on *Kansas through time* stand at the next census. At a story's year the page says its date, title and place, names and outlines its counties, and links to the whole story. Only that one line of each story travels with the model. Every county of a story is outlined, not only the first.
 
-Towns are not shown appearing through the years. The places table knows a town only from the first census table that lists it, which is 1900 or 1910 for most, so it would show towns arriving decades after they were founded.
+Towns appear on *History* as dots, from post office opening dates. A town of today (a city or a Census named place, 742 in all) gets its dot from the year a post office first opened under the town's own name in its own county, in the Blevins and Helbock list *US Post Offices* (2021, CC0). 695 have such an office; the other 47 are never shown, and the page says so. No year is guessed. The year is that of the office, not of the town: Leavenworth's first office was named "Leavenworth City", so Leavenworth arrives in 1871. The words always say "had a post office under their name", never "was founded". The list and its corrections are the Post offices lab's (`data/lab-sources/post-offices/`, `scripts/prepare-post-offices.mjs`), so they exist once. The years are made by `scripts/prepare-town-posts.mjs` into `app/arrive/town-posts.generated.json`, which is fetched only for *History*. The places table was not used for this: it knows a town only from the first census table that lists it, which is 1900 or 1910 for most.
 
 ## Tornadoes
 
@@ -108,6 +108,8 @@ Towns are not shown appearing through the years. The places table knows a town o
 The page says that early years are undercounted. Ratings are called F before 2007 and EF from then on.
 
 `node scripts/prepare-tornado-paths.mjs` packs the paths from the Tornado Season lab's file (`public/labs-data/tornado-tracks-*.json`) into `app/arrive/tornado-paths.generated.json`. They travel with the subject's table from `/api/kansas-figures?id=tornadoes`, only when somebody chooses it (about 47 KB packed). Run the script again when that file changes.
+
+A tornado with no reported end is drawn as a filled circle. A canvas strokes nothing for a line with no length, so until January 2 2027 these dots were missing from the 3D land, though the flat map had them.
 
 ## Turning it and coming closer
 

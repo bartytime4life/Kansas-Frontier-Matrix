@@ -10,7 +10,7 @@ import type { Tag } from "./model";
 import type { Cut, Paint, Tracks, Weather } from "./scene";
 import { NAMED, WARNED } from "./signs";
 import { windArrow } from "./weather";
-import { TRACK_KINDS, TRACK_WIDTHS, trackKind } from "./tornadoes";
+import { trackColor, trackWidth } from "./tornadoes";
 import styles from "./model.module.css";
 
 // Bluestem green on the low ground in the east, wheat gold and then clay red as the land climbs west, as in the 3D view.
@@ -35,7 +35,7 @@ export function FlatMap({ map, towns, feet, ms, picked, other, marked, names, ga
     <path d={outline} transform="translate(0 16)" className={styles.edge} />
     {paint?.shapes && <g pointerEvents="none"><path d={outline} fill={paint.blank} />{paint.shapes.map((shape, i) => <path key={i} d={shape.path} fill={shape.fill} className={styles.era} />)}</g>}
     {map.counties.map(county => <path key={county.fips} d={county.path} fill={fill(county.fips)} pointerEvents="all" style={{ filter: `brightness(${1.05 - 0.62 * night})` }} onClick={() => onPick(county.fips)}><title>{county.name}</title></path>)}
-    {tracks && <g pointerEvents="none" strokeLinecap="round" clipPath="url(#arrive-land)"><clipPath id="arrive-land"><path d={outline} /></clipPath>{[...tracks.list].sort((a, b) => a[4] - b[4]).map(([x1, y1, x2, y2, rating], i) => <path key={i} d={`M${x1 / 10} ${y1 / 10}L${x2 / 10} ${y2 / 10}`} stroke={TRACK_KINDS[trackKind(rating)][0]} strokeWidth={TRACK_WIDTHS[Math.max(0, rating)] + 0.4} />)}</g>}
+    {tracks && <g pointerEvents="none" strokeLinecap="round" clipPath="url(#arrive-land)"><clipPath id="arrive-land"><path d={outline} /></clipPath>{[...tracks.list].sort((a, b) => a[4] - b[4]).map(([x1, y1, x2, y2, rating], i) => <path key={i} d={`M${x1 / 10} ${y1 / 10}L${x2 / 10} ${y2 / 10}`} stroke={trackColor(rating)} strokeWidth={trackWidth(rating) + (x1 === x2 && y1 === y2 ? 2.6 : 0.4)} />)}</g>}
     {weather && <g pointerEvents="none">
       <g fill={NAMED} fillOpacity={0.4} stroke={NAMED}>{map.counties.filter(county => weather.warnings.named.has(county.fips)).map(county => <path key={county.fips} d={county.path} />)}</g>
       {rain && <image href={rain} width={map.width} height={map.height} opacity={0.92} />}

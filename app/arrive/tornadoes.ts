@@ -4,6 +4,11 @@
 export type Track = readonly [x1: number, y1: number, x2: number, y2: number, rating: number, day: number, deaths: number];
 /** Weak, strong and violent, as the Weather Service groups the ratings, and the ones with no rating. */
 export const TRACK_KINDS = [["#fff3b0", "Weak (F0, F1)"], ["#ff9a3c", "Strong (F2, F3)"], ["#ff3d6e", "Violent (F4, F5)"], ["#c9d1dc", "Not rated"]] as const;
+/** Not a tornado: a town, drawn on the same sheet as a dot (History's towns). */
+export const TOWN = 9, TOWN_DOT = "#ffd98a";
+export const trackColor = (rating: number) => rating === TOWN ? TOWN_DOT : TRACK_KINDS[kindOf(rating)][0], trackWidth = (rating: number) => rating === TOWN ? 2.6 : WIDE[Math.max(0, rating)];
+/** A dot is this much wider all round than a line of its rating, so it can be found. */
+const DOT = 1.3;
 const kindOf = (rating: number) => rating < 0 ? 3 : rating < 2 ? 0 : rating < 4 ? 1 : 2, WIDE = [2, 2, 2.8, 3.6, 4.6, 5.8];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const dayWords = (day: number) => `${MONTHS[Math.floor(day / 100) - 1]} ${day % 100}`;
@@ -23,8 +28,8 @@ export function yearWords(year: number, tracks: readonly Track[]) {
 /** Draws the paths on a sheet laid over the state, weak ones first so a strong one is never hidden. */
 export function drawTracks(sheet: HTMLCanvasElement, across: number, tracks: readonly Track[], state: Path2D) {
   const pen = sheet.getContext("2d")!, k = sheet.width / across; pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, sheet.width, sheet.height); pen.setTransform(k, 0, 0, k, 0, 0); pen.lineCap = "round"; pen.globalAlpha = 1;
-  const ordered = [...tracks].sort((a, b) => a[4] - b[4]), line = ([x1, y1, x2, y2]: Track) => { pen.beginPath(); pen.moveTo(x1 / 10, y1 / 10); pen.lineTo(x2 / 10, y2 / 10); pen.stroke(); };
-  for (const dark of [true, false]) for (const track of ordered) { const width = WIDE[Math.max(0, track[4])]; pen.strokeStyle = dark ? "#0b1220" : TRACK_KINDS[kindOf(track[4])][0]; pen.lineWidth = dark ? width + 1.6 : width; line(track); }
+  const ordered = [...tracks].sort((a, b) => a[4] - b[4]), /* A canvas strokes nothing for a line with no length, so a dot is filled as a circle of the line's width. */ line = ([x1, y1, x2, y2]: Track) => { pen.beginPath(); if (x1 === x2 && y1 === y2) { pen.arc(x1 / 10, y1 / 10, pen.lineWidth / 2 + DOT, 0, Math.PI * 2); pen.fillStyle = pen.strokeStyle; pen.fill(); return; } pen.moveTo(x1 / 10, y1 / 10); pen.lineTo(x2 / 10, y2 / 10); pen.stroke(); };
+  for (const dark of [true, false]) for (const track of ordered) { const width = trackWidth(track[4]); pen.strokeStyle = dark ? "#0b1220" : trackColor(track[4]); pen.lineWidth = dark ? width + 1.6 : width; line(track); }
   pen.globalCompositeOperation = "destination-in"; pen.fill(state); pen.globalCompositeOperation = "source-over";
 }
-export { kindOf as trackKind, WIDE as TRACK_WIDTHS };
+export { kindOf as trackKind };
