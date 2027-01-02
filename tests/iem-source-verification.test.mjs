@@ -167,3 +167,19 @@ test('the station list is read from the address the source moved it to, which th
   assert.deepEqual(asked,['https://iem.weather.im/geojson/network/KS_ASOS.geojson']);
  } finally {globalThis.fetch=original;}
 });
+test('a freeze far below the days on both sides is a sensor fault; a real cold snap stays',()=>{
+ const frost=load('app/frost-dates.ts');
+ const read=(...lows)=>frost.withoutFalseFreezes(lows.map((minF,i)=>({day:`2025-05-${20+i}`,maxF:75,minF,precipIn:0}))).map(d=>d.minF);
+ // Olathe in May 2025, two days of zeros at Wichita's Jabara airport in 2025, and Colby's real November 2019 cold snap.
+ assert.deepEqual(read(55,12,56),[55,null,56]);
+ assert.deepEqual(read(52,0,0,48),[52,null,null,48]);
+ assert.deepEqual(read(24.8,-2.2,-2.2,23),[24.8,-2.2,-2.2,23]);
+ // Without a reading on each side nothing is judged.
+ assert.deepEqual(read(null,12,56),[null,12,56]);
+ assert.deepEqual(read(55,12),[55,12]);
+ // The captured Salina season holds one: 24 °F on July 31, 2024, between lows of 80 and 70. It is not a fall freeze.
+ const salina=gdd.parseDailyCsv(fixture('sln-2024.csv'));
+ assert.equal(salina.find(d=>d.day==='2024-07-31').minF,24);
+ const dates=frost.frostDates(salina,2024,'2024-10-31');
+ assert.equal(dates.lastSpring,'2024-04-12');assert.equal(dates.firstFall,'2024-10-16');assert.equal(dates.fallKnown,false);
+});
