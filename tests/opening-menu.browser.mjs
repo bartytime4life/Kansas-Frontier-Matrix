@@ -30,9 +30,9 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     });
     assert.ok(menu.bottom - menu.top >= 44 && menu.left >= 0 && menu.top >= 0, 'a full touch target on the screen');
     assert.equal(sideways, false);
-    // Nine things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
+    // Ten things to press (the short tour is one) and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
     const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input, select)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
-    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 10 : 17, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
+    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 11 : 18, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
@@ -334,4 +334,23 @@ test('Show me around walks five real views, goes back, and ends at a touch of th
   const small = await visit(t, { width: 320, height: 568 }, { reducedMotion: 'reduce' }); await small.goto(origin + '/kansas'); await ready(small); await small.getByRole('button', { name: 'Show me around' }).click();
   await small.getByRole('status').filter({ hasText: 'Press Play to watch.' }).waitFor(); assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const row = await small.getByRole('group', { name: /^A short tour/ }).boundingBox(); assert.ok(row.height < 60, 'the buttons stay on one row'); await small.getByRole('button', { name: 'Close the tour' }).click(); await small.getByRole('heading', { level: 1, name: /^Water in the wells/ }).waitFor();
+});
+
+test('a county page names a weather warning beside the menu, above the county name, and nothing when there is none', { timeout: 120000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }), now = Date.now(), at = hours => new Date(now + hours * 36e5).toISOString();
+  const alert = (event, severity, counties = ['20191'], ends = at(9)) => ({ id: event, event, severity, headline: null, senderName: null, effective: null, onset: at(-1), ends, expires: null, counties });
+  let answer = [alert('Flood Watch', 'Moderate'), alert('Severe Thunderstorm Warning', 'Severe'), alert('Tornado Warning', 'Extreme', ['20173']), alert('High Wind Warning', 'Extreme', ['20191'], at(-0.1))];
+  await page.route('**/api/live-context?feed=nws-alerts', route => answer ? route.fulfill({ json: { retrievedAt: at(0), data: { type: 'FeatureCollection', features: [] }, countyAlerts: answer } }) : route.fulfill({ status: 503, body: '' }));
+  const warning = page.locator('#county-warning a'), line = page.locator('#county-arrival [role=status]');
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height }); await page.goto(origin + '/counties/sumner'); await warning.waitFor();
+    assert.match(await warning.innerText(), /^Severe Thunderstorm Warning\n\+1 more, until \d/, 'the worst one in force here, and how many more');
+    const { button, menu, name, sideways } = await page.evaluate(() => { const box = at => { const { left, right, top, bottom } = document.querySelector(at).getBoundingClientRect(); return { left, right, top, bottom }; };
+      return { button: box('#county-warning a'), menu: box('[data-site-menu]'), name: box('#county-name'), sideways: document.documentElement.scrollWidth > innerWidth }; });
+    assert.ok(button.bottom - button.top >= 44 && button.left >= menu.right && button.right <= width && button.bottom <= name.top, `${width}: clear of the menu and the name`); assert.equal(sideways, false);
+  }
+  await page.locator('[data-site-menu]').focus(); await page.keyboard.press('Tab'); assert.equal(await warning.evaluate(node => node === document.activeElement), true, 'the next stop after the menu');
+  await page.keyboard.press('Enter'); await page.locator('details[data-today=read][open]').waitFor(); await page.getByText('Flood Watch').first().waitFor();
+  answer = [alert('Tornado Warning', 'Extreme', ['20173'])]; await page.goto(origin + '/about'); await page.goto(origin + '/counties/sumner'); await line.filter({ hasText: 'No weather alert names this county.' }).waitFor({ state: 'attached' }); assert.equal(await warning.count(), 0);
+  answer = null; await page.goto(origin + '/about'); await page.goto(origin + '/counties/sumner'); await line.filter({ hasText: 'Weather alerts aren’t available right now.' }).waitFor({ state: 'attached' }); assert.equal(await warning.count(), 0);
 });

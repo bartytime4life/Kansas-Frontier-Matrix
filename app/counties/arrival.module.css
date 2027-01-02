@@ -44,6 +44,14 @@
 .source { margin: 2px 0 0; font-size: 14px; } .source a { color: rgb(255 255 255 / .74); display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
 /* What is happening there now. It keeps its room while the readings come. */
 .now { margin: 12px 0 0; min-height: 4.1em; font-size: 16px; line-height: 1.4; color: rgb(255 255 255 / .9); pointer-events: auto; transition: opacity .45s; } .now b { margin-right: .35em; color: var(--glow); } .now strong { font-weight: 700; } .now a { white-space: nowrap; color: #fff; text-underline-offset: 3px; }
+.warningPlace { min-width: 0; }
+.warningPlace .warning { box-sizing: border-box; display: inline-flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 1px 10px; min-height: 44px; padding: 5px 16px; border: 1px solid #f2c14e; border-radius: 16px; background: #2b2008; color: #fff; font-size: 16px; line-height: 1.2; text-decoration: none; pointer-events: auto; } .warningPlace .warning strong { color: #fff; font-weight: 700; } .warning span { color: #f6dfa6; } .warning span::first-letter { text-transform: uppercase; }
+.warningPlace .warning[data-severe=true] { border-color: #ff8a7a; background: #5c1410; } .warning[data-severe=true] span { color: #ffd3cc; }
+.warning:hover { text-decoration: underline; } .warning:focus-visible { outline: 2px solid #e5c887; outline-offset: 2px; }
+/* On a phone it must end above the county's name, at two lines or three. */
+@media (max-width: 700px) { .warningPlace .warning { gap: 0; padding: 3px 10px; font-size: 13.5px; line-height: 1.17; } .warning :is(strong, span) { flex: 1 0 100%; } .warning span::first-letter { text-transform: none; } }
+@media (max-width: 374px) { .warningPlace .warning { padding-inline: 8px; font-size: 12.5px; } }
+@media print { .warningPlace { display: none; } }
 .arrival[data-mode=playing] .now, .arrival[data-mode=waiting] .now, .arrival[data-first=true] .now, .arrival[data-mode=lineup] .now { opacity: 0; pointer-events: none; }
 .caption { position: absolute; left: 0; bottom: 0; display: grid; gap: 4px; margin: 0; opacity: 0; transition: opacity .3s; } .caption strong { text-wrap: balance; font-size: clamp(18px, 1.4vw, 23px); font-weight: 650; } .caption span { text-wrap: balance; font-size: 14px; color: rgb(255 255 255 / .76); }
 .arrival[data-mode=playing]:is([data-beat=line], [data-beat=own], [data-beat=held]) .caption, .arrival[data-mode=lineup] .caption { opacity: 1; }
