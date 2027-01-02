@@ -19,7 +19,10 @@ The same picture, tall (1080 × 1350) or wide (1200 × 630), can be shared or sa
 
 - `shareSvg` in `app/county-poster.ts` draws every card. `countyCard`, `journeyCard`, `guessCard` and `olderMapCard` say what is on it.
 - `scripts/prepare-share-pictures.mjs` turns those into `public/share/*.jpg` and the list `app/share-pictures.generated.json`. It needs
-  a running build. Run it for a county after its fact changes; `tests/share-pictures.test.mjs` fails until you do.
+  a running build. Run it for a county after its fact changes, or for a page after its look changes; `tests/share-pictures.test.mjs` fails until you do.
+- The front page, the Light Table and Kansas through time have pictures of their own 3D views (`PAGE_CARDS`). Every other page shows
+  the front page's Kansas through `generalPreview`. When Kansas through time opens on a new warmest year, the script stops and
+  says to change that card.
 - Each file is named by its own bytes, because the apps that show links keep a picture by its address.
 - `app/share-pictures.ts` writes the tags a link reader looks for. A page needs both kinds (Open Graph and X), or it inherits the
   site's general picture. `/journey`, `/county-family-tree` and `/county-poster` show the county's picture when the

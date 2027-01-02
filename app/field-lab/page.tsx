@@ -8,10 +8,11 @@ import type { DrillFiles } from "./drill";
 import { FieldLab } from "./field-lab";
 import { readLab } from "./lab-state.mjs";
 import index from "./tiles.generated.json";
+import { generalPreview } from "../share-pictures";
 
 const title = "The Field Lab", description = "Seven hands-on tests of real Kansas records: what is underground, which rain makes the wheat, old pollen, earthquakes, rivers, tornadoes, and a question of your own. Guess first, then the records answer.";
 const url = `${PUBLIC_SITE_ORIGIN}/field-lab`;
-export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] } };
+export const metadata: Metadata = { title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url }, ...generalPreview({ title, description, url }) };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function Page({ searchParams }: Props) {

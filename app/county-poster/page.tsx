@@ -8,7 +8,7 @@ import { KANSAS_CLIMATE_SOURCE, RECENT_PERIOD, climateAnomalies, climateSummary,
 import { KANSAS_MAP } from "../kansas-county-map";
 import { kansasDay } from "../kansas-guess";
 import { countyPlaces } from "../kansas-places";
-import { countyPreview } from "../share-pictures";
+import { countyPreview, generalPreview } from "../share-pictures";
 import explore from "../explore/explore.module.css";
 import { PickSelect } from "../pick-select";
 import { PosterActions } from "./poster-actions";
@@ -22,7 +22,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   const { county } = await searchParams;
   return {
     title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+    ...generalPreview({ title, description, url }),
     ...countyPreview(county, `${url}?county=${county}`, "posters and postcards"),
   };
 }

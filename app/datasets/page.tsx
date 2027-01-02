@@ -9,12 +9,13 @@ import { NO_VALUE, PAGE_ROWS, tableFile, tablePage } from "../table-rows";
 import { CountyChoice, OlderLinks } from "./county-choice";
 import { DownloadCheck } from "./download-check";
 import styles from "./datasets.module.css";
+import { generalPreview } from "../share-pictures";
 
 const title = "Data", description = "Choose a topic, see the table and download it. Free Kansas figures by county: weather, rivers, crops, people, jobs, earthquakes and history.";
 const url = `${PUBLIC_SITE_ORIGIN}/datasets`;
 export const metadata: Metadata = {
   title: "Data · Kansas Frontier Matrix", description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url }),
 };
 
 type Query = { searchParams: Promise<Record<string, string | string[] | undefined>> };
