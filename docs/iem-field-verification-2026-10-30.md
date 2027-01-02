@@ -44,6 +44,10 @@ retrieval times, byte sizes and SHA-256 digests.
   `https://iem.weather.im/geojson/network/KS_ASOS.geojson`, which the site now
   reads directly. All 69 stations there matched the captured fixture. The daily
   summaries and the radar archive still answer at the old address.
+- The source keeps some sensor faults, such as 12 °F at Olathe on 2025-05-28
+  between lows of 55 and 56. A one- or two-day freeze at least 28 °F below the
+  lows on both sides is treated as missing, so it cannot set a frost
+  date. Degree days still use every reading the source gives.
 - Trace precipitation is numeric `0.0001`, a categorical sentinel rather than
   measured depth. The captured Salina and Goodland rows contain this value.
 - IEM combines local-calendar calculations and explicit reported totals.

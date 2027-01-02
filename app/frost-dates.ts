@@ -31,15 +31,33 @@ export function yearDates(year: number): string[] {
   return dates;
 }
 
+/** A freeze this far below the lows on both sides of it is a sensor fault, not weather. In 231 station-years (2019, 2021,
+ * 2023, 2025) real one- and two-day cold snaps dipped 25 °F or less, and the five false ones 30 °F or more. */
+export const FALSE_FREEZE_DROP_F = 28;
+
+/** Treat the low of such a one- or two-day freeze as missing. Only frost dates use this. */
+export function withoutFalseFreezes(days: readonly DailyTemperature[]): DailyTemperature[] {
+  const low = new Map(days.map(day => [day.day, day.minF]));
+  const at = (date: string, step: number) => low.get(new Date(Date.parse(`${date}T00:00:00Z`) + step * 86_400_000).toISOString().slice(0, 10)) ?? null;
+  const isFalse = (date: string, length: number) => {
+    const run = Array.from({ length }, (_, i) => at(date, i)), before = at(date, -1), after = at(date, length);
+    if (before === null || after === null || run.some(value => value === null || value > 32)) return false;
+    return Math.min(before, after) - Math.max(...run as number[]) >= FALSE_FREEZE_DROP_F;
+  };
+  const dropped = new Set(days.flatMap(({ day }) => [1, 2].flatMap(length => isFalse(day, length)
+    ? Array.from({ length }, (_, i) => new Date(Date.parse(`${day}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10)) : [])));
+  return days.map(day => dropped.has(day.day) ? { ...day, minF: null } : day);
+}
+
 const ms = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
 /**
  * The last freeze before July 1 and the first freeze from July 1 on, up to the day given as today. A date with no reading
  * is missing, and a missing date could hide a freeze: the spring date is known only when no date after it is missing, and the
- * fall date only when no date before it is missing. Dates after today are not yet due, so they are not missing.
+ * fall date only when no date before it is missing. A false freeze counts as missing. Dates after today are not yet due, so they are not missing.
  */
 export function frostDates(days: readonly DailyTemperature[], year: number, today: string) {
-  const byDay = new Map(days.map(day => [day.day, day]));
+  const byDay = new Map(withoutFalseFreezes(days).map(day => [day.day, day]));
   const due = yearDates(year).filter(date => date <= today);
   const isFreeze = (date: string) => { const minF = byDay.get(date)?.minF ?? null; return minF !== null && minF <= FROST_F; };
   const isMissing = (date: string) => (byDay.get(date)?.minF ?? null) === null;
