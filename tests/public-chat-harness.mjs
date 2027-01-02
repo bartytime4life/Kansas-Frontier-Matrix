@@ -14,9 +14,9 @@ export const picked=county=>({version:1,frame:2026,view:'2D',surface:'map',layer
  description:county+' is shown from the 2020 Census county baseline. The 2020 Census population count is 38,470.',time:'2020 Census geography, population and housing baseline'}});
 
 /** One visitor's chat. `calls` holds what the model was given, and `wait` moves the clock, as the chat takes few questions an hour. */
-export function chat(discuss=async()=>({text:'A synthetic explanation.'}),ready=true){
+export function chat(discuss=async()=>({text:'A synthetic explanation.'}),ready=true,resolveAnswer=undefined){
  const calls=[];let now=Date.now(),cookie;
- const handler=createPublicAiHandler({origin,clock:()=>now,resolveContext:createAssistantContextResolver(),resolveEvidence:async()=>null,
+ const handler=createPublicAiHandler({origin,clock:()=>now,resolveContext:createAssistantContextResolver(),resolveEvidence:async()=>null,resolveAnswer,
   model:{ready,online:ready,discuss:async(question,options)=>{calls.push({question,...options});return discuss(question,options);}}});
  const request=async(path,body)=>{
   const response=await handler(new Request(origin+'/api/ai/'+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json',Origin:origin}:{}),...(cookie?{Cookie:cookie}:{})},body:body&&JSON.stringify(body)}));

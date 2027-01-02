@@ -16,7 +16,7 @@ The page is drawn on the server, so it works without scripts, and Back, Reload a
 `app/site-search.ts` takes them apart in this order:
 
 - **Places**: the 105 counties and every place the census counted. A shared name means the one with the most people, unless "county" follows it.
-- **A year**, from 1850 on.
+- **A year**, from 1850 on. An answer about the worst, the last or the largest is for the whole record, so a question that also names a year only gets one where the tables have that year.
 - **A subject**, from the `SUBJECTS` list: the words people use, the section of the county page, and the topic on the map.
 - **An everyday topic**, from `app/search-topics.ts`: "salt mine", "flood zone", "property tax". Its words can come in any order. It answers
   before a subject does when it says more than the subject's name, so "wheat prices" is not the wheat harvest. A town's own name is never a topic.
@@ -39,10 +39,28 @@ No model writes any of it.
 - When the site has nothing, set `elsewhere`, say "We don’t have …" in the title and link the office that does. Open the link before adding it.
 - Archaeological sites and burial places stay out on purpose. Their answers must never lead to a map of them.
 
-## The 60 questions
+## Whole questions
+
+A question such as "when was the last big drought" is answered before all of that, by `app/site-answers.ts`: the last, the worst, now, how it
+changed, when it peaked, and a few facts of the whole state. Each rule needs every word of the question to be understood. One word it does not
+know, "why" or "should", and it says nothing, so the search goes on as above. No rule writes a figure that is not in a table of this website.
+
+- **A big drought** is half of Kansas or more in severe drought or worse. A break of up to thirteen weeks is part of it. The answer says so.
+  The weeks are in `app/drought-weeks.generated.json`; run `node scripts/prepare-drought-weeks.mjs` now and then, and after a drought ends.
+  Two weeks after the newest week on file, "right now" gives no figure and leads to the live map.
+- **The last earthquake** is in `app/newest-earthquakes.generated.json`. Run `node scripts/prepare-newest-earthquakes.mjs` when that catalog changes.
+- **The nations in the treaties** are listed by name, and a test holds the list against the records.
+
+## One set of answers for Search and the chat
+
+`app/site-reply.ts` is used by both. A question that the county tables settle (`server/kansas-county-chat.mjs`) is answered from them, on this page
+too. Then comes the answer above, when `siteSearch()` is `sure` of it. Otherwise the chat asks the AI and shows the closest pages at once.
+
+## The questions on file
 
 `tests/search-questions.mjs` lists 60 things a Kansan might type, from all eight kinds of work, with the best answer and its first link.
-`tests/site-search.test.mjs` checks every one. Change an answer there only for a better one.
+`ASKED` there has 54 more, as whole questions, each with words its answer must hold. `null` means the AI is asked, and the link is the closest page.
+`tests/site-search.test.mjs` and `tests/site-reply.test.mjs` check every one. Change an answer there only for a better one.
 
 The Data library keeps its own filter for its records.
 

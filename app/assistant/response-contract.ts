@@ -22,12 +22,21 @@ const timestamp = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}
 const PUBLIC_ORIGINS = ['https://kansasfrontiermatrix.com', 'https://www.kansasfrontiermatrix.com'];
 // The one source outside the KGS that a reply may link: the map behind the server's county seat list.
 const COUNTY_SEATS_MAP = 'https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pdf';
-// The website's own pages that a looked-up answer or a card of checked facts links.
+// The website's own pages that a looked-up answer or a card of checked facts links: the county pages and tables, and the
+// other public pages that Search leads to. tests/site-reply.test.mjs checks that every link of Search is among them.
+const COUNTY_PAGE = /^\/(?:(?:counties(?:\/[a-z]+)?|records|datasets)(?:\?(?:by|set)=[a-zA-Z-]+)?(?:#[a-z0-9-]+)?|today(?:\?county=[a-z]+)?)$/;
+const PUBLIC_PAGE = /^\/(?:(?:about|acquisition|civic|compare|county-family-tree|county-poster|data-library|earth-engine|explore|farm-season|field-lab|field-notes|history|journey|kansas|kansas-guess|kansas-through-time|labs|latest|light-table|my-places|observatory|older-map|privacy|sanborn|satellites|science|terrain)(?:\/[a-z0-9-]+)*)?(?:\?[\w.,=&-]+)?(?:#[a-z0-9-]+)?$/;
 const sitePage = (value: unknown) => typeof value === 'string' && value.length <= 200
-  && /^\/(?:(?:counties(?:\/[a-z]+)?|records|datasets)(?:\?by=[a-zA-Z]+)?(?:#[a-z0-9-]+)?|today(?:\?county=[a-z]+)?)$/.test(value);
-const REFERENCE_ROLES = ['SOURCE_CONTEXT', 'RELEASED_RECORD', 'SITE_PAGE'];
+  && (COUNTY_PAGE.test(value) || PUBLIC_PAGE.test(value));
+// Offices that have what this website does not. tests/site-reply.test.mjs checks that the list is the one Search links.
+const OFFICES = ['datacentral.ksde.gov', 'eupdate.agronomy.ksu.edu', 'geokansas.ku.edu', 'kansasvoterinfo.gov', 'kcc.ks.gov', 'kgs.ku.edu', 'ksrevenue.gov', 'maps.kgs.ku.edu', 'msc.fema.gov', 'portal.kansas.gov', 'sos.ks.gov', 'websoilsurvey.nrcs.usda.gov', 'www.bls.gov', 'www.glorecords.blm.gov', 'www.kansashistory.gov', 'www.kha-net.org', 'www.kslegislature.gov', 'www.ksrevenue.gov', 'www.nass.usda.gov', 'www.npms.phmsa.dot.gov', 'www.rma.usda.gov'];
+const officePage = (value: unknown) => {
+  if (typeof value !== 'string' || value.length > 300 || !/^https:\/\/[\w./?=&#%-]+$/.test(value)) return false;
+  try { const url = new URL(value); return OFFICES.includes(url.host) && !url.username && !url.password; } catch { return false; }
+};
+const REFERENCE_ROLES = ['SOURCE_CONTEXT', 'RELEASED_RECORD', 'SITE_PAGE', 'OFFICE_PAGE'];
 // Looked up or fixed by the server, never written by the model.
-const SUMMARY_REASONS = ['SOURCE_CONTEXT_ONLY', 'CHECKED_LIST_ONLY', 'SITE_NOTE'];
+const SUMMARY_REASONS = ['SOURCE_CONTEXT_ONLY', 'CHECKED_LIST_ONLY', 'SITE_ANSWER', 'SITE_NOTE'];
 // Checked facts stand under a reply from the model, and also where that reply was held back.
 const factsBelong = (source: Record<string, unknown>) => source.outcome === 'ABSTAIN'
   && (source.reasonCode === 'UNVERIFIED_AI_DISCUSSION' || String(source.reasonCode).startsWith('MODEL_'));
@@ -79,6 +88,8 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
   for (const key of ['sourceRevision', 'releaseId', 'contextReleaseId', 'evidenceReleaseId']) {
     if (value[key] !== undefined && value[key] !== null && !digest(value[key])) return fail();
   }
+  if (value.pages !== undefined && (!Array.isArray(value.pages) || value.pages.length > 4
+    || value.pages.some(row => !object(row) || !row.label || !text(row.label, 240) || !sitePage(row.url)))) return fail();
   const completed = value.state === 'completed';
   if (completed ? !object(value.result) : value.result !== null) return fail();
   let result: ChatJob['result'] = null;
@@ -112,13 +123,13 @@ export function validateAIResponse<Path extends string>(path: Path, value: unkno
     if (!object(source) || !text(source.label, 240) || !text(source.boundary, 240)
       || source.references !== undefined && (!Array.isArray(source.references) || source.references.length > 4 || source.references.some(ref =>
         !object(ref) || !text(ref.label, 240) || typeof ref.role !== 'string' || !REFERENCE_ROLES.includes(ref.role)
-        || !(ref.role === 'SITE_PAGE' ? sitePage(ref.url) : referenceUrl(ref.url, ref.role === 'RELEASED_RECORD', 1500, origin))))) return fail();
+        || !(ref.role === 'SITE_PAGE' ? sitePage(ref.url) : ref.role === 'OFFICE_PAGE' ? officePage(ref.url) : referenceUrl(ref.url, ref.role === 'RELEASED_RECORD', 1500, origin))))) return fail();
     const contextRelease = value.contextReleaseId === undefined ? value.releaseId : value.contextReleaseId;
     if (completed && result?.outcome === 'ABSTAIN' && Array.isArray(source.references) && source.references.some(ref => ref.role === 'RELEASED_RECORD') && !digest(contextRelease)) return fail();
     context = { ...project(source, ['label', 'boundary']), ...(Array.isArray(source.references) ? { references: source.references.map(ref => project(ref, ['label', 'url', 'role'])) } : {}) } as ChatJob['context'];
   }
   return { ...project(value, ['id', 'state', 'mode', 'deadline', 'checkedAt', 'sourceRevision', 'releaseId', 'contextReleaseId', 'evidenceReleaseId']),
-    result, ...(context !== undefined ? { context } : {}) } as AIResponse<Path>;
+    result, ...(Array.isArray(value.pages) ? { pages: value.pages.map(row => project(row, ['label', 'url'])) } : {}), ...(context !== undefined ? { context } : {}) } as AIResponse<Path>;
 }
 
 function project(value: Record<string, unknown>, keys: string[]): Record<string, unknown> {

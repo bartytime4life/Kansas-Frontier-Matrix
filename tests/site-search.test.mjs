@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url), cache = new Map();
 async function load(path) {
   if (cache.has(path)) return cache.get(path);
   if (path.endsWith('.json')) { const table = { __esModule: true, default: JSON.parse(await readFile(path, 'utf8')) }; cache.set(path, table); return table; }
+  if (path.endsWith('.mjs')) { const loaded = await import(new URL(`../${path}`, import.meta.url)); cache.set(path, loaded); return loaded; }
   const source = await readFile(`${path}.ts`, 'utf8'), modules = {}, exports = {};
   cache.set(path, exports);
   for (const [, type, name] of source.matchAll(/^import (type )?[^;]*?from "((?:\.\/|(?:\.\.\/)+)[^"]+)"/gm)) if (!type) modules[name] = await load(new URL(name, `file:///${path}`).pathname.slice(1));
