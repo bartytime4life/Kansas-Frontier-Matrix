@@ -14,8 +14,9 @@ export function LabOpening({ question, children, busy = false, beside = false })
 /** The picture keeps its height while the records load, so nothing jumps. `kansas` gives it the shape of the state, for a county map; 'dates' leaves room for a line of dates below.
  * @param {{ children: any, note?: any, kansas?: boolean | 'dates' }} props */
 export const LabPicture = ({ children, note, kansas = false }) => <div className={styles.picture}><div className={kansas ? `${styles.frame} ${kansas === 'dates' ? styles.dated : styles.kansas}` : styles.frame}>{children}</div>{note && <p className={styles.note}>{note}</p>}</div>;
-/** One sentence. A second, shorter one can say what to be careful about. */
-export const LabSay = ({ children }) => <p className={styles.say} role="status">{children}</p>;
+/** One sentence. A second, shorter one can say what to be careful about. `quiet` keeps a screen reader from reading every step while the years play.
+ * @param {{ children: any, quiet?: boolean }} props */
+export const LabSay = ({ children, quiet = false }) => <p className={styles.say} role={quiet ? undefined : 'status'}>{children}</p>;
 export const LabControls = ({ children }) => <div className={styles.controls}>{children}</div>;
 export const LabMore = ({ children }) => <details className={styles.more}><summary>Change what you see</summary><div>{children}</div></details>;
 

@@ -37,7 +37,7 @@ Sitemap: ${PUBLIC_SITE_ORIGIN}/sitemap.xml
 // Public reading pages that were reachable from the site but missing from the sitemap. Pages robots.txt
 // disallows, and sign-in and status pages, are left out.
 export const PUBLIC_PAGES = Object.freeze(["/records", "/knowledge", "/latest", "/datasets", "/civic", "/curated", "/data-library", "/observatory", "/observatory/sources", "/compare",
-  "/labs/county-coverage", "/labs/river-flow", "/labs/earthquakes", "/labs/tornado-season", "/labs/drought-replay", "/labs/ghost-towns", "/labs/newspaper-pulse", "/labs/water-chemistry", "/labs/pollen-core", "/labs/harvest-history", "/labs/harvest-since-1866", "/labs/weather-twin", "/labs/treaty-lands", "/labs/black-gold", "/labs/kansas-in-congress", "/labs/paper-towns", "/labs/where-from-1875", "/labs/flint-hills-fires",
+  "/labs/county-coverage", "/labs/river-flow", "/labs/earthquakes", "/labs/tornado-season", "/labs/drought-replay", "/labs/ghost-towns", "/labs/newspaper-pulse", "/labs/water-chemistry", "/labs/pollen-core", "/labs/harvest-history", "/labs/harvest-since-1866", "/labs/weather-twin", "/labs/treaty-lands", "/labs/black-gold", "/labs/kansas-in-congress", "/labs/paper-towns", "/labs/post-offices", "/labs/where-from-1875", "/labs/flint-hills-fires",
   "/history/people-events", "/history/prentis-1909", "/science", "/science/services", "/science/wheat-trade", "/labs/heat-and-rain", "/labs/county-drought", "/labs/soil-profile", "/labs/daily-air-quality", "/labs/sunlight-and-sky",
   "/farm-season", "/terrain", "/labs/terrain", "/satellites", "/kansas-through-time", "/journey", "/light-table", "/field-lab", "/kansas-guess", "/older-map", "/sanborn", "/field-notes", "/county-family-tree", "/county-poster", "/my-places", "/all-pages"]);
 
