@@ -28,7 +28,13 @@ Every county is drawn about 30 times taller than life, gentler than the state's 
 
 ## 1910 to 2025
 
-Play runs the years in 34 seconds: towns at each census, then the ground lifts and the wells appear winter by winter from 1961, then earthquakes flare on their own dates from 2014. Each year shows only what was counted, measured or recorded then. A town or well with no figure goes dark, and nothing is filled in. After winter 2015 the wells are the ones the state still reads, mostly in the west, and the page says so. Only magnitude 2.5 and up plays, because smaller ones were often missed before 2014. No cause is claimed. The slider stops on any year.
+Play runs the years in about 55 seconds: towns at each census, then the ground lifts and the wells appear winter by winter from 1961, then earthquakes flare on their own dates from 2014. Each year shows only what was counted, measured or recorded then. A town or well with no figure goes dark, and nothing is filled in. After winter 2015 the wells are the ones the state still reads, mostly in the west, and the page says so. Only magnitude 2.5 and up plays, because smaller ones were often missed before 2014. No cause is claimed. The slider stops on any year.
+
+The play slows down for the five stories in `app/kansas-stories.ts` since 1910 (`STORY_YEARS`; a test fails when a new story is missing there). The flight goes to the place, its counties are outlined on the ground with a steady light, its towns are named, and the page links to the whole story. Nothing flashes or falls: some of these are hard history. Earlier stories are not in the play, because too few towns have a count before 1910.
+
+## Sharing
+
+Share holds two things. **Send this view** copies a link (or opens the phone's own share sheet) that gives back the pull, layer, place, year and angle; `app/light-table-address.ts` writes and reads it, and anything wrong in a link is ignored. **Fill the screen** is for a room full of people: larger words, no links away from the model, and after two minutes without a touch everything goes back for the next person. Browsers that cannot fill the screen, such as an iPhone's, do not show that button.
 
 ## Moving it
 
