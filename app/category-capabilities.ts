@@ -21,7 +21,7 @@ export const CATEGORY_TOOL_DETAILS: Readonly<Record<CategoryTool, readonly [stri
   flood: ["River flood forecasts", "NWS gauge-stage hydrographs; stage is not a mapped inundation extent."],
   fema: ["Disaster declaration history", "Kansas FEMA declarations since 1953, by county and hazard family."],
   rainfall: ["Rainfall estimates", "MRMS accumulations with product and duration controls; not field measurements."],
-  landcover: ["Land-cover classes", "USGS NLCD 2021 classification at 30 m; inspect a point's class."],
+  landcover: ["Land-cover classes", "What covered the ground in 2021; click for the kind at a point. Source: USGS National Land Cover Database 2021, 30 m."],
   plants: ["Plant-record density", "GBIF annual coarse hexagons; records are not abundance or absence."],
   animals: ["Animal records & wildlife areas", "Compare annual GBIF Animalia record coverage with KDWP management areas; collecting effort varies."],
   "farm-planning": ["Farm planning & markets", "Compare station seasons, inspect Kansas cash bids and calculate per-acre margins."],

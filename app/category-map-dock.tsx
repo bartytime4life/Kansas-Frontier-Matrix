@@ -693,7 +693,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
     {look.tools?.includes("crops") && crops && onCrops && <>
       <p className="category-map-dock-reading">Choose a point for its mapped crop class. Load annual crop history or soil and season readings when you need them.</p>
       <button type="button" data-category-tool="crops" className="category-map-dock-tool" aria-pressed={crops.on} onClick={() => onCrops(!crops.on)}
-        title="USDA NASS Cropland Data Layer: classified crops and land cover by year since 2008">{crops.on ? "Hide crops" : "Show crops (USDA CDL)"}</button>
+        title="USDA NASS Cropland Data Layer: classified crops and land cover by year since 2008">{crops.on ? "Hide crops" : "Show crops"}</button>
       {crops.on && <div className="category-map-dock-quakes">
         {onCropCentre && <button type="button" className="category-map-dock-tool" onClick={onCropCentre}>Inspect crop at map center</button>}
         <label className="category-map-dock-range category-map-dock-quake-year"><span>Year</span>
@@ -768,7 +768,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
         <p className="category-map-dock-reading">Annual records, including specimens, in coarse hexagons. This year is independent of the map calendar; NLCD stays at 2021. Shading is not plant abundance or a species inventory.</p>
       </div>}
       <details className="category-map-dock-context"><summary>Flora data &amp; limits</summary>
-        <p>NLCD 2021 classifies 30 m land-cover cells. GBIF summarizes Plantae records by event year, 1995–2025; this is the selector range, not a guarantee of coverage. Crop classes use their own USDA year. Border hexagons can include records from neighboring states.</p>
+        <p>The land cover map is from 2021 and sorts the ground into squares 30 meters wide (source: USGS National Land Cover Database 2021). GBIF summarizes Plantae records by event year, 1995–2025; this is the selector range, not a guarantee of coverage. Crop classes use their own USDA year. Border hexagons can include records from neighboring states.</p>
         <p>Exact plant locations are not requested. These are external context layers; reviewed Flora evidence, species checklists and conservation status are not connected. Empty records do not prove absence.</p>
         <p><a href="https://www.usgs.gov/centers/eros/science/national-land-cover-database" target="_blank" rel="noreferrer">USGS land cover</a> · <a href="/observatory/sources#ecology">GBIF source notes</a> · <a href="https://www.gbif.org/terms/data-user" target="_blank" rel="noreferrer">GBIF data terms</a></p>
       </details>
@@ -794,7 +794,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
       </div>}
       <details className="category-map-dock-context"><summary>Wildlife sources &amp; limits</summary>
         <p>GBIF Animalia records include specimens and observations in coarse hexagons, source zoom ≤6. Uneven collecting effort prevents abundance, population-trend or effort-adjusted inventory claims. Blank or unavailable tiles do not prove absence. Border cells can include records from neighboring US states.</p>
-        <p>KDWP polygons show management areas, not actual animal habitat or presence, exact legal boundaries or permission to enter. Check KDWP rules, closures and access records. Optional NLCD 2021 is vegetation context, not a habitat model.</p>
+        <p>KDWP polygons show management areas, not actual animal habitat or presence, exact legal boundaries or permission to enter. Check KDWP rules, closures and access records. The land cover map (USGS National Land Cover Database 2021) shows plants on the ground, not where animals live.</p>
         {wildlifeAreas && <><p>Source freshness note: {wildlifeAreas.source.freshness}</p><p>{wildlifeAreas.upstreamUpdatedAt ? <>Source update <time dateTime={wildlifeAreas.upstreamUpdatedAt}>{wildlifeAreas.upstreamUpdatedAt}</time>. A source update is not a boundary survey date.</> : "Boundary update time unknown."}</p><p>{wildlifeAreas.retrievedAt ? <>KDWP response retrieved <time dateTime={wildlifeAreas.retrievedAt}>{wildlifeAreas.retrievedAt}</time>. Retrieval is not a boundary observation date.</> : "Response retrieval time unavailable."}</p>{wildlifeAreas.source.legend && <p>{wildlifeAreas.source.legend}</p>}<p>{wildlifeAreas.source.boundary}</p>{wildlifeAreas.limitation && <p>{wildlifeAreas.limitation}</p>}</>}
         <p>Exact occurrence sites are not requested. Reviewed Fauna evidence and species checklists are not connected.</p>
         <p><a href={`https://www.gbif.org/occurrence/search?taxon_key=1&year=${fauna.year}&country=US`} target="_blank" rel="noreferrer">GBIF Animalia records · {fauna.year} · US</a> · <a href="https://techdocs.gbif.org/en/openapi/v2/maps" target="_blank" rel="noreferrer">GBIF map method</a> · {wildlifeAreas && <><a href={wildlifeAreas.source.sourceUrl} target="_blank" rel="noreferrer">KDWP area records &amp; access</a> · </>}<a href="/observatory/sources#ecology">Source notes</a></p>
@@ -802,7 +802,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
     </>}
     {look.tools?.includes("landcover") && landCover && onLandCover && <>
       <button type="button" data-category-tool="landcover" className="category-map-dock-tool" aria-pressed={landCover.on} onClick={() => onLandCover(!landCover.on)}
-        title="USGS National Land Cover Database 2021: land cover classified from Landsat at 30 m, in NLCD's own colours">{look.tools?.includes("animals") ? landCover.on ? "Hide vegetation context" : "Add vegetation context (NLCD 2021)" : landCover.on ? "Hide land cover" : "Show land cover (NLCD 2021)"}</button>
+        title="USGS National Land Cover Database 2021: land cover classified from Landsat at 30 m, in NLCD's own colours">{look.tools?.includes("animals") ? landCover.on ? "Hide vegetation context" : "Add vegetation context" : landCover.on ? "Hide land cover" : "Show land cover"}</button>
       {landCover.on && <p className="category-map-dock-reading" aria-live="polite">{landCover.reading}</p>}
     </>}
     {look.tools?.includes("rainfall") && rainfall && onRainfall && <>

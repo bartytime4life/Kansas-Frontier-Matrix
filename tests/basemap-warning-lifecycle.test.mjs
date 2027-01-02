@@ -143,7 +143,7 @@ test('tracking overflow stays explicitly unknown after all retained tiles recove
   const h=health.createBasemapHealth(1),sourceInstance={};h.beginStyle();
   const input={sourceId:'relief',sourceInstance,sourceSpec:dem,event:event()};h.error(input);
   h.error({...input,event:{...event(),tile:{state:'errored',tileID:{canonical:{z:6,x:15,y:24}}}}});
-  h.loaded({...input,event:event('relief','loaded')});assert.match(h.warning(),/exceeded the health tracking bound/);
+  h.loaded({...input,event:event('relief','loaded')});assert.match(h.warning(),/may not have loaded/);
   h.beginStyle();assert.equal(h.warning(),null);
 });
 

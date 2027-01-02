@@ -150,7 +150,7 @@ test("a missing tile in the settled view still warns, and returning to a pruned 
     h.rules.always.add(tile);
     await h.tab.evaluate("void window.kfm.map.refreshTiles('base')");
     await pause(1500); await h.settle();
-    assert.match(await h.tab.evaluate("window.kfm.idle()") ?? "", /basemap tiles are unavailable/, "a real gap in view keeps the warning");
+    assert.match(await h.tab.evaluate("window.kfm.idle()") ?? "", /background map didn't load/, "a real gap in view keeps the warning");
     // Move far away: the gap is no longer on screen.
     await h.tab.evaluate("void window.kfm.map.jumpTo({ center: [10, 50], zoom: 7 })");
     await h.settle();
@@ -158,6 +158,6 @@ test("a missing tile in the settled view still warns, and returning to a pruned 
     // Return: MapLibre does not cache errored tiles, so it re-requests and reports the gap again.
     await h.tab.evaluate("void window.kfm.map.jumpTo({ center: [-95.7, 39.05], zoom: 7 })");
     await pause(1500); await h.settle();
-    assert.match(await h.tab.evaluate("window.kfm.idle()") ?? "", /basemap tiles are unavailable/, "the persisting gap is reported again on return");
+    assert.match(await h.tab.evaluate("window.kfm.idle()") ?? "", /background map didn't load/, "the persisting gap is reported again on return");
   } finally { await h.close(); }
 });

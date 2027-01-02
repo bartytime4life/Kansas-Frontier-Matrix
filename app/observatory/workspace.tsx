@@ -38,6 +38,7 @@ import { NEXRAD_EARLIEST_DAY, NEXRAD_SOURCE_PAGE, stormRadarSites, type StormAva
 import { StormDetails, StormMapKey, stormHeadline } from "./storm-panel";
 import { mapCachePath, RADAR_DOWNLOAD_MAX_BYTES, radarManifestFromCache, readRadarFrame, readRadarIndex, saveRadarFrame, saveRadarIndex, type RadarCacheIndex } from "../map-context-cache";
 import { SiteMenu } from "../site-menu";
+import { GREENSBURG, GREENSBURG_PLACE, SAVED_DATES, isGreensburg, openingCaption, opensOnGreensburg } from "./opening";
 
 type TrackId = "storms" | "radar" | "smoke" | "river" | "geology" | "flora" | "fauna" | "resources" | "counties" | "weather" | "earthquakes" | "shake";
 type ContextTrack = "counties" | "weather" | "earthquakes" | "shake";
@@ -64,12 +65,6 @@ const TRACKS: Track[] = [
 const INITIAL = { storms: true, radar: true, smoke: true, river: true, geology: false, flora: false, fauna: false, resources: false, counties: true, weather: false, earthquakes: false, shake: false };
 const INITIAL_OPACITY = { storms: 1, radar: .8, smoke: .45, river: 1, geology: .5, flora: .7, fauna: .7, resources: .65, counties: .25, weather: .85, earthquakes: .9, shake: .85 };
 const LAYERS: Record<TrackId, string[]> = { storms: ["ea-storm-past", "ea-storm-forecast", "ea-storm-rotation-glow", "ea-storm-radars", "ea-storm-cells"], counties: ["ea-counties", "ea-county-lines"], weather: ["ea-weather"], earthquakes: ["ea-earthquakes"], shake: ["ea-shake"], radar: ["ea-radar"], smoke: ["ea-smoke-fill", "ea-smoke-edge"], river: ["ea-river-glow", "ea-river"], geology: ["ea-geology"], flora: ["ea-flora"], fauna: ["ea-fauna"], resources: ["ea-resources"] };
-const PRESETS = [
-  { label: "Storm tracks & rotation · May 19 2024", start: "2024-05-19T22:00", hours: 6 },
-  { label: "Greensburg radar · May 2007", start: "2007-05-05T01:00", hours: 6 },
-  { label: "Plains storms · May 2024", start: "2024-05-19T21:00", hours: 6 },
-  { label: "Smoke archive · June 2023", start: "2023-06-07T12:00", hours: 6 },
-];
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
 // River gauges carry each frame's reading as feature state. Filters cannot read
 // feature state, so a gauge without a reading for the frame is transparent.
@@ -102,18 +97,19 @@ function riverAt(bundle: StreamflowBundle, cursor: string, resolution: "daily" |
 
 export default function EventObservatory() {
   const container = useRef<HTMLDivElement>(null), mapRef = useRef<GLMap | null>(null);
+  const townMark = useRef<HTMLSpanElement | null>(null);
   const generation = useRef(0), requestRef = useRef<AbortController | null>(null), frameRequest = useRef<AbortController | null>(null);
   const urls = useRef(new Map<string, string>()), frameGeneration = useRef(0);
   const radarSourceTime = useRef<string | null>(null), sourceFailures = useRef(new Set<string>());
   const scienceProbeActiveRef = useRef(false);
   const [geologyLegend, setGeologyLegend] = useState<{ label: string; image: string }[]>([]);
-  const [mapReady, setMapReady] = useState(false), [mapMessage, setMapMessage] = useState("Opening the Kansas map…");
-  const [start, setStart] = useState(currentDayStart), [hours, setHours] = useState(24), [station, setStation] = useState("USGS-06889000");
-  const initialLoad = useRef(false), followTodayRef = useRef(true);
+  const [mapReady, setMapReady] = useState(false), [mapMessage, setMapMessage] = useState("Opening the Kansas map…"), [mapFailed, setMapFailed] = useState(false), [savedOpen, setSavedOpen] = useState(false);
+  const [start, setStart] = useState(GREENSBURG.start), [hours, setHours] = useState(GREENSBURG.hours), [station, setStation] = useState("USGS-06889000");
+  const initialLoad = useRef(false), followTodayRef = useRef(false);
   const radarReplayAutoStartRef = useRef(false);
   const radarDownloadRef = useRef<AbortController | null>(null);
   const lastFollowRefreshAtRef = useRef(0);
-  const [followToday, setFollowToday] = useState(true);
+  const [followToday, setFollowToday] = useState(false);
   const [radarReplayMode, setRadarReplayMode] = useState(false);
   const [radarDownloadMaxMiB, setRadarDownloadMaxMiB] = useState(64), [radarDownloadBusy, setRadarDownloadBusy] = useState(false), [radarDownloadStatus, setRadarDownloadStatus] = useState("");
   const [radarSmooth, setRadarSmooth] = useState(false);
@@ -140,7 +136,7 @@ export default function EventObservatory() {
   const [scienceProbeActive, setScienceProbeActive] = useState(false), [scienceProbePoints, setScienceProbePoints] = useState<readonly [number, number][]>([]);
   const [resourceEdition, setResourceEdition] = useState("1984"), [resourceData, setResourceData] = useState<GeoJSON.FeatureCollection | null>(null), [resourceMessage, setResourceMessage] = useState("Not loaded");
   const calendarDateButton = useRef<HTMLButtonElement>(null);
-  const [calendarAnchor, setCalendarAnchor] = useState(currentUtcDay);
+  const [calendarAnchor, setCalendarAnchor] = useState(GREENSBURG.start.slice(0, 10));
   const [loadedCalendarKey, setLoadedCalendarKey] = useState<string | null>(null);
   const [calendarLedger, setCalendarLedger] = useState<Record<string, ArchiveDayLedger>>({});
   const [calendarNow, setCalendarNow] = useState(() => Date.now());
@@ -253,6 +249,8 @@ export default function EventObservatory() {
       const p = new URLSearchParams(window.location.search);
       const scienceEntry = scienceWorkbenchLocation(window.location.search);
       if (scienceEntry) { setScienceOpen(true); setScienceQuery(scienceEntry.query); }
+      // A bare visit opens on the Greensburg storm. An address with choices of its own opens as it was saved, on today if it names no date.
+      if (!opensOnGreensburg(window.location.search)) { updateStart(currentDayStart()); setHours(24); followTodayRef.current = true; setFollowToday(true); }
       if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(p.get("start") ?? "")) { updateStart(p.get("start")!); setCalendarAnchor(p.get("start")!.slice(0,10)); followTodayRef.current = false; setFollowToday(false); }
       if ([1,6,24].includes(Number(p.get("hours")))) setHours(Number(p.get("hours")));
       if (/^USGS-\d{8,15}$/.test(p.get("station") ?? "")) updateStation(p.get("station")!);
@@ -338,6 +336,8 @@ export default function EventObservatory() {
       const budget = browserRenderBudget(); gl.setMaxParallelImageRequests(budget.imageRequests);
       const map = new gl.Map({ container: container.current, style: BASEMAPS.streets.style, ...(container.current.clientWidth < 720 ? { bounds: [[-102.1,36.9],[-94.5,40.1]] as [[number, number], [number, number]], fitBoundsOptions: { padding: 12 } } : { center: [-98.35,38.5] as [number, number], zoom: 6 }), minZoom: 4, maxZoom: 12, maxBounds: [[-104,35],[-92,42]], attributionControl: { compact: true }, pixelRatio: budget.pixelRatio, maxTileCacheSize: budget.tileCache, renderWorldCopies: false });
       mapRef.current = map;
+      const town = document.createElement("span"); town.className = "event-place-mark"; town.textContent = "Greensburg"; town.hidden = true;
+      townMark.current = town; new gl.Marker({ element: town, anchor: "left" }).setLngLat(GREENSBURG_PLACE).addTo(map);
       map.addControl(new gl.NavigationControl({ visualizePitch: false }), "top-right");
       map.addControl(new gl.ScaleControl({ unit: "imperial" }), "bottom-left");
       // Optional reference tiles can stay pending. Install the event sources
@@ -391,7 +391,7 @@ export default function EventObservatory() {
         else setMapMessage("Reference map may be incomplete. Source attribution and dated overlays remain separate.");
       });
       map.on("dragstart", () => setPlaying(false)); map.on("zoomstart", () => setPlaying(false));
-    }).catch(() => setMapMessage("Map unavailable. WebGL2 and the map runtime are required; the source notes remain readable."));
+    }).catch(() => { setMapFailed(true); setMapMessage("Map unavailable. WebGL2 and the map runtime are required; the source notes remain readable."); });
     return () => { disposed = true; requestRef.current?.abort(); frameRequest.current?.abort(); mapRef.current?.remove(); mapRef.current = null; for (const url of cachedUrls.values()) URL.revokeObjectURL(url); cachedUrls.clear(); };
   }, []);
 
@@ -443,7 +443,7 @@ export default function EventObservatory() {
       try {
         const response = await fetch(`/api/event-atlas/manifest?${new URLSearchParams({ start: requestedStart, hours: String(nextHours) })}`, { signal: controller.signal });
         const candidate = await response.json();
-        if (!response.ok || candidate.format !== "kfm-event-atlas-v1") throw new Error(candidate.message ?? "The interval could not be loaded.");
+        if (!response.ok || candidate.format !== "kfm-event-atlas-v1") throw new Error(candidate.message ?? "The saved records didn’t load.");
         data = candidate as EventManifest;
       } catch (failure) {
         if (controller.signal.aborted || !radarReplayMode) throw failure;
@@ -536,7 +536,7 @@ export default function EventObservatory() {
     }
     if (!blob) {
       const response = await fetch(`/api/event-atlas/radar-frame?time=${encodeURIComponent(time)}`, { signal });
-      if (!response.ok || response.headers.get("x-radar-mosaic-time") !== time) throw new Error("The exact radar image could not be confirmed.");
+      if (!response.ok || response.headers.get("x-radar-mosaic-time") !== time) throw new Error("The radar picture for this time didn’t load.");
       blob = await response.blob();
     }
     const bitmap = await createImageBitmap(blob);
@@ -718,6 +718,9 @@ export default function EventObservatory() {
     setPlaying(true);
   }, [buffering, committed, error, frames.length, loading, manifest, radarReplayMode, reduced, requested]);
 
+  const greensburgShown = isGreensburg(manifest?.start);
+  useEffect(() => { if (townMark.current) townMark.current.hidden = !greensburgShown; }, [greensburgShown, mapReady]);
+
   const jump = (next: number) => {
     followTodayRef.current = false; setFollowToday(false);
     const target = Math.max(0, Math.min(frames.length - 1, next));
@@ -863,6 +866,8 @@ export default function EventObservatory() {
     setVisible((current) => ({ ...current, [track]: true })); setSelectedTrack(track); setScienceOpen(false); setDetailsOpen(true); setLayersOpen(false); setCalendarOpen(false); setPlaying(false);
   };
 
+  const savedDates = SAVED_DATES.map((saved) => <button key={saved.start} type="button" className="event-saved-date" disabled={!mapReady} onClick={() => { setSavedOpen(false); setVisible((current) => ({ ...current, radar: true })); updateStart(saved.start); setHours(saved.hours); void load(saved.start, saved.hours); }}>{saved.label} <span aria-hidden="true">↗</span></button>);
+
   return <main className="event-workspace" data-phone-dates={phonePanel === "dates"} data-phone-more={phonePanel === "more"}>
     <header className="event-header"><div><SiteMenu small /><h1>Event Observatory</h1></div><nav className="event-source-actions" aria-label="Event Observatory"><Link href="/?layers=sources">Source status in Layers</Link><Link href="/observatory/sources" className="event-source-link">Sources & coverage ↗</Link></nav></header>
     <section className="event-calendar-sweep" id="archive-calendar" hidden={!calendarOpen} aria-labelledby="event-calendar-title">
@@ -905,6 +910,8 @@ export default function EventObservatory() {
     <div className="event-record-range"><span>{riverCoverage ? `${riverResolution === "daily" ? "Daily means" : "Continuous"}: ${riverCoverage[riverResolution]?.start.slice(0,10) ?? "no declared record"} → ${riverCoverage[riverResolution]?.end.slice(0,10) ?? "—"}${riverCoverage.partial ? " · partial metadata" : ""}` : coverageMessage || "Choose a station to discover its record"}</span><button type="button" disabled={!riverCoverage?.daily || loading} onClick={() => { const day = riverCoverage?.daily?.start.slice(0,10); if (!day) return; setRiverResolution("daily"); updateStart(`${day}T00:00`); setHours(24); void load(`${day}T00:00`,24,undefined,"daily"); }}>Oldest daily record</button><button type="button" disabled={!riverCoverage?.continuous || loading} onClick={() => { const day = riverCoverage?.continuous?.start.slice(0,10); if (!day) return; setRiverResolution("continuous"); updateStart(`${day}T00:00`); setHours(24); void load(`${day}T00:00`,24,undefined,"continuous"); }}>Oldest continuous</button><button type="button" disabled={loading} onClick={loadToday}>{followToday ? "Following today · refreshes every 5 min" : "Follow today / latest"}</button></div>
     <nav className="event-map-toolbar" aria-label="Map panels">
       <Suspense fallback={null}><PageAssistant observatoryToolbar /></Suspense>
+      <button type="button" aria-pressed={followToday} disabled={!mapReady} onClick={() => { setSavedOpen(false); loadToday(); }}>Today</button>
+      <button type="button" className="event-with-dates" aria-expanded={savedOpen} disabled={!mapReady} onClick={() => { setSavedOpen(!savedOpen); setPhonePanel(""); }}>Saved dates</button>
       <button type="button" data-opens="dates" className="event-phone-only" aria-expanded={phonePanel === "dates"} onClick={() => setPhonePanel(phonePanel === "dates" ? "" : "dates")}>Dates</button>
       <button type="button" aria-expanded={layersOpen} onClick={() => { setLayersOpen(!layersOpen); setDetailsOpen(false); setCalendarOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Layers · {Object.values(visible).filter(Boolean).length}</button><button type="button" className="event-with-dates" aria-expanded={calendarOpen} aria-controls="archive-calendar" onClick={() => { setCalendarOpen(!calendarOpen); setLayersOpen(false); setDetailsOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Calendar</button><button type="button" className="event-with-dates" onClick={() => { const day = advanceEventDay(selectedCalendarDay, -1); if (day && day >= EVENT_EARLIEST_DAY) selectCalendarSlot(day); }} disabled={selectedCalendarDay <= EVENT_EARLIEST_DAY}>← Day</button><button type="button" className="event-with-dates" onClick={() => selectCalendarSlot(selectedCalendarDay)}>Load full 24 hours</button><button type="button" className="event-with-dates" onClick={() => { const day = advanceEventDay(selectedCalendarDay, 1); if (day && day <= calendarToday) selectCalendarSlot(day); }} disabled={selectedCalendarDay >= calendarToday}>Day →</button><button type="button" data-opens="more" className="event-phone-only" aria-expanded={phonePanel === "more"} onClick={() => setPhonePanel(phonePanel === "more" ? "" : "more")}>More</button><button type="button" className="event-with-more" aria-expanded={scienceOpen} aria-controls="science-lab" onClick={() => { setScienceOpen(!scienceOpen); setLayersOpen(false); setDetailsOpen(false); setCalendarOpen(false); finishScienceProbe(); }}>Science lab · {SCIENCE_EVENTS.length}</button><span /><button type="button" className="event-with-more" aria-expanded={chartsOpen} id="event-lanes-toggle" aria-controls={chartsOpen && manifest ? "event-lanes" : undefined} onClick={() => { setChartsOpen(!chartsOpen); setScienceOpen(false); }}>Timeline lanes</button><button type="button" className="event-with-more" aria-expanded={detailsOpen} onClick={() => { setDetailsOpen(!detailsOpen); setLayersOpen(false); setCalendarOpen(false); setScienceOpen(false); finishScienceProbe(); }}>Sources & quality</button></nav>
     <section className="event-body" data-layers-open={layersOpen} data-details-open={detailsOpen}>
@@ -921,13 +928,14 @@ export default function EventObservatory() {
         <p className="event-small">Daily imagery is acquisition-dated, not historical roads or boundaries. Geology and annual occurrences keep their own clocks.</p>
       </aside>
       <section className="event-map-panel" aria-label="Layered historical Kansas map"><div ref={container} className="event-map" />
-        <div className="event-map-caption"><span>{base === "satellite" ? baseDay ? `NASA MODIS · acquisition day ${baseDay}${sourceErrors["ea-satellite"] ? " · tiles partial / failed" : ""}` : "No confirmed imagery for this date" : mapMessage}</span><strong>{committed ? localTimestamp(committed) : "Choose a date to begin"}</strong>{committed && <small>{timestamp(committed)}</small>}</div>
+        <div className="event-map-caption"><span>{base === "satellite" ? baseDay ? `NASA MODIS · acquisition day ${baseDay}${sourceErrors["ea-satellite"] ? " · tiles partial / failed" : ""}` : "No confirmed imagery for this date" : mapMessage}</span>{greensburgShown && committed && <b className="event-map-story">The Greensburg storm</b>}<strong>{committed ? localTimestamp(committed) : openingCaption({ start, following: followToday, failed: Boolean(error), mapFailed })}</strong>{committed && <small>{timestamp(committed)}</small>}</div>
         {visible.storms && manifest && committed && committed.slice(0, 10) >= NEXRAD_EARLIEST_DAY && <StormMapKey frame={stormFrame} onDetails={() => { setSelectedTrack("storms"); setDetailsOpen(true); setLayersOpen(false); }} />}
-        {(loading || buffering) && <div className="event-buffer" role="status">{loading ? "Reading dated source records…" : `Buffering ${requested?.slice(11,19)} UTC · temporal pixels withheld`}</div>}
+        {(loading || buffering) && <div className="event-buffer" role="status">{loading ? "Reading the saved records…" : `Loading ${requested ? localTimestamp(requested) : "the next picture"}…`}</div>}
         {shareNotice && <div className="event-error event-notice" role="status">{shareNotice}<button type="button" onClick={() => setShareNotice("")}>Close</button></div>}
-        {error && <div className="event-error" role="alert">{error}{manifest && <button type="button" onClick={() => { setVisible((current) => ({ ...current, radar: false })); setError(""); }}>Continue without radar</button>}</div>}
+        {mapFailed && <div className="event-error event-notice" role="status">This browser can’t draw the map, so the storm can’t play here. <Link href="/observatory/sources">See what is saved and where it comes from</Link></div>}
+        {error && !savedOpen && <div className="event-error" role="alert">{error} Choose a saved date, or try this one again.<div className="event-error-choices"><button type="button" onClick={() => void load()}>Try again</button>{manifest && <button type="button" onClick={() => { setVisible((current) => ({ ...current, radar: false })); setError(""); }}>Continue without radar</button>}{savedDates}</div></div>}
         {radarReplayMode && manifest && !loading && frames.length === 0 && <div className="event-error" role="status">No archived radar mosaics were verified for this interval. Choose another date; no image was substituted.</div>}
-        {!manifest && !loading && <div className="event-intro"><span>THE PAST, IN MOTION</span><h2>Layer an event.<br />See what changed.</h2><p>Choose a date or start with a Kansas archive window. Every layer states the time it actually represents.</p>{PRESETS.map((preset) => <button key={preset.start} type="button" disabled={!mapReady} onClick={() => { updateStart(preset.start); setHours(preset.hours); void load(preset.start,preset.hours); }}>{preset.label} <span>↗</span></button>)}</div>}
+        {savedOpen && <section className="event-intro" aria-labelledby="event-saved-title"><button type="button" className="event-intro-close" aria-label="Close saved dates" onClick={() => setSavedOpen(false)}>×</button><h2 id="event-saved-title">Saved dates</h2><p>Each one opens with its own radar, smoke and river records, ready to play.</p>{savedDates}</section>}
         <div className="event-map-legend"><span><i style={{background:"#70e0ef"}} />Discharge radius: log-scaled · color: sample trend</span><span><i style={{background:"#dca261"}} />HMS: light → medium → heavy · gray unknown</span><span>Radar colors: source reflectivity · <a href="https://mesonet.agron.iastate.edu/docs/nexrad_composites/" target="_blank" rel="noreferrer">product legend ↗</a></span></div>
         {(scienceProbeActive || scienceProbePoints.length > 0) && <aside className="event-science-probe-readout" role="status" aria-live="polite"><span>DISTANCE / BEARING · {scienceProbePoints.length}/2 POINTS</span><strong>{probeMeasurement ? `${probeMeasurement.miles.toFixed(2)} mi · ${probeMeasurement.kilometers.toFixed(2)} km · ${probeMeasurement.bearing.toFixed(0)}° ${compassPoint(probeMeasurement.bearing)}` : scienceProbeActive ? "Click two map locations" : "Probe paused"}</strong><small>Great-circle screen measurement · approximate, not survey or evidence. A third click starts a new line.</small><div>{scienceProbeActive ? <button type="button" onClick={finishScienceProbe}>Done</button> : <button type="button" onClick={beginScienceProbe}>Edit</button>}<button type="button" onClick={clearScienceProbe}>Clear</button></div></aside>}
       </section>

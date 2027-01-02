@@ -28,6 +28,9 @@ async function harness(mode = "reviewed", loadPreview = async () => ({ width: 10
   const render = () => { const tree = h.render(h.exports.CropCasmaControl, props); h.commit(); return tree; };
   const respond = async (body, ok = true) => { calls.at(-1).resolve({ response: { ok }, body }); await settle(); return render(); };
   const loaded = () => { for (const fn of events.get("sourcedata") ?? []) fn({ sourceId, isSourceLoaded: true }); return render(); };
+  assert.equal(calls.length, 0, "nothing is asked of the provider until someone opens or chooses this picture");
+  render(); assert.equal(calls.length, 0);
+  findNode(h.render(h.exports.CropCasmaControl, props), n => n.type === "details").props.onToggle({ currentTarget: { open: true } });
   const first = render();
   if (mode === "reviewed") { findNode(first, n => n.type === "select").props.onChange({target:{value:"reviewed"}}); render(); calls.shift(); }
   return { ...h, render, respond, loaded, props, calls, sources, layers, events };
@@ -59,7 +62,7 @@ test("soil release checks have a body budget/deadline and errors permit a retry"
   await settle();
   let tree = h.render();
   assert.equal(badge(tree).props.children, "HELD");
-  assert.equal(checkbox(tree).props.disabled, true);
+  assert.equal(checkbox(tree).props.disabled, false, "a failure never locks the choice: choosing it asks again");
   assert.equal(recheck(tree).props.disabled, false);
   recheck(tree).props.onClick(); h.render();
   assert.equal(h.calls.length, 2);
@@ -95,7 +98,7 @@ test("malformed soil availability never enables map rendering or crashes numeric
       { dataMin: .4, dataMax: .2 }, { coverageCheckpoints: [] }, { coverageState: "SAMPLED_ONLY" },
       { coverageCheckpoints: { ...available().coverageCheckpoints, Wichita: "zero" } }].map(patch => ({ ...available(), ...patch }))]) {
     const h = await harness(), tree = await h.respond(value);
-    assert.equal(badge(tree).props.children, "HELD"); assert.equal(checkbox(tree).props.disabled, true);
+    assert.equal(badge(tree).props.children, "HELD");
     assert.equal(h.sources.size, 0); h.dispose();
   }
 });
@@ -104,7 +107,7 @@ test("cancelled release bodies cannot restore availability, and a lost map style
   const cancelled = await harness();
   cancelled.dispose(); assert.equal(cancelled.calls[0].options.signal.aborted, true);
   const stale = await cancelled.respond(available());
-  assert.equal(checkbox(stale).props.disabled, true); assert.equal(cancelled.sources.size, 0);
+  assert.equal(badge(stale).props.children, "HELD"); assert.equal(cancelled.sources.size, 0);
   const h = await harness();
   let tree = await h.respond(available());
   checkbox(tree).props.onChange({ target: { checked: true } }); h.render(); tree = h.loaded();
@@ -146,4 +149,17 @@ test("Crop catalog selection survives hidden details, globe and withdrawn releas
   checkbox(tree).props.onChange({ target: { checked: false } }); h.render();
   assert.equal(selections.at(-1), false); assert.equal(h.layers.size, 0);
   h.dispose();
+});
+
+test("choosing the crop picture when it can't load says so in its own row, with a way to try again", async () => {
+  const h = await harness("preview");
+  let tree = await h.respond({}, false);
+  const said = () => findNode(tree, n => n.type === "p" && n.props.role === "alert" && n.props.className === "crop-casma-failed");
+  assert.equal(said(), undefined, "nothing is said before anyone chooses it");
+  checkbox(tree).props.onChange({ target: { checked: true } }); tree = h.render();
+  assert.equal(h.calls.length, 2, "choosing it asks once more");
+  tree = await h.respond({}, false);
+  assert.match(JSON.stringify(said()), /can’t load right now/);
+  findNode(said(), n => n.type === "button").props.onClick(); h.render();
+  assert.equal(h.calls.length, 3); h.dispose();
 });

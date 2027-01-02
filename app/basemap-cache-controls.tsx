@@ -22,7 +22,7 @@ export function BasemapCacheControls() {
   return <section className="basemap-pc-cache" aria-label="Maps saved on this computer">
     <h3>Maps saved on this computer</h3>
     <p>Save viewed Kansas aerial, standard vector and USGS topo tiles for faster repeat visits, including the cutaway. Original tile detail is preserved.</p>
-    <label><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setBasemapCacheEnabled(event.target.checked); }} /> Use and save local basemap tiles</label>
+    <label><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setBasemapCacheEnabled(event.target.checked); }} /> Save pieces of the background map on this device</label>
     <p role="status">{message}</p>
     {status && <><p><strong>{(status.usedBytes / 1e9).toFixed(3)} / 10 GB</strong> · {status.tiles.toLocaleString()} tiles · {status.hits.toLocaleString()} disk hits this session. Older cache tiles are removed automatically.</p><p>Folder: <code>{status.destination}</code></p><p>Kansas overview: {status.job.state} {status.job.total > 0 ? `· ${status.job.completed} / ${status.job.total} tiles${status.job.failed ? ` · ${status.job.failed} unavailable` : ""}` : ""}</p></>}
     <div className="panel-footer-actions"><button type="button" disabled={busy} onClick={() => void action("connect")}>Reconnect</button><button type="button" disabled={!status || busy || status.job.state === "running"} onClick={() => void action("overview")}>Save Kansas overview</button>{status?.job.state === "running" && <button type="button" disabled={busy} onClick={() => void action("cancel")}>Stop download</button>}</div>

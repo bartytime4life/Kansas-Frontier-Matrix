@@ -103,7 +103,7 @@ test('the categories draw in the USDM colours, under the site overlays, and pass
   getStyle:()=>({layers}),removeLayer:id=>layers.splice(layers.findIndex(l=>l.id===id),1),removeSource:id=>{if(id===dm.DROUGHT_SOURCE_ID)source=null;else delete sources[id];}};
  const drought=dm.parseUsdmMap(national,'20261020','t','s');
  dm.syncDroughtMonitor(map,drought);
- assert.deepEqual(layers.map(l=>l.id),['background',dm.DROUGHT_FILL_LAYER_ID,dm.DROUGHT_LINE_LAYER_ID,dm.DROUGHT_STATE_LAYER_ID,'kfm-roads'],'the state line over the categories');
+ assert.deepEqual(layers.map(l=>l.id),['background',dm.DROUGHT_FILL_LAYER_ID,dm.DROUGHT_LINE_LAYER_ID,dm.DROUGHT_STATE_EDGE_LAYER_ID,dm.DROUGHT_STATE_LAYER_ID,'kfm-roads'],'the state line over the categories');
  const outline=sources[dm.DROUGHT_STATE_SOURCE_ID].data.geometry.coordinates[0];
  assert.deepEqual(outline[0],outline.at(-1));assert.equal(outline.length,orientation.KANSAS_OUTLINE.length+1);
  assert.deepEqual(plain(layers[1].spec.paint['fill-color']),['match',['get','dm'],0,'#ffff00',1,'#fcd37f',2,'#ffaa00',3,'#e60000',4,'#730000','#9aa5ad']);
@@ -558,8 +558,8 @@ test('the county lines draw over the categories and under the state line, with t
  dm.syncDroughtMonitor(map,drought);
  assert.ok(!sources[dm.DROUGHT_COUNTY_SOURCE_ID],'no county lines until the counties are in hand');
  dm.syncDroughtMonitor(map,drought,countiesFc,'20187');
- assert.deepEqual(layers.map(l=>l.id),['background',dm.DROUGHT_FILL_LAYER_ID,dm.DROUGHT_LINE_LAYER_ID,dm.DROUGHT_COUNTY_HIT_LAYER_ID,dm.DROUGHT_COUNTY_LAYER_ID,dm.DROUGHT_COUNTY_SELECTED_LAYER_ID,dm.DROUGHT_STATE_LAYER_ID,'kfm-roads']);
- assert.deepEqual(plain(layers[3].spec.paint),{'fill-color':'#000000','fill-opacity':0},'the hit area is never painted');
+ assert.deepEqual(layers.map(l=>l.id),['background',dm.DROUGHT_FILL_LAYER_ID,dm.DROUGHT_LINE_LAYER_ID,dm.DROUGHT_STATE_EDGE_LAYER_ID,dm.DROUGHT_COUNTY_HIT_LAYER_ID,dm.DROUGHT_COUNTY_LAYER_ID,dm.DROUGHT_COUNTY_SELECTED_LAYER_ID,dm.DROUGHT_STATE_LAYER_ID,'kfm-roads']);
+ assert.deepEqual(plain(layers[4].spec.paint),{'fill-color':'#000000','fill-opacity':0},'the hit area is never painted');
  assert.deepEqual(filters[dm.DROUGHT_COUNTY_SELECTED_LAYER_ID],['==',['get','geoid'],'20187']);
  dm.syncDroughtMonitor(map,drought,countiesFc,null);
  assert.deepEqual(filters[dm.DROUGHT_COUNTY_SELECTED_LAYER_ID],['==',['get','geoid'],'']);
@@ -666,8 +666,8 @@ test('a change view shades each county by its change in the Drought Severity and
   removeLayer:id=>layers.splice(layers.findIndex(l=>l.id===id),1),removeSource:id=>{delete sources[id];}};
  const drought=dm.parseUsdmMap(national,'20261020','t','s');
  dm.syncDroughtMonitor(map,drought,countiesFc,null,collection);
- assert.deepEqual(layers.map(l=>l.id),['background',dm.DROUGHT_FILL_LAYER_ID,dm.DROUGHT_LINE_LAYER_ID,dm.DROUGHT_CHANGE_LAYER_ID,dm.DROUGHT_COUNTY_HIT_LAYER_ID,dm.DROUGHT_COUNTY_LAYER_ID,dm.DROUGHT_COUNTY_SELECTED_LAYER_ID,dm.DROUGHT_STATE_LAYER_ID,'kfm-roads']);
- assert.deepEqual(plain(layers[3].spec.paint['fill-color']),['step',['get','delta'],'#1b7837',-100,'#5aae61',-50,'#a6dba0',-10,'#e8e4d8',10,'#fdb863',50,'#e66101',100,'#8c2d04']);
+ assert.deepEqual(layers.map(l=>l.id),['background',dm.DROUGHT_FILL_LAYER_ID,dm.DROUGHT_LINE_LAYER_ID,dm.DROUGHT_STATE_EDGE_LAYER_ID,dm.DROUGHT_CHANGE_LAYER_ID,dm.DROUGHT_COUNTY_HIT_LAYER_ID,dm.DROUGHT_COUNTY_LAYER_ID,dm.DROUGHT_COUNTY_SELECTED_LAYER_ID,dm.DROUGHT_STATE_LAYER_ID,'kfm-roads']);
+ assert.deepEqual(plain(layers[4].spec.paint['fill-color']),['step',['get','delta'],'#1b7837',-100,'#5aae61',-50,'#a6dba0',-10,'#e8e4d8',10,'#fdb863',50,'#e66101',100,'#8c2d04']);
  const style={version:8,sources:Object.fromEntries(Object.entries(sources).map(([id,s])=>[id,{type:'geojson',data:s.data}])),layers:layers.slice(1,8).map(l=>l.spec)};
  assert.deepEqual(validateStyleMin(plain(style)).map(e=>e.message),[]);
  dm.syncDroughtMonitor(map,drought,countiesFc,null,null);

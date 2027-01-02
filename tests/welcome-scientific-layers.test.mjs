@@ -38,13 +38,13 @@ test('preview renderers use the existing classified rasters, keep editions and c
   preview.sync(['land-cover'], true);
   assert.deepEqual(plain(sources.get(land.LAND_COVER_SOURCE_ID).tiles), [land.LAND_COVER_TILE_URL]);
   assert.equal(layers.get(land.LAND_COVER_LAYER_ID).paint['raster-resampling'], 'nearest');
-  assert.match(preview.status()[0].label, /NLCD 2021.*30 m/);
+  assert.match(preview.status()[0].label, /National Land Cover Database 2021.*30 m/);
   assert.equal(preview.status()[0].state, 'loading', 'installation does not claim successful provider tiles');
   preview.sync(['cropland'], true);
   assert.equal(sources.has(land.LAND_COVER_SOURCE_ID), false, 'land cover cannot linger over crop classes');
   assert.deepEqual(plain(sources.get(crops.CDL_SOURCE_ID).tiles), [crops.cdlTileTemplate(crops.CDL_LATEST_YEAR)]);
   assert.equal(layers.get(crops.CDL_LAYER_ID).minzoom, crops.CDL_MIN_ZOOM, 'the field-scale camera meets the renderer minimum');
-  assert.match(preview.status()[0].label, new RegExp(`CDL ${crops.CDL_LATEST_YEAR}.*30 m`));
+  assert.match(preview.status()[0].label, new RegExp(`Cropland Data Layer ${crops.CDL_LATEST_YEAR}.*30 m`));
   preview.sync(['cropland'], false);
   assert.equal(sources.size, 0); assert.equal(layers.size, 0);
   assert.equal(preview.status()[0].state, 'hidden');

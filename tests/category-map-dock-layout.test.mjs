@@ -14,8 +14,8 @@ function dockStyle(context){
   if(!relevant.length)return;
   for(let parent=rule.parent;parent&&parent.type!=='root';parent=parent.parent){
    if(parent.type==='atrule'&&parent.name==='media'){
-    const width=parent.params.match(/^\(max-width:\s*(\d+)px\)$/);assert.ok(width,`unsupported media condition: ${parent.params}`);
-    if(context.width>Number(width[1]))return;
+    const width=parent.params.match(/^\(max-width:\s*(\d+)px\)(?: and \(min-height:\s*(\d+)px\))?$/);assert.ok(width,`unsupported media condition: ${parent.params}`);
+    if(context.width>Number(width[1])||context.height<Number(width[2]??0))return;
    }
   }
   for(const selector of rule.selectors){
@@ -67,7 +67,7 @@ function pixels(expression,style,context){
  return total;
 }
 const base={width:1280,height:900,inset:0,clearance:200,native:false,measurement:false,live:false};
-const existingLimit=c=>c.live?c.height-c.clearance-(c.measurement?80:20):c.measurement?c.height-90-c.inset:c.width<=760?c.height-152-c.inset:c.height-28;
+const existingLimit=c=>c.live?c.height-c.clearance-(c.measurement?80:20):c.measurement?c.height-90-c.inset:c.width<=760?Math.min(c.height-152-c.inset,c.height>=640?c.height*.38:Infinity):c.height-28;
 const existingBottom=c=>c.live?c.clearance+(c.measurement?66:6):c.measurement?76+c.inset:c.width<=760?80+c.inset:14+c.inset;
 
 test('native dock ceiling survives measurement/live specificity while retaining every stricter clearance',()=>{
@@ -90,7 +90,8 @@ test('other topic docks preserve their existing desktop/mobile height and bottom
 test('other topic docks still yield to phone measurements and taller live instruments',()=>{
  for(const native of [false,true]){
   const normal={...base,width:390,native},style=dockStyle(normal);
-  assert.notEqual(style.display,'none');assert.equal(pixels(style['max-height'],style,normal),native?540:748);
+  assert.notEqual(style.display,'none');assert.equal(pixels(style['max-height'],style,normal),342,'on a tall phone the dock stays below the middle of Kansas');
+  const terrain={...normal,topic:'terrain'};assert.equal(pixels(dockStyle(terrain)['max-height'],dockStyle(terrain),terrain),native?540:748,'the terrain tools keep their full room');
   for(const flags of [{width:390,measurement:true},{width:390,live:true},{live:true,hydrology:true},{live:true,glm:true}])assert.equal(dockStyle({...base,native,...flags}).display,'none');
  }
 });

@@ -24,6 +24,7 @@ export const DROUGHT_LINE_LAYER_ID = "kfm-drought-monitor-lines";
 /** The state line, drawn over the categories as the USDM's state maps draw it; the base's own outline lies beneath them. */
 export const DROUGHT_STATE_SOURCE_ID = "kfm-drought-monitor-state";
 export const DROUGHT_STATE_LAYER_ID = "kfm-drought-monitor-state-line";
+export const DROUGHT_STATE_EDGE_LAYER_ID = "kfm-drought-monitor-state-line-edge";
 /** County lines over the categories, as on the USDM's state maps, and the county picked in the dock. */
 export const DROUGHT_COUNTY_SOURCE_ID = "kfm-drought-monitor-counties";
 export const DROUGHT_COUNTY_LAYER_ID = "kfm-drought-monitor-county-lines";
@@ -531,7 +532,7 @@ const removeChange = (map: MapLibreMap) => {
 export function syncDroughtMonitor(map: MapLibreMap, drought: DroughtMap | null, counties: FeatureCollection | null = null, selected: string | null = null, change: FeatureCollection | null = null): void {
   if (!drought) {
     removeChange(map);
-    for (const id of [DROUGHT_STATE_LAYER_ID, DROUGHT_COUNTY_SELECTED_LAYER_ID, DROUGHT_COUNTY_LAYER_ID, DROUGHT_COUNTY_HIT_LAYER_ID, DROUGHT_LINE_LAYER_ID, DROUGHT_FILL_LAYER_ID]) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of [DROUGHT_STATE_LAYER_ID, DROUGHT_STATE_EDGE_LAYER_ID, DROUGHT_COUNTY_SELECTED_LAYER_ID, DROUGHT_COUNTY_LAYER_ID, DROUGHT_COUNTY_HIT_LAYER_ID, DROUGHT_LINE_LAYER_ID, DROUGHT_FILL_LAYER_ID]) if (map.getLayer(id)) map.removeLayer(id);
     for (const id of [DROUGHT_STATE_SOURCE_ID, DROUGHT_COUNTY_SOURCE_ID, DROUGHT_SOURCE_ID]) if (map.getSource(id)) map.removeSource(id);
     shown.delete(map);
     shownCounties.delete(map);
@@ -543,13 +544,17 @@ export function syncDroughtMonitor(map: MapLibreMap, drought: DroughtMap | null,
   shown.set(map, drought.data);
   // Above the base and the provider layers, under the site's own overlays and labels.
   const before = map.getStyle().layers?.find(layer => layer.id.startsWith("kfm-") && layer.id !== "kfm-background" && !layer.id.startsWith(DROUGHT_SOURCE_ID))?.id;
+  // Without its own edge line, so the straight cut around the region is not drawn as a border; the line layer draws the real edges.
   // Nearly opaque, as the USDM draws its map: worse categories are drawn last, over the milder ones.
   if (!map.getLayer(DROUGHT_FILL_LAYER_ID)) map.addLayer({ id: DROUGHT_FILL_LAYER_ID, type: "fill", source: DROUGHT_SOURCE_ID,
-    layout: { "fill-sort-key": ["get", "dm"] as never }, paint: { "fill-color": fillColor as never, "fill-opacity": 0.82, "fill-antialias": true } }, before);
+    layout: { "fill-sort-key": ["get", "dm"] as never }, paint: { "fill-color": fillColor as never, "fill-opacity": 0.82, "fill-antialias": false } }, before);
   if (!map.getLayer(DROUGHT_LINE_LAYER_ID)) map.addLayer({ id: DROUGHT_LINE_LAYER_ID, type: "line", source: DROUGHT_SOURCE_ID,
     layout: { "line-join": "round" }, paint: { "line-color": "#3b2d14", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 9, 1.1] as never, "line-opacity": 0.55 } }, before);
   if (!map.getSource(DROUGHT_STATE_SOURCE_ID)) map.addSource(DROUGHT_STATE_SOURCE_ID, { type: "geojson",
     data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...KANSAS_OUTLINE, KANSAS_OUTLINE[0]] as Position[]] } } });
+  // A pale edge behind the dark state line, so Kansas keeps its shape on a dark map as well as on the drought colors.
+  if (!map.getLayer(DROUGHT_STATE_EDGE_LAYER_ID)) map.addLayer({ id: DROUGHT_STATE_EDGE_LAYER_ID, type: "line", source: DROUGHT_STATE_SOURCE_ID,
+    layout: { "line-join": "round" }, paint: { "line-color": "#f3ead0", "line-width": ["interpolate", ["linear"], ["zoom"], 4, 3.2, 9, 5] as never, "line-opacity": 0.85 } }, before);
   if (!map.getLayer(DROUGHT_STATE_LAYER_ID)) map.addLayer({ id: DROUGHT_STATE_LAYER_ID, type: "line", source: DROUGHT_STATE_SOURCE_ID,
     layout: { "line-join": "round" }, paint: { "line-color": "#1d1a14", "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.4, 9, 2.6] as never, "line-opacity": 0.9 } }, before);
   if (!counties) { removeChange(map); return; }

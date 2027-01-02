@@ -28,7 +28,7 @@ test('available years run from 2008, newest first; the main Kansas crops keep Cr
  ];
  assert.deepEqual(plain(cdl.CDL_MAIN_CLASSES.map(c=>[c.value,c.color])),publisherColors);
  const key=cdl.cdlKey(2024);
- assert.equal(key.title,'USDA Cropland Data Layer 2024 · CropScape');assert.equal(key.items.length,9);assert.match(key.note,/over a hundred/);
+ assert.equal(key.title,'Crops in 2024');assert.equal(key.items.length,9);assert.match(key.note,/over a hundred/);
  assert.deepEqual(plain(key.items.map(item=>item.color)),publisherColors.map(([,color])=>color));
 });
 
@@ -91,8 +91,8 @@ test('point replies require the exact year and request coordinates and a bounded
 });
 
 test('the readings name the year, the zoom it draws at, and the crop at the point clicked',()=>{
- assert.equal(cdl.cdlReading(2024,null,10),'USDA Cropland Data Layer 2024 · click the map for a classified crop or land cover');
- assert.match(cdl.cdlReading(2024,null,6),/zoom in to field scale to draw it$/);
+ assert.equal(cdl.cdlReading(2024,null,10),'Crops in 2024, from satellite pictures. Click the map for the crop at a point. Source: USDA Cropland Data Layer 2024');
+ assert.match(cdl.cdlReading(2024,null,6),/zoom in to field scale to draw it\. Source: USDA Cropland Data Layer 2024$/);
  const p={lon:-100.87,lat:37.98,year:2023};
  assert.equal(cdl.cdlReading(2024,{...p,state:'ready',crop:{value:24,category:'Winter Wheat',color:'#a87000'}},10),'At 37.980°N, 100.870°W, 2023: Winter Wheat (24)');
  assert.equal(cdl.cdlReading(2024,{...p,state:'loading',crop:null},10),'At 37.980°N, 100.870°W, 2023: reading CropScape…');
@@ -176,7 +176,7 @@ test('the dock offers crops on the Field view with a year and the crop clicked; 
  const crops={on:false,year:2024,years:cdl.CDL_YEARS,reading:cdl.cdlReading(2024,null,10),swatch:null};
  const tool=tree=>findNode(tree,n=>n.type==='button'&&/crops/i.test(String(n.props.children)));
  let tree=h.render(h.exports.CategoryMapDock,{...base,crops});
- assert.equal(tool(tree).props.children,'Show crops (USDA CDL)');tool(tree).props.onClick();
+ assert.equal(tool(tree).props.children,'Show crops');tool(tree).props.onClick();
  tree=h.render(h.exports.CategoryMapDock,{...base,crops:{...crops,on:true,reading:'At 37.980°N, 100.870°W, 2024: Winter Wheat (24)',swatch:'#a87000'}});
  assert.equal(tool(tree).props.children,'Hide crops');
  const select=findNode(tree,n=>n.type==='select');assert.equal(select.props.value,2024);select.props.onChange({target:{value:'2012'}});

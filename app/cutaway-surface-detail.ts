@@ -111,7 +111,7 @@ export function startCutawaySurfaceDetail(options: {
     // Errors describe one attempt; a later exact capture may recover. Keep
     // the last complete pixels until this attempt settles without new errors.
     pending = true; partial = false; refreshing = displayedFrameComplete; clearTimeout(timeout);
-    options.onStatus("Updating surface layers… Loaded basemap tiles are retained; coverage is pending.");
+    options.onStatus("Updating surface layers… The background map already loaded stays.");
     timeout = setTimeout(() => { if (!disposed && pending) options.onStatus("Surface layer update is incomplete. Existing pixels may show the prior layers; retry the surface."); }, 12000);
     // Diff applies exact paint, layer order, additions/removals and GeoJSON data.
     // Raster/vector sources, source clocks and image bytes must match first.

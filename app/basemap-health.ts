@@ -1,6 +1,9 @@
 /** Display health only: no provider requests, source admission or retry timers. */
-export const BASEMAP_TILE_WARNING = "Some basemap tiles are unavailable. Gaps are unknown; choose another basemap or retry. Map controls and records remain available.";
-export const BASEMAP_SOURCE_WARNING = "A basemap source reported an error. Coverage is unknown; choose another basemap or retry. Map controls and records remain available.";
+export const BASEMAP_TILE_WARNING = "Part of the background map didn't load. What you chose to see still works.";
+export const BASEMAP_SOURCE_WARNING = "The background map didn't load. What you chose to see still works.";
+export const BASEMAP_MANY_WARNING = "Parts of the background map may not have loaded. What you chose to see still works.";
+/** A missing background is said in one line that covers nothing; every other fault keeps its own notice. */
+export const isBasemapWarning = (message: string): boolean => message === BASEMAP_TILE_WARNING || message === BASEMAP_SOURCE_WARNING || message === BASEMAP_MANY_WARNING;
 
 const record = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" ? value as Record<string, unknown> : null;
 const tiled = new Set(["raster", "raster-dem", "vector"]);
@@ -121,7 +124,7 @@ export function createBasemapHealth(maxFailures = 128) {
       });
     },
     warning(): string | null {
-      if (overflowed) return "Basemap failures exceeded the health tracking bound. Coverage remains unknown; choose another basemap or retry. Map controls and records remain available.";
+      if (overflowed) return BASEMAP_MANY_WARNING;
       return failures.some(f => f.kind === "tile") ? BASEMAP_TILE_WARNING : failures.length ? BASEMAP_SOURCE_WARNING : null;
     },
   };
