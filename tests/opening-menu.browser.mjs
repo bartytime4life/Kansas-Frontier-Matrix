@@ -32,7 +32,7 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     assert.equal(sideways, false);
     // Nine things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
     const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input, select)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
-    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 10 : 17, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
+    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 11 : 18, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
@@ -304,6 +304,12 @@ test('History stops at a story in its own year, names its county and links to th
   assert.equal(await page.locator('label i[style*=left]').count(), 12, 'a mark for each story on the line of years');
   await page.goto(origin + '/kansas?topic=history&year=1868'); await ready(page); await page.getByText(/counties, as the law drew them on December 31\./).waitFor(); assert.equal(await page.getByRole('link', { name: 'Read this story' }).count(), 0);
   await page.goto(origin + '/kansas-through-time#story-lawrence'); await page.locator('#story-lawrence').waitFor({ state: 'attached' });
+});
+
+test('History counts the towns of today that had a post office under their name, and more of them later', { timeout: 60000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }, { reducedMotion: 'reduce' }), count = async year => { await page.goto(origin + '/kansas?topic=history&year=' + year); await ready(page); const words = await page.getByText(/of today’s towns had a post office under their name\./).innerText(); return Number(words.match(/(\d+) of today/)[1]); };
+  const early = await count(1861), later = await count(1868); assert.ok(early > 40 && early < later, `${early} then ${later}`);
+  await page.getByText('Town with a post office under its name').waitFor(); await page.getByRole('link', { name: 'Blevins and Helbock, US Post Offices' }).waitFor(); await page.getByText(/49 towns with no such office on the list are never shown\./).waitFor();
 });
 
 test('on a phone the land stands in the middle of the room between the words and the controls', { timeout: 60000 }, async t => {
