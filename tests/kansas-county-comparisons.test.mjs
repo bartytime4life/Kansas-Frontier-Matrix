@@ -551,6 +551,23 @@ test('a question that asks for more than a figure goes to the AI, with the figur
  for(const question of ['How many people live in Kansas?','Write a poem about wheat.'])assert.equal(countyFactsFor(question,{now}).text,'',question);
 });
 
+test('the price of a house, an average harvest and a name that a town shares are not answered with the nearest figure',async()=>{
+ for(const question of ['How much is a house in Reno County?','How much does a home cost in Reno County?'])assert.match(first(reply(question).text),/^Reno County had a median home value of \$/,question);
+ // The newest harvest is not the average one. What the tables hold as an average does answer.
+ for(const question of ['What is the average wheat harvest in Reno County?','How much wheat does Reno County grow on average?','How many cattle does Reno County have on average?']){
+  assert.equal(reply(question),null,question);assert.ok(countyFactsFor(question,{now}).text.includes('Reno County'),question);
+ }
+ for(const [question,says] of [['What is the average rainfall in Reno County?',/inches of rain and snow in an average year/],['What is the average farm size in Reno County?',/acres on average/],['What is the average wheat yield in Reno County?',/^Reno County averaged [\d.]+ bushels of winter wheat an acre/],['What is the annual wheat harvest in Reno County?',/^Reno County grew /]])assert.match(first(reply(question).text),says,question);
+ // "Shawnee" is also a city in Johnson County, and "Leavenworth" the city in its own county. Search says both.
+ const towns=new Set((await table('kansas-places-v1/places.csv')).filter(row=>row.last_counted).map(row=>row.name));
+ // Gove City and Lincoln Center go by the county's name too.
+ for(const seat of ['Gove','Lincoln'])towns.add(seat);
+ for(const {county} of COUNTIES){
+  assert.equal(reply(`How many people live in ${county}?`)===null,towns.has(county),county);
+  assert.match(first(reply(`How many people live in ${county} County?`).text),new RegExp(`^${county} County had [\\d,]+ people`),county);
+ }
+});
+
 test('what KFM does not rank, or has no figures for, gets a fixed note and not a guess',()=>{
  for(const question of ['Which county has the most crime?','Which is the safest county in Kansas?','What is the most dangerous county in Kansas?','Which county has the highest murder rate?','Which county had the most tornado deaths?','Which county had the most tornado damage?','Which county had the deadliest tornado?','Which county had the worst flood?']){
   const found=reply(question);assert.equal(found.reason,'SITE_NOTE',question);assert.ok(found.text.startsWith('KFM does not rank counties by crime, poverty, deaths or damage.\n\n'),question);

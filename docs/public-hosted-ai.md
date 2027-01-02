@@ -20,7 +20,8 @@ chat answers from the same place as Search, in this order, after the same checks
 
 1. The county tables and notes described below.
 2. `siteReply()` in `app/site-reply.ts`: Search's own answer, when it understood the whole question. Reason code `SITE_ANSWER`. It names the
-   figure, its date, its source and up to four links. The AI does not see the question.
+   figure, its date, its source and up to four links. The AI does not see the question. A figure that is only near the question is passed over:
+   see "When the nearest answer is not the answer" in `docs/site-search.md`.
 3. The AI. The job then carries `pages`, at most four of the closest pages, from the moment it waits. They stay under the reply.
 
 When the AI's reply only says that there is no data and there are pages to show, the pages take its place (`SITE_PAGES_ONLY`). The chat's private

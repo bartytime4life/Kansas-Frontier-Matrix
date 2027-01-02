@@ -136,6 +136,7 @@ const RULES=[
  // Homes, rent, schooling, work, bridges and towns.
  [`(?:most expensive|highest|priciest|costliest) (?:homes?|houses?|housing|real estate)(?: (?:values?|prices?|costs?))?`,'MOST =homeValue'],
  [`(?:cheapest|least expensive|lowest|most affordable) (?:homes?|houses?|housing|real estate)(?: (?:values?|prices?|costs?))?`,'LEAST =homeValue'],[`(?:homes?|houses?|housing) (?:values?|prices?|costs?)`,'=homeValue'],
+ [`how much (?:is|are|does|do) (?:an? |the )?(?:homes?|houses?)(?: (?:costs?|worth|sell for|go for))?`,'=homeValue'],
  [`(?:homes?|houses?|housing|real estate) (?:is |are )?(?:the )?(?:most expensive|priciest|costliest)|(?:homes?|houses?|housing) costs? (?:the )?most`,'MOST =homeValue'],
  [`(?:homes?|houses?|housing|real estate) (?:is |are )?(?:the )?(?:cheapest|least expensive|most affordable)|(?:homes?|houses?|housing) costs? (?:the )?least`,'LEAST =homeValue'],
  [`(?:most expensive|highest) rents?|rents? (?:is |are )?(?:the )?(?:most expensive|highest)`,'MOST =rent'],[`(?:cheapest|lowest) rents?|rents? (?:is |are )?(?:the )?(?:cheapest|lowest)`,'LEAST =rent'],[`rents?`,'=rent'],
@@ -309,6 +310,13 @@ const SIZE=/^(?:largest|biggest|smallest|tiniest|larger|bigger|smaller)$/;
 const HAS_NO_BOUND=/^(?:size|oldest|founded|town|strongestQuake|growth|gain|warming)$/;
 /** A bare "McPherson" or "Leavenworth" could be the city where these are asked. */
 const TOWNS_HAVE_TOO=new Set('people density growth gain age older young income homeValue rent degrees jobs founded oldest size town bridges tornadoes hail quakes strongestQuake'.split(' '));
+/**
+ * Counties whose name is also that of a town that is not their seat: Shawnee is a city of 67,000 in Johnson County. "How
+ * many people live in Shawnee?" is left to Search, which gives both (app/site-search.ts).
+ */
+const TOWN_TOO=new Set('Allen Chase Chautauqua Cherokee Doniphan Ellis Ford Franklin Greeley Hamilton Harper Jewell Kiowa Labette Lane Linn Logan Republic Riley Sedgwick Seward Shawnee Stafford Wabaunsee Wallace Wilson'.split(' '));
+/** Counts of one year or of all years together. "How much wheat does it grow on average?" asks for none of them. */
+const COUNTED=/^(?:wheat|corn|soybeans|sorghum|cattle|beefCows|milkCows|feedlots|people|jobs|farms|tornadoes|hail|quakes|quakesIn)$/;
 const YES_OR_NO=/^(?:(?:and|so|but|hi|hello|hey|ok|okay|well|please) )*(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would)\b/;
 /**
  * What a question says of many years: that a thing was so in all of them ("always"), in most of them ("usually") or at least
@@ -324,8 +332,8 @@ function saidOf(shape,parts,yesOrNo){
 function countiesNamed(names,aboutCounties,measures){
  const rows=[];let unsure=false;
  for(const {as,away,county,town} of names){
-  const same=town&&town===county,elsewhere=town&&!same&&!town.also;
-  if(away||!county||as==='town'||as==='unclear'||as!=='county'&&(elsewhere||same&&!aboutCounties&&measures.some(id=>TOWNS_HAVE_TOO.has(id)))){unsure=true;continue;}
+  const same=town&&town===county,elsewhere=town&&!same&&!town.also,either=!aboutCounties&&(same?measures.some(id=>TOWNS_HAVE_TOO.has(id)):names.length===1&&TOWN_TOO.has(county?.county)&&measures.every(id=>id==='people'));
+  if(away||!county||as==='town'||as==='unclear'||as!=='county'&&(elsewhere||either)){unsure=true;continue;}
   const row=BY_COUNTY.get(county.county);
   if(!rows.includes(row))rows.push(row);
  }
@@ -483,7 +491,7 @@ export function comparisonIn(question,{about=null,earlier=null}={}){
   &&!Number.isNaN(top)&&years.length<2&&!(top&&(nth||more||less))&&(kind==='count'||kind==='over'||found.none||!howManyCounties)&&!(bound&&(counties.length>1||measures.length>1||found.ever||found.span||HAS_NO_BOUND.test(measures[0])||superlative||more||less));
  // "Which gets more rain each year?" means the rain of a year. "Does it grow the most each year?" can mean every one of them.
  const yesOrNo=YES_OR_NO.test(shape)&&!(counties.length>1&&/# (?:county )?or (?:the )?#/.test(shape))&&!(more&&less),everyYear=yesOrNo&&/\b(?:each|every) (?:single )?year\b/.test(shape);
- const time={year:years[0]??null,ago:found.ago,span:found.span,period:found.period,since:found.since,last:found.last,long:found.long,ever:found.ever||everyYear,said:saidOf(shape,parts,yesOrNo),
+ const time={year:years[0]??null,ago:found.ago,span:found.span,period:found.period,since:found.since,last:found.last,long:found.long,ever:found.ever||everyYear||kind==='each'&&/\b(?:average|averages|averaged|mean)\b/.test(shape)&&measures.some(id=>COUNTED.test(id)),said:saidOf(shape,parts,yesOrNo),
   // The most of all years, and not only of this one.
   record:kind==='first'&&(found.record||/\b(?:ever|all time|on record|in (?:\S+ )?history|(?:a|any) (?:kansas )?county has (?:ever )?(?:got|gotten|grown|had|harvested|produced|raised|seen))\b/.test(shape)),single:found.record};
  if(goesOn&&!says.year&&!time.span&&!time.since&&!time.last&&!time.long&&earlier.time)Object.assign(time,{...earlier.time,ever:time.ever||kind!=='each'&&earlier.time.ever,said:time.said??earlier.time.said});

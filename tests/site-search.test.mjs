@@ -33,6 +33,9 @@ test('a place answers with its people, and a name shared by a county and a town 
   assert.ok(siteSearch('Wichita').places.some(place => place.title === 'Wichita County'), 'the other one is still offered');
   assert.equal(first('how many people live in Hays').title, 'Hays');
   assert.equal(first('Saint John').title, 'St. John');
+  // These may mean the town or the thing. Search shows the town and is not sure of it, so the chat does not say it.
+  for (const [typed, title] of [['Buffalo population', 'Buffalo'], ['history of Plains', 'Plains'], ['tell me about Liberal', 'Liberal']]) { const { answer, sure } = siteSearch(typed); assert.deepEqual([answer?.title, sure], [title, false], typed); }
+  for (const typed of ['How many bison are in Kansas?', 'price of gas', 'green energy']) assert.equal(first(typed), null, typed);
 });
 
 test('a subject and a place answer with the figure the map shows, in the year asked for', () => {
