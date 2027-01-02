@@ -62,12 +62,28 @@ const FILLER = new Set("see fell lived hit hits a an and about are at average be
 
 /** Towns named by an everyday word. */
 const WORD_TOWNS = new Set("admire agenda beaver bison buffalo burden burns cedar climax coats colony countryside enterprise gas gem glade green gypsum haven highland hope hunter independence liberal liberty mentor mission monument paradise park partridge peck plains protection radium ransom reading reserve rock severance soldier speed stark sterling sycamore tribune walnut wayside".split(" "));
-/** "The speed of a tornado" and "how much gas" name no town. "In Speed", "Gas, Kansas" and "Hays and Liberal" do. */
+/** Those that are typed for the thing itself more often than for the town. */
+const THINGS = new Set("beaver bison buffalo cedar gas green gypsum highland park partridge plains protection radium reading reserve rock soldier speed sycamore walnut".split(" ")), ANIMALS = /^(?:beaver|bison|buffalo|partridge)$/;
+const COUNTED = /^(?:population|people|residents?|census)$/, NAMES_IT = /^(?:kansas|ks|city|town)$/, ENDS = /^(?:|\d{4}|and|or|versus|vs|in|on|during|since|last|this|than|compared|kansas|ks|city|town)$/;
+const SKY = /^(?:weather|forecast|rain|rainfall|snow|snowfall)$/, DID = /^(?:located|have|get|gets|grow|grown|lost|gained|founded|settled|named|incorporated|established)$/;
+const isSubject = (word: string) => SUBJECTS.some(subject => subject.words.split(" ").includes(stem(word)));
+/** "The speed of a tornado", "the price of gas" and "a herd of bison" name no town. "In Speed", "Gas, Kansas", "the population of Gas" and "Hays and Liberal" do. */
 function isTown(typed: readonly string[], at: number, used: ReadonlySet<number>): boolean {
-  const [before, word, after] = [typed[at - 1] ?? "", typed[at], typed[at + 1] ?? ""];
-  if (!WORD_TOWNS.has(word) || /^(?:in|near|around|from|to|at|of|between|compare)$/.test(before) || /^(?:kansas|ks|city|town)$/.test(after) || /^(?:and|or|versus|vs|with|than)$/.test(before) && used.has(at - 2)) return true;
-  // "Where is Gas" ends with it, and "is gas produced here" goes on.
-  return (at === 0 ? !/^(?:of|from|for|per|production)$/.test(after) : /^(?:is|was|does|did|has|than)$/.test(before)) && (word !== "gas" || after === "");
+  const word = typed[at], [one, before, after, later] = [typed[at - 2] ?? "", typed[at - 1] ?? "", typed[at + 1] ?? "", typed[at + 2] ?? ""]; if (!WORD_TOWNS.has(word)) return true;
+  const asked = /^(?:is|was|does|did|has)$/.test(before), beside = /^(?:and|or|versus|vs|with|than)$/.test(before) && used.has(at - 2);
+  // "Where is Gas" and "what county is Gas in" end there, and "is gas produced here" goes on.
+  if (THINGS.has(word)) return at === 0 || asked ? after === "" || NAMES_IT.test(after) || SKY.test(after) || COUNTED.test(after) && !ANIMALS.test(word) || asked && (DID.test(after) || after === "in" && later === "" || after === "a" && /^(?:city|town)$/.test(later))
+    : ENDS.test(after) && (beside || /^(?:in|near|around|outside|between|compare)$/.test(before) || COUNTED.test(before) || SKY.test(before) || /^(?:of|for)$/.test(before) && (COUNTED.test(one) || SKY.test(one) || /^(?:city|town|outside|north|south|east|west)$/.test(one)));
+  if (beside || asked || /^(?:in|near|around|outside|within|from|to|at|of|between|compare)$/.test(before) || NAMES_IT.test(after)) return true;
+  // "Population for Liberal" and "rainfall Independence", and at the start "Liberal population" but not "liberal arts".
+  if (at > 0) return before === "for" ? isSubject(one) || COUNTED.test(one) || /^(?:data|facts|figures?|history|map|numbers?|records?|\d{4})$/.test(one) : (isSubject(before) || COUNTED.test(before)) && ENDS.test(after);
+  return ENDS.test(after) || isSubject(after) || COUNTED.test(after) || FILLER.has(after) && !/^(?:of|from|for|per|production)$/.test(after);
+}
+
+/** "Buffalo population", "history of Plains" and "tell me about Liberal" may mean the town. Search shows it where nothing else was found, and the chat does not say so. */
+function maybeTown(term: string): Found | null {
+  const typed = words(term), name = typed.find(word => WORD_TOWNS.has(word) && word !== "gas");
+  return name && typed.length <= 4 && typed.every(word => word === name || (FILLER.has(word) || COUNTED.test(word) || /^(?:tell|visit|founded)$/.test(word)) && !/^(?:many|much|number|per|see|can)$/.test(word)) ? places().get(name)?.find(item => item.kind === "town") ?? null : null;
 }
 
 type Town = Readonly<{ kind: "town"; name: string; county: CountyPage; place: CountyPlace; people: number }>;
@@ -300,6 +316,7 @@ export function siteSearch(typed: string, listed: number | null = null, now = Da
   if (!answer && !pages.length && first && left.length) pages = pagesFor(left.join(" "), 5);
   if (!answer && pages[0]) answer = pageAnswer(pages[0]);
   if (!answer && first) answer = placeAnswer(first);
+  const maybe = answer ? null : maybeTown(term); if (maybe) { answer = placeAnswer(maybe); sure = false; }
   // The words that led to a page are answered by it: "how deep is my well" by the page on how deep the wells are.
   sure &&= answer !== null && passedOver(asked.said, answer, { subject: subject?.name ?? null, place: Boolean(first), whole: whole || Boolean(two && answer.links.includes(two)) }, topic && answer.title === topic.topic.title ? topic.say : stems(answer.title)) === null;
   // A town's question may only have its county's figure, and a name without "county" may have meant the town.

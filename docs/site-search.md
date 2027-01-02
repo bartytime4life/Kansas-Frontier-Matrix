@@ -18,7 +18,10 @@ The page is drawn on the server, so it works without scripts, and Back, Reload a
 - **Places**: the 105 counties and every place the census counted. A shared name means the one with the most people, unless "county" follows it.
   When that is a county, the answer about its people also gives the town's count: Shawnee is a county, and a city in Johnson County.
 - **Rivers and creeks**: a name with "river" or "creek" after it is the water, and not the county or the town of that name. "The Neosho River" is not Neosho County.
-- **Towns named by an everyday word** (`WORD_TOWNS`: Gas, Speed, Liberal) count only where a place belongs: after "in" or "near", before "Kansas", or beside another place.
+  Only the water it carries and how it is right now are answered (`RIVER_WORDS`), and not how wide or how clean it is.
+- **Towns named by an everyday word** (`WORD_TOWNS`: Gas, Speed, Liberal) count only where a place belongs: after "in" or "near", before "Kansas", beside another place, or beside
+  what is asked of a place ("population for Liberal"). A name that is typed for the thing itself more often (`THINGS`: gas, bison, rock) needs more than that.
+  "Buffalo population" may mean either, so this page shows the town and the chat does not.
 - **A year**, from 1850 on. An answer about the worst, the last or the largest is for the whole record, so a question that also names a year only gets one where the tables have that year.
   "Last year" is the year before this one, even while its figures are not out.
 - **A subject**, from the `SUBJECTS` list: the words people use, the section of the county page, and the topic on the map.

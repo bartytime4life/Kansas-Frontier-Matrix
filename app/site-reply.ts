@@ -54,8 +54,8 @@ export function siteReply(question: string, { county = null, follows = false }: 
   if (typed.length > MOST_TYPED) return { answer: null, pages: [] };
   const search = siteSearch(typed), { answer, sure, pages } = search, links = answer ? answer.links.map(({ href, label }) => link(href, label)) : [];
   const table = leans || FOR_THE_AI.test(typed) || ADVICE.test(typed) ? null : tableToo(typed, search); if (table) return { answer: { leads: false, text: table.text, label: table.context.label, references: (table.context.references ?? []).map(({ url, label }) => link(url, label)).slice(0, MOST_LINKS) }, pages: [] };
-  // A record that shares a word with the question is no page about it.
-  const near = answer?.kind === "record" && !sure && !typed.toLowerCase().includes(answer.title.toLowerCase().split(" ").slice(0, 2).join(" ")) ? [] : links;
+  // A record that shares a word with the question is no page about it, and neither is a town that an everyday word may have named.
+  const near = answer?.kind === "record" && !sure && !typed.toLowerCase().includes(answer.title.toLowerCase().split(" ").slice(0, 2).join(" ")) || answer?.kind === "place" && !readSearch(typed).places.length ? [] : links;
   const closest = [...near.filter(({ role }) => role === "SITE_PAGE").map(row => ({ ...row, label: named(answer!.title, row.label) })), ...pages.map(page => link(page.href, page.title))].filter((row, at, all) => all.findIndex(other => other.url === row.url) === at).slice(0, MOST_LINKS).map(({ label, url }) => ({ label, url }));
   // "Why are the wells dropping?" still has the map of the wells.
   if (!closest.length && !leans) {

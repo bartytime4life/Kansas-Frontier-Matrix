@@ -21,7 +21,7 @@ import { KANSAS_STORIES } from "./kansas-stories";
 import { readableStation } from "./kansas-watersheds";
 import { CROPS_SINCE_1866, FIRST_YEAR, LAST_YEAR, type Crop } from "./labs/harvest-since-1866/crops-model";
 import { amount, OIL_GAS, PRODUCTS, ranking, type Product } from "./labs/black-gold/oil-gas-model";
-import { asksPeak, asksWhenItGrewMost, asksWhichCounty, cropHasGrown, describesCounty, sinceYear } from "./site-question";
+import { asksLeast, asksPeak, asksWhenItGrewMost, asksWhichCounty, cropHasGrown, describesCounty, sinceYear } from "./site-question";
 import type { SearchAnswer, SearchLink } from "./site-search";
 
 /** What readSearch() made of the words: the place, the subject, the year, and the words that are none of these. */
@@ -84,13 +84,13 @@ function droughtAnswer(t: string, place: AskedAbout["place"], now: number): Sear
 // ---- Storms and earthquakes ----
 const KANSAS_CLIMATE_SOURCE_NAME = "NOAA county climate estimates (nClimDiv)", TORNADO_MAP: SearchLink = { href: "/kansas?topic=weather&show=tornadoes", label: "See the paths on the map" }, SEASON: SearchLink = { href: "/labs/tornado-season", label: "When tornadoes come" };
 function tornadoAnswer(t: string, place: AskedAbout["place"], year: number | null): SearchAnswer | null {
-  const table = figures().tables.tornadoes, look = LOOKS.tornadoes, years = table.years, state = table.state as number[], newest = years.length - 1, county = place?.county;
+  const table = figures().tables.tornadoes, look = LOOKS.tornadoes, years = table.years, state = table.state as number[], newest = years.length - 1, county = place?.county, fewest = asksLeast(t);
   if (has(t, / (?:paths?|tracks?|mapped|map) /) && year !== null) {
     const at = years.indexOf(year); if (at < 0) return null;
     return figure(`Tornado paths of ${year}`, null, `${number(state[at])} recorded in Kansas`, "The map draws where each reported tornado touched down and lifted that year.", look.source, [{ href: `/kansas?topic=weather&show=tornadoes&year=${year}${county ? `&place=${county.slug}` : ""}`, label: county ? `See the paths around ${county.name}` : `See ${year} on the map` }, SEASON]);
   }
   if (has(t, / (?:paths?|tracks?|mapped|map) /)) return figure("Tornado paths, year by year", null, `${years[0]} to ${years[newest]}`, `The map draws where each reported tornado touched down and lifted. ${state[newest]} were recorded in ${years[newest]}. Slide back to see any year.`, look.source, [county ? { href: `/kansas?topic=weather&show=tornadoes&place=${county.slug}`, label: `See the paths around ${county.name}` } : TORNADO_MAP, SEASON]);
-  if (!county && year === null && (/ year /.test(t) && has(t, / (?:worst|most|biggest|record|highest) /) || asksPeak(t, false, "event") || / the record for /.test(t))) {
+  if (!county && year === null && !fewest && (/ year /.test(t) && has(t, / (?:worst|most|biggest|record|highest) /) || asksPeak(t, false, "event") || / the record for /.test(t))) {
     const top = state.indexOf(Math.max(...state)), after = state.indexOf(Math.max(...state.filter((_, i) => i !== top)));
     return figure("The year with the most tornadoes in Kansas", String(years[top]), `${number(state[top])} tornadoes`, `Next comes ${years[after]}, with ${number(state[after])}. The record runs from ${years[0]} to ${years[newest]}, and early years missed many small ones.`, look.source, [{ href: `/kansas?topic=weather&show=tornadoes&year=${years[top]}`, label: `See ${years[top]} on the map` }, SEASON]);
   }
@@ -120,7 +120,7 @@ function tornadoAnswer(t: string, place: AskedAbout["place"], year: number | nul
     if (at < 0) return figure(`Tornadoes in ${county.name}`, "None recorded", `${years[0]} to ${years[newest]}`, "No reported tornado path touched the county.", look.source, [own(county, "county-storms", `Storms in ${county.name}`), TORNADO_MAP]);
     return figure(`The last tornado recorded in ${county.name}`, String(years[at]), `${number(row[at])} touched the county that year`, `The record runs from ${years[0]} to ${years[newest]}. It is a yearly count, so this is the year and not the day.`, look.source, [{ href: `/kansas?topic=weather&show=tornadoes&year=${years[at]}&place=${county.slug}`, label: `See ${years[at]} on the map` }, own(county, "county-storms", `Storms in ${county.name}`)]);
   }
-  if (!county && has(t, / (?:each|every|per|a) year |average|usually|normally/)) {
+  if (!county && !fewest && has(t, / (?:each|every|per|a) year |average|usually|normally/)) {
     const ten = state.slice(-10), top = state.indexOf(Math.max(...state));
     return figure("Tornadoes in Kansas in a usual year", `About ${Math.round(mean(ten))}`, `Average of ${years.at(-10)} to ${years[newest]}`, `The fewest in those ten years was ${Math.min(...ten)} and the most was ${Math.max(...ten)}. The record is ${state[top]}, in ${years[top]}.`, look.source, [TORNADO_MAP, SEASON]);
   }
@@ -146,7 +146,8 @@ function quakeAnswer(t: string, place: AskedAbout["place"]): SearchAnswer | null
 // ---- Weather by the year ----
 const EXTREMES = [[/ driest /, "precip", "driest", -1], [/ wettest /, "precip", "wettest", 1], [/ (?:hottest|warmest) /, "temp", "warmest", 1], [/ (?:coldest|coolest) /, "temp", "coldest", -1]] as const;
 function climateAnswer(t: string, place: AskedAbout["place"], rain: boolean): SearchAnswer | null {
-  const ask = rain && asksPeak(t, place !== null, "rain") ? EXTREMES[/ least /.test(t) ? 0 : 1] : / years? /.test(t) ? EXTREMES.find(([pattern]) => pattern.test(t)) : undefined; if (!ask) return null;
+  // "The wettest and the driest year" are two, and one of them would be half an answer.
+  const named = EXTREMES.filter(([pattern]) => pattern.test(t)), ask = rain && asksPeak(t, place !== null, "rain") ? EXTREMES[asksLeast(t) ? 0 : 1] : / years? /.test(t) && named.length === 1 ? named[0] : undefined; if (!ask) return null;
   const [, kind, word, way] = ask, years = climateYears(), row = place ? countyClimate(place.county.fips)![kind] : years.map((_, i) => mean(COUNTY_PAGES.map(({ fips }) => countyClimate(fips)![kind][i])));
   const order = years.map((year, i) => ({ year, value: row[i] })).sort((a, b) => way * (b.value - a.value)), say = (value: number) => kind === "precip" ? `${value.toFixed(1)} inches` : `${value.toFixed(1)}°F`, [top, next] = order, where = place?.county.name ?? "Kansas", shown = kind === "precip" ? "rain" : "warmth";
   return figure(`The ${word} year in ${where}`, String(top.year), `${say(top.value)} ${kind === "precip" ? "of rain and melted snow" : "average temperature"}`, `Next comes ${next.year}, with ${say(next.value)}. The record runs from ${years[0]} to ${years.at(-1)}.${place ? "" : " This is the plain average of the 105 counties."}`, KANSAS_CLIMATE_SOURCE_NAME,
@@ -232,12 +233,16 @@ function oilAnswer(t: string, place: AskedAbout["place"], year: number | null): 
 }
 
 // ---- Rivers ----
+/** The words of a question about how much water a river usually carries, and of one about how it is right now. How wide or how clean it is, or where it goes, is neither. */
+const CARRIES = "a an at average carried carries carry cubic do does down feet flow flowing flows for goes have has how in is it its kansas much normal normally of on passes per run running runs second that the there through typical typically usual usually water what whats year".split(" ");
+const RIVER_WORDS = new Set(CARRIES), RIVER_NOW_WORDS = new Set([...CARRIES, ..."any are current currently day doing dry falling flood flooded flooding full gauge gauges gets going high level levels like looking low moment now reading readings right rise rising show still this today up week".split(" ")]);
 /** The gauge on a river that usually carries the most, for "how much water flows in the Kansas River". */
 function riverAnswer(t: string): SearchAnswer | null {
   const river = / (?:the |in )*((?:\w+ ){1,3})river /.exec(t)?.[1].replace(/^.*\b(?:the|in|does|down) /, "").trim(); if (!river || !/ (?:how much|flow|flows|carry|carries) /.test(t) && !has(t, NOW)) return null;
+  const now = has(t, NOW), known = now ? RIVER_NOW_WORDS : RIVER_WORDS; if (t.replace(` ${river} river `, " ").trim().split(" ").some(word => !known.has(word))) return null;
   const gauges = COUNTY_PAGES.flatMap(county => countyFlowGauges(county.fips).map(gauge => ({ county, site: gauge.site, name: readableStation(gauge.name) }))).filter(({ name }) => words(name).join(" ").startsWith(`${river} river `)).map(item => ({ ...item, flow: flowGauge(item.site)! })).filter(({ flow }) => flow.median !== null).sort((a, b) => b.flow.median! - a.flow.median!);
   const [top] = gauges; if (!top) return null;
-  if (has(t, NOW)) return { kind: "page", title: "The rivers right now", lead: null, unit: null, text: `The map shows the newest readings at the river gauges, the ${river[0].toUpperCase()}${river.slice(1)} River among them. The county page has its usual flow.`, source: "U.S. Geological Survey river gauges", links: [{ href: "/kansas?topic=water&show=now", label: "See the rivers right now" }, { href: `/counties/${top.county.slug}#county-rivers`, label: `Rivers in ${top.county.name}` }] };
+  if (now) return { kind: "page", title: "The rivers right now", lead: null, unit: null, text: `The map shows the newest readings at the river gauges, the ${river[0].toUpperCase()}${river.slice(1)} River among them. The county page has its usual flow.`, source: "U.S. Geological Survey river gauges", links: [{ href: "/kansas?topic=water&show=now", label: "See the rivers right now" }, { href: `/counties/${top.county.slug}#county-rivers`, label: `Rivers in ${top.county.name}` }] };
   const years = flowYears(), at = top.flow.flow.findLastIndex(value => value !== null);
   return figure(top.name, cfs(top.flow.median!), "Usual yearly flow, the middle of 1991 to 2020", `${at >= 0 ? `In ${years[at]} it averaged ${cfs(top.flow.flow[at]!)}. ` : ""}It is the gauge with the most water of the ${gauges.length === 1 ? "one" : gauges.length} on this river with enough years to say.`.replace("It is the gauge with the most water of the one on this river with enough years to say.", "It is the only gauge on this river with enough years to say."), "U.S. Geological Survey river gauges",
     [{ href: `/counties/${top.county.slug}#county-rivers`, label: `Rivers in ${top.county.name}` }, { href: "/kansas?topic=water&show=now", label: "The rivers right now" }]);

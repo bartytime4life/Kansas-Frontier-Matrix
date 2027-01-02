@@ -25,12 +25,14 @@ export const asksWhenItGrewMost = (t: string) => / (?:when|(?:which|what) (?:yea
 /** "Has corn grown in Finney County" asks for a change, and "how much corn does it grow" for the harvest. */
 export const cropHasGrown = (t: string) => GROWN_MOST.test(t) || new RegExp(` (?:has|have) (?:the |our |kansas )?${CROP}(?: (?!grown )[a-z#]+){0,5} grown `).test(t);
 
-const TOP = { crop: / (?:most|highest|biggest|largest|best|top|peak|record) /, people: / (?:most|highest|biggest|largest|peak|record) /, count: / (?:most|highest|peak|record) /, event: / (?:most|record) /, rain: / (?:most|least|highest|record) / };
-/** "When did Smith County have the most people" and "the record for wheat in Reno County" ask for the top of a row of years.
+const TOP = { crop: / (?:most|highest|biggest|largest|best|top|peak|record) /, people: / (?:most|highest|biggest|largest|peak|record) /, count: / (?:most|highest|peak|record) /, event: / (?:most|record) /, rain: / (?:most|least|highest|lowest|record) / };
+/** "The record low for wheat" asks for the other end of the row. */
+export const asksLeast = (t: string) => / (?:least|low|lowest|fewest|smallest|minimum|dry|driest) /.test(t);
+/** "When did Smith County have the most people" and "the record for wheat in Reno County" ask for the top of a row of years. Rain has both ends.
  *  Where no place is named, "the most" may ask for a county instead, so there has to be a word about time. */
 export function asksPeak(t: string, place: boolean, kind: keyof typeof TOP): boolean {
-  if (!TOP[kind].test(t) || asksWhichCounty(t) || GROWN_MOST.test(t) || new RegExp(` (?:which|what) (?:kansas )?${TOWN} | most recent | records | record of | on record `).test(t)) return false;
-  return / (?:when|years?|ever) /.test(t) || place && (/ the (?:most|least) | record /.test(t) || (kind === "crop" || kind === "people" || kind === "rain") && / (?:highest|biggest|largest|best|peak) /.test(t));
+  if (!TOP[kind].test(t) || / worst /.test(t) || asksLeast(t) && (kind !== "rain" || / (?:most|high|highest|wet|wettest|maximum) /.test(t)) || asksWhichCounty(t) || GROWN_MOST.test(t) || new RegExp(` (?:which|what) (?:kansas )?${TOWN} | most recent | records | record of | on record `).test(t)) return false;
+  return / (?:when|years?|ever) /.test(t) || place && (/ the (?:most|least) | record /.test(t) || (kind === "crop" || kind === "people" || kind === "rain") && / (?:highest|lowest|biggest|largest|best|peak) /.test(t));
 }
 
 /** What is known about a question: its subject, whether a place was named, and whether site-answers.ts read all of it. */
