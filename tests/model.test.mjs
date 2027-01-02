@@ -248,6 +248,7 @@ test('a town of today gets a year only from a post office of its own name in its
   assert.equal(posts.towns, towns.filter(([, kind]) => kind === 'city' || kind === 'CDP').length); assert.ok(Object.keys(posts.years).length > 650 && Object.keys(posts.years).length < posts.towns);
   for (const [key, year] of Object.entries(posts.years)) { assert.ok(known.has(key), `${key} is a town of today`); assert.ok(Number.isInteger(year) && year >= 1828 && year <= 2021, `${key} has a year`); }
   assert.equal(posts.years['Topeka|Shawnee'], 1855); assert.equal(posts.years['Nicodemus|Graham'], 1877); assert.equal(posts.years['Leavenworth|Leavenworth'], 1871, 'the year of the office of that name, not of the town');
+  assert.equal(Object.keys(posts.years).length, 695); assert.equal(posts.years['Jetmore|Hodgeman'], 1880, 'a county misprinted in the list is set right'); assert.equal(posts.years['Greensburg|Kiowa'], 1885);
   assert.equal(posts.years['Fort Atkinson|Ford'], undefined, 'an old fort is not a town of today'); assert.equal(posts.years['Leawood|Johnson'], undefined, 'no office of that name, so no year');
   // A dot must be drawn on the 3D land too: a canvas strokes nothing for a line with no length.
   const drawing = readFileSync('app/arrive/tornadoes.ts', 'utf8'); assert.match(drawing, /x1 === x2 && y1 === y2\) \{ pen\.arc\(/);
