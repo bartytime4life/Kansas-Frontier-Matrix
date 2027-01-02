@@ -91,7 +91,7 @@
   /* On a phone the land keeps the first screen, with the first facts over its lower edge and the rest just below. */
   .arrival { display: flow-root; height: auto; min-height: 0; } .end, .start, .stage, .tags, .arrival::after { height: 100vh; height: 100svh; bottom: auto; }
   .arrival::after { background: linear-gradient(180deg, rgb(0 0 0 / .8), rgb(0 0 0 / .62) 30%, transparent 52%), linear-gradient(0deg, rgb(0 0 0 / .72), transparent 30%); }
-  .words { right: 16px; bottom: auto; top: 64px; width: auto; display: block; }
+  .words { right: 16px; bottom: auto; top: max(64px, var(--warning-end, 0px)); width: auto; display: block; }
   .name { font-size: min(calc(92vw / (var(--letters) + 3.3) * 1.72), 17.4vw, 128px); } .name span { display: inline; margin: 0 0 0 .22em; font-size: max(.32em, 20px); line-height: .84; }
   .fact { margin-top: 14px; font-size: clamp(20px, 5.5vw, 34px); } .figure { margin-top: 8px; } .figure b { font-size: 1.9em; } .source { margin-top: 2px; }
   .figure em { font-size: 52px; }

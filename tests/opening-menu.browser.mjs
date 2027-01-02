@@ -351,6 +351,9 @@ test('a county page names a weather warning beside the menu, above the county na
       return { button: box('#county-warning a'), menu: box('[data-site-menu]'), name: box('#county-name'), sideways: document.documentElement.scrollWidth > innerWidth }; });
     assert.ok(button.bottom - button.top >= 44 && button.left >= menu.right && button.right <= width && button.bottom <= name.top, `${width}: clear of the menu and the name`); assert.equal(sideways, false);
   }
+  // With larger letters the button grows, and the name moves down instead of lying under it.
+  await page.addStyleTag({ content: '#county-warning a { font-size: 20px !important; }' });
+  await page.waitForFunction(() => { const button = document.querySelector('#county-warning a').getBoundingClientRect(); return button.height > 70 && button.bottom <= document.querySelector('#county-name').getBoundingClientRect().top; });
   await page.locator('[data-site-menu]').focus(); await page.keyboard.press('Tab'); assert.equal(await warning.evaluate(node => node === document.activeElement), true, 'the next stop after the menu');
   await page.keyboard.press('Enter'); await page.locator('details[data-today=read][open]').waitFor(); await page.getByText('Flood Watch').first().waitFor();
   answer = [alert('Tornado Warning', 'Extreme', ['20173'])]; await page.goto(origin + '/about'); await page.goto(origin + '/counties/sumner'); await line.filter({ hasText: 'No weather alert names this county.' }).waitFor({ state: 'attached' }); assert.equal(await warning.count(), 0);

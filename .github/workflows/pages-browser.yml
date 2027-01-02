@@ -43,6 +43,10 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund --ignore-scripts playwright@1.63.0
+      # Inter is the first letter style the site asks for. The runner's own is much wider than any phone's, so a picture
+      # that fits a phone's first screen would not fit here.
+      - name: Get the site's letters
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter
       - name: Open the pages
         shell: bash
         env:
