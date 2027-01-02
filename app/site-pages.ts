@@ -44,6 +44,7 @@ export const SITE_CHOICES: readonly SiteChoice[] = [
       page("/labs/kansas-in-congress", "Kansans in Congress", "Who held each seat, and when."),
       page("/field-notes", "Read the surveyors' field notes", "Help type out handwritten notes from the first land surveys."),
       page("/labs/black-gold", "Kansas oil and gas by county", "Yearly production in each county."),
+      page("/labs/post-offices", "Kansas post offices", "Watch them open and close on a map, 1850 to 2000."),
       page("/labs/ghost-towns", "Boom and ghost towns", "Post offices that opened and closed."),
       page("/labs/paper-towns", "Paper towns of Kansas", "Towns that were planned or cancelled and never counted."),
       page("/labs/where-from-1875", "Where Kansans came from, 1875 and 1880", "Origins and birthplaces in each county, 1875 and 1880."),

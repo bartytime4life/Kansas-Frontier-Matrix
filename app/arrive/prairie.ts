@@ -28,10 +28,10 @@ export function evened({ width, height, feet }: Pick<Grid, "width" | "height" | 
 const COMMON = `uniform sampler2D relief, ink, glow; uniform vec2 size; uniform vec3 toLight, sun, sky; uniform float power, fill, perFoot, tall, front, asleep; uniform vec2 dusk; uniform float rivers, towns, cut;
 vec3 toned(vec3 c) { c = max(c, 0.0); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 float awake(float x) { return mix(asleep, 1.0, smoothstep(-110.0, 110.0, x - front)); }`;
-const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform sampler2D nearRelief, nearInk; uniform vec4 nearBox; uniform float nearOn; uniform float painted, turn, radarOn, signsOn; uniform sampler2D radar, signs; uniform vec2 state; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen;
+const TOP = `${COMMON} varying vec2 at; uniform sampler2D paint, before; uniform sampler2D nearRelief, nearInk; uniform vec4 nearBox; uniform float nearOn; uniform float painted, turn, radarOn, signsOn; uniform sampler2D radar, signs; uniform vec2 state; uniform sampler2D own; uniform vec4 ownBox; uniform float dim, chosen, warmth;
 void main() {
   vec3 marks = texture2D(ink, at / size).rgb; if (marks.b < 0.5 || at.y > cut) discard;
-  vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0;
+  vec2 box = (at - ownBox.xy) / ownBox.zw; float mine = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).r : 0.0, border = chosen > 0.5 && box.x > 0.0 && box.y > 0.0 && box.x < 1.0 && box.y < 1.0 ? texture2D(own, box).g : 0.0;
   // A chosen county has its own finer heights, rivers and lights, for when it fills the view.
   vec2 spot2 = (at - nearBox.xy) / nearBox.zw; float fine = nearOn * mine * step(0.0, spot2.x) * step(0.0, spot2.y) * step(spot2.x, 1.0) * step(spot2.y, 1.0);
   vec4 land = mix(texture2D(relief, at / size), texture2D(nearRelief, spot2), fine); marks.rg = mix(marks.rg, texture2D(nearInk, spot2).rg, fine); float steep = perFoot * tall, ridge = land.z, here = land.w * steep;
@@ -47,7 +47,8 @@ void main() {
   c = mix(c, vec3(0.06, 0.36, 0.62) * mix(1.0, 0.55, night) * (0.75 + 0.6 * face) * 1.45, marks.r * 0.95 * flown);
   float up = smoothstep(0.0, 0.35, towns * 1.35 - (1.0 - at.x / 1000.0));
   c += (vec3(1.0, 0.44, 0.10) * texture2D(glow, at / size).r * mix(0.03, 0.42, night) * (0.35 + open * 0.6) + vec3(1.0, 0.66, 0.26) * marks.g * mix(0.45, 1.5, night)) * up;
-  // A chosen county keeps its light while the rest goes quiet.
+  // A chosen county is lit as one warm shape with a broad border, and the rest goes quiet. Under a topic's colors only the rest goes quiet.
+  c = c * (1.0 + 0.9 * mine * warmth) + vec3(0.30, 0.17, 0.045) * (0.45 + 0.75 * face + 0.25 * ridge) * mine * warmth;
   // A topic's colors are the legend's own: only the hills shade them, so a color reads the same at every hour.
   vec3 told = mix(texture2D(before, at / size).rgb, texture2D(paint, at / size).rgb, turn);
   told *= clamp(0.70 + 0.44 * face * mix(0.6, 1.0, shadow) + 0.12 * ridge, 0.58, 1.14); float quiet = mix(dim, 1.0, mine);
@@ -59,6 +60,7 @@ void main() {
   done = done * (1.0 - sign.a) + sign.rgb; done = done * (1.0 - rain.a) + rain.rgb * shade;
   // A storm warning's own line stays on top of the rain. A county's tint stays under it, so it can't change what the rain's color says.
   float edge = smoothstep(0.66, 0.9, sign.a); done = mix(done, sign.rgb / max(sign.a, 0.01), edge);
+  done = mix(done, vec3(1.0, 0.86, 0.55), border * warmth * 0.9);
   gl_FragColor = vec4(done, 1.0);
 }`;
 const SIDE = `${COMMON} varying float depth; varying vec3 n, spot; uniform float dim, middle;
@@ -105,7 +107,7 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
 
   const value = <T,>(first: T) => ({ value: first });
   const uniforms = { relief: value(relief), ink: value(ink), glow: value(glow), own: value(own), ownBox: value(new THREE.Vector4(0, 0, 1, 1)), size: value(new THREE.Vector2(size.x, size.y)), toLight: value(new THREE.Vector3(0.6, -0.4, 0.6)), sun: value(new THREE.Vector3()), sky: value(new THREE.Vector3()), power: value(1), fill: value(1),
-    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0), nearRelief: value(relief), nearInk: value(ink), nearBox: value(new THREE.Vector4(0, 0, 1, 1)), /** How much of the chosen county's finer drawing shows. */ nearOn: value(0), /** South of here the land is taken away, and 300 feet of the ground are drawn this tall on the cut. */ cut: value(WHOLE), deep: value(1), middle: value(cy) };
+    perFoot: value(perFoot), /** The share of the county pages' stretch the land has now. */ tall: value(1), /** Light has reached the land east of here; the rest is at `asleep` of it. */ front: value(-1e4), asleep: value(1), /** How much of the night has come, at the west and east edges. */ dusk: value(new THREE.Vector2()), rivers: value(1), towns: value(1), dim: value(1), chosen: value(0), /** How brightly a chosen county is lit as a shape of its own. */ warmth: value(0), floor: value(0), paint: value(sheets[0].image), before: value(sheets[1].image), painted: value(0), turn: value(1), state: value(new THREE.Vector2(map.width, map.height)), radar: value(radar), radarOn: value(0), signs: value(signs), signsOn: value(0), nearRelief: value(relief), nearInk: value(ink), nearBox: value(new THREE.Vector4(0, 0, 1, 1)), /** How much of the chosen county's finer drawing shows. */ nearOn: value(0), /** South of here the land is taken away, and 300 feet of the ground are drawn this tall on the cut. */ cut: value(WHOLE), deep: value(1), middle: value(cy) };
   let drawnRivers: Rivers | null = null, finer: readonly { dispose: () => void }[] = [];
   const stream = (on: CanvasRenderingContext2D, rivers: Rivers, width: (order: number) => number) => { on.strokeStyle = "#f00"; for (const { order, lines } of rivers.rivers) for (const line of lines) { on.lineWidth = width(order); on.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = drawn(map, lon, lat); if (i) on.lineTo(x, y); else on.moveTo(x, y); }); on.stroke(); } };
   const every = 2, columns = Math.floor((width - 1) / every), rows = Math.floor((height - 1) / every), at = new Float32Array((columns + 1) * (rows + 1) * 3), corners: number[] = [];
@@ -180,7 +182,7 @@ export async function prairie({ THREE, map, grid, edge, homes, perFoot, small }:
     choose(fips: string | null) {
       const county = fips && map.counties.find(item => item.fips === fips); uniforms.chosen.value = county ? 1 : 0; if (!county) return;
       const points = [...county.path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)], xs = points.map(point => Number(point[1])), ys = points.map(point => Number(point[2])), left = Math.min(...xs) - 2, above = Math.min(...ys) - 2, long = Math.max(Math.max(...xs) - left, Math.max(...ys) - above) + 2, own2 = patch.getContext("2d")!;
-      own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
+      own2.setTransform(1, 0, 0, 1, 0, 0); own2.fillStyle = "#000"; own2.fillRect(0, 0, 512, 512); own2.setTransform(512 / long, 0, 0, 512 / long, (-left * 512) / long, (-above * 512) / long); own2.fillStyle = "#f00"; own2.fill(new Path2D(county.path)); own2.globalCompositeOperation = "lighter"; own2.strokeStyle = "#0f0"; own2.lineWidth = 1.5; own2.lineJoin = "round"; own2.stroke(new Path2D(county.path)); own2.globalCompositeOperation = "source-over"; own.needsUpdate = true; uniforms.ownBox.value.set(left, above, long, long);
     },
     dispose() { for (const item of [...finer, radar, signs, relief, ...sheets.map(sheet => sheet.image), ink, glow, own, logs, faceShape, faceMaterial, shadowImage, ground, wall, plane, topMaterial, sideMaterial, shadowMaterial]) item.dispose(); },
   };

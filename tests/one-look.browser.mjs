@@ -13,7 +13,7 @@ const PAGES = [
   '/counties/sedgwick', '/explore/drought-and-water', '/explore/frontier-trails', '/explore/historic-places',
   '/explore/hunting-and-wildlife-areas', '/explore/kansas-bridges', '/satellites', '/terrain', '/counties', '/my-places', '/records',
   '/county-family-tree', '/compare', '/labs/county-coverage', '/labs/treaty-lands', '/labs/kansas-in-congress', '/field-notes',
-  '/labs/black-gold', '/labs/ghost-towns', '/labs/paper-towns', '/labs/where-from-1875', '/labs/newspaper-pulse', '/labs/fort-larned',
+  '/labs/black-gold', '/labs/ghost-towns', '/labs/paper-towns', '/labs/post-offices', '/labs/where-from-1875', '/labs/newspaper-pulse', '/labs/fort-larned',
   '/labs/then-now', '/history/people-events', '/history/prentis-1909', '/civic', '/kansas-guess', '/older-map', '/sanborn', '/science', '/science?show=all',
   '/labs/heat-and-rain', '/labs/weather-twin', '/labs/tornado-season', '/labs/county-drought', '/labs/drought-replay', '/labs/river-flow',
   '/labs/water-chemistry', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky', '/labs/earthquakes', '/labs/terrain',

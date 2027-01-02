@@ -54,6 +54,8 @@ test('the menu opens, closes with Escape, and Back returns to the model', { time
   await page.locator('[data-card] a', { hasText: 'See the county' }).click();
   await page.waitForURL('**/counties/riley'); await page.goBack();
   await page.locator('[data-card] h2', { hasText: 'Riley County' }).waitFor(); await ready(page);
+  // The card opens on what sets the county apart, with or without a temperature.
+  await page.locator('[data-card]', { hasText: 'This is the youngest county in Kansas.' }).waitFor(); assert.equal(await page.locator('[data-card]', { hasText: 'No reading' }).count(), 0);
 
   await page.locator('[data-site-menu]').click();
   await page.locator(`${PANEL} nav[aria-label=Main] a`, { hasText: 'The map of Kansas' }).click();

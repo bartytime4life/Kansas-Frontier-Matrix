@@ -15,7 +15,7 @@ import { SiteMenu } from "../site-menu";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { labSearch, placeState } from "../field-lab/lab-state.mjs";
 import { useFeed } from "../today/use-feed";
-import { answerFor, type Era, historyYears, type Story, WELL_LOGS } from "./answers";
+import { answerFor, type Era, type Facts, historyYears, type Standout, standoutFor, standoutPair, type Story, WELL_LOGS } from "./answers";
 import { FIRST_LINE, KINDS, LINES, lineAt, lineY, logAt, logWords, madeOf, NO_LOG, UNCLEAR, WATER } from "./cuts";
 import { Card, type CardPanel } from "./card";
 import { HoldButtons } from "./hold-buttons";
@@ -44,7 +44,7 @@ const NO_MARKS: readonly string[] = [];
 const FlatMap = lazy(() => import("./flat-map").then(({ FlatMap }) => ({ default: FlatMap })));
 /** What the server sends along for the address asked for. Everything else is fetched when it is chosen. */
 export type Loaded = Readonly<{ tables: Readonly<Record<string, Table>>; eras: readonly Era[] | null; stories: readonly Story[] | null }>;
-type Props = { startedAt: number; first: Shown; loaded: Loaded; edition: string; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; roleTables: readonly RoleTable[]; counties: readonly { fips: string; name: string; slug: string }[] };
+type Props = { /** What sets the county in the address apart, so its card is whole from the first picture. */ standout: Standout | null; startedAt: number; first: Shown; loaded: Loaded; edition: string; ground: { href: string; step: number; width: number; height: number }; riversHref: string; feet: Record<string, number>; roleTables: readonly RoleTable[]; counties: readonly { fips: string; name: string; slug: string }[] };
 type Feed = { retrievedAt: string; data: FeatureCollection };
 export type Tag = Named & Readonly<{ name: string; value: string | null }>;
 type Gauges = Record<string, readonly (readonly [string, string])[]>;
@@ -90,7 +90,7 @@ function useTables(first: Loaded["tables"], edition: string) {
 const ROOM = 58;
 const saying = ({ lead, unit }: { lead: string; unit: string }) => `${lead} ${unit}`.trim();
 
-export function Model({ startedAt, first, loaded, edition, ground, riversHref, feet, roleTables, counties }: Props) {
+export function Model({ standout: early, startedAt, first, loaded, edition, ground, riversHref, feet, roleTables, counties }: Props) {
   const [now, setNow] = useState(startedAt), [seen, setSeen] = useState(first), [town, setTown] = useState<string | null>(null), [panel, setPanel] = useState<CardPanel>(null), [last, setLast] = useState<string | null>(null);
   const [view, setView] = useState<"still" | "3d" | "flat">("still"), [map, setMap] = useState<ArriveMap | null>(null), [towns, setTowns] = useState<readonly Town[]>([]), [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null), [narrow, setNarrow] = useState(false), [roomy, setRoomy] = useState(false), [kitAsked, setKitAsked] = useState<boolean | null>(null), [playing, setPlaying] = useState(false), [{ moved, close: near, full }, setHeld] = useState({ moved: false, close: false, full: false });
   const stage = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), byName = useRef<HTMLDivElement>(null), /** What the names close up need to know at every move: the towns already named, and whether rivers are drawn. */ nearby = useRef({ said: new Set<string>() as ReadonlySet<string>, rivers: true, full: false }), head = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), field = useRef<HTMLInputElement>(null), scene = useRef<ArriveScene | null>(null);
@@ -323,10 +323,21 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
     : live ? [liveDay, dry ? "A county takes the driest level that covers at least half of it." : "Clouds and night can hide smoke."] : twisting && tracks ? ["Each line joins a tornado’s reported start and end. A dot has no reported end.", "Fewer were reported in early years, so they are undercounted."] : look && table ? [`${look.basis}, ${years![at]}.`, look.after && years![at] > look.after.year ? look.after.more : look.more && !look.times ? "" : look.more] : topic === "history" && eras ? ["County lines as the law set them.", founded ? `A dot is a town of today, from the year a post office opened under its name. ${posts!.towns - founded.length} towns with no such office on the list are never shown.` : ""] : [];
   const from = topic === null ? null : cutting ? { name: "Kansas Geological Survey", href: WELL_LOGS.href } : look ? (({ source: name, href }) => ({ name, href }))(sourceIn(look, years?.[at])) : topic === "history" ? { name: "Newberry Library", href: "https://digital.newberry.org/ahcb/" } : topic === "ground" ? { name: "U.S. Geological Survey", href: "https://www.usgs.gov/3d-elevation-program" } : topic === "water" ? { name: "U.S. Geological Survey", href: "https://waterdata.usgs.gov/" } : { name: "Aviation Weather Center", href: "https://aviationweather.gov/" };
   const windAt = (station?: string) => { const own = records.find(record => record.station === station); return own && own.windKt !== null ? windWords(windOf(own)) : null; };
-  const answer = (fips: string) => { const place = spot(fips); return answerFor(fips, {
+  const [standouts, setStandouts] = useState<Readonly<Record<string, Standout>> | undefined>(() => early && first.picked ? { [first.picked]: early } : undefined);
+  useEffect(() => {
+    let gone = false; if (up) import("../county-arrival.generated.json").then(({ default: list }) => { if (!gone) setStandouts(list.facts as unknown as Record<string, Standout>); }, () => { /* the card then opens on what is happening now */ });
+    return () => { gone = true; };
+  }, [up]);
+  const factsOf = (fips: string): Facts => { const place = spot(fips); return {
     topic, shown, table, at, live, liveDay, stale, waiting: cutting ? !logs && !noLogs : look && !dry && !smoky ? !table && !failed.has(shown) : topic === "history" ? !eras && !borders.failed : topic !== "ground" && (!up || (dry || smoky ? !live && !drought.failed && !smoke.failed && !outlines.failed : topic === "water" ? !gaugeNames.data && !gaugeNames.failed || !flow.data && !flow.failed : !weather.data && !weather.failed)),
     near: place ? readingNear(records, place.lon, place.lat) : null, wind: windAt(place ? readingNear(records, place.lon, place.lat)?.station : undefined), warnings: [...new Set(active.filter(alert => alert.counties.includes(fips) || alert.counties.includes(WHOLE_STATE)).map(alert => alert.event))], alertsKnown: Boolean(alerts.data), flow: flow.data?.data ?? null, gauges: gaugeNames.data ? gaugeNames.data.gauges[fips] ?? [] : null, feet: feet[fips], eras: eras ?? [], log: cutting && logs && map ? deepestIn(logs, map, fips) : null,
-  }); };
+  }; };
+  const answer = (fips: string) => answerFor(fips, factsOf(fips));
+  // Before a topic is chosen the card opens on what sets the county apart. Two counties are compared by what is happening now.
+  // With no temperature to compare, each stands for what sets it apart.
+  const apart = ({ fips, slug }: { fips: string; slug: string }) => { const fact = topic ? undefined : standouts?.[fips]; return fact ? standoutFor(fact, slug, factsOf(fips)) : null; };
+  let main = county && (second ? null : apart(county)) || (county ? answer(county.fips) : null), beside = second ? answer(second.fips) : null;
+  if (county && second && !topic && (main?.lead === "No reading" || beside?.lead === "No reading")) { const [a, b] = [apart(county), apart(second)]; if (a && b) [main, beside] = standoutPair({ name: county.name, answer: a, warnings: factsOf(county.fips).warnings }, { name: second.name, answer: b, warnings: factsOf(second.fips).warnings }); }
   // With a county chosen, the way to the Drill is on its card and opens at the county's middle.
   const middle = !picked ? null : cutting ? logs && map ? deepestIn(logs, map, picked) : null : shown === "deep" ? spot(picked) : null, pointed = onCut && cutting ? logAt(logs, onCut.place) : null, drill = middle ? `/field-lab${labSearch(placeState(middle.lon, middle.lat))}` : null;
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;
@@ -365,7 +376,7 @@ export function Model({ startedAt, first, loaded, edition, ground, riversHref, f
         {tour !== null && <div className={styles.tour} role="group" aria-label={`A short tour, stop ${tour + 1} of ${TOUR.length}`}><span aria-hidden="true">{tour + 1} of {TOUR.length}</span><button type="button" disabled={tour === 0} onClick={() => stopAt(tour - 1)}>Back</button>{tour < TOUR.length - 1 ? <button type="button" data-next onClick={() => stopAt(tour + 1)}>Next</button> : <button type="button" data-next onClick={endTour}>Done</button>}<button type="button" aria-label="Close the tour" onClick={endTour}>Close</button></div>}</div>
       {role ? !county && <>{asks}{!kit && <p className={styles.work}><button type="button" onClick={() => setKitAsked(true)}>Tools and data</button><button type="button" onClick={home}>Change work</button></p>}</> : !topic && !county && <><RoleChoice onPick={work} /><p className={styles.work}><button type="button" onClick={() => stopAt(0)}>Show me around</button></p></>}
     </div>
-    {county && !toolsHere && <Card key={county.fips} still={!running} full={full} onFill={view === "3d" ? () => scene.current?.fill(!full) : null} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={answer(county.fips)} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={second && answer(second.fips)} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
+    {county && !toolsHere && <Card key={county.fips} still={!running} full={full} onFill={view === "3d" ? () => scene.current?.fill(!full) : null} drill={drill} county={county} other={second} town={town} shown={shown} table={table} at={at} zero={shown !== "warmth" && shown !== "levels"} answer={main!} part={role ? `#county-topic-${role.county}` : ""} work={role ? role.few ?? role.many : null} second={beside} counties={counties} towns={towns} focus={up} open={panel} onOpen={setPanel} onOther={fips => go({ other: fips })} onLeave={leave} onClose={close} />}
     {county && role && toolsHere && <RoleKit key={`${role.id}-${county.fips}`} role={role} tables={roleTables} here={{ fips: county.fips, slug: county.slug, middle: spot(county.fips), name: county.name, figure: saying(answer(county.fips)) }} focus asks={asks} onChange={home} onClose={() => setPanel(null)} />}
     {role && kit && <RoleKit key={role.id} role={role} tables={roleTables} focus={kitAsked === true} asks={asks} onChange={home} onClose={shut} />}
     <div className={styles.controls} ref={controlsBox} data-controls>
