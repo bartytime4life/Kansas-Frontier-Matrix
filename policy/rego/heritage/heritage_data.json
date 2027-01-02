@@ -8,7 +8,832 @@
         "landowner_self_view_enabled": false,
         "landowner_self_view_note": "Deferred: K.S.A. 45-221(a)(57) landowner access needs identity proofing that KFM does not have."
       },
-      "tdat_nations_by_county": {}
+      "tdat_nations_by_county": {
+        "20001": [
+          "Absentee-Shawnee Tribe of Indians of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20003": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20005": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Iowa Tribe of Kansas and Nebraska",
+          "Iowa Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Omaha Tribe of Nebraska",
+          "Osage Nation",
+          "Otoe-Missouria Tribe of Indians, Oklahoma",
+          "Prairie Band Potawatomi Nation",
+          "Sac & Fox Nation, Oklahoma",
+          "Sac & Fox Tribe of the Mississippi in Iowa",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20007": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20009": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20011": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Seneca-Cayuga Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20013": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Iowa Tribe of Kansas and Nebraska",
+          "Iowa Tribe of Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Sac & Fox Nation of Missouri in Kansas and Nebraska",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20015": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20017": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20019": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20021": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Peoria Tribe of Indians of Oklahoma",
+          "Quapaw Nation",
+          "Seneca-Cayuga Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20023": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20025": [
+          "Apache Tribe of Oklahoma",
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20027": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20029": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20031": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20033": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20035": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20037": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Seneca-Cayuga Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20039": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20041": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Eastern Shawnee Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20043": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Iowa Tribe of Kansas and Nebraska",
+          "Iowa Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Omaha Tribe of Nebraska",
+          "Osage Nation",
+          "Otoe-Missouria Tribe of Indians, Oklahoma",
+          "Prairie Band Potawatomi Nation",
+          "Sac & Fox Nation, Oklahoma",
+          "Sac & Fox Tribe of the Mississippi in Iowa",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20045": [
+          "Absentee-Shawnee Tribe of Indians of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Delaware Nation, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Eastern Shawnee Tribe of Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20047": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20049": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20051": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20053": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20055": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20057": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20059": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Ottawa Tribe of Oklahoma",
+          "Peoria Tribe of Indians of Oklahoma",
+          "Prairie Band Potawatomi Nation",
+          "Saginaw Chippewa Indian Tribe of Michigan",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20061": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Eastern Shawnee Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20063": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20065": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20067": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20069": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20071": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20073": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20075": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20077": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20079": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20081": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20083": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20085": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Kaw Nation, Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20087": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Kaw Nation, Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20089": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20091": [
+          "Absentee-Shawnee Tribe of Indians of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Delaware Nation, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Eastern Shawnee Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Miami Tribe of Oklahoma",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20093": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20095": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20097": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20099": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20101": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20103": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Delaware Nation, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Iowa Tribe of Kansas and Nebraska",
+          "Iowa Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Omaha Tribe of Nebraska",
+          "Osage Nation",
+          "Otoe-Missouria Tribe of Indians, Oklahoma",
+          "Prairie Band Potawatomi Nation",
+          "Sac & Fox Nation of Missouri in Kansas and Nebraska",
+          "Sac & Fox Nation, Oklahoma",
+          "Sac & Fox Tribe of the Mississippi in Iowa",
+          "Seneca-Cayuga Nation",
+          "Stockbridge Munsee Community, Wisconsin",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20105": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20107": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Miami Tribe of Oklahoma",
+          "Osage Nation",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20109": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20111": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Sac & Fox Nation, Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20113": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20115": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20117": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Otoe-Missouria Tribe of Indians, Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20119": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20121": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Miami Tribe of Oklahoma",
+          "Osage Nation",
+          "Peoria Tribe of Indians of Oklahoma",
+          "Prairie Band Potawatomi Nation",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20123": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20125": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20127": [
+          "Absentee-Shawnee Tribe of Indians of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20129": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20131": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Kickapoo Tribe of Indians of the Kickapoo Reservation in Kansas",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Prairie Band Potawatomi Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20133": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20135": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20137": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20139": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Little Traverse Bay Bands of Odawa Indians, Michigan",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20141": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20143": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20145": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20147": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20149": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20151": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20153": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20155": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20157": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20159": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20161": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20163": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20165": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20167": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20169": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20171": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20173": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20175": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20177": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Eastern Shawnee Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Prairie Band Potawatomi Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20179": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20181": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20183": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20185": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20187": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20189": [
+          "Apache Tribe of Oklahoma",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20191": [
+          "Cherokee Nation",
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "United Keetoowah Band of Cherokee Indians in Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20193": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20195": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20197": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Citizen Potawatomi Nation, Oklahoma",
+          "Eastern Shawnee Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20199": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20201": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Osage Nation",
+          "Pawnee Nation of Oklahoma",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20203": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Comanche Nation, Oklahoma",
+          "Northern Arapaho Tribe of the Wind River Reservation, Wyoming",
+          "Northern Cheyenne Tribe of the Northern Cheyenne Indian Reservation, Montana",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20205": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Osage Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20207": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Muscogee (Creek) Nation",
+          "Osage Nation",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma"
+        ],
+        "20209": [
+          "Cheyenne and Arapaho Tribes, Oklahoma",
+          "Delaware Nation, Oklahoma",
+          "Delaware Tribe of Indians",
+          "Iowa Tribe of Kansas and Nebraska",
+          "Iowa Tribe of Oklahoma",
+          "Kaw Nation, Oklahoma",
+          "Omaha Tribe of Nebraska",
+          "Osage Nation",
+          "Otoe-Missouria Tribe of Indians, Oklahoma",
+          "Sac & Fox Nation of Missouri in Kansas and Nebraska",
+          "Sac & Fox Tribe of the Mississippi in Iowa",
+          "Seneca-Cayuga Nation",
+          "Wichita and Affiliated Tribes (Wichita, Keechi, Waco & Tawakonie), Oklahoma",
+          "Wyandotte Nation"
+        ]
+      },
+      "tdat_source": {
+        "title": "Tribal Directory Assessment Tool (TDAT), U.S. Department of Housing and Urban Development",
+        "url": "https://egis.hud.gov/arcgis/rest/services/tdat/TDAT/MapServer/5",
+        "read_on": "2027-01-02",
+        "note": "Names as HUD gives them, one list for each Kansas county FIPS code. HUD's list is where consultation starts: a Nation missing from it can still have ties to a place. A listed Nation has not reviewed or approved anything. Read it again before any request goes out."
+      }
     }
   }
 }

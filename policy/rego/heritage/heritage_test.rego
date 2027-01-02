@@ -213,3 +213,37 @@ test_landowner_is_public_outside_species_exception if {
 	not arpa_470hh.allow with input as {"audience": "landowner", "requester": owner, "feature": {"kind": "archaeological_resource", "land_status": "federal", "parcel_id": "p1"}}
 	not do_not_dig.allow with input as {"audience": "landowner", "requester": owner, "feature": {"kind": "lidar_anomaly", "id": "t", "near_cemetery_m": 10, "near_boarding_school_m": 50000, "parcel_id": "p1"}}
 }
+
+# --- the real county lists from HUD, not the example ones ---
+
+kansas_fips := {format_int(20000 + number, 10) | some number in numbers.range_step(1, 209, 2)}
+
+test_tdat_lists_cover_every_kansas_county if {
+	lists := data.kfm.heritage_data.tdat_nations_by_county
+	object.keys(lists) == kansas_fips
+	count(kansas_fips) == 105
+	every nations in lists {
+		count(nations) > 0
+		count({nation | some nation in nations}) == count(nations)
+		every nation in nations { trim_space(nation) == nation; nation != ""}
+	}
+	regex.match(`^\d{4}-\d{2}-\d{2}$`, data.kfm.heritage_data.tdat_source.read_on)
+}
+
+test_real_county_waits_for_every_listed_nation if {
+	every county, nations in data.kfm.heritage_data.tdat_nations_by_county {
+		reasons := consult_first.deny with input as {"transition": {"from": "internal", "to": "public"}, "layer": {"id": "L1", "heritage": true, "county_fips": [county]}, "reviews": [], "requests": []}
+		pending := {msg | some msg in reasons; startswith(msg, "CONSULT_FIRST_PENDING")}
+		count(pending) == count(nations)
+	}
+}
+
+test_silence_never_opens_the_gate_for_a_real_county if {
+	nations := data.kfm.heritage_data.tdat_nations_by_county["20045"]
+	data.kfm.heritage_data.config.consult_window_days == null
+	not consult_first.allow with input as {
+		"transition": {"from": "internal", "to": "public"},
+		"layer": {"id": "L1", "heritage": true, "county_fips": ["20045"]},
+		"reviews": [], "requests": [{"nation": nation, "layer_id": "L1", "days_without_response": 100000} | some nation in nations],
+	}
+}
