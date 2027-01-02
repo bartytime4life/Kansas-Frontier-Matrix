@@ -4969,7 +4969,7 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     await activate('.map-dock-map-menu>summary');
     await p.wait(`document.querySelector('.map-dock-map-menu').open`,'map menu opened');
     await activate('.map-menu-key>summary');
-    await p.wait(`document.querySelector('.map-menu-key').open&&document.querySelector('.map-menu-key').textContent.includes('USDA Cropland Data Layer ${width===1280 ? 2023 : 2024}')`,'dated crop key is readable');
+    await p.wait(`document.querySelector('.map-menu-key').open&&document.querySelector('.map-menu-key').textContent.includes('Crops in ${width===1280 ? 2023 : 2024}')`,'dated crop key is readable');
     const layout=await p.evaluate(`(()=>{const key=document.querySelector('.map-menu-key'),panel=document.querySelector('.map-dock-menu-panel'),r=key.getBoundingClientRect(),s=key.querySelector('summary').getBoundingClientRect();return{height:s.height,left:r.left,right:r.right,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,panelOverflow:panel.scrollWidth>panel.clientWidth+1,text:key.textContent};})()`);
     assert.ok(layout.height>=44,'the disclosure has a full touch target');
     assert.ok(layout.left>=0&&layout.right<=layout.width,'the key stays within the viewport');
@@ -6072,7 +6072,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       await p.wait(`${scrollPosition}>${beforeWheel}+10`, 'native wheel input scrolls the existing county workspace');
       await assertBalance('20173', '20091', 2025);
       const publicReads = requests.length;
-      assert.equal(new Set(requests).size, 4, 'the investigation uses its existing four public snapshots');
+      assert.equal(new Set(requests).size, 3, 'the investigation reads three public files; the bridge figures come with the page');
       await openYears();
       await select('First county', '20177'); await assertBalance('20177', '20091', 2025);
       await select('Second county', '20001'); await assertBalance('20177', '20001', 2025);
