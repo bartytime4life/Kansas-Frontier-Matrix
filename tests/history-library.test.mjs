@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { componentHarness, findNode, settle } from './component-harness.mjs';
 const moduleAt = async file => import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(await readFile(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString('base64')}`);
 const model = await moduleAt('app/history-reader-model.ts');
+const chapters = await moduleAt('app/history-chapters.ts');
 const text = await readFile('public/history/prentis-1909.txt');
 const css = new Proxy({}, { get: (_, key) => String(key) });
 const button = (tree, label) => findNode(tree, node => node.type === 'button' && JSON.stringify(node.props.children).includes(label));
@@ -32,7 +33,7 @@ test('reader retry clears the error before starting another verified fetch', asy
   let attempts = 0;
   const responses = [];
   const harness = await componentHarness('app/history/prentis-1909/page.tsx', {
-    '../../history-reader-model': model, '../../downloads/workspace.module.css': css, '../../history.module.css': css,
+    '../../history-reader-model': model, '../../history-chapters': chapters, '../../downloads/workspace.module.css': css, '../../history.module.css': css,
   }, { fetch: () => { attempts++; return new Promise(resolve => responses.push(resolve)); } });
   const render = () => { const tree = harness.render(harness.exports.default, {}); harness.commit(); return tree; };
   let tree = render();

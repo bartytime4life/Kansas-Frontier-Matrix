@@ -20,6 +20,7 @@ export default function CuratedWorkspace() {
   const [history, setHistory] = useState<{ releaseId: string; publishedAt: string }[]>([]);
   const [recordQuery, setRecordQuery] = useState(''), [recordPage, setRecordPage] = useState(0);
   const recordSearch = useRef<HTMLInputElement>(null), recordsHeading = useRef<HTMLHeadingElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const [mapState, setMapState] = useState('Map not started');
   const container = useRef<HTMLDivElement>(null), map = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -112,18 +113,25 @@ export default function CuratedWorkspace() {
     : !publishedCollection ? 'Source records are unavailable. Refresh to check again.'
     : product.state === 'partial' ? 'This copy is incomplete and has no records to show.'
     : 'No records in this set.';
+  // Only an empty shelf reads as "nothing yet". A source that is down, or a copy taken down, keeps its own reason in view.
+  const nothingYet = !loading && (product?.reason === 'PIPELINE_NOT_CONFIGURED' || product?.reason === 'NO_APPROVED_RELEASE');
+  const notes = <>
+    <p role="status">{loading ? 'Loading…' : product?.data ? `${product.state}${product.freshness ? ' · saved: ' + product.freshness : ''}` : product ? 'Nothing to show yet.' : 'Not checked'}</p>
+    {product?.reason && <p>{reasons[product.reason] ?? (product.reason.includes(' ') ? product.reason : 'Published data is unavailable. Refresh to check again.')}</p>}
+  </>;
   return <main className="kfm-look curated-workspace">
     <h1>Prepared records</h1>
-    <p>River readings and weather alerts saved at one moment. For live warnings, go to weather.gov.</p>
+    <p>{nothingYet ? 'This page is for river readings and weather alerts saved at one moment, and nothing is here yet.' : 'River readings and weather alerts saved at one moment.'} For live warnings, go to weather.gov.</p>
+    {!nothingYet && notes}
+    {!loading && !product?.data && <p className="curated-nexts"><a className="curated-next" href="/datasets">See the data tables →</a><a className="curated-next" href={source === 'nws-alerts' ? '/?topic=weather' : '/?topic=water'}>{source === 'nws-alerts' ? 'See current weather alerts on the map →' : 'See current river gauges on the map →'}</a></p>}
+    <details className="curated-fold" open={product?.data || choosing ? true : undefined} onToggle={event => setChoosing(event.currentTarget.open)}><summary>Choose a source or an earlier copy</summary>
     <div className="curated-toolbar"><label>Source <select value={source} onChange={e => { setSource(e.target.value); setRelease(''); setHistory([]); setRecordQuery(''); setRecordPage(0); }}><option value="usgs-streamflow">USGS streamflow</option><option value="nws-alerts">NWS Kansas alerts</option></select></label>
       <label>Saved <select value={release} onChange={e => { setRelease(e.target.value); setRecordPage(0); }}><option value="">Latest</option>{history.map(h => <option key={h.releaseId} value={h.releaseId}>{h.publishedAt}</option>)}</select></label>
       <button type="button" disabled={loading} onClick={() => setAttempt(v => v + 1)}>{loading ? 'Checking…' : 'Refresh'}</button></div>
-    <p role="status">{loading ? 'Loading…' : product?.data ? `${product.state}${product.freshness ? ' · saved: ' + product.freshness : ''}` : product ? 'Nothing to show yet.' : 'Not checked'}</p>
+    {nothingYet && notes}
     {product?.data && source === 'usgs-streamflow' && <p>Measurement freshness: {product.measurementFreshness ?? 'unknown'}. Retrieval time does not change observation dates.</p>}
-    {product?.reason && <p>{reasons[product.reason] ?? (product.reason.includes(' ') ? product.reason : 'Published data is unavailable. Refresh to check again.')}</p>}
-    {!loading && !product?.data && <p><a className="curated-next" href={source === 'nws-alerts' ? '/?topic=weather' : '/?topic=water'}>{source === 'nws-alerts' ? 'See current weather alerts on the map →' : 'See current river gauges on the map →'}</a></p>}
     {product?.retrievedAt && <p>Retrieved <time dateTime={product.retrievedAt}>{product.retrievedAt}</time> · {features.length} records</p>}
-    <div ref={container} className="curated-map" hidden={!loading && !product?.data} role="region" aria-label="Map of the saved Kansas records" />
+    <div ref={container} className="curated-map" hidden={!product?.data} role="region" aria-label="Map of the saved Kansas records" />
     {product?.data && <p>{mapState} · Records without a location are only in the list below.</p>}
     {product?.releaseId && <p><a href={'/api/curated/' + source + '?release=' + product.releaseId + '&download=1'} download={source + '-' + product.releaseId + '.json'}>Download these records</a><br /><small>File check: {product.payloadSha256}</small></p>}
     {product?.sourceUrl && <p><a href={product.sourceUrl}>Provider query</a>{' · '}<a href={product.rightsUrl}>Provider terms</a></p>}
@@ -137,5 +145,6 @@ export default function CuratedWorkspace() {
       {features.length ? <ul className="curated-records">{pageRecords.map(f => <li key={String(f.id)}><button type="button" aria-pressed={selected === String(f.id)} onClick={() => setSelected(String(f.id))}>{String(f.properties?.headline ?? f.properties?.stationId ?? f.id)}{f.properties?.expired ? ' · expired' : ''}</button><small>{String(f.properties?.observedAt ?? '')}{' '}{f.properties?.value === null ? 'Missing value' : f.properties?.value !== undefined ? String(f.properties.value) + ' ' + String(f.properties.unit ?? 'unit unavailable') : ''}</small></li>)}</ul> : <p role="status">{emptyRecords}</p>}
       {recordPages > 1 && <nav className="curated-record-pagination" aria-label="Source record pages"><button type="button" disabled={page === 0} onClick={() => changeRecordPage(page - 1)}>Previous records</button><span>Page {page + 1} of {recordPages}</span><button type="button" disabled={page === recordPages - 1} onClick={() => changeRecordPage(page + 1)}>Next records</button></nav>}
     </section>
+    </details>
   </main>;
 }

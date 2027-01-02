@@ -29,3 +29,6 @@
 .curated-workspace dl div { display:grid; grid-template-columns:minmax(100px,1fr) 3fr; gap:12px; padding:6px 0; overflow-wrap:anywhere; }
 .curated-workspace dd { margin:0; white-space:pre-wrap; }
 @media(max-width:600px) { .curated-workspace { padding:16px; } .curated-map { height:300px; } .curated-workspace dl div { display:block; } }
+.curated-nexts { display:flex; flex-wrap:wrap; gap:4px 24px; }
+.curated-next { display:inline-flex; align-items:center; min-height:44px; }
+.curated-fold > summary { min-height:44px; padding:10px 0; cursor:pointer; color:var(--kfm-gold); }

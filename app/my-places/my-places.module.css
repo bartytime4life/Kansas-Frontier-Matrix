@@ -37,7 +37,7 @@
 .quick ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .quick button[aria-pressed="true"] { border-color: #e5c887; }
 .quick li a { text-decoration: none; }
-@media (max-width: 720px) { .adders { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .adders { grid-template-columns: 1fr; } .map { order: -1; } }
 .example { min-height: 44px; padding: 0 16px; border: 1px solid #e5c887; border-radius: 10px; background: none; color: #e5c887; font: inherit; font-weight: 600; cursor: pointer; }
 .start { display: grid; justify-items: start; gap: 10px; margin: 18px 0 0; }
 .example:hover { background: #22303f; }
