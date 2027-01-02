@@ -4,16 +4,19 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { DrillFiles } from "./drill";
 import { Front, type Instrument } from "./front";
-import { labSearch, placeState, readLab } from "./lab-state.mjs";
+import { isKit, labSearch, placeState, readLab } from "./lab-state.mjs";
 import { middleOf, type Goal } from "./next-step";
 import styles from "./field-lab.module.css";
 import { SiteMenu } from "../site-menu";
 
 const TOOLS = { drill: "The Drill", rain: "The Rain Window", microscope: "The Microscope", seismograph: "The Seismograph", river: "The River Gauge", storms: "The Storm Counter", loom: "The Loom" } as const;
+/** The Field Kit: two experiments done outdoors. */
+const KIT = { shadow: "The Shadow Stick", stars: "The Star Count" } as const;
 type Held = ReturnType<typeof readLab>;
 const Drill = lazy(() => import("./drill").then(module => ({ default: module.Drill }))), RainWindow = lazy(() => import("./rain").then(module => ({ default: module.RainWindow })));
 const Microscope = lazy(() => import("./microscope").then(module => ({ default: module.Microscope }))), Seismograph = lazy(() => import("./seismograph").then(module => ({ default: module.Seismograph })));
 const RiverGauge = lazy(() => import("./river").then(module => ({ default: module.RiverGauge }))), StormCounter = lazy(() => import("./storms").then(module => ({ default: module.StormCounter })));
+const ShadowStick = lazy(() => import("./shadow").then(module => ({ default: module.ShadowStick }))), StarCount = lazy(() => import("./stars").then(module => ({ default: module.StarCount })));
 const Loom = lazy(() => import("./loom").then(module => ({ default: module.Loom })));
 
 export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
@@ -44,12 +47,14 @@ export function FieldLab({ first, files }: { first: Held; files: DrillFiles }) {
       case "seismograph": return <Seismograph key={turn} start={state?.tool === "seismograph" ? state.size : null} onNext={follow} />;
       case "river": return <RiverGauge key={turn} start={state?.tool === "river" ? state.gauge : null} onNext={follow} />;
       case "storms": return <StormCounter key={turn} onNext={follow} />;
+      case "shadow": return <ShadowStick key={turn} map={files.map} ground={files.ground} onNext={follow} />;
+      case "stars": return <StarCount key={turn} onNext={follow} />;
       default: return <Loom key={turn} start={state?.tool === "loom" ? "spool" in state ? "towns" : state : null} onNext={follow} />;
     }
   };
   return <div className={styles.lab}>
     <nav className={styles.bar} aria-label="Field Lab"><div className={styles.lead}><SiteMenu small />{tool && <button type="button" className={styles.back} aria-label="Back to the Field Lab" onClick={() => take(null)}>←<span> Field Lab</span></button>}</div>
-      {tool && <div className={styles.tools} role="group" aria-label="Instruments">{(Object.keys(TOOLS) as Instrument[]).map(id => <button key={id} type="button" aria-pressed={tool === id} onClick={() => take(id)}>{TOOLS[id]}</button>)}</div>}</nav>
+      {tool && <div className={styles.tools} role="group" aria-label={isKit(tool) ? "The Field Kit" : "Instruments"}>{(Object.entries(isKit(tool) ? KIT : TOOLS) as [Instrument, string][]).map(([id, name]) => <button key={id} type="button" aria-pressed={tool === id} onClick={() => take(id)}>{name}</button>)}</div>}</nav>
     {!tool ? <Front onTake={take} /> : live ? <Suspense fallback={waiting}>{instrument()}</Suspense> : waiting}
     {note && <p className={styles.note} role="status">{note} <button type="button" onClick={() => setNote("")}>Close</button></p>}
     <noscript><p className={styles.loading}>The Field Lab needs JavaScript. The same records are on the dataset pages.</p></noscript>

@@ -144,3 +144,36 @@ Only the Drill uses 3D. Without it the Drill runs the same steps on a flat drawi
 - The Loom is `loom.tsx`, `loom-model.ts` (the arithmetic), `loom-paint.ts`, `loom-things.mjs` (every kind of record), `loom-map.tsx`, `loom-towns.tsx` and `loom-list.tsx`. The list of datasets is `every-dataset.mjs`; after a change run `node scripts/prepare-field-lab-list.mjs`.
 - `node scripts/prepare-field-lab.mjs` packs the records. `node scripts/prepare-field-lab-stills.mjs <address>` redraws the front pictures from a running site.
 - `tests/field-lab.test.mjs` checks the packed files and shown numbers against their sources, and all 171 windows against a second calculation.
+
+## The Field Kit
+
+Two experiments done outdoors, with things people already own. They stand under the seven tools as **Now go outside**. A visitor guesses, goes out, comes back with a number, and sees it among the real records. Their own number is always in chalk. **If it glows, it is a record.**
+
+- **Nothing measured reaches the site.** It is kept in this browser under `kfm-field-kit-v1` (`kit-store.ts`). "Forget" buttons under "Show the work" clear it. A fact card, a download or a notebook entry is made on the device.
+- **A sent shadow** is written after the `#` in a link, which browsers don't send to the site, and is taken out of the address once read. It holds the nearest town, the day, the stick and the shadow. The visitor sees that before sending.
+- **Place** is a county and a town from a list. The device's location is never asked for.
+- Once an experiment is open it needs no signal, and its steps print on one page (`PaperSheet`).
+- "See an example" is worked out, not measured, and says so everywhere, the card included. Nothing from it is kept.
+
+### The Shadow Stick
+
+The length of a stick's shadow at midday gives how far north a person is (`shadow-model.ts`).
+
+- **The sun** comes from `app/sun-chart.ts` (NOAA's equations). The bending of light by air is taken out. The tests check every month, at three latitudes, against the night sky's separate equations.
+- **The band** joins a quarter inch in the reading, a quarter of the shadow's soft edge, and a stick leaning one degree. That is about 20 miles on January 2 and more than twice that in June. The lean matters most. More tries narrow it; tries that disagree widen it.
+- A result far from the chosen town is asked about ("Was that centimeters?") and never changed without a yes.
+- **The size of the Earth:** 360° divided by the angle between two people's shadows, times the miles between their towns from south to north. If the days differ, the sun's own movement is taken out. Places too close together get no number. From Liberal and Oberlin, 192 miles apart, one try at each end could land from about 22,000 to 29,000 miles; the real distance through the poles is about 24,860.
+- The sticks on the curved ground are drawn far too tall, and the page says so. The land on the globe is Natural Earth's 1:110m outline (public domain, from the `world-atlas` package), turned so Kansas is on the sunlit edge. Redraw it with `node scripts/prepare-field-kit.mjs <land-110m.json>`.
+
+### The Star Count
+
+How many stars a person can see inside Orion, or inside the Summer Triangle when Orion is not up in the evening (`stars-model.ts`).
+
+| Fainter limit | 3 | 4 | 4.5 | 5 | 5.5 |
+| --- | --- | --- | --- | --- | --- |
+| Orion | 4 | 8 | 11 | 22 | 29 |
+| Summer Triangle | 2 | 6 | 13 | 27 | 47 |
+
+- The stars are the site's own list (`docs/night-sky.md`), corners left out. Stars closer than 4 minutes of arc are joined, because an eye can't split them. The list stops at magnitude 5.5, so a higher count is reported as darker than it can measure.
+- The page offers the next evening with the sun 15° down, the pattern 32° up, and no bright moon in the sky, before 11:30 at night. It doesn't know about clouds.
+- The glow of the sky is a drawing. Counts are never sent anywhere. The page points to [Globe at Night](https://globeatnight.org/) for people who want to take part.

@@ -55,6 +55,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const print = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   await writeFile('app/field-lab/tiles.generated.json', `${JSON.stringify(tiles)}\n`); await writeFile('app/field-lab/rain.generated.json', `${JSON.stringify(rain)}\n`);
   // The notebook uses these to say when the records behind a kept result have changed.
-  await writeFile('app/field-lab/sources.generated.json', `${JSON.stringify({ drill: print(tiles), rain: print(rain), ...Object.fromEntries(Object.entries(tools).map(([id, value]) => [id, print(value)])) })}\n`);
+  await writeFile('app/field-lab/sources.generated.json', `${JSON.stringify({ ...await json('app/field-lab/sources.generated.json'), drill: print(tiles), rain: print(rain), ...Object.fromEntries(Object.entries(tools).map(([id, value]) => [id, print(value)])) })}\n`);
   console.log(logs, `${tiles.tiles.length} tiles, ${rain.rain.length} months, ${rain.yields.wheat.length} harvests`);
 }
