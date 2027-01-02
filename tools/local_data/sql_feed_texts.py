@@ -69,10 +69,15 @@ So the cause was not page size, ``sp`` or the facet. LOC does fail intermittentl
 answers of broken JSON and one Cloudflare HTTP 520, each cured by asking again, and pages not in LOC's cache take up to
 35 s. That the old 404 was the same kind of failure is likely but not proved. A 404, 5xx, dropped connection or broken
 JSON inside the known range is therefore treated as temporary: the page is retried after 60 s, then read in pages of
-25 from the same offset, and failing that the run stops with ``LOC_PAGE_FAILED``. Pages already read stay in a spool file outside
+25, 5 and 1 from the same offset, and failing that the run stops with ``LOC_PAGE_FAILED``. Pages already read stay in a spool file outside
 ``data/`` (``tmp-sql-feeds/newspaper-directory-spool.jsonl``, recorded in the feed state), and the next run continues
 from there for up to 7 days. Every page must start at the expected offset with the same total, and the whole must add
 up to that many distinct titles, or the spool is dropped and the run stops with ``LOC_RESULTS_SHIFTED``.
+
+On 2027-01-01 one record of 6,985 answered 404 even when asked for alone, while its neighbours were served. Up to 5 such
+records are skipped and asked for once more at the end. The rest loads, and while a record is broken every loaded title
+missing from the new list keeps its earlier copy, marked with ``kfm_kept_from`` in ``record_json`` and a line in
+``description_json``. Such a list is pulled again after 7 days. More broken records than that stop the run.
 
 ``towers``: FCC Antenna Structure Registration, the weekly full file ``r_tower.zip`` (37.9 MB, built Sundays; public
 record), described at https://www.fcc.gov/uls/transactions/daily-weekly. On 2026-11-03 FCC's web servers, behind
@@ -581,7 +586,9 @@ LOC_LICENSE = "bibliographic records published by the Library of Congress; see i
 LOC_TERMS = "https://www.loc.gov/legal/"
 LOC_PAUSE = 6.0        # https://www.loc.gov/legal/: at most 10 requests a minute
 LOC_RETRY_PAUSE = 60.0
-LOC_PAGE_SIZE, LOC_SMALL_PAGE = 100, 25
+LOC_PAGE_SIZE, LOC_SMALL_PAGES = 100, (25, 5, 1)
+LOC_MAX_BROKEN = 5      # records loc.gov cannot serve even alone, before the list is called broken
+LOC_BROKEN_RECHECK_DAYS = 7
 LOC_PAGE_LIMIT = 64_000_000
 LOC_RECHECK_DAYS, LOC_SPOOL_DAYS = 28, 7
 LOC_MAX_SECONDS = 3000
@@ -612,13 +619,16 @@ def _directory_years(title: dict) -> tuple:
 def directory_row(title: dict) -> tuple:
     """A kfm_loc_newspaper_directory row from one kept title."""
     item = title.get("item") if isinstance(title.get("item"), dict) else {}
-    start, end = _directory_years(title)
+    start, end, record = *_directory_years(title), core.canonical(title)
+    if title.get("kfm_kept_from"):
+        note = f"Saved copy from {title['kfm_kept_from']}: the Library of Congress list could not supply this record later."
+        title = {**title, "description": [*_as_list(title.get("description")), note]}
     return (_first(title.get("number_lccn")) or re.sub(r".*/item/([^/]+)/?$", r"\1", str(title.get("id"))), title.get("id"), title.get("title"), title.get("url"),
             title.get("date"), start, end, _first(title.get("location_city")), _first(title.get("location_county")),
             _first(title.get("publication_frequency")), _first(item.get("created_published")), 1 if title.get("digitized") else 0,
             *(_json(title.get(k)) for k in ("language", "contributor", "subject", "description", "number_preceding_items", "number_succeeding_items",
                                             "other_title", "number_oclc", "number_issn", "number_institution")),
-            _first(title.get("number_source_modified")), title.get("timestamp"), core.canonical(title))
+            _first(title.get("number_source_modified")), title.get("timestamp"), record)
 
 
 def _directory_rows(path: Path):
@@ -649,20 +659,49 @@ def _directory_fetch(ctx, url: str):
 
 
 def _directory_page(ctx, offset: int, page_size: int) -> tuple:
-    """The page starting at offset: (payload, size asked for). See the module docstring for the retries."""
-    tries = [(page_size, LOC_PAUSE), (page_size, LOC_RETRY_PAUSE), (LOC_SMALL_PAGE, LOC_RETRY_PAUSE)] if offset % page_size == 0 else \
-        [(LOC_SMALL_PAGE, LOC_PAUSE), (LOC_SMALL_PAGE, LOC_RETRY_PAUSE)]
+    """The page starting at offset: (payload, size asked for), or (None, 1) for a record that answers 404 even alone.
+    See the module docstring for the retries."""
+    sizes = [size for size in (page_size, *(n for n in LOC_SMALL_PAGES if n < page_size)) if offset % size == 0]
+    tries = [(sizes[0], LOC_PAUSE), *((size, LOC_RETRY_PAUSE) for size in sizes)]
+    if len(sizes) > 1:
+        tries.append((1, LOC_RETRY_PAUSE))
     why = url = None
     for size, wait in tries:
-        if offset % size:
-            continue
         _pause(ctx, wait)
         url = LOC_DIRECTORY.format(size=size, page=offset // size + 1)
         payload, why = _directory_fetch(ctx, url)
         if payload is not None:
             return payload, size
         ctx.note("loc_page_retry", url=url, reason=why)
+    if why == "HTTP_404":
+        return None, 1
     raise FeedError(f"LOC_PAGE_FAILED {why} {url}")
+
+
+def _directory_reread(ctx, spool: dict, titles: dict) -> list:
+    """Ask once more for each record that was skipped; the positions still broken. What answers now joins titles."""
+    still = []
+    for offset in spool.get("broken", []):
+        _pause(ctx, LOC_PAUSE)
+        payload, _ = _directory_fetch(ctx, LOC_DIRECTORY.format(size=1, page=offset + 1))
+        if payload is None:
+            still.append(offset)
+            continue
+        pagination, results = payload["pagination"], payload["results"]
+        if pagination.get("from") != offset + 1 or pagination.get("of") != spool["of"] or len(results) != 1:
+            raise FeedError(f"LOC_RESULTS_SHIFTED from {pagination.get('from')} of {pagination.get('of')} at {offset}")
+        title = {k: v for k, v in results[0].items() if k != "index"}
+        titles[title.get("id")] = title
+    return still
+
+
+def _directory_kept(db, titles: dict) -> list:
+    """The loaded titles missing from a list with broken records, each marked with the day its copy was read. LOC does
+    not say which title a broken record is, so a title it dropped on purpose is kept too while a record is broken."""
+    day = db.execute("SELECT substr(json_extract(receipt_json,'$.retrieved_at'),1,10) FROM kfm_sql_sources WHERE source_id=? AND state='complete'",
+                     (LOC_SOURCE,)).fetchone()
+    held = (json.loads(record) for (record,) in db.execute(f"SELECT record_json FROM {LOC_TABLE}"))
+    return [{**title, "kfm_kept_from": title.get("kfm_kept_from") or (day[0] if day else None)} for title in held if title.get("id") not in titles]
 
 
 def _spool_path(ctx) -> Path:
@@ -693,13 +732,21 @@ def newspaper_directory(ctx, recheck_days: int = LOC_RECHECK_DAYS, page_size: in
             db.executescript(LOC_DDL)
         state, today = core.get_state(db, "newspaper-directory"), ctx.now().date()
         age = age_days(state, "checked", today)
-        if age is not None and age < recheck_days:
+        if age is not None and age < (min(recheck_days, LOC_BROKEN_RECHECK_DAYS) if state.get("broken") else recheck_days):
             return {"state": "not_due", "titles": state.get("titles")}
         path, spool, pages = _spool_path(ctx), _spool_resume(ctx, state, today), 0
         while spool["of"] is None or spool["offset"] < spool["of"]:
             if pages and time.monotonic() - started > max_seconds:
                 return {"state": "partial", "pages": pages, "offset": spool["offset"], "of": spool["of"]}
             payload, size = _directory_page(ctx, spool["offset"], page_size)
+            if payload is None:
+                broken = [*spool.get("broken", []), spool["offset"]]
+                if spool["of"] is None or len(broken) > LOC_MAX_BROKEN:
+                    raise FeedError(f"LOC_PAGE_FAILED HTTP_404 {len(broken)} records cannot be read, the last at {spool['offset']}")
+                ctx.note("loc_record_broken", position=spool["offset"] + 1)
+                spool = {**spool, "offset": spool["offset"] + 1, "broken": broken}
+                state = save_state(ctx, db, "newspaper-directory", {**state, "spool": spool})
+                continue
             pagination, results = payload["pagination"], payload["results"]
             if pagination.get("perpage") != size:
                 raise FeedError(f"LOC_PAGE_SIZE_CHANGED {size} answered {pagination.get('perpage')}")
@@ -715,19 +762,24 @@ def newspaper_directory(ctx, recheck_days: int = LOC_RECHECK_DAYS, page_size: in
             pages += 1
         with open(path, encoding="utf-8") as handle:
             titles = {title.get("id"): title for title in map(json.loads, handle)}
-        if len(titles) != spool["of"] or None in titles:
+        broken = _directory_reread(ctx, spool, titles)
+        if len(titles) != spool["of"] - len(broken) or None in titles:
             path.unlink(missing_ok=True)
             save_state(ctx, db, "newspaper-directory", {k: v for k, v in state.items() if k != "spool"})
             raise FeedError(f"LOC_RESULTS_SHIFTED {len(titles)} distinct titles of {spool['of']}")
         if state.get("titles") and len(titles) < 0.9 * state["titles"]:
             raise FeedError(f"LOC_DIRECTORY_SHRANK {state['titles']} to {len(titles)}")
+        kept = _directory_kept(db, titles) if broken else []
+        titles.update({title["id"]: title for title in kept})
         entries = [titles[k] for k in sorted(titles)]
+        gaps = {"broken_positions": [n + 1 for n in broken], "kept_titles": sorted(title["id"] for title in kept)} if broken else {}
         result = keep_version(ctx, db, feed="newspaper-directory", source_id=LOC_SOURCE, key="directory", name="loc-newspaper-directory-kansas", ext=".jsonl.gz",
                               body=_jsonl(entries), url=LOC_DIRECTORY.format(size=page_size, page=1), table=LOC_TABLE, width=len(LOC_COLUMNS), rows=_directory_rows,
-                              extra={"citation": LOC_CITATION, "license": LOC_LICENSE, "terms": LOC_TERMS, "titles": len(entries)})
+                              extra={"citation": LOC_CITATION, "license": LOC_LICENSE, "terms": LOC_TERMS, "titles": len(entries), **gaps})
         path.unlink(missing_ok=True)
-        save_state(ctx, db, "newspaper-directory", {**{k: v for k, v in state.items() if k != "spool"}, "checked": str(today), "titles": len(entries)})
-        return {**result, "titles": len(entries), "pages": pages}
+        save_state(ctx, db, "newspaper-directory", {**{k: v for k, v in state.items() if k not in ("spool", "broken")}, "checked": str(today),
+                                                     "titles": len(entries), **({"broken": len(broken)} if broken else {})})
+        return {**result, "titles": len(entries), "pages": pages, **gaps}
     finally:
         db.close()
 
