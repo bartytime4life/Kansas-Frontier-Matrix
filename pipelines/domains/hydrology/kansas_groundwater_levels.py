@@ -56,7 +56,11 @@ OUT_DIR = REPO_ROOT / "data/processed/hydrology" / DATASET_ID / VERSION
 COUNTY_RELEASE = REPO_ROOT / "data/processed/settlements-infrastructure/kansas-county-history/v1"
 GENERATOR = "pipelines/domains/hydrology/kansas_groundwater_levels.py"
 CAPTURE_MANIFEST = REPO_ROOT / "data/raw/hydrology" / DATASET_ID / "capture-manifest.json"
-API = "https://api.waterdata.usgs.gov/ogcapi/v0/collections/"
+# Released v1 was captured from OGC API v0 (its manifest keeps those URLs and digests).
+# New captures use v1, which USGS supports going forward. v1 returns the same rows but
+# writes date-only readings as "1960-03-28" instead of "1960-03-28T12:00:00+00:00", so
+# its bytes never match the v1 pins: a re-capture is a new dataset version (--repin).
+API = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/"
 PARAMETER = "72019"  # depth to water level, feet below land surface
 REFERENCE = (1961, 1970)
 REFERENCE_MIN_WINTERS = 3
@@ -172,7 +176,8 @@ def capture(raw_dir: Path, repin: bool = False) -> None:
         actual = "sha256:" + sha256_file(target)
         if not repin and actual != pins[item["key"]]["sha256"]:
             raise SystemExit(f"{target.name}: {actual} does not match pinned {pins[item['key']]['sha256']}. USGS adds and "
-                             "revises measurements, so review the new answer and re-pin with --repin.")
+                             "revises measurements, and API v1 formats times differently from the v0 capture, so "
+                             "review the new answer and re-pin with --repin as a new version.")
         out.append({**item, "url": API + item["collection"] + "/items?" + urllib.parse.urlencode(item["query"]),
                     "title": "USGS Water Data API, " + ("Kansas well locations" if item["key"] == "locations"
                                                         else f"depth-to-water field measurements, {item['query']['county_name']}"),

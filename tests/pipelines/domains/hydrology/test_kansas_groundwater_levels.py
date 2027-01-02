@@ -57,3 +57,10 @@ def test_release_manifest_is_promoted_and_digests_match():
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]
         assert artifact["digest"] == "sha256:" + module.sha256_file(path), artifact["artifact_ref"]
+
+
+def test_new_captures_use_ogc_api_v1_while_release_keeps_v0_pins():
+    MODULE = load_module()
+    assert MODULE.API == "https://api.waterdata.usgs.gov/ogcapi/v1/collections/"
+    manifest = json.loads(MODULE.CAPTURE_MANIFEST.read_text(encoding="utf-8"))
+    assert all("/ogcapi/v0/" in pin["url"] for pin in manifest["sources"])
