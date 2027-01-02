@@ -183,6 +183,10 @@ Keep the key out of chats, commits and the launcher. The feed reads it from that
 file alone, and leaves it out of its log, receipts and kept copies.
 
 With a key the feed asks only `api.eia.gov`, in about 10 requests every 30 days.
+On December 29, 2026 that address answered the feed's own program name with HTTP 403
+and the name that Python's download library gives itself with data, so these requests
+carry the library's name. The key in each of them tells EIA who asks. Every other
+source still sees the feed's own name.
 The API gives each series' name, unit and yearly values. The other series columns,
 such as `description` and `last_updated`, stay empty, and the two category tables
 keep the tree of the last bulk file. Delete the key file to go back to the bulk
