@@ -32,6 +32,7 @@ export function Card({ full, onFill, still, drill, county, other, town, shown, t
     <p role="status" aria-live={still ? "polite" : "off"}>{other && second ? line ?? (second.value === null && shown !== "now" ? `${other.name}: ${second.text}` : second.text) : answer.text}</p>
     {row && table && <Line rows={other ? [row, table.by[other.fips]] : [row]} years={table.years} at={at} zero={zero} names={[county.name, other?.name ?? ""]} turn={LOOKS[shown]?.after?.year} />}
     <p className={styles.source} data-drill={drill ? true : undefined}><span>Source: <a href={answer.href}>{answer.source}</a></span>{drill && <a href={drill} className={styles.drill}>Drill here</a>}</p>
+    {answer.also && <p className={styles.also} role="status">{answer.also}</p>}
     {open === "compare" && <div className={styles.more}><PlaceField ref={field} label="Compare with which county?" counties={counties} towns={towns} without={county.fips} onPick={choice => { onOther(choice.fips); setOpen(null); heading.current?.focus({ preventScroll: true }); }} /><p className={styles.said}>Or tap it on the land.</p></div>}
     {open === "save" && <Keep county={county} shareTitle={`${county.name}${known ? `: ${answer.lead} ${answer.unit}` : ""}`} />}
     <p className={styles.acts}>
