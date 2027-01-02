@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
+import { tableAnswer } from "../site-reply";
 import { MOST_TYPED, RECORDS_PAGE, siteSearch, type SearchAnswer } from "../site-search";
 import { SearchField } from "./search-field";
 import styles from "./search.module.css";
@@ -20,7 +21,7 @@ function Answer({ answer }: { answer: SearchAnswer }) {
     <h2>{answer.title}</h2>
     {answer.lead && <p className={styles.lead}>{answer.lead}</p>}
     {answer.unit && <p className={styles.unit}>{answer.unit}</p>}
-    <p>{answer.text}</p>
+    {answer.text.split("\n").map((line, at) => <p key={at}>{line}</p>)}
     <div className={styles.links}>{answer.links.map((link, i) => link.href.startsWith("https://") ? <a key={link.href} href={link.href} className={i ? styles.second : styles.first}>{link.label}</a> : <Link key={link.href} href={link.href} prefetch={false} className={i ? styles.second : styles.first}>{link.label}</Link>)}</div>
     {answer.county && <nav className={styles.topics} aria-label={`Topics in ${answer.title}`}>{TOPICS.map(topic => <Link key={topic} href={`/counties/${answer.county}#county-topic-${topic}`} prefetch={false}>{topic[0].toUpperCase() + topic.slice(1)}</Link>)}</nav>}
     {answer.source && <p className={styles.source}>Source: {answer.source}</p>}
@@ -33,7 +34,9 @@ export default async function SearchPage({ searchParams }: Query) {
   // A place is put in for the words typed only when they found nothing. Otherwise it is a question under the results they did find.
   const meant = result.nothing ? result.meant : null, maybe = result.nothing ? null : result.meant, said = result.said, fixed = result.term !== said && !result.nothing ? result.term : null;
   if (meant) result = siteSearch(meant);
-  const { term, answer, places, pages, records, recordCount, data } = result, list = asked > 0 && !meant, last = Math.ceil(recordCount / RECORDS_PAGE);
+  const { term, places, pages, records, recordCount, data } = result, list = asked > 0 && !meant, last = Math.ceil(recordCount / RECORDS_PAGE);
+  // The chat and this page say the same: a question that the county tables settle is answered from them in both.
+  const answer = tableAnswer(term) ?? result.answer;
   const nothing = Boolean(said) && !answer && !places.length && !pages.length && !recordCount && !data.length;
   return <main className={`kfm-look kfm-paper ${styles.page}`}>
     <h1>Search</h1>

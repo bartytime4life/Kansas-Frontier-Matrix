@@ -12,6 +12,8 @@ export type InvestigationJob = {
   id: string; state: string; deadline: number; result: InvestigationResult | null;
   checkedAt?: string; sourceRevision?: string | null; releaseId?: string | null;
   contextReleaseId?: string | null; evidenceReleaseId?: string | null;
+  /** The website's own pages closest to the question, shown while the AI works and under its reply. */
+  pages?: { label: string; url: string }[];
   context?: { label: string; boundary: string; references?: { label: string; url: string; role: string }[] } | null;
 };
 
@@ -47,13 +49,16 @@ const COUNTY_SEATS_MAP = "https://ksdata.ku.edu/ksdata/ksah/rankings/cntyseat.pd
 const SUMMARY_HEADINGS: Record<string, string> = {
   SOURCE_CONTEXT_ONLY: "Source summary · not admitted evidence",
   CHECKED_LIST_ONLY: "From a checked list · not written by AI",
+  SITE_ANSWER: "From the records on this website · not written by AI",
   SITE_NOTE: "Fixed note from this website · not written by AI",
 };
 const isSummary = (reasonCode: string) => Object.hasOwn(SUMMARY_HEADINGS, reasonCode);
 
 // The website's own pages, with their full address, so that they still work in a copied note.
-const sitePage = (value: string) => /^\/(?:counties|records|datasets|today)\b[\w/?=#-]*$/.test(value) ? "https://kansasfrontiermatrix.com" + value : null;
+const sitePage = (value: string) => /^\/(?:counties|records|datasets|today)\b[\w/?=#-]*$/.test(value) || /^\/(?:(?:about|acquisition|civic|compare|county-family-tree|county-poster|data-library|earth-engine|explore|farm-season|field-lab|field-notes|history|journey|kansas|kansas-guess|kansas-through-time|labs|latest|light-table|my-places|observatory|older-map|privacy|sanborn|satellites|science|terrain)(?:\/[a-z0-9-]+)*)?(?:\?[\w.,=&-]+)?(?:#[a-z0-9-]+)?$/.test(value) ? "https://kansasfrontiermatrix.com" + value : null;
 
+// The office that has what this website does not. The browser has already checked its address against its list.
+function officePage(value: string) { try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url.href : null; } catch { return null; } }
 function sourceUrl(value: string) {
   try {
     const url = new URL(value, "https://kansasfrontiermatrix.com");
@@ -79,8 +84,8 @@ export function buildInvestigationDraft(question: string, submittedContext: unkn
   const contextRelease = digest(job.contextReleaseId === undefined ? job.releaseId : job.contextReleaseId);
   const evidenceRelease = digest(job.evidenceReleaseId === undefined ? job.releaseId : job.evidenceReleaseId);
   const references = !withheld ? (job.context?.references ?? []).flatMap(ref => {
-    const url = ref.role === "SITE_PAGE" ? sitePage(ref.url) : sourceUrl(ref.url);
-    if (!url || !["SOURCE_CONTEXT", "RELEASED_RECORD", "SITE_PAGE"].includes(ref.role) || ref.role === "RELEASED_RECORD" && !contextRelease) return [];
+    const url = ref.role === "SITE_PAGE" ? sitePage(ref.url) : ref.role === "OFFICE_PAGE" ? officePage(ref.url) : sourceUrl(ref.url);
+    if (!url || !["SOURCE_CONTEXT", "RELEASED_RECORD", "SITE_PAGE", "OFFICE_PAGE"].includes(ref.role) || ref.role === "RELEASED_RECORD" && !contextRelease) return [];
     return [{ label: bounded(ref.label, 240), url, role: ref.role, releaseId: ref.role === "RELEASED_RECORD" ? contextRelease : null }];
   }).slice(0, 4) : [];
   const citations = !withheld && evidenceRelease ? (result.citations ?? []).flatMap(ref => {

@@ -26,6 +26,8 @@ const sensitiveScope=value=>isSensitiveQwenQuestion(value)||/\b(?:dna|living per
 // Context is data, not a question. A source's "not safety guidance" warning
 // must not reject a harmless story. Protected subjects/precision remain held.
 const protectedContext=value=>/\b(?:dna|living person|rare species|archaeological site|critical infrastructure)\b/i.test(value)||localQwenAnswerHasOverPreciseLocation(value);
+/** A reply that opens by saying there is no data, such as "There is no available data on wells in Thomas County." */
+export const saysNoData=value=>/\b(?:(?:there (?:is|are)|i have|we have|has|have|with) no|(?:do(?:es)? not|don['’]t|doesn['’]t|cannot|can['’]t|unable to) (?:currently |directly )?(?:have|contain|include|provide|access|specify|show)|no)\b[^.]{0,60}\b(?:data|figures?|records?|information|measurements?|statistics)\b|\b(?:data|figures?|records?|information)\b[^.]{0,60}\b(?:(?:is|are) (?:not|un)\s?(?:available|provided|included|recorded|specified)|unavailable)\b/i.test(value.slice(0,240));
 async function body(request){
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')??''))throw new Error('INVALID_REQUEST');
  const reader=request.body?.getReader();if(!reader)throw new Error('INVALID_REQUEST');
@@ -35,7 +37,7 @@ async function body(request){
   const value=JSON.parse(Buffer.concat(chunks).toString());if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('INVALID_REQUEST');return value;
  }finally{clearTimeout(timer);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
-export function createPublicAiHandler({origin,resolveEvidence,resolveContext=async()=>{throw new Error('CONTEXT_UNAVAILABLE');},model,clock=Date.now}){
+export function createPublicAiHandler({origin,resolveEvidence,resolveContext=async()=>{throw new Error('CONTEXT_UNAVAILABLE');},resolveAnswer=null,model,clock=Date.now}){
  // addresses holds only accepted jobs, so the global limit also bounds its size.
  const sessions=new Map(),jobs=new Map(),addresses=new Map();let requests=[],draining=false,addressReported=false;
  const reads=createAiReadBuffer({clock});
@@ -78,6 +80,11 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
    })))throw new Error('CONTEXT_UNAVAILABLE');
    return value;
   }finally{clearTimeout(timer);}
+ };
+ /** What this website's own records say, and its closest pages. A fault here only means that the AI is asked as before. */
+ const siteReply=(question,options)=>{
+  if(!resolveAnswer||question===CONTINUE_REPLY)return null;
+  try{return resolveAnswer(question,options);}catch{console.error(JSON.stringify({event:'public_ai_site_answer_failed'}));return null;}
  };
  // A resolved catalog record can change or be denied without having a link or
  // release ID. Recheck every resolved context, not just citation-bearing ones.
@@ -150,6 +157,8 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
       const joined=continuing?previous.reply+output:output;
       if(!text(joined,16384)){job.result=envelope('ABSTAIN','MODEL_CONTEXT_LIMIT');continue;}
       if(repeats(joined)||/https?:\/\/|www\.|\bkfm:/i.test(joined)||localQwenAnswerHasOverPreciseLocation(joined)){job.result=envelope('ABSTAIN','MODEL_OUTPUT_UNQUALIFIED');continue;}
+      // The AI does not know what this website holds. Where it only says that it has nothing, the closest pages are the better reply.
+      if(job.pages?.length&&saysNoData(output)){job.result=envelope('ABSTAIN','SITE_PAGES_ONLY');continue;}
       job.result={...envelope('ABSTAIN','UNVERIFIED_AI_DISCUSSION'),interpretation:output,followUpQuestion:'Would you like a deeper explanation, a practical example, or help exploring the relevant map layers?',contextLimited:Boolean(discussion.contextTrimmed),outputLimited:Boolean(discussion.outputLimited)};
       if(session)session.history=[...(continuing?turns.slice(0,-1):turns),{question:continuing?previous.question:job.question,reply:joined,facts,comparison:null,outputLimited:Boolean(discussion.outputLimited),contextKey:job.contextKey,at:clock()}].slice(-2);
      }
@@ -225,6 +234,15 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
      if(job.state!=='preparing'||clock()>=job.deadline){if(job.state==='preparing')job.state='expired';job.finished=clock();job.context=null;job.question='';job.query=null;return;}
      const owner=sessions.get(job.owner),turns=(owner?.history??[]).filter(item=>item.contextKey===job.contextKey);
      const found=!sensitive&&mode==='explore'?countyReply(value.question,{selected:selectedCounty(contextSelector),earlier:turns.at(-1),before:turns.at(-2)?.facts,now:clock()}):null;
+     // A question that stands on the selected record is not one that a search of the whole website can answer.
+     const about=!sensitive&&mode==='explore'&&!general&&contextSelector?.selection?.kind!=='subsurface'&&(!found||found.reason==='SITE_NOTE')?siteReply(value.question,{county:selectedCounty(contextSelector)?.county??null,follows:turns.length>0}):null;
+     if(about?.answer&&(!found||about.answer.leads&&!found.facts.elsewhere)){
+      const {text:words,label,references}=about.answer,facts=countyFactsFor(value.question,{selected:selectedCounty(contextSelector),now:clock()});
+      if(owner)owner.history=[...turns,{question:value.question,reply:words,facts,comparison:null,outputLimited:false,contextKey:job.contextKey,at:clock()}].slice(-2);
+      job.context={key:'kfm-site-answer',label,boundary:'From the records on this website; not admitted evidence',references};job.lookedUp=true;job.contextFingerprint=digest([job.context,words]);
+      job.state='completed';job.finished=clock();job.result={...envelope('ABSTAIN','SITE_ANSWER'),sourceSummary:words};job.question='';job.query=null;
+      return;
+     }
      if(found){
       // Looked up, never generated. The conversation keeps it, so that the next question can go on from it.
       if(owner)owner.history=[...turns,{question:value.question,reply:found.text,facts:found.facts,comparison:found.comparison,outputLimited:false,contextKey:job.contextKey,at:clock()}].slice(-2);
@@ -236,7 +254,7 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
       // Only the server-resolved, rechecked source can supply this summary.
       job.state='completed';job.finished=clock();job.result=job.context?.sourceSummary?{...envelope('ABSTAIN','SOURCE_CONTEXT_ONLY'),sourceSummary:job.context.sourceSummary,followUpQuestion:'Would you like to inspect the original source intervals or compare nearby wells and aquifer ranges?'}:envelope('ABSTAIN','CONTEXT_UNAVAILABLE');job.question='';job.query=null;
      }
-     else if(!sensitive&&mode==='explore'){job.state='queued';void drain();}
+     else if(!sensitive&&mode==='explore'){job.pages=about?.pages??[];job.state='queued';void drain();}
      else if(!evidence?.evidence.length){
       const reason=sensitive?'POLICY_WITHHELD':evidence?.truncated?'EVIDENCE_SEARCH_INCOMPLETE':'NO_RELEASED_EVIDENCE';
       job.state='completed';job.finished=clock();job.result=envelope(sensitive?'DENY':'ABSTAIN',reason);job.question='';job.query=null;
@@ -273,7 +291,7 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
        checkedAt:new Date(clock()).toISOString(),
        sourceRevision:reusable&&(job.context?.key||job.packet)?'sha256:'+digest({context:job.context?job.contextFingerprint:null,evidence:job.packet?job.evidenceDigest:null}):null,
        releaseId:contextReleaseId&&evidenceReleaseId&&contextReleaseId!==evidenceReleaseId?null:contextReleaseId??evidenceReleaseId,
-       contextReleaseId,evidenceReleaseId,
+       contextReleaseId,evidenceReleaseId,...(job.pages?.length&&['queued','running','completed'].includes(job.state)&&job.result?.outcome!=='DENY'?{pages:job.pages}:{}),
        context:job.context?{label:job.context.label,boundary:job.context.boundary,references:job.context.references??[]}:null});
      }finally{release();}
     }
@@ -296,12 +314,13 @@ export function selectAiProvider(env=process.env){
  if(provider===HOME_PROVIDER){try{return {provider,config:homeInferenceConfig(env)};}catch(error){return {provider,reasonCode:error.code??'AI_PROVIDER_CONFIG_INVALID'};}}
  return {provider:null,reasonCode:'AI_PROVIDER_UNKNOWN'};
 }
-export function publicAiRuntime(resolveEvidence,resolveContext){
+/** @param {any} resolveEvidence @param {any} resolveContext @param {any} [resolveAnswer] */
+export function publicAiRuntime(resolveEvidence,resolveContext,resolveAnswer=null){
  const origin=process.env.KFM_HOSTED_AI_ORIGIN;
  const valid=process.env.KFM_HOSTED_AI==='1'&&hostedAiOriginAllowed(origin);
  const selected=valid?selectAiProvider():null;
  if(selected?.reasonCode&&!providerWarned){providerWarned=true;console.warn('[KFM public AI] '+selected.reasonCode);}
  if(!valid||selected.reasonCode)return async request=>reply({configured:false,online:false,ready:false,evidenceSearchAvailable:false,requiresLogin:false,reasonCode:'HOSTED_AI_NOT_CONFIGURED'},new URL(request.url).pathname==='/api/ai/status'?200:503);
- if(!runtime)runtime=createPublicAiHandler({origin,resolveEvidence:query=>resolveEvidence(query,origin),resolveContext,model:getHomeInferenceModel(selected.config)});
+ if(!runtime)runtime=createPublicAiHandler({origin,resolveEvidence:query=>resolveEvidence(query,origin),resolveContext,resolveAnswer,model:getHomeInferenceModel(selected.config)});
  return runtime;
 }

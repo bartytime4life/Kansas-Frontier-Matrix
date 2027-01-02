@@ -170,3 +170,6 @@
   .chat button { transition: none; }
   .progressDot { animation: none; }
 }
+
+/* The figure of an answer from this website's own records. */
+.assistant p.siteFigure { margin: .25rem 0 .5rem; font-size: 1.2em; font-weight: 700; line-height: 1.35; }

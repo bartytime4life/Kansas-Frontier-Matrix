@@ -1,0 +1,58 @@
+// One set of answers for Search and the chat: what this website's own records say to a question, without the AI.
+//
+// 1. A question that the county tables settle is answered from them (server/kansas-county-chat.mjs).
+// 2. Then the same answer that Search puts first, when the whole question was understood.
+// 3. Otherwise the AI is asked, and the closest pages are shown while it works.
+import { countyReply } from "../server/kansas-county-chat.mjs";
+import { MOST_TYPED, readSearch, siteSearch, type SearchAnswer } from "./site-search";
+
+export type ReplyLink = { label: string; url: string; role: "SITE_PAGE" | "OFFICE_PAGE" };
+export type SiteReply = { answer: { /** True when the county tables have no such list and this answer names the county that leads. */ leads: boolean; text: string; label: string; references: ReplyLink[] } | null; pages: { label: string; url: string }[] };
+
+const MOST_LINKS = 4;
+const QUESTION = /^(?:how|what|which|who|when|where|is|are|was|were|does|do|did|has|have|rank|compare)\b|\?\s*$/i;
+/** These ask for an explanation, an opinion or something written. No record holds one. */
+const FOR_THE_AI = /\b(?:why|how come|how (?:do|does|did|can|could|should|would) (?:i|we|you|a|an|the|people|farmers|it)|explain|describe|tell me (?:about|more)|difference|compare|cause[sd]?|because|think|opinion|favou?rite|important|interesting|write|poem|summari[sz]e|imagine|pretend|if)\b/i;
+/** Advice and forecasts, unless the answer is that this website does not have them. */
+const ADVICE = /\b(?:should|could|would|best|better|predict|will(?! my well\b))\b/i;
+/** "And in 2012?" and "what about that one?" lean on the question before, which Search does not know. */
+const LEANS = /^(?:and|also|but|so|then|ok|okay|yes|no|what about|how about)\b|\b(?:it|its|that|those|these|they|them|their|there|this (?!county\b|week\b|year\b)\w+|same|instead)\b/i;
+/** "Is there" and, at the start of a talk, "how smoky is it" lean on nothing. */
+const plain = (question: string, follows: boolean) => question.replace(/\b(?:is|are|was|were|has|have|had) there\b|\bthere (?:is|are|was|were|been)\b/gi, "").replace(follows ? /^$/ : /\b(?:is|was|does|did) it\b/gi, "").trim();
+const HERE = /\b(?:(in|of|near|around|for) )?(?:this county|here)\b/gi;
+
+const outside = (href: string) => href.startsWith("https://");
+const link = (href: string, label: string): ReplyLink => ({ label, url: href, role: outside(href) ? "OFFICE_PAGE" : "SITE_PAGE" });
+const sentence = (text: string) => /[.!?]$/.test(text) ? text : `${text}.`;
+/** The words of an answer in the order of the card on the Search page: what it is, the figure with its date, more, the source. */
+export const inWords = ({ title, lead, unit, text, source }: SearchAnswer) =>
+  [`### ${title}`, lead && unit && /^[a-z]/.test(unit) ? sentence(`${lead} ${unit}`) : [lead, unit].filter((part): part is string => Boolean(part)).map(sentence).join(" "), text, source ? sentence(`Source: ${source}`) : ""].filter(Boolean).join("\n\n");
+
+/** "Read the story" says too little away from its card: "The Dust Bowl: read the story". */
+const named = (title: string, label: string) => label.toLowerCase().includes(title.toLowerCase().replace(/^(?:the|open) /, "")) || /^(?:Open|How) /.test(label) ? label : `${title}: ${label[0].toLowerCase()}${label.slice(1)}`;
+
+/** What the chat says from this website's own records, and the pages to show while the AI works on anything else. */
+export function siteReply(question: string, { county = null, follows = false }: { county?: string | null; follows?: boolean } = {}): SiteReply {
+  const asked = county ? question.replace(HERE, (_, before) => `${before ?? "in"} ${county} County`) : question, typed = asked.trim(), leans = LEANS.test(plain(typed, follows));
+  if (typed.length > MOST_TYPED) return { answer: null, pages: [] };
+  const { answer, sure, pages } = siteSearch(typed), links = answer ? answer.links.map(({ href, label }) => link(href, label)) : [];
+  // A page is no answer to "how many", and a record that shares a word with the question is no page about it.
+  const counted = /^how many\b/i.test(typed) && answer?.kind === "page" && !answer.lead && !/^\d/.test(answer.title), near = answer?.kind === "record" && !sure && !typed.toLowerCase().includes(answer.title.toLowerCase().split(" ").slice(0, 2).join(" ")) ? [] : links;
+  const closest = [...near.filter(({ role }) => role === "SITE_PAGE").map(row => ({ ...row, label: named(answer!.title, row.label) })), ...pages.map(page => link(page.href, page.title))].filter((row, at, all) => all.findIndex(other => other.url === row.url) === at).slice(0, MOST_LINKS).map(({ label, url }) => ({ label, url }));
+  // "Why are the wells dropping?" still has the map of the wells.
+  if (!closest.length && !leans) {
+    const { subject, places: [place] } = readSearch(typed), about = subject ? siteSearch(`${subject.words.split(" ")[0]} ${place?.name ?? ""}`).answer : null;
+    closest.push(...(about?.links ?? []).filter(({ href }) => !outside(href)).slice(0, MOST_LINKS).map(({ href, label }) => ({ label: named(about!.title, label), url: href })));
+  }
+  if (!answer || !sure || counted || FOR_THE_AI.test(typed) || ADVICE.test(typed) && answer.kind !== "elsewhere" || leans || follows && answer.kind === "place") return { answer: null, pages: leans ? [] : closest };
+  return { answer: { leads: answer.kind === "figure" && /\bmost\b/i.test(typed) && / (?:has|had) the most\b/.test(answer.text), text: inWords(answer), label: answer.title, references: links.slice(0, MOST_LINKS) }, pages: [] };
+}
+
+/** The answer that the chat would give from the county tables, as a card for the Search page, or null. */
+export function tableAnswer(typed: string): SearchAnswer | null {
+  if (!QUESTION.test(typed.trim())) return null;
+  const found = countyReply(typed) as { reason: string; text: string; context: { label: string; references?: readonly { label: string; url: string }[] } } | null;
+  if (found?.reason !== "CHECKED_LIST_ONLY") return null;
+  const [first, ...rest] = found.text.split("\n").map(line => line.replace(/^- /, "").trim()).filter(Boolean), short = first.length <= 170;
+  return { kind: "figure", title: short ? first : found.context.label, lead: null, unit: null, text: (short ? rest : [first, ...rest]).join("\n"), source: null, links: (found.context.references ?? []).map(({ url, label }) => ({ href: url, label })) };
+}

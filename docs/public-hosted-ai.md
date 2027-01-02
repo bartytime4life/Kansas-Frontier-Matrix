@@ -13,6 +13,22 @@ before a visitor does, and the AI has no tools.
 
 Notes about the computers that run the chat and prepare the data are kept privately too.
 
+## The website's own records answer first — January 1, 2027
+
+Asked how the wells in Thomas County had changed, the live chat took 31 seconds to say that there was no data. Search had the figure. Now the
+chat answers from the same place as Search, in this order, after the same checks for blocked topics as before:
+
+1. The county tables and notes described below.
+2. `siteReply()` in `app/site-reply.ts`: Search's own answer, when it understood the whole question. Reason code `SITE_ANSWER`. It names the
+   figure, its date, its source and up to four links. The AI does not see the question.
+3. The AI. The job then carries `pages`, at most four of the closest pages, from the moment it waits. They stay under the reply.
+
+When the AI's reply only says that there is no data and there are pages to show, the pages take its place (`SITE_PAGES_ONLY`). The chat's private
+instructions, its hourly limits, its blocked topics and what the AI is given did not change. Every question still counts toward the limits.
+
+The browser takes links from a fixed list only: the public pages of this website (`SITE_PAGE`) and the offices that Search names where the website
+has nothing (`OFFICE_PAGE`). `tests/site-reply.test.mjs` checks that every link Search can show is on it.
+
 ## Comparisons between counties are looked up — December 28, 2026
 
 On December 27 the live chat was asked which county grows the most wheat and said
