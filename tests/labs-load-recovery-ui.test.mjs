@@ -58,13 +58,16 @@ test('the modal retries bundled snapshots and shows retained source figures, nev
 });
 
 test('County Observatory retries failed inputs while retaining ready and still-loading sources', async t => {
-  const ids = ['census-mosaic', 'county-conditions', 'built-kansas', 'air-and-health'], calls = [];
-  const resources = Object.fromEntries(ids.map((id, index) => [id, {
-    state: ['ready', 'offline', 'waiting', 'loading'][index], bundle: null, retry: () => calls.push(id),
-  }]));
-  const h = await view(t, 'app/labs/observatory/CountyObservatory.jsx', id => resources[id]);
-  const tree = h.render(h.exports.default);
-  const button = findNode(tree, node => node.type === 'button' && node.props.children === 'Try again');
-  assert.equal(button.props.disabled, false); button.props.onClick();
-  assert.deepEqual(calls, ['county-conditions', 'built-kansas']);
+  // The bridge figures come with the page, so only three files can fail.
+  for (const failure of ['offline', 'waiting']) {
+    const ids = ['census-mosaic', 'county-conditions', 'air-and-health'], calls = [];
+    const resources = Object.fromEntries(ids.map((id, index) => [id, {
+      state: ['ready', failure, 'loading'][index], bundle: null, retry: () => calls.push(id),
+    }]));
+    const h = await view(t, 'app/labs/observatory/CountyObservatory.jsx', id => { assert.ok(ids.includes(id), `${id} is not asked for on opening`); return resources[id]; });
+    const tree = h.render(h.exports.default);
+    const button = findNode(tree, node => node.type === 'button' && node.props.children === 'Try again');
+    assert.equal(button.props.disabled, false); button.props.onClick();
+    assert.deepEqual(calls, ['county-conditions']);
+  }
 });

@@ -49,3 +49,14 @@ Two places shows eight measures, listed in `essential` in `CountyObservatory.jsx
 
 `tests/compare.test.mjs`, `tests/compare.browser.mjs` (needs Playwright), and the comparison and county tests in
 `tests/explorer-startup.browser.mjs`.
+
+## Why it opens quickly
+
+Two places needs a few figures about each county's bridges, not the 24,877 records on the state list. They are
+worked out ahead of time by `scripts/prepare-county-bridges.mjs`, with the same function the page used
+(`countyBridges` in `app/labs/county-model.mjs`), and saved in `app/labs/county-bridges.generated.json`.
+Run the script again whenever the state list changes; `tests/county-bridges-light.test.mjs` fails until you do, and
+checks that every figure for all 105 counties matches the whole list.
+
+The whole list is fetched only when someone chooses **Download every figure and step**, because that record names
+every request behind it. The other three files are named in the page itself so they start coming at once.
