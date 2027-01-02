@@ -26,7 +26,7 @@ test('NLCD 2021 is drawn by MRLC in its own colours, and its classes keep their 
  assert.deepEqual(['service','version','request','layers','format','transparent','srs','width','height'].map(k=>url.searchParams.get(k)),['WMS','1.1.1','GetMap','mrlc_display:NLCD_2021_Land_Cover_L48','image/png','true','EPSG:3857','512','512']);
  assert.ok(lc.LAND_COVER_TILE_URL.includes('&bbox={bbox-epsg-3857}&'),'the bbox template is left for MapLibre');
  const key=lc.landCoverKey();
- assert.equal(key.title,'NLCD 2021 land cover · 30 m');assert.equal(key.items.length,15);
+ assert.equal(key.title,'Land cover in 2021');assert.equal(key.items.length,15);
  assert.deepEqual(plain(key.items[13]),{label:'90 Woody wetlands',color:'#b8d9eb',shape:'area'});
  assert.match(key.note,/not a field survey/);
 });
@@ -57,7 +57,7 @@ test('a point reads the class of its 30 m cell from GetFeatureInfo, in or near K
 });
 
 test('the reading names the map, then the class at the point clicked',()=>{
- assert.match(lc.landCoverReading(null),/^USGS NLCD 2021: land cover classified from Landsat at 30 m · click the map/);
+ assert.match(lc.landCoverReading(null),/^What covered the ground in 2021.*Click the map for the kind at a point\. Source: USGS National Land Cover Database 2021, 30 m$/);
  assert.equal(lc.landCoverReading({lon:-100.87,lat:37.98,state:'ready',code:82}),'At 37.980°N, 100.870°W: Cultivated crops (82) · planted/cultivated');
  assert.equal(lc.landCoverReading({lon:-100.87,lat:37.98,state:'loading',code:null}),'At 37.980°N, 100.870°W: reading NLCD…');
  assert.match(lc.landCoverReading({lon:-100.87,lat:37.98,state:'failed',code:null}),/MRLC did not answer/);
@@ -102,7 +102,7 @@ test('the dock offers land cover on Landscape imagery and the Field view; the pa
  const base={look:maps.CATEGORY_MAPS.ecology,mode:'2d',depth:1,azimuth:315,sun:null,sunAvailable:false,terrainAvailable:true,onMode(){},onDepth(){},onAzimuth(){},onRealSun(){},onSunTime(){},sunPlaying:false,motionAllowed:true,onSunPlay(){},onReset(){},onLayers(){},onClose(){},onLandCover:v=>calls.push(v)};
  const tool=tree=>findNode(tree,n=>n.type==='button'&&/land cover/i.test(String(n.props.children)));
  let tree=h.render(h.exports.CategoryMapDock,{...base,landCover:{on:false,reading:lc.landCoverReading(null)}});
- assert.equal(tool(tree).props.children,'Show land cover (NLCD 2021)');tool(tree).props.onClick();
+ assert.equal(tool(tree).props.children,'Show land cover');tool(tree).props.onClick();
  assert.doesNotMatch(JSON.stringify(tree),/USGS NLCD 2021: land cover/,'no reading while off');
  tree=h.render(h.exports.CategoryMapDock,{...base,landCover:{on:true,reading:lc.landCoverReading({lon:-100.87,lat:37.98,state:'ready',code:82})}});
  assert.equal(tool(tree).props.children,'Hide land cover');assert.match(JSON.stringify(tree),/Cultivated crops \(82\)/);
@@ -110,7 +110,7 @@ test('the dock offers land cover on Landscape imagery and the Field view; the pa
  assert.deepEqual(calls,[true]);
  h.dispose?.();
  assert.deepEqual(plain(maps.CATEGORY_MAPS.ecology.tools),['landcover']);assert.ok(maps.CATEGORY_MAPS.agriculture.tools.includes('landcover'));
- assert.match(maps.CATEGORY_MAPS.ecology.lede,/NLCD 2021/);
+ assert.match(maps.CATEGORY_MAPS.ecology.lede,/2021 land cover map \(USGS National Land Cover Database\)/);
  assert.match(page,/if \(landCoverOnRef\.current\) readLandCoverAtRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);/,'every click reads the class; the click still selects');
  assert.match(page,/void fetch\(landCoverPointApiPath\(lon, lat\), \{ signal: controller\.signal \}\)/);
  assert.match(page,/landCoverRequestRef\.current\?\.abort\(\);\s*if \(!inLandCoverRegion\(lon, lat\)\)/,'a new click replaces the last');

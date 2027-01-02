@@ -5,9 +5,9 @@ import { CDL_LATEST_YEAR, CDL_SOURCE_ID, syncCropland } from '../cropland';
 import { setDaylightMapLayer } from '../map-runtime';
 
 const LABELS: Record<WelcomeScientificLayer, string> = {
-  'land-cover': 'USGS NLCD 2021 · land cover · 30 m',
+  'land-cover': 'Land cover · USGS National Land Cover Database 2021 · 30 m',
   'animal-records': 'GBIF Animalia · 2025 · coarse occurrence records',
-  cropland: `USDA NASS CDL ${CDL_LATEST_YEAR} · crop classes · 30 m`,
+  cropland: `Crops · USDA Cropland Data Layer ${CDL_LATEST_YEAR} · 30 m`,
   daylight: 'Calculated daylight + twilight',
 };
 export const ANIMAL_RECORDS_SOURCE_ID = 'welcome-gbif-animal-records-2025';

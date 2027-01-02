@@ -94,7 +94,7 @@ test("Fauna dock controls animal year/opacity/retry and discoverable KDWP state 
   const tree = h.render(h.exports.CategoryMapDock, props), button = label => findNode(tree, node => node.type === "button" && node.props.children === label);
   button("Hide animal records").props.onClick(); findNode(tree, node => node.type === "select" && node.props.value === 2025).props.onChange({ target: { value: "2020" } });
   findNode(tree, node => node.type === "input" && node.props.type === "range" && node.props.value === 0.75).props.onChange({ target: { value: "0.4" } }); button("Retry animal records").props.onClick();
-  button("Hide KDWP wildlife areas").props.onClick(); button("Retry KDWP areas").props.onClick(); button("Add vegetation context (NLCD 2021)").props.onClick();
+  button("Hide KDWP wildlife areas").props.onClick(); button("Retry KDWP areas").props.onClick(); button("Add vegetation context").props.onClick();
   assert.deepEqual(calls, [["animals", false], ["year", 2020], ["opacity", 0.4], ["retry"], ["areas", false], ["areas-retry"], ["cover", true]]);
   assert.match(text(tree), /Uneven collecting effort/); assert.match(text(tree), /year of the reports is not the year of the areas/); assert.match(text(tree), /not actual animal habitat or presence/); assert.match(text(tree), /neighboring US states/);
   assert.ok(findNode(tree, node => node.type === "a" && node.props.href.includes("taxon_key=1&year=2025&country=US")));

@@ -41,6 +41,8 @@ export function CropCasmaControl({ mapRef, styleReady, projection, onSelectionCh
   const [mode, setMode] = useState<"preview" | "reviewed">("preview");
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [checking, setChecking] = useState(false);
+  // Nothing is asked of the provider until the visitor chooses this picture or opens its controls.
+  const [asked, setAsked] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [opacity, setOpacity] = useState(0.7);
   const [renderState, setRenderState] = useState<"off" | "loading" | "rendered" | "partial">("off");
@@ -49,6 +51,7 @@ export function CropCasmaControl({ mapRef, styleReady, projection, onSelectionCh
   const projectionRef = useRef(projection);
 
   useEffect(() => {
+    if (!asked) return;
     const abort = new AbortController();
     // This state marks the start of the release check owned by this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -61,7 +64,7 @@ export function CropCasmaControl({ mapRef, styleReady, projection, onSelectionCh
       .catch(() => { if (!abort.signal.aborted) setAvailability({ state: "error", code: "BACKEND_UNAVAILABLE" }); })
       .finally(() => { if (!abort.signal.aborted) setChecking(false); });
     return () => abort.abort();
-  }, [revision, mode]);
+  }, [asked, revision, mode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -133,17 +136,24 @@ export function CropCasmaControl({ mapRef, styleReady, projection, onSelectionCh
 
   useEffect(() => { onSelectionChange?.(enabled); }, [enabled, onSelectionChange]);
   const globeHeld = projection === "globe";
+  const failedCheck = !checking && availability?.state === "error";
   const available = availability?.state === "available" && availability.mode === mode;
   const displayState = enabled && (!available || globeHeld || !styleReady) ? "held" : renderState;
   return <article className="official-context-row crop-casma-control" data-state={displayState} data-visible={enabled && available && !globeHeld && styleReady}>
     <div className="official-context-primary">
-      <label className="visibility-switch"><input type="checkbox" checked={enabled} disabled={!enabled && !available}
+      <label className="visibility-switch"><input type="checkbox" checked={enabled} disabled={!enabled && availability?.state === "held"}
         aria-label={enabled ? "Hide Crop-CASMA 1 km soil moisture" : "Show Crop-CASMA 1 km soil moisture"}
-        onChange={event => { setEnabled(event.target.checked); if (!event.target.checked) setRenderState("off"); }} /><span aria-hidden="true" /></label>
+        onChange={event => {
+          const on = event.target.checked;
+          setEnabled(on); setAsked(true);
+          if (!on) setRenderState("off");
+          else if (failedCheck) setRevision(value => value + 1);
+        }} /><span aria-hidden="true" /></label>
       <i style={{ "--swatch": "#77c5a6" } as React.CSSProperties} />
-      <div><strong>Soil moisture · 1 km hybrid</strong><small>USDA NASS Crop-CASMA · {mode === "preview" ? "direct-provider preview" : "reviewed numeric cells"} · {enabled ? globeHeld ? "selected · globe held" : displayState : checking ? "checking" : available ? availability.day : availability?.state ?? "unchecked"}</small></div>
+      <div><strong>Soil moisture · 1 km hybrid</strong><small>USDA NASS Crop-CASMA · {mode === "preview" ? "direct-provider preview" : "reviewed numeric cells"} · {enabled ? globeHeld ? "selected · globe held" : displayState : checking ? "checking" : available ? availability.day : availability?.state === "error" ? "can’t load right now" : availability?.state ?? "not asked for yet"}</small></div>
     </div>
-    <details className="specialty-layer-details"><summary>Source &amp; controls</summary><div className="official-context-option-body">
+    {enabled && failedCheck && <p className="crop-casma-failed" role="alert">This picture can’t load right now. <button type="button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
+    <details className="specialty-layer-details" onToggle={event => { if (event.currentTarget.open) setAsked(true); }}><summary>Source &amp; controls</summary><div className="official-context-option-body">
       <label>Source <select aria-label="Crop-CASMA source" value={mode} onChange={event => { setMode(event.target.value as "preview" | "reviewed"); setAvailability(null); }}><option value="preview">Direct-provider preview</option><option value="reviewed">Reviewed package</option></select></label>
       <div className="soil-display-panel"><div><span>{mode === "preview" ? "DIRECT PROVIDER · EXTERNAL CONTEXT" : "SEPARATE REVIEWED PRODUCT"}</span><strong>{availability?.day ?? "No active day"}</strong><small>{mode === "preview" ? "1,000 m source product · provider-colored image · no numeric pixel readings" : "1,000 m source grid · volumetric moisture (m³/m³) · no value interpolation"}</small></div><b data-state={displayState}>{enabled ? globeHeld && available ? "GLOBE HELD" : displayState.toUpperCase() : available ? "READY" : "HELD"}</b></div>
       {enabled && globeHeld && <p role="status">Switch to the flat map to view this regional soil image.</p>}

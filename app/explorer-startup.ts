@@ -21,3 +21,15 @@ export function hasExplorerDestination(params: URLSearchParams, addressParams = 
     || (camera?.length === 2 && camera.every(value => value.trim() !== "" && Number.isFinite(Number(value))))
     || Boolean(params.get("f"));
 }
+
+/** Words in an address that say where a visitor came from, not what to show. */
+const NOT_A_VIEW = /^(map|ref|fbclid|gclid|msclkid|utm_\w+)$/;
+
+/**
+ * A plain address, with nothing saved behind it, opens on this week's drought.
+ * Any saved view, shared link or named destination opens exactly as it was left,
+ * which is also how the drought map stays off once a visitor turns it off.
+ */
+export function opensOnDrought(params: URLSearchParams, savedLayers: readonly string[] | null): boolean {
+  return savedLayers === null && [...params.keys()].every(key => NOT_A_VIEW.test(key));
+}

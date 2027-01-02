@@ -395,7 +395,7 @@ draws it.
 
 ## Crop history at a point (Field view)
 
-With **Show crops (USDA CDL)** on, choosing a point or inspecting the map center
+With **Show crops** on, choosing a point or inspecting the map center
 reads the mapped class for the displayed harvest year. **Load crop history**
 requests the 2008–2024 annual classifications for that point
 (`app/crop-history.ts`, `/api/cropland/history`). Selecting a new point clears
@@ -727,7 +727,7 @@ districts, and the 125 **Kansas House** districts.
 
 ## USDA Cropland Data Layer (Field view)
 
-**Show crops (USDA CDL)** draws the USDA NASS Cropland Data Layer from
+**Show crops** draws the USDA NASS Cropland Data Layer from
 CropScape (`nassgeodata.gmu.edu`). KFM offers harvest years 2008–2024 through
 its paired tile and point services. New USDA releases need service verification
 before they appear in the selector.
@@ -772,7 +772,7 @@ before they appear in the selector.
 
 ## NLCD 2021 land cover (Landscape imagery, Field view)
 
-**Show land cover (NLCD 2021)** draws the USGS National Land Cover
+**Show land cover** draws the USGS National Land Cover
 Database 2021. It is land cover classified from Landsat at 30 m, served by
 the MRLC consortium's GeoServer (`mrlc_display:NLCD_2021_Land_Cover_L48`)
 and drawn in NLCD's own colours.

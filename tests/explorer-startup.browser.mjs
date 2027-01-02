@@ -1517,7 +1517,7 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
     assert.equal(await p.evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), true);
     // A provider failure must be labeled rather than left looking like a successful classification.
     fixtures.failLand(); await select('flora');
-    await p.wait(`document.querySelector('.domain-stage-data')?.textContent.includes('NLCD 2021') && document.querySelector('.domain-stage-data').textContent.includes('unavailable')`, 'classification outage is disclosed');
+    await p.wait(`document.querySelector('.domain-stage-data')?.textContent.includes('Land Cover Database 2021') && document.querySelector('.domain-stage-data').textContent.includes('unavailable')`, 'classification outage is disclosed');
     if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
       await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
       const shot = await p.call('Page.captureScreenshot', { format: 'png' });
@@ -2419,22 +2419,22 @@ test('basemap relief recovers by itself after a brief outage and resize (synthet
   fixtures.failMapzen(true);
   await p.evaluate(`void window.__terrainAcceptanceMap.jumpTo({center:[-95.7,39.05],zoom:9})`);
   await p.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await p.wait(`document.querySelector('.runtime-degraded-banner')?.textContent.includes('Some basemap tiles are unavailable') && ${relief}.errored>0`, 'a genuine gap in view is reported');
+  await p.wait(`document.querySelector('.status-bar')?.textContent.includes('Background map incomplete') && ${relief}.errored>0`, 'a genuine gap in view is reported');
   const failed = await p.evaluate(relief), camera = await p.evaluate(`JSON.stringify([window.__terrainAcceptanceMap.getCenter(),window.__terrainAcceptanceMap.getZoom()])`);
   fixtures.failMapzen(false);
-  await p.wait(`${complete} && !document.querySelector('.runtime-degraded-banner')`, 'the relief gap fills and its warning clears without visitor input');
+  await p.wait(`${complete} && !document.querySelector('.status-bar')?.textContent.includes('Background map incomplete')`, 'the relief gap fills and its warning clears without visitor input');
   assert.equal(await p.evaluate(`JSON.stringify([window.__terrainAcceptanceMap.getCenter(),window.__terrainAcceptanceMap.getZoom()])`), camera, 'recovery does not move the map');
   t.diagnostic(JSON.stringify({ phase: 'relief-recovery', failed, recovered: await p.evaluate(relief), hits: fixtures.hits }));
 
   // A lasting outage stays visible and stops asking after two attempts.
   fixtures.failMapzen(true);
   await p.evaluate(`void window.__terrainAcceptanceMap.jumpTo({center:[-100.9,37.9],zoom:9})`);
-  await p.wait(`document.querySelector('.runtime-degraded-banner')?.textContent.includes('Some basemap tiles are unavailable') && ${relief}.errored>0`, 'a lasting outage is reported');
+  await p.wait(`document.querySelector('.status-bar')?.textContent.includes('Background map incomplete') && ${relief}.errored>0`, 'a lasting outage is reported');
   await pause(24_000);
   const settled = fixtures.hits.mapzen;
   await pause(10_000);
   assert.equal(fixtures.hits.mapzen, settled, 'retries are bounded during a lasting outage');
-  assert.match(await p.evaluate(`document.querySelector('.runtime-degraded-banner')?.textContent ?? ''`), /Some basemap tiles are unavailable/, 'a real gap still warns after retries end');
+  assert.match(await p.evaluate(`document.querySelector('.status-bar')?.textContent ?? ''`), /Background map incomplete/, 'a real gap still warns after retries end');
 });
 
 // Synthetic native-source transport; real installed WebGL2 shaders, color/ID
@@ -4341,7 +4341,7 @@ for (const [width, height] of [[1440, 960], [390, 844], [320, 568], [568, 320]])
    await revealControl(p,'.topic-flora');
    await p.wait(`document.querySelector('.domain-stage')?.dataset.topic==='flora'&&window.__welcomeScientificMap?.getSource('tool-nlcd-land-cover')`,'the centered card previews actual mapped vegetation');
    const key=await p.evaluate(`(()=>{const e=document.querySelector('.domain-stage-map-key'),r=e.getBoundingClientRect(),stage=document.querySelector('.welcome-capability-stage').getBoundingClientRect();return{text:e.textContent,width:r.width,height:r.height,top:r.top,bottom:r.bottom,stageBottom:stage.bottom};})()`);
-   assert.match(key.text,/NLCD 2021/);assert.ok(key.width>0&&key.height>0&&key.bottom<=key.stageBottom,'a visible dated source key stays inside the compact map: '+JSON.stringify(key));
+   assert.match(key.text,/Land cover in 2021/);assert.ok(key.width>0&&key.height>0&&key.bottom<=key.stageBottom,'a visible dated source key stays inside the compact map: '+JSON.stringify(key));
   }
   await revealControl(p,'.topic-preview-flora');await p.evaluate(`document.querySelector('.topic-preview-flora').focus()`);await p.key('Enter','Enter',13);
   for(const [topic,layer] of [['flora','tool-nlcd-land-cover-raster'],['fauna','welcome-gbif-animal-records-2025'],['ecology','tool-nlcd-land-cover-raster'],['land','external-blm-plss-sections-raster'],['history','external-kdot-roads-1918-raster'],['evidence','welcome-census-record-focus-line'],['public-safety','external-deflock-alpr-count']]){

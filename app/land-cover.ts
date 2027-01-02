@@ -69,7 +69,7 @@ export type LandCoverPoint = Readonly<{ lon: number; lat: number; state: "loadin
 const coordinate = (lon: number, lat: number) => `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(3)}°${lon >= 0 ? "E" : "W"}`;
 /** The dock's line: what the map is, and the class at the point clicked. */
 export function landCoverReading(point: LandCoverPoint | null): string {
-  if (!point) return "USGS NLCD 2021: land cover classified from Landsat at 30 m · click the map for the class at a point";
+  if (!point) return "What covered the ground in 2021, from satellite pictures. Click the map for the kind at a point. Source: USGS National Land Cover Database 2021, 30 m";
   const at = `At ${coordinate(point.lon, point.lat)}`;
   if (point.state === "loading") return `${at}: reading NLCD…`;
   if (point.state === "failed") return `${at}: MRLC did not answer; the map's colours are NLCD's own`;
@@ -80,9 +80,9 @@ export function landCoverReading(point: LandCoverPoint | null): string {
 export function landCoverKey(): MapKey {
   return Object.freeze({
     id: "nlcd-2021",
-    title: "NLCD 2021 land cover · 30 m",
+    title: "Land cover in 2021",
     items: Object.freeze(NLCD_CLASSES.map(entry => Object.freeze({ label: `${entry.code} ${entry.name}`, color: entry.color, shape: "area" as const }))),
-    note: "USGS National Land Cover Database, classified from 2021 Landsat imagery. A mapped class for each 30 m cell, not a field survey: single cells can be wrong, and field edges blur across cells.",
+    note: "Source: USGS National Land Cover Database 2021 (NLCD), from Landsat satellite pictures. A mapped class for each 30 m cell, not a field survey: single cells can be wrong, and field edges blur across cells.",
   });
 }
 
@@ -98,7 +98,7 @@ export function syncLandCover(map: MapLibreMap, on: boolean): void {
     return;
   }
   if (!map.getSource(LAND_COVER_SOURCE_ID)) map.addSource(LAND_COVER_SOURCE_ID, { type: "raster", tiles: [LAND_COVER_TILE_URL], tileSize: 512, minzoom: 4, maxzoom: 13,
-    attribution: "USGS NLCD 2021 · MRLC" } as never);
+    attribution: "USGS National Land Cover Database 2021 · MRLC" } as never);
   const before = map.getStyle().layers?.find(layer => (layer.id.startsWith("kfm-") || layer.id.startsWith("external-")) && layer.id !== "kfm-background"
     && !layer.id.startsWith(LAND_COVER_SOURCE_ID) && layer.type !== "raster" && layer.type !== "hillshade" && layer.type !== "background")?.id;
   if (!map.getLayer(LAND_COVER_LAYER_ID)) map.addLayer({ id: LAND_COVER_LAYER_ID, type: "raster", source: LAND_COVER_SOURCE_ID,

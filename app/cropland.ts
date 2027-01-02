@@ -129,7 +129,7 @@ const coordinate = (lon: number, lat: number) => `${Math.abs(lat).toFixed(3)}°$
 /** The dock's line: the year drawn, then the class at the point clicked. */
 export function cdlReading(year: number, point: CdlPoint | null, zoom: number): string {
   const scale = zoom < CDL_MIN_ZOOM ? " · zoom in to field scale to draw it" : "";
-  if (!point) return `USDA Cropland Data Layer ${year} · click the map for a classified crop or land cover${scale}`;
+  if (!point) return `Crops in ${year}, from satellite pictures. Click the map for the crop at a point${scale}. Source: USDA Cropland Data Layer ${year}`;
   const at = `At ${coordinate(point.lon, point.lat)}, ${point.year}`;
   if (point.state === "loading") return `${at}: reading CropScape…`;
   if (point.state === "failed") return `${at}: CropScape did not answer`;
@@ -139,9 +139,9 @@ export function cdlReading(year: number, point: CdlPoint | null, zoom: number): 
 export function cdlKey(year: number): MapKey {
   return Object.freeze({
     id: "usda-cdl",
-    title: `USDA Cropland Data Layer ${year} · CropScape`,
+    title: `Crops in ${year}`,
     items: Object.freeze(CDL_MAIN_CLASSES.map(entry => Object.freeze({ label: entry.name, color: entry.color, shape: "area" as const }))),
-    note: "Kansas's main classes in CropScape's colours; the CDL has over a hundred. Classified from satellite imagery each season and checked against USDA farm records: accurate for the main crops, less so for minor ones. Click a field for its class.",
+    note: "Source: USDA Cropland Data Layer, in its own CropScape colors. These are Kansas's main kinds; the full list has over a hundred. Classified from satellite imagery each season and checked against USDA farm records: accurate for the main crops, less so for minor ones. Click a field for its class.",
   });
 }
 

@@ -4920,6 +4920,15 @@ input[type="file"]:not(:disabled)::file-selector-button{cursor:pointer}
    buttons above it, the dates and the lesser tools behind "Dates" and "More", and nothing that runs off the side. */
 .event-plain-time { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .event-workspace .event-transport strong { font-weight: 500; font-size: 13px; color: #b8cfc0; }
+.event-map-story { display: block; margin-bottom: 2px; color: #ffd9a8; font-size: 13px; font-weight: 700; }
+.event-place-mark { padding-left: 11px; color: #fff; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #04191e, 0 0 3px #04191e, 0 1px 6px #04191e; }
+.event-place-mark[hidden] { display: none; }
+.event-place-mark::before { content: ""; position: absolute; left: -5px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border: 2px solid #04191e; border-radius: 50%; background: #fff; }
+.event-workspace .event-map-toolbar button:is([aria-pressed=true], [aria-expanded=true]):is(*, :hover:not(:disabled)) { background: #b3e5c7; color: #0b2726; }
+.event-workspace .event-error { font-size: 14px; } .event-workspace .event-error a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.event-error-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.event-workspace .event-error-choices button { margin: 0; min-height: 44px; }
+.event-workspace .event-intro > button { min-height: 44px; align-items: center; } .event-workspace .event-intro-close { position: absolute; top: 8px; right: 8px; width: 44px; margin: 0; justify-content: center; font-size: 18px; }
 .event-phone-only { display: none; }
 @media (max-width: 720px) {
   .event-workspace .event-phone-only { display: inline-flex; align-items: center; }
@@ -4928,7 +4937,7 @@ input[type="file"]:not(:disabled)::file-selector-button{cursor:pointer}
   .event-workspace:not([data-phone-dates=true]) :is(.event-with-dates, .event-record-range), .event-workspace:not([data-phone-dates=true]) > .event-query { display: none; }
   .event-workspace .event-map-toolbar { flex-wrap: wrap; overflow: visible; padding: 6px 12px; }
   .event-map-toolbar > span { display: none; }
-  .event-workspace .event-map-toolbar button { flex: 1 1 auto; justify-content: center; padding-inline: 10px; }
+  .event-workspace .event-map-toolbar button { flex: 1 1 auto; justify-content: center; padding-inline: 7px; }
   .event-workspace .event-query { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: visible; padding: 10px 12px; }
   .event-workspace .event-query label:first-child, .event-workspace .event-query .event-primary { grid-column: 1 / -1; }
   .event-workspace .event-query :is(input, select) { width: 100%; max-width: none; min-width: 0; box-sizing: border-box; }

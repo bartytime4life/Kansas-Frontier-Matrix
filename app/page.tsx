@@ -82,7 +82,10 @@ import { AVIATION_RESEARCH_SOURCE } from "./aviation-research";
 import { SatelliteProductControl } from "./satellite-product-control";
 import { ExplorerGuide, type ExplorerGuideAction } from "./explorer-guide";
 import { SiteMenu } from "./site-menu";
-import { asksForWelcome, hasExplorerDestination } from "./explorer-startup";
+import { asksForWelcome, hasExplorerDestination, opensOnDrought } from "./explorer-startup";
+import { droughtSentence, startingMapDates, startingMapKeys, startingMapName } from "./map-opening";
+import { BackgroundNotice, MapOpeningKey } from "./map-opening-key";
+import { isBasemapWarning } from "./basemap-health";
 import { WelcomeFeatureGuide } from "./living-welcome/FeatureGuide.jsx";
 import { MapStart } from "./map-start";
 import "./living-welcome/welcome.css";
@@ -1877,6 +1880,8 @@ export default function Home() {
   // The county picked in the Drought Monitor's county list, by GEOID.
   const [droughtCounty, setDroughtCounty] = useState<string | null>(null);
   const droughtCountiesAskedRef = useRef(false);
+  // The starting map whose key the visitor closed; another map, or the same one opened again, shows its key.
+  const [closedOpeningKey, setClosedOpeningKey] = useState<TopicId | null>(null);
   const [droughtPlaying, setDroughtPlaying] = useState(false);
   // A change view: the week shown against 4 or 12 weeks before it, or 0 for the categories.
   const [droughtChange, setDroughtChange] = useState<DroughtChangeWeeks>(0);
@@ -6614,6 +6619,7 @@ export default function Home() {
       const center: [number, number] = centerParam?.length === 2 && centerParam.every(Number.isFinite)
         ? [clamp(centerParam[0], restoringGlobe ? -180 : -104.8, restoringGlobe ? 180 : -92), clamp(centerParam[1], restoringGlobe ? -85 : 34.8, restoringGlobe ? 85 : 42.2)]
         : KANSAS_VIEW.center;
+      const savedLayers = readContextPreference(OFFICIAL_CONTEXT_SOURCES);
       const restoredView: ViewState = {
         center,
         zoom: clamp(parseNumber(params.get("z"), KANSAS_VIEW.zoom), restoringGlobe ? 0 : 4, TERRAIN_DETAIL_MAX_ZOOM),
@@ -6621,7 +6627,10 @@ export default function Home() {
         pitch: clamp(parseNumber(params.get("p"), KANSAS_VIEW.pitch), 0, 85),
       };
       // An address with no place of its own opens on the whole state, whatever the screen.
-      if (!params.has("c") && !params.has("z") && !restoringGlobe) restoredView.zoom = wholeKansasZoom();
+      if (!params.has("c") && !params.has("z") && !restoringGlobe) {
+        restoredView.zoom = wholeKansasZoom();
+        if (opensOnDrought(params, savedLayers)) restoredView.center = [-98.38, 38.3]; // room below Kansas for the key
+      }
       const restoredCameraRedaction = params.get("privacy") === "location-camera-redacted";
       locationDerivedViewRef.current = restoredCameraRedaction;
       setLocationCameraRedacted(restoredCameraRedaction);
@@ -6665,7 +6674,7 @@ export default function Home() {
       opacityRef.current = nextOpacity;
       setOpacity(nextOpacity);
       const knownOfficialIds = new Set<OfficialContextId>(OFFICIAL_CONTEXT_SOURCES.map((source) => source.id));
-      const preferredIds = openingContextIds(params, readContextPreference(OFFICIAL_CONTEXT_SOURCES), restoredTopic);
+      const preferredIds = openingContextIds(params, savedLayers, restoredTopic);
       const restoredOfficialIds = preferredIds?.filter((id): id is OfficialContextId => knownOfficialIds.has(id as OfficialContextId)) ?? [];
       const nextOfficialVisibility = preferredIds !== null
         ? Object.fromEntries(OFFICIAL_CONTEXT_SOURCES.map((source) => [source.id, restoredOfficialIds.includes(source.id)])) as Record<OfficialContextId, boolean>
@@ -6693,8 +6702,10 @@ export default function Home() {
       setOutlookDay((restoredOutlook === 1 || restoredOutlook === 2 || restoredOutlook === 3) && restoredTopic !== "all" && categoryMap(restoredTopic)?.tools?.includes("outlook") ? restoredOutlook : null);
       const restoredReports = params.get("reports");
       setReportsDay((restoredReports === "today" || restoredReports === "yesterday") && restoredTopic !== "all" && categoryMap(restoredTopic)?.tools?.includes("reports") ? restoredReports : null);
-      const restoredDrought = params.get("drought");
-      const droughtOffered = restoredTopic !== "all" && Boolean(categoryMap(restoredTopic)?.tools?.includes("drought"));
+      // With nothing saved and nothing named in the address, the map opens on this week's drought.
+      const restoredDrought = opensOnDrought(params, savedLayers) ? "newest" : params.get("drought");
+      // The Drought Monitor is drawn by itself, or on a topic's map that offers it.
+      const droughtOffered = restoredTopic === "all" || Boolean(categoryMap(restoredTopic)?.tools?.includes("drought"));
       const restoredDroughtOn = droughtOffered && (restoredDrought === "newest" || isUsdmDate(restoredDrought));
       const restoredDroughtComparison = restoredDroughtOn ? readDroughtComparison(params.get("droughtCompare")) : DEFAULT_DROUGHT_COMPARISON;
       setDroughtOn(restoredDroughtOn);
@@ -11574,6 +11585,7 @@ export default function Home() {
     // A new key unmounts their old owners (cleanup/abort) before fresh owners
     // mount with their layers off. This also handles reopening the same look.
     setCategoryMapSession(session => session + 1);
+    setClosedOpeningKey(null);
     setCropSelected(false);
     setReviewedWaterSelected(false);
     setReviewedWeatherSelected(false);
@@ -11826,17 +11838,29 @@ export default function Home() {
     mapRef.current?.flyTo({ center: [center[0], center[1]], zoom: categoryMode === "globe" ? Math.min(zoom, 3.2) : zoom, bearing: categoryMode === "2d" ? 0 : bearing, pitch: categoryMode === "terrain" ? Math.max(pitch, 45) : 0, duration: motionDuration(1200), essential: false });
     announce(`${activeCategoryMap.name} view reset`);
   };
+  // A touch south of the middle, so the key below never stands on the state.
+  const wholeStateView = () => ({ center: [-98.38, 38.3] as [number, number], zoom: Math.min(6.2, wholeKansasZoom()) });
+  // The Drought starting button: this week's map, its key and its date, over the map already open.
+  const openStartingDrought = () => {
+    markExplorerNavigation();
+    showDrought(true);
+    mapRef.current?.easeTo({ ...wholeStateView(), duration: motionDuration(1200), essential: false });
+  };
+  const closeStartingDrought = () => {
+    markExplorerNavigation();
+    showDrought(false);
+    announce("The drought map is off");
+  };
   const runWelcomeSearch = (query: string) => {
     // Drought is a weekly map on Agriculture & soils, whose own opening picture is crops.
     if (/^droughts?( map| monitor)?$/i.test(query.trim())) {
       runWelcomeMap("agriculture");
       showDrought(true);
-      // The crop picture steps aside. Where there is room, the tools show the week and what its colors mean.
+      // The crop picture steps aside. The week and what its colors mean stand below the map, not in the tools over it.
       showCrops(false);
-      setCategoryDockHidden(isCompact);
       // The crop map has just set off for one field area. Drought is statewide, so replace that flight,
       // or before the map starts, the first view it will open on.
-      const statewide = { center: [-98.38, 38.5] as [number, number], zoom: Math.min(6.2, wholeKansasZoom()) };
+      const statewide = wholeStateView();
       if (mapRef.current) mapRef.current.easeTo({ ...statewide, duration: motionDuration(1200), essential: false });
       else if (pendingViewRef.current) pendingViewRef.current = { ...pendingViewRef.current, ...statewide };
       return;
@@ -11866,6 +11890,24 @@ export default function Home() {
   const currentMapKeys = withElevationKey([...(quakeRecordOn && quakeRecord ? [earthquakeRecordKey(quakeRecord.endYear)] : []), ...(shownOutlook ? [spcOutlookKey(shownOutlook.day, shownOutlook.product)] : []), ...(shownReports ? [stormReportsKey(shownReports.day)] : []), ...(floodOn && officialVisibility["noaa-nwps-gauges"] ? [floodKey()] : []), ...(floraOn && floraState !== "failed" ? [floraKey(floraYear)] : []), ...(faunaOn && faunaState !== "failed" ? [faunaKey(faunaYear)] : []), ...(landCoverOn ? [landCoverKey()] : []), ...(cropsOn ? [cdlKey(cropsYear)] : []), ...(cropsOn && cropHistory?.data ? [cropHistoryKey()] : []), ...(shownLegislature ? [legislatureKey(shownLegislature.chamber)] : []), ...(tornadoOn && tornadoRecord ? [tornadoKey(tornadoRecord, tornadoFilter)] : []), ...(popChangeOn && popChangeCollection ? [populationChangeKey()] : []), ...(wellsOn ? [wellLevelsKey()] : []), ...(surfaceData ? [surfaceKey()] : []), ...(femaOn && femaRecord && femaCounts ? [femaKey(femaClassList, femaFilter, femaRecord.firstYear, femaRecord.lastYear)] : []), ...(shownDrought ? [shownDroughtChange ? droughtChangeKey(shownDroughtChange.weeks, shownDroughtChange.from, shownDroughtChange.to) : droughtKey(shownDrought.date)] : []), ...withReviewedKey(withCivicKey(mapKeysFor(mapKeySources, id => Boolean(effectiveOfficialVisibility[id as OfficialContextId])), effectiveOfficialVisibility[CIVIC_ID] && officialStates[CIVIC_ID] === "ready" ? (officialPayloads[CIVIC_ID]?.data.features ?? []).map(feature => Number(feature.properties?.district)) : [], civicFrameCongress), reviewedData ? reviewedSource : null)],
               basemap === "relief" ? reliefElevationKey(RELIEF_RAMP) : basemap === "aviation-chart" ? chartElevationKey(AVIATION_TINT_BANDS) : null);
 
+  // The starting maps keep their key and date in view while their tools are closed.
+  const startingTopic = categoryMapOnScreen && startingMapName(categoryMapOnScreen.topic) && !(welcomeTopics.length > 1) ? categoryMapOnScreen.topic : null;
+  const openingKeyTitle = droughtOn ? droughtWeek ? "Drought" : "Drought this week" : startingTopic ? startingMapName(startingTopic) : null;
+  // One slow outside source must not hide a map that is already drawn: after a few seconds the cover lifts
+  // and the line at the bottom says the rest is still loading.
+  const [loadingSeenThrough, setLoadingSeenThrough] = useState(false);
+  const drawnButWaiting = runtime.kind === "loading" && styleReady && !terrainStartupLoading;
+  useEffect(() => {
+    if (!drawnButWaiting) return;
+    const timer = window.setTimeout(() => setLoadingSeenThrough(true), 4000);
+    return () => { window.clearTimeout(timer); setLoadingSeenThrough(false); };
+  }, [drawnButWaiting]);
+  const openingKeyShown = Boolean(openingKeyTitle) && !showCategoryDock && guideOpen === false && primaryWorkspace === "map" && !undergroundOpen && !measureMode && !cropsOn
+    && !liveDockVisible && !glmFlashesEnabled && !timelineOpen && !(isCompact && (leftOpen || rightOpen || qwenOpen || mapUtilityOpen))
+    && (runtime.kind === "ready" || runtime.kind === "degraded" || loadingSeenThrough) && (droughtOn || startingTopic !== closedOpeningKey);
+  const startingSources = (startingTopic && !droughtOn ? activeCategoryMap?.starters ?? [] : []).filter(id => officialVisibility[id]).map(id => OFFICIAL_CONTEXT_BY_ID[id]);
+
+  const backgroundMissing = runtime.kind === "degraded" && isBasemapWarning(runtime.message);
   const mapRepresentationControls = () => <>
               <button type="button" data-map-panel="underground" aria-label="Underground Logs & sections" title="Underground Logs & sections" aria-pressed={undergroundOpen} data-active={undergroundOpen} onClick={toggleUnderground}><b>Underground</b><span className="sr-only">Logs &amp; sections</span></button>
               <button type="button" aria-pressed={!undergroundOpen && !(mapUtilityOpen && mapUtilityView === "compare") && projection === "mercator" && scenePreset !== "elevation-3d"} data-active={!undergroundOpen && !(mapUtilityOpen && mapUtilityView === "compare") && projection === "mercator" && scenePreset !== "elevation-3d"} onClick={() => chooseMapMenuRepresentation("2d")}><b>2D</b><span>Map</span></button>
@@ -11987,7 +12029,7 @@ export default function Home() {
           </div>
           {welcomeTopics.includes("fauna") && <span className="map-topic-fauna-reading" role="status" data-state={!faunaOn ? "off" : faunaState}>GBIF record year {faunaYear} · {!faunaOn ? "layer off" : faunaState === "loading" ? "loading tiles" : faunaState === "failed" ? "unavailable · hidden" : faunaState === "outside" ? "outside Kansas coverage" : faunaState === "waiting" ? "awaiting tiles" : "tiles settled"}</span>}
         </div> : primaryWorkspace === "map" ? categoryMapOnScreen ? <WelcomeFeatureGuide hint={{ title: categoryMapOnScreen.name, text: categoryMapOnScreen.tip }} />
-          : <MapStart fresh={guideOpen === false && selectedMapLayerCount === 0 && !leftOpen && !rightOpen && !qwenOpen && !mapUtilityOpen && !undergroundOpen} onChoose={topic => topic === "drought" ? runWelcomeSearch("drought") : runWelcomeMap(topic)} /> : null}
+          : <MapStart fresh={guideOpen === false && selectedMapLayerCount === 0 && !leftOpen && !rightOpen && !qwenOpen && !mapUtilityOpen && !undergroundOpen} drought={droughtOn} onChoose={topic => topic === "drought" ? openStartingDrought() : runWelcomeMap(topic)} /> : null}
       </header>
 
       {primaryWorkspace !== "map" && workspaceSnapshot && <ReportStoryWorkspaces
@@ -13013,7 +13055,7 @@ export default function Home() {
             pickingEnabled={() => !measureModeRef.current && !aviationPickingRef.current && !undergroundOpenRef.current} />
           {buildYearCurrent && officialVisibility["nws-forecast-wind"] && temporalQuery.frame === OFFICIAL_CONTEXT_PRESENT_FRAME && <output className="wind-arrow-map-badge" data-state={windArrowState} aria-live="polite"><strong>OPEN-METEO · GFS WIND FLOW</strong><span>{windArrowState === "READY" && windArrowFrame ? `10 m forecast · valid ${windArrowFrame.validTimeUtc.replace("T", " ").slice(0, 16)} UTC · ${windArrowFrame.samples.length} grid points` : windArrowState === "ERROR" ? "Forecast unavailable · flow hidden" : "Loading forecast wind flow…"}</span></output>}
           {runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0 && <EarthEngineRasterFallback manifests={earthEngineContext.manifests} display={earthEngineDisplay} onOpenLayers={openEarthEngineLayers} />}
-          {(runtime.kind === "loading" || runtime.kind === "error") && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
+          {((runtime.kind === "loading" && !loadingSeenThrough) || runtime.kind === "error") && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
             <span className="runtime-spinner" aria-hidden="true" />
             <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : "The map can’t open here"}</strong>
             <p>{terrainStartupLoading ? "Waiting for USGS 3DEP elevation tiles…" : runtime.message}</p>
@@ -13023,7 +13065,20 @@ export default function Home() {
             }}>Use Mapzen display terrain</button>}
             {runtime.kind === "error" && <button type="button" onClick={() => window.location.reload()}>Reload map</button>}
           </div>}
-          {runtime.kind === "degraded" && <div className="runtime-degraded-banner" role="status" aria-live="polite"><strong>Part of the map is missing</strong><span>{runtime.message}</span></div>}
+          {openingKeyShown && openingKeyTitle && <MapOpeningKey key={openingKeyTitle} title={openingKeyTitle}
+            dates={droughtOn ? shownDrought ? [usdmDateLabel(shownDrought.date)] : [] : startingMapDates(startingTopic!, {
+              radar: effectiveOfficialVisibility["nws-radar"] ? noaaRadarFrameTime : null, alerts: officialPayloads["nws-alerts"]?.retrievedAt, gauges: streamflowBundle ? streamflowFrameTime : null })}
+            reading={droughtOn ? shownDrought ? droughtSentence(droughtSeriesShares(shownDrought.date) ?? shownDrought.kansas, !droughtSeriesShares(shownDrought.date)) : "Loading this week's drought map…"
+              : startingTopic === "transport" && view.zoom < 9 ? "Zoom in to see the roads and railroads." : null}
+            keys={droughtOn ? currentMapKeys : [...startingMapKeys(startingTopic!), ...currentMapKeys]}
+            legend={!droughtOn && effectiveOfficialVisibility["nws-radar"] && noaaRadarFrameTime ? { src: NOAA_RADAR_LEGEND_URL, alt: "NOAA radar color bar, from light to heavy rain", text: "Radar colors, light rain to heavy" } : undefined}
+            sources={[...(droughtOn ? [{ name: "U.S. Drought Monitor", url: USDM_PAGE }] : []), ...startingSources.map(source => ({ name: source.organization, url: source.sourceUrl }))].filter((source, i, all) => all.findIndex(other => other.name === source.name) === i)}
+            failed={droughtOn && droughtId !== null && droughtFailed === droughtId && !shownDrought ? "The drought map can't load right now." : null}
+            onRetry={() => setDroughtFailed(null)}
+            offLabel={droughtOn ? "Turn off" : "Hide key"}
+            onOff={() => { if (droughtOn) closeStartingDrought(); else setClosedOpeningKey(startingTopic); document.querySelector<HTMLElement>("#map-canvas")?.focus({ preventScroll: true }); }}
+            onTools={droughtOn ? () => revealCategoryTool("agriculture", "drought") : categoryMapOnScreen ? () => setCategoryDockHidden(false) : undefined} />}
+          {runtime.kind === "degraded" && !backgroundMissing && <div className="runtime-degraded-banner" role="status" aria-live="polite"><strong>Part of the map is missing</strong><span>{runtime.message}</span></div>}
           {!buildYearCurrent && <div className="build-year-warning" role="status" aria-live="assertive"><strong>Current layers paused</strong><span>This site was built for {OFFICIAL_CONTEXT_PRESENT_FRAME}. Rebuild it for the current UTC year before displaying live sources.</span></div>}
           {temporalNoData.length > 0 && <div className="no-time-data" role="status"><strong>No compatible record for {temporalScopeLabel} in {temporalNoData.map((layer) => layer.title).join(", ")}</strong><span>Other active layers remain visible; choose an available frame or change the sweep semantics.</span></div>}
 
@@ -13844,13 +13899,14 @@ export default function Home() {
         </section>
 
         <footer className="status-bar" data-terrain={runtime.kind !== "unsupported" && scenePreset === "elevation-3d"} aria-label="Map status">
-          <span><b>{categoryMapOnScreen?.name ?? activeAtlasView?.title ?? "Kansas Overview"}</b> · {selected?.properties.title ?? "Kansas statewide"}{projection !== "globe" && styleReady && <ViewTallyStatus layers={viewTallyLayers} mapRef={mapRef} />}</span>
+          <span><b>{categoryMapOnScreen?.name ?? (droughtOn && runtime.kind !== "unsupported" ? "Drought" : activeAtlasView?.title) ?? "Kansas Overview"}</b> · {selected?.properties.title ?? "Kansas statewide"}{projection !== "globe" && styleReady && <ViewTallyStatus layers={viewTallyLayers} mapRef={mapRef} />}</span>
           {runtime.kind !== "unsupported" && scenePreset === "elevation-3d" ? <output className="status-terrain-readout" data-state={terrainState === "ERROR" ? "error" : terrainState !== "READY" ? "loading" : terrainElevationUnavailable ? "unavailable" : terrainElevationReading ? "sample" : "idle"} aria-live="off">
             <em>DEM · {(terrainElevationReading?.provider ?? terrainProvider) === "usgs-3dep" ? "USGS 3DEP" : "MAPZEN"}</em>
             <strong>{terrainState === "ERROR" ? "Unavailable" : terrainState !== "READY" ? "Loading elevation" : terrainElevationReading ? `${terrainElevationReading.feet.toFixed(0)} ft` : terrainElevationUnavailable ? "No sample here" : "Hover for height"}</strong>
             <small>{terrainElevationReading ? `${terrainElevationReading.meters.toFixed(0)} m source height · ${verticalExaggeration.toFixed(1)}× display` : terrainElevationUnavailable ? "No loaded DEM tile at pointer" : "Source DEM height below pointer"}</small>
           </output> : <span>{mapRepresentationLabel}</span>}
-          <span>{runtime.kind === "unsupported" ? "This browser can’t draw the map" : "Map ready"}</span>
+          <span>{runtime.kind === "unsupported" ? "This browser can’t draw the map" : backgroundMissing ? "Background map incomplete" : runtime.kind === "loading" ? "Still loading part of the map" : "Map ready"}</span>
+          {backgroundMissing && <BackgroundNotice message={runtime.message} />}
         </footer>
       </main>
 

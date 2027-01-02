@@ -240,7 +240,7 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
 
 test('Kansas Sky basemap warning lifecycle records first failure and preserves real failures across resizing', {timeout:120000}, async t=>{
   const b=await browser(t),p=await pageSession(b,{width:1440,height:900,touch:false,motion:'no-preference',basemapTrace:true});
-  const warning=`[...document.querySelectorAll('.runtime-degraded-banner')].some(e=>/basemap tiles are unavailable|basemap source reported an error/i.test(e.textContent))`;
+  const warning=`/Background map incomplete/.test(document.querySelector('.status-bar')?.textContent??'')`;
   const snapshot=()=>p.evaluate(`({fixture:'SYNTHETIC',trace:window.__kfmBasemapTrace?.snapshot()??null,style:{name:window.__skyMap?.getStyle()?.name??null,loaded:window.__skyMap?.isStyleLoaded()??false,relief:!!window.__skyMap?.getSource('basemap-relief-dem'),fixtureBackground:!!window.__skyMap?.getLayer('layout-test-background')},selected:document.querySelector('select[aria-label="Appearance basemap"]')?.value??null,banners:[...document.querySelectorAll('.runtime-degraded-banner')].map(e=>e.textContent),errors:window.__skyErrors??[]})`);
   b.checks.unshift(async()=>{
     const state=await snapshot();

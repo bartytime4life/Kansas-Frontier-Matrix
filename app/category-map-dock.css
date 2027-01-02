@@ -43,6 +43,8 @@
 /* Keep the card above the mobile action rail; short screens scroll the card. */
 /* On phones the dock stops 72px below the map top, so its header and close stay clear of the map information button. */
 @media(max-width:760px){.category-map-dock{left:72px;right:8px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-height:min(var(--category-dock-height-ceiling,100%),calc(100% - 152px - env(safe-area-inset-bottom,0px)))}.category-map-dock-lede{display:none}}
+/* On a tall phone the dock also stays below the middle of Kansas; its tools scroll inside it. */
+@media(max-width:760px) and (min-height:640px){.category-map-dock:not([data-topic=terrain]){max-height:min(var(--category-dock-height-ceiling,100%),38%)}}
 
 /* The Layers panel's topic guide shows the category's map look with the same sketch. */
 .topic-guide .topic-map-look{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:8px 0;padding:10px;border:1px solid #d8c58f44;border-radius:10px;background:#0a2533}
@@ -300,3 +302,44 @@
 .field-tool th,.field-tool td { padding:.25rem .1rem; text-align:right; border-bottom:1px solid #3e5c50; }
 .field-tool meter { width:100%; max-width:6rem; }
 .field-tool :focus-visible { outline:2px solid #f2cc72; outline-offset:2px; }
+
+/* The open map's key and date, along the map's lower edge: below Kansas and beside the time button, never over the middle of the state. */
+.map-opening-key{position:absolute;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-sizing:border-box;width:min(680px,calc(100% - 190px));max-height:34%;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;padding:8px 12px 9px;border:1px solid #d8c58f55;border-radius:12px;background:#07171af2;box-shadow:0 10px 26px #0006;color:#e6eff2}
+.map-opening-key header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.map-opening-key header>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
+.map-opening-key header strong{font-size:16px;color:#f1e6c2}
+.map-opening-key header span{font-size:13px;color:#cfe2ea;font-variant-numeric:tabular-nums}
+.map-opening-key header>button{flex:none}
+.map-opening-key footer{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+/* A full-size target that takes no more height than the line it sits on. */
+.map-opening-key footer button{flex:none;margin-block:-9px -6px;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.map-opening-key button{min-height:44px;padding:0 13px;border:1px solid #d8c58f88;border-radius:8px;background:#0a2d3d;color:#f1e6c2;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.map-opening-key button:hover{background:#12404f}
+.map-opening-key :focus-visible{outline:2px solid #f1e6c2;outline-offset:2px}
+.map-opening-key p{margin:0;font-size:14px;line-height:1.35}
+.map-opening-key p button{margin-left:10px}
+.map-opening-key small{font-size:12px;color:#b6ccd5}
+.map-opening-key small a{color:#a8dcec}
+.map-opening-key-scale{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.map-opening-key-scale i{display:block;height:12px;border-radius:2px;box-shadow:inset 0 0 0 1px #ffffff40}
+.map-opening-key-scale span{display:block;margin-top:3px;font-size:12px;line-height:1.2;color:#e4edf0}
+.map-opening-key-list>div{display:flex;flex-wrap:wrap;gap:6px 22px}
+.map-opening-key-list .category-map-dock-key{gap:3px}
+.map-opening-key-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}
+.map-opening-key-legend img{max-width:100%;height:auto;background:#f4f4f4;border-radius:2px}
+/* Above the phone's row of buttons, and beside the time button. */
+@media(max-width:760px){
+  .map-opening-key{left:72px;right:8px;width:auto;transform:none;bottom:calc(80px + env(safe-area-inset-bottom,0px));gap:5px;padding:7px 9px}
+  .map-opening-key header{align-items:flex-start}
+  .map-opening-key header>div:first-child{display:grid;gap:1px}
+  .map-opening-key header strong{font-size:15px}
+  .map-opening-key-scale{grid-template-columns:repeat(5,minmax(min-content,1fr))}
+  .map-opening-key-scale span{font-size:11px}
+  .map-opening-key-list .category-map-dock-key>small{display:none}
+  .map-stage:has(.map-opening-key) .maplibregl-ctrl-scale{visibility:hidden}
+}
+/* A short message waits at the top while the key is open, so neither covers the other. */
+.site-root:has(.map-opening-key) .toast{top:calc(var(--topbar) + 14px);bottom:auto}
+/* A missing background: one line in the status bar, off the map. */
+.status-bar{position:relative}
+.status-bar>.background-notice.background-notice{position:absolute;inset:0;display:flex;justify-content:center;border:0;background:#1d2a22;color:#f1e6c2;font-size:12px}

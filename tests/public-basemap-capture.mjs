@@ -112,8 +112,8 @@ export async function capture() {
       const sky = document.querySelector('.kansas-sky');
       const drawn = sky?.textContent.match(/([\d,]+) aircraft drawn/);
       const warnings = [...document.querySelectorAll('.runtime-degraded-banner')].map(element =>
-        /basemap tiles are unavailable/i.test(element.textContent) ? 'TILES_UNAVAILABLE'
-          : /basemap source reported an error/i.test(element.textContent) ? 'SOURCE_ERROR' : 'OTHER_DEGRADED');
+        /background map didn.t load/i.test(element.textContent) ? 'TILES_UNAVAILABLE'
+          : /source of the background map/i.test(element.textContent) ? 'SOURCE_ERROR' : 'OTHER_DEGRADED');
       return {
         trace: window.__kfmBasemapTrace?.snapshot() ?? null,
         ui: { viewport: [innerWidth, innerHeight],
