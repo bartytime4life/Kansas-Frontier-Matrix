@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
+import { trapEntrance } from "../../server/trap-trail.mjs";
 import "../about/about.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function PrivacyPage() {
       <section className="about-section"><h2>Maps and other websites</h2><p>Map pictures and some live readings come from other websites. They, and the company that hosts this site, can see your internet address and which map area was asked for. Their own privacy rules apply.</p></section>
       <section className="about-section"><h2>Your location</h2><p>The map asks before it uses your location. You can say no and pick a place yourself.</p></section>
       <section className="about-section"><h2>Ask KFM</h2><p>Your question, and the page or map details it needs, are sent to an online service that writes the answer. A temporary cookie keeps your questions apart from other visitors&apos; questions. Please don&apos;t include personal details.</p></section>
+      {trapEntrance() && <section className="about-section"><h2>Watching for break-in tools</h2><p>This site has hidden addresses that no visitor is shown. If something opens one, the site writes down the time, the internet address it came from and how far it went, and nothing that was typed or sent. Nobody is blocked by it.</p></section>}
       <section className="about-section"><h2>How long things are kept</h2><p>The hosting company decides how long it keeps its security and visit logs, so we can&apos;t promise a fixed time or an immediate deletion. To ask what is held about you, or to have it corrected or deleted, write to the address above. Your email goes through your own email provider and ours.</p></section>
     </main>
   </div>;

@@ -22,7 +22,7 @@
 This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates in labels come from filenames. An undated title can also describe an older build. Check each document’s scope before following a procedure.
 
 <details>
-<summary>Hosted application and access (23)</summary>
+<summary>Hosted application and access (24)</summary>
 
 - [Site feature connection action map](SITE_FEATURE_CONNECTION_ACTION_MAP.md)
 - [Site preservation](SITE_PRESERVATION.md)
@@ -45,6 +45,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Site security review · 2026-12-12](site-security-review-2026-12-12.md)
 - [Site synchronization · 2026-10-06](site-synchronization-2026-10-06.md)
 - [Site synchronization · 2026-10-09](site-synchronization-2026-10-09.md)
+- [Trap trail](trap-trail.md)
 
 </details>
 
