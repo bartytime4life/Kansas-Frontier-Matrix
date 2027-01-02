@@ -64,7 +64,9 @@ The first screen offers eight kinds of work: farmer, engineer, scientist, econom
 
 ## The card
 
-One large figure, one or two sentences with the date, the county's whole record as a line, the source, and three buttons: See the county, Compare, Save or share. `app/arrive/answers.ts` writes all of it from the records. Compare takes a second county from the search box or from a tap on the land. Save keeps the county in My places, in this browser. Share sends the address.
+Before a topic is chosen the card opens on the one fact that sets the county apart, the same as on its own page (`docs/county-facts.md`), then says what is in force and the temperature there now. Two counties are compared by temperature, or by their facts when an airport nearby is silent. The chosen county is lit as one warm shape with a broad border, and the rest of the land goes quiet; under a topic's colors only the rest goes quiet, so a color keeps its meaning.
+
+With a topic: one large figure, one or two sentences with the date, the county's whole record as a line, the source, and three buttons: See the county, Compare, Save or share. `app/arrive/answers.ts` writes all of it from the records. Compare takes a second county from the search box or from a tap on the land. Save keeps the county in My places, in this browser. Share sends the address.
 
 ## Playing the years
 

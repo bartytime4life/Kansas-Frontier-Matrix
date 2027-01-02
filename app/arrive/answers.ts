@@ -6,7 +6,7 @@ import { madeOf, waterWords, type CutLog } from "./cuts";
 import type { LiveMap } from "./live";
 import { LOOKS, sourceIn, type Table, type TopicId } from "./topics";
 
-export type Answer = Readonly<{ lead: string; unit: string; text: string; source: string; href: string; /** For comparing two counties, where that makes sense. */ value: number | null }>;
+export type Answer = Readonly<{ lead: string; unit: string; text: string; source: string; href: string; /** For comparing two counties, where that makes sense. */ value: number | null; /** What is happening there right now, said after the county's own fact. */ also?: string }>;
 export type Era = Readonly<{ name: string; fips: string | null; start: string; end: string; path: string }>;
 export type Facts = Readonly<{
   topic: TopicId | null; shown: string; table: Table | null; at: number; live: LiveMap | null; liveDay: string | null;
@@ -71,6 +71,15 @@ export function answerFor(fips: string, facts: Facts): Answer {
   }
   const alerts = facts.warnings.length ? `In force: ${facts.warnings.join(", ")}.` : topic === "weather" && facts.alertsKnown ? "No weather alert names this county." : "";
   return { ...own, lead: near ? `${near.degrees}°` : "No reading", unit: near ? facts.stale ? "at the last report" : "now" : "", text: [near ? `At the ${near.place} airport at ${kansasTime(Date.parse(near.observedAt))}.`.concat(topic === "weather" && facts.wind ? ` Wind ${facts.wind}.` : "") : "No airport near enough has reported a temperature.", alerts].filter(Boolean).join(" "), ...sourceOf(facts) };
+}
+
+/** The one fact that sets a county apart, as on its own page (app/county-arrival.generated.json, docs/county-facts.md). */
+export type Standout = Readonly<{ show: string; unit: string; sentence: string; kind: string; year?: number | string | null; source: Readonly<{ label: string; section?: string }> }>;
+/** The card before any topic is chosen: what sets the county apart, then what is happening there now. An alert comes before the temperature. */
+export function standoutFor(fact: Standout, slug: string, facts: Facts): Answer {
+  const { near, warnings, waiting, stale } = facts;
+  const also = waiting ? "" : [warnings.length ? `In force: ${warnings.join(", ")}.` : "", near ? `${stale ? "At the last report" : "Now"} ${near.degrees}° at the ${near.place} airport, ${kansasTime(Date.parse(near.observedAt))}.` : "No temperature from an airport nearby right now."].filter(Boolean).join(" ");
+  return { lead: fact.show, unit: fact.unit, text: fact.sentence, value: null, source: `${fact.source.label}${fact.kind === "rank" && fact.year ? `, ${fact.year}` : ""}`, href: `/counties/${slug}${fact.source.section ? `#${fact.source.section}` : ""}`, also };
 }
 
 /** Where the county stands among the others that year, and its share of Kansas. */
