@@ -30,9 +30,9 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568], [568, 320], [
     });
     assert.ok(menu.bottom - menu.top >= 44 && menu.left >= 0 && menu.top >= 0, 'a full touch target on the screen');
     assert.equal(sideways, false);
-    // Nine things to press and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
+    // Ten things to press (the short tour is one) and the kinds of work (eight buttons, or one list on a small screen), all of them on the screen, large enough and with nothing over them.
     const press = await page.evaluate(() => [...document.querySelectorAll('main :is(a, button, input, select)')].filter(node => node.getBoundingClientRect().width).map(node => { const { left, top, right, bottom } = node.getBoundingClientRect(), hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return { what: node.ariaLabel || node.textContent, good: left >= 0 && right <= innerWidth + 1 && top >= 0 && bottom <= innerHeight + 1 && bottom - top >= 44 && (node === hit || node.contains(hit)) }; }));
-    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 10 : 17, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
+    assert.equal(press.length, width < 360 || height < 560 || width <= 760 && height <= 640 ? 11 : 18, press.map(item => item.what).join()); assert.deepEqual(press.filter(item => !item.good), []);
     for (const other of others) assert.ok(other.left >= menu.right || other.right <= menu.left || other.top >= menu.bottom || other.bottom <= menu.top, `${other.what} is clear of the menu`);
   });
 }
