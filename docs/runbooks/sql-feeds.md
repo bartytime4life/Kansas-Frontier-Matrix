@@ -213,6 +213,12 @@ kept-file format and receipt key. A daily timer invokes each feed; its saved
 state determines whether any download is due. Provider throttling or a schema
 change stops the affected run and retains the previous completed version.
 
+`nps-places` also holds back a list that returns fewer than 75% of its saved
+Kansas records. The saved list stays loaded, the other lists still refresh, and
+the run fails with `NPS_LAYER_SHORT` and both counts. Each later run tries the
+held list again. If the provider shortened it on purpose, set
+`KFM_NPS_KEEP_SHARE` lower for one run; `0` turns the check off.
+
 Bulk feeds require **both** `--db observations.sqlite` and
 `--bulk-db bulk-sql/kfm-bulk.sqlite`, pointing to different files. Both databases need their own verified SQLite snapshots.
 The full-copy snapshot implementation still reads and verifies the entire file;

@@ -1,10 +1,12 @@
 """Recovery regressions: surviving schemas, resumable work and atomic revisions."""
 from contextlib import redirect_stdout
 import csv
+from datetime import datetime, timezone
 import gzip
 import importlib
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
 import unittest
@@ -407,6 +409,67 @@ class PreservedRecordTests(FeedCase):
         self.assertIsNone(row['prefix'])
         self.assertIsNone(row['acreage_of_property'])
         self.assertIsNone(row['external_link'])
+
+
+class NpsKeepSavedTests(FeedCase):
+    """nps-places keeps the saved copy of a layer that comes back much shorter than it was."""
+
+    def setUp(self):
+        super().setUp()
+        patch.dict('os.environ', {}).start()
+        self.addCleanup(patch.stopall)
+        os.environ.pop('KFM_NPS_KEEP_SHARE', None)
+        self.counts = dict.fromkeys(places.NPS_LAYERS, 4)
+        self.ctx.fetch = self.answer
+        self.day(4)
+
+    def day(self, day, month=11):
+        self.ctx.now = lambda: datetime(2026, month, day, 15, 0, tzinfo=timezone.utc)
+
+    def answer(self, url, **_):
+        name = next(n for n, (layer, _, _) in places.NPS_LAYERS.items() if url.startswith(layer + '/query'))
+        west = -98.0 - list(places.NPS_LAYERS).index(name) / 10   # layers never share bytes
+        features = [{'type': 'Feature', 'id': i, 'geometry': {'type': 'Point', 'coordinates': [west, 38.0 + i / 100]},
+                     'properties': {'OBJECTID': i}} for i in range(self.counts[name])]
+        return core.Fetched(url, json.dumps({'type': 'FeatureCollection', 'features': features}).encode(), None, None)
+
+    def rows(self, name):
+        return self.q(f'SELECT COUNT(*) FROM kfm_nps_{name}')[0][0]
+
+    def test_short_and_empty_layers_keep_the_saved_rows_and_the_others_still_load(self):
+        places.nps_places(self.ctx)
+        self.counts |= {'pois': 0, 'trails': 2, 'tracts': 5}
+        self.day(4, month=12)
+        with patch('tools.local_data.sql_spatial.refresh_after_feed') as refresh:
+            with self.assertRaisesRegex(core.FeedError, r'^NPS_LAYER_SHORT pois 0 of 4, trails 2 of 4$'):
+                places.nps_places(self.ctx)
+        refresh.assert_called_once_with(self.ctx, 'nps-places')
+        self.assertEqual([self.rows(n) for n in ('pois', 'trails', 'tracts')], [4, 4, 5])
+        held = [(n['layer'], n['saved_rows'], n['new_rows']) for n in self.logs if n['event'] == 'feed_layer_held']
+        self.assertEqual(held, [('pois', 4, 0), ('trails', 4, 2)])
+        # Only the held layers stay due, and they load once the provider restores them.
+        self.counts |= {'pois': 4, 'trails': 6}
+        summary = places.nps_places(self.ctx)
+        self.assertEqual((summary['unchanged'], summary['loaded'], len(summary['not_due'])), (['pois'], ['trails'], 5))
+        self.assertEqual(self.rows('trails'), 6)
+
+    def test_a_small_drop_loads(self):
+        places.nps_places(self.ctx)
+        self.counts['pois'] = 3   # exactly the share that is kept
+        self.day(4, month=12)
+        self.assertEqual(places.nps_places(self.ctx)['loaded'], ['pois'])
+        self.assertEqual(self.rows('pois'), 3)
+
+    def test_the_setting_turns_it_off_and_a_bad_one_stops_the_run(self):
+        places.nps_places(self.ctx)
+        self.counts['trails'] = 1
+        self.day(4, month=12)
+        for bad in ('most', '2', 'nan'):
+            with patch.dict('os.environ', KFM_NPS_KEEP_SHARE=bad), self.assertRaisesRegex(core.FeedError, 'NPS_KEEP_SHARE_INVALID'):
+                places.nps_places(self.ctx)
+        with patch.dict('os.environ', KFM_NPS_KEEP_SHARE='0'):
+            self.assertEqual(places.nps_places(self.ctx)['loaded'], ['trails'])
+        self.assertEqual(self.rows('trails'), 1)
 
 
 if __name__ == '__main__':

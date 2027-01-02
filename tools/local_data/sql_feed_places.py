@@ -137,6 +137,7 @@ import html
 import io
 import json
 import math
+import os
 from pathlib import Path
 import re
 import struct
@@ -1456,6 +1457,7 @@ NPS_TERMS = "https://www.nps.gov/aboutus/disclaimer.htm"
 NPS_LICENSE = "public domain (U.S. Government work, 17 U.S.C. 105)"
 NPS_CITATION = "National Park Service, NationalDatasets and Land Resources Division services"
 NPS_RECHECK_DAYS = 28
+NPS_KEEP_SHARE = 0.75   # a new list with less than this share of the saved Kansas records is not loaded
 NPS_ENVELOPE = ",".join(str(v) for v in KANSAS_BOX)
 NPS_SHARED = ["maplabel", "seasonal", "seasdesc", "isextant", "publicdisplay", "dataaccess", "accessnotes", "originator", "unitcode", "unitname",
               "unittype", "groupcode", "groupname", "regioncode", "createdate", "editdate", "mapmethod", "mapsource", "sourcedate", "xyaccuracy",
@@ -1524,7 +1526,29 @@ def _kept_features(features, code: str) -> tuple:
     return "".join(core.canonical(f) + "\n" for f in features).encode(), len(features)
 
 
+def _nps_keep_share() -> float:
+    """NPS_KEEP_SHARE, or the KFM_NPS_KEEP_SHARE environment setting (0 to 1). 0 turns the safeguard off."""
+    text = os.environ.get("KFM_NPS_KEEP_SHARE", "").strip()
+    try:
+        share = float(text) if text else NPS_KEEP_SHARE
+    except ValueError:
+        share = -1.0
+    if not 0 <= share <= 1:
+        raise FeedError("NPS_KEEP_SHARE_INVALID")
+    return share
+
+
+def _nps_saved_rows(db, name: str) -> int:
+    """Kansas records in the loaded version of a layer, 0 when none is loaded."""
+    return db.execute("SELECT COALESCE(SUM(imported_rows),0) FROM kfm_sql_sources WHERE source_id='nps-kansas-layers' "
+                      "AND state='complete' AND json_extract(receipt_json,'$.key')=?", (f"layer/{name}",)).fetchone()[0]
+
+
 def nps_places(ctx) -> dict:
+    """Each due layer. One that comes back much shorter than its saved copy is held: the saved copy stays loaded,
+    the other layers still refresh, and the run then fails with both counts, so the next run tries it again."""
+    share = _nps_keep_share()
+    held = []
     db = core.open_db(ctx)
     try:
         with core.pipeline_lock(ctx):
@@ -1540,6 +1564,11 @@ def nps_places(ctx) -> dict:
                       "spatialRel": "esriSpatialRelIntersects", "outFields": "*", "outSR": 4326, "orderByFields": "OBJECTID", "f": "geojson"}
             first, bodies, features = _arcgis_pages(ctx, layer_url, params, "NPS")
             features = [f for f in features if in_kansas(f.get("geometry"))]
+            saved = _nps_saved_rows(db, name)
+            if share and len(features) < saved * share:
+                ctx.note("feed_layer_held", feed="nps-places", layer=name, saved_rows=saved, new_rows=len(features), keep_share=share)
+                held.append(f"{name} {len(features)} of {saved}")
+                continue
             if not features:
                 if f"layer/{name}" in loaded_keys(db, "nps-kansas-layers"):
                     raise FeedError(f"NPS_LAYER_EMPTIED {name}")
@@ -1554,6 +1583,12 @@ def nps_places(ctx) -> dict:
                 summary["loaded" if result["state"] != "unchanged" else "unchanged"].append(name)
                 summary["rows"] += result["rows"]
             state = save_state(ctx, db, "nps-places", {**state, name: str(today)})
+        if held:
+            if summary["loaded"]:   # a failed run skips the spatial refresh that follows a good one
+                from tools.local_data import sql_spatial
+
+                sql_spatial.refresh_after_feed(ctx, "nps-places")
+            raise FeedError("NPS_LAYER_SHORT " + ", ".join(held))
         return summary
     finally:
         db.close()
