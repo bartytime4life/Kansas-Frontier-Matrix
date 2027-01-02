@@ -1,5 +1,6 @@
 // Draws public/field-lab/<tool>.webp, the finished pictures on the Field Lab's front screen, from the instruments themselves:
-// a real log near Scott City on its way down, 76 harvests under their January to December rain, the next four at work, and a finished weave.
+// a real log near Scott City on its way down, 76 harvests under their January to December rain, the next four at work, a finished weave,
+// and the two experiments done outdoors.
 // Needs a running site, Playwright and Pillow: node scripts/prepare-field-lab-stills.mjs http://127.0.0.1:5182 [tool]
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -34,6 +35,8 @@ const TOOLS = {
   async seismograph() { const page = await open('?tool=seismograph', 800); await waitFor(page, 'Shake the sieve'); await page.clock.runFor(600); await press(page, 'Shake the sieve'); for (let i = 0; i < 27; i++) await page.clock.runFor(50); await take(page, 'seismograph', { x: 110, y: 385, width: 415, height: 415 }); },
   async river() { const page = await open('?tool=river', 900); await waitFor(page, 'Let the water in'); await press(page, 'Let the water in'); await waitFor(page, /near you/); await page.clock.runFor(200); await take(page, 'river', { x: 24, y: 128, width: 620, height: 620 }); },
   async storms() { const page = await open('?tool=storms', 900); await waitFor(page, 'Count them'); await press(page, 'Count them'); await waitFor(page, /Leave out/); await page.clock.runFor(900); await take(page, 'storms', { x: 330, y: 70, width: 560, height: 560 }); },
+  async shadow() { const page = await open('?tool=shadow', 800); await waitFor(page, 'Go outside'); const hand = page.getByRole('slider'); await hand.focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp'); await page.addStyleTag({ content: '[role=slider] { outline: 0 !important }' }); await page.clock.runFor(200); await take(page, 'shadow', { x: 0, y: 150, width: 470, height: 470 }); },
+  async stars() { const page = await open('?tool=stars', 900); await waitFor(page, 'Go outside'); const hand = page.getByRole('slider'); await hand.focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp'); await page.addStyleTag({ content: '[role=slider] { outline: 0 !important }' }); await page.clock.runFor(2500); await take(page, 'stars', { x: 215, y: 150, width: 470, height: 470 }); },
   async loom() { const page = await open('?tool=loom', 1100); await page.getByRole('button', { name: 'One up, one down' }).click(); await press(page, 'Weave it'); await waitFor(page, 'Could it be luck?'); await page.addStyleTag({ content: '[role=slider] { outline: 0 !important }' }); await page.clock.runFor(200); const box = await page.getByRole('slider').boundingBox(), wide = box.width + 60; await take(page, 'loom', { x: box.x - 30, y: box.y + box.height / 2 - wide / 4, width: wide, height: wide / 2 }); },
 };
 async function lensBox(page) { const box = await page.locator('[data-seen] > button').boundingBox(), more = box.width * 0.13; return { x: box.x - more, y: box.y - more, width: box.width + more * 2, height: box.height + more * 2 }; }
