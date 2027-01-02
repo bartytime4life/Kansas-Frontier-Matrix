@@ -335,3 +335,22 @@ test('Show me around walks five real views, goes back, and ends at a touch of th
   await small.getByRole('status').filter({ hasText: 'Press Play to watch.' }).waitFor(); assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const row = await small.getByRole('group', { name: /^A short tour/ }).boundingBox(); assert.ok(row.height < 60, 'the buttons stay on one row'); await small.getByRole('button', { name: 'Close the tour' }).click(); await small.getByRole('heading', { level: 1, name: /^Water in the wells/ }).waitFor();
 });
+
+test('a county page names a weather warning beside the menu, above the county name, and nothing when there is none', { timeout: 120000 }, async t => {
+  const page = await visit(t, { width: 1280, height: 800 }), now = Date.now(), at = hours => new Date(now + hours * 36e5).toISOString();
+  const alert = (event, severity, counties = ['20191'], ends = at(9)) => ({ id: event, event, severity, headline: null, senderName: null, effective: null, onset: at(-1), ends, expires: null, counties });
+  let answer = [alert('Flood Watch', 'Moderate'), alert('Severe Thunderstorm Warning', 'Severe'), alert('Tornado Warning', 'Extreme', ['20173']), alert('High Wind Warning', 'Extreme', ['20191'], at(-0.1))];
+  await page.route('**/api/live-context?feed=nws-alerts', route => answer ? route.fulfill({ json: { retrievedAt: at(0), data: { type: 'FeatureCollection', features: [] }, countyAlerts: answer } }) : route.fulfill({ status: 503, body: '' }));
+  const warning = page.locator('#county-warning a'), line = page.locator('#county-arrival [role=status]');
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height }); await page.goto(origin + '/counties/sumner'); await warning.waitFor();
+    assert.match(await warning.innerText(), /^Severe Thunderstorm Warning\n\+1 more, until \d/, 'the worst one in force here, and how many more');
+    const { button, menu, name, sideways } = await page.evaluate(() => { const box = at => { const { left, right, top, bottom } = document.querySelector(at).getBoundingClientRect(); return { left, right, top, bottom }; };
+      return { button: box('#county-warning a'), menu: box('[data-site-menu]'), name: box('#county-name'), sideways: document.documentElement.scrollWidth > innerWidth }; });
+    assert.ok(button.bottom - button.top >= 44 && button.left >= menu.right && button.right <= width && button.bottom <= name.top, `${width}: clear of the menu and the name`); assert.equal(sideways, false);
+  }
+  await page.locator('[data-site-menu]').focus(); await page.keyboard.press('Tab'); assert.equal(await warning.evaluate(node => node === document.activeElement), true, 'the next stop after the menu');
+  await page.keyboard.press('Enter'); await page.locator('details[data-today=read][open]').waitFor(); await page.getByText('Flood Watch').first().waitFor();
+  answer = [alert('Tornado Warning', 'Extreme', ['20173'])]; await page.goto(origin + '/about'); await page.goto(origin + '/counties/sumner'); await line.filter({ hasText: 'No weather alert names this county.' }).waitFor({ state: 'attached' }); assert.equal(await warning.count(), 0);
+  answer = null; await page.goto(origin + '/about'); await page.goto(origin + '/counties/sumner'); await line.filter({ hasText: 'Weather alerts aren’t available right now.' }).waitFor({ state: 'attached' }); assert.equal(await warning.count(), 0);
+});

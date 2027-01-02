@@ -101,6 +101,16 @@ test("times use the county's own zone and the season turns over in April", () =>
   assert.equal(today.seasonYear("2027-04-01"), 2027);
 });
 
+test("a warning's times fit a button, and say when it has not started", () => {
+  const now = Date.parse("2027-01-02T04:00:00Z"), a = { onset: "2027-01-01T20:00:00-06:00", ends: "2027-01-02T09:00:00-06:00", expires: "2027-01-01T23:00:00-06:00" };
+  assert.deepEqual(today.alertTimes(a, "20173", now, today.shortTime), { starts: null, until: "9:00 AM Sat" });
+  assert.deepEqual(today.alertTimes({ ...a, ends: null }, "20173", now, today.shortTime), { starts: null, until: "11:00 PM" }, "the message's own end when the event has none");
+  assert.equal(today.alertTimes({ ...a, onset: "2027-01-02T12:00:00-06:00" }, "20173", now, today.shortTime).starts, "12:00 PM Sat");
+  assert.equal(today.shortTime("2027-01-02T09:00:00-06:00", "20181", now), "8:00 AM Sat", "Sherman County keeps Mountain time");
+  assert.equal(today.shortTime("2027-01-09T09:00:00-06:00", "20173", now), "Jan 9", "a weekday a week away could be today's");
+  assert.deepEqual(today.alertTimes({ onset: null, ends: null, expires: null }, "20173", now), { starts: null, until: null });
+});
+
 test("today is the first part of every county page, asks for nothing until opened, and says it is not a warning service", async () => {
   const board = await readFile("app/today/today-board.tsx", "utf8"), page = await readFile("app/counties/county-page.tsx", "utf8");
   assert.match(board, /This is not a warning service/);
