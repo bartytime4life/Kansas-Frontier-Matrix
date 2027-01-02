@@ -12,9 +12,9 @@ import styles from "./light-table.module.css";
 const LEAN = 0.3, FLAT = 0.42, UP: Record<LayerId, number> = { people: 640, land: 470, water: 275, deep: 60 };
 // Low ground is dim and high ground bright, as in the 3D view. Towns are one light for every hundred people.
 const HEIGHTS = ["#2b2413", "#41361b", "#5b4a25", "#776031", "#957a42"];
-type Props = { map: ArriveMap; surface: Surface; rivers: Rivers | null; below: Below | null; feet: Record<string, number>; open: number; focus: LayerId | null; spot: { x: number; y: number } | null; found: readonly Touch[]; county: string | null; inset: { top: number; right: number; bottom: number; left: number }; onTouch: (x: number, y: number, light: Touch | null) => void };
+type Props = { map: ArriveMap; surface: Surface; rivers: Rivers | null; below: Below | null; feet: Record<string, number>; open: number; focus: LayerId | null; spot: { x: number; y: number } | null; found: readonly Touch[]; /** Counties to light: the chosen one, or those of a story. */ marked: readonly string[]; inset: { top: number; right: number; bottom: number; left: number }; onTouch: (x: number, y: number, light: Touch | null) => void };
 
-export function FlatTable({ map, surface, rivers, below, feet, open, focus, spot, found, county, inset, onTouch }: Props) {
+export function FlatTable({ map, surface, rivers, below, feet, open, focus, spot, found, marked, inset, onTouch }: Props) {
   // A leaning view of a flat sheet: x moves right as the sheet goes back.
   const at = (x: number, y: number, down = 0): [number, number] => [x + (map.height - y) * LEAN, y * FLAT + down * 0.8];
   const sheet = `matrix(1 0 ${-LEAN} ${FLAT} ${map.height * LEAN} 0)`;
@@ -46,7 +46,7 @@ export function FlatTable({ map, surface, rivers, below, feet, open, focus, spot
   return <svg className={styles.flat} style={{ top: inset.top + 36, left: Math.max(16, inset.left - 90), width: `calc(100% - ${inset.right + Math.max(16, inset.left - 90)}px)`, height: `calc(100% - ${inset.top + inset.bottom + 56}px)` }} viewBox={`-20 -80 ${wide + 40} ${top + map.height * FLAT + 90 + 190 * lifted("deep", open)}`} aria-hidden="true">
     {[...LAYER_IDS].reverse().map(id => <g key={id} transform={`translate(0 ${y(id).toFixed(1)})`} opacity={(focus && focus !== id ? 0.25 : 1) * (id === "water" || id === "deep" ? lifted(id, open) : 1)} style={id === "water" || id === "deep" ? { visibility: open > 0.02 ? "visible" : "hidden" } : undefined}>
       <g transform={sheet}>
-        {id === "land" ? map.counties.map(item => <path key={item.fips} d={item.path} fill={item.fips === county ? "#e8c67d" : HEIGHTS[Math.min(4, Math.max(0, Math.floor((feet[item.fips] - 800) / 580)))]} className={styles.flatCounty} onClick={touch} />)
+        {id === "land" ? map.counties.map(item => <path key={item.fips} d={item.path} fill={marked.includes(item.fips) ? "#e8c67d" : HEIGHTS[Math.min(4, Math.max(0, Math.floor((feet[item.fips] - 800) / 580)))]} className={styles.flatCounty} onClick={touch} />)
           : <path d={outline} className={open > 0.1 ? styles.flatSheet : styles.flatNone} fillRule="nonzero" onClick={touch} />}
       </g>
       <g className={styles.flatMarks}>

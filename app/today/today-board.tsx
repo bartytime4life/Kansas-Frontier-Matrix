@@ -5,7 +5,7 @@ import type { FeatureCollection } from "geojson";
 import type { MetarObservation } from "../aviation-weather";
 import { alertInForce, alertsForCounty, type CountyAlert } from "../county-alerts";
 import {
-  clockTime, countyDrought, countySmoke, droughtBands, droughtSentence, flowWords, gaugeReadings, miles, nearestObservation, seasonYear, share, skyWords, windWords,
+  alertTimes, clockTime, countyDrought, countySmoke, droughtBands, droughtSentence, flowWords, gaugeReadings, miles, nearestObservation, seasonYear, share, skyWords, windWords,
   type TodayCounty,
 } from "../county-today";
 import { usdmDateLabel, type DroughtMap } from "../drought-monitor";
@@ -50,9 +50,8 @@ function Alerts({ data, county, now }: { data: AlertAnswer; county: TodayCounty;
   const unplaced = data.countyAlerts.filter(alert => alertInForce(alert, now) && !alert.counties.length).length;
   return <>
     {alerts.length ? <ul className={styles.alerts}>{alerts.map(alert => {
-      const until = alert.ends ?? alert.expires;
-      const starts = alert.onset && Date.parse(alert.onset) > now ? `Starts ${clockTime(alert.onset, county.fips, now)}. ` : "";
-      return <li key={alert.id} data-severity={alert.severity ?? "Unknown"}><strong>{alert.event}</strong><span>{starts}{until ? `Until ${clockTime(until, county.fips, now)}.` : "No end time given."}{alert.senderName && ` ${alert.senderName}.`}</span></li>;
+      const { starts, until } = alertTimes(alert, county.fips, now);
+      return <li key={alert.id} data-severity={alert.severity ?? "Unknown"}><strong>{alert.event}</strong><span>{starts && `Starts ${starts}. `}{until ? `Until ${until}.` : "No end time given."}{alert.senderName && ` ${alert.senderName}.`}</span></li>;
     })}</ul> : <p className={styles.lead}>No active alert names {county.name}.</p>}
     <p className={styles.note}>Checked {checked}.{unplaced > 0 && ` ${unplaced} more Kansas ${unplaced === 1 ? "alert does" : "alerts do"} not say which counties.`} <a href={`https://forecast.weather.gov/MapClick.php?lat=${county.center[1]}&lon=${county.center[0]}`}>Full alerts and forecast at weather.gov</a></p>
   </>;

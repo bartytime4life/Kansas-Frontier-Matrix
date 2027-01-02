@@ -159,3 +159,11 @@ test('concurrent rain-comparison feature uses the verified source boundary and n
  const none=await(await empty.GET(new Request('https://kfm.test/api/farming/rain-normal?lon=-97.6522&lat=38.791&year=2024'))).json();
  assert.equal(none.state,'none');assert.equal(none.seasonInches,null);assert.equal(none.percentOfNormal,null);
 });
+test('the station list is read from the address the source moved it to, which the site allows',async()=>{
+ const original=globalThis.fetch,asked=[];
+ globalThis.fetch=async url=>{asked.push(String(url));return new URL(url).hostname==='iem.weather.im'?Response.json(catalog):new Response(null,{status:301,headers:{location:'https://iem.weather.im/geojson/network/KS_ASOS.geojson'}});};
+ try {
+  assert.equal((await load('app/kansas-stations.ts').kansasStations()).length,stations.length);
+  assert.deepEqual(asked,['https://iem.weather.im/geojson/network/KS_ASOS.geojson']);
+ } finally {globalThis.fetch=original;}
+});

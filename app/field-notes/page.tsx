@@ -7,12 +7,13 @@ import pages from "../field-notes-pages.json";
 import { LabEnd, LabPart } from "../labs/lab-frame.jsx";
 import { FieldNotesDesk } from "./field-notes-desk";
 import styles from "./field-notes.module.css";
+import { generalPreview } from "../share-pictures";
 
 const title = "Read the surveyors' field notes", description = "Help type out handwritten notes from the surveyors who first measured Kansas land, one line at a time.";
 const url = `${PUBLIC_SITE_ORIGIN}/field-notes`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url }),
 };
 const PAGES = pages as unknown as readonly FieldNotePage[];
 

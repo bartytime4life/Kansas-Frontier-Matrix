@@ -4,11 +4,12 @@ import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import explore from "../explore/explore.module.css";
 import { LabEnd, LabPart } from "../labs/lab-frame.jsx";
 import { LatestBoard } from "./latest-board";
+import { generalPreview } from "../share-pictures";
 
 const title = "Latest Kansas numbers", description = "Road work, fires, drought, reported crime, prisons, water wells, wetlands and wildlife in Kansas, updated from each agency's own records.";
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/latest` },
-  openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/latest`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url: `${PUBLIC_SITE_ORIGIN}/latest` }),
 };
 
 export default function Page() {

@@ -9,6 +9,7 @@ import {
 import { LANDING_GUIDES } from "../landing-guides";
 import explore from "../explore/explore.module.css";
 import styles from "./counties.module.css";
+import { CountyWarningPlace } from "./county-now";
 import { CountyArrival } from "./county-arrival";
 import { CountyHistorySection } from "./county-history";
 import { CountyTownsSection } from "./county-towns";
@@ -62,7 +63,7 @@ export function CountyPage({ slug }: { slug: string }) {
   const position = COUNTY_PAGES.indexOf(county);
   const before = COUNTY_PAGES[(position + COUNTY_PAGES.length - 1) % COUNTY_PAGES.length], after = COUNTY_PAGES[(position + 1) % COUNTY_PAGES.length];
   return <main className={`${explore.page} ${styles.countyPage}`}>
-    <header className={styles.over}><SiteMenu small /></header>
+    <header className={styles.over}><SiteMenu small /><CountyWarningPlace /></header>
     <CountyArrival fips={county.fips} />
     <article id="county-everything" className={`kfm-look kfm-paper ${explore.article} ${styles.countyArticle}`}>
       <div className={styles.foldHead}><h2>More about {county.name}</h2><CountySections /></div>

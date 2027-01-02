@@ -7,6 +7,7 @@ import { guideMapHref, landingGuide } from "../landing-guides";
 import { LabEnd, LabPart } from "../labs/lab-frame.jsx";
 import { OFFICIAL_CONTEXT_BY_ID } from "../live-context";
 import styles from "./explore.module.css";
+import { generalPreview } from "../share-pictures";
 
 export function guideMetadata(slug: string): Metadata {
   const guide = landingGuide(slug);
@@ -16,8 +17,7 @@ export function guideMetadata(slug: string): Metadata {
     title: `${guide.title} · Kansas Frontier Matrix`,
     description: guide.description,
     alternates: { canonical: url },
-    openGraph: { title: guide.title, description: guide.description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
-    twitter: { card: "summary_large_image", title: guide.title, description: guide.description, images: [`${PUBLIC_SITE_ORIGIN}/og-guided.png`] },
+    ...generalPreview({ title: guide.title, description: guide.description, url }),
   };
 }
 
