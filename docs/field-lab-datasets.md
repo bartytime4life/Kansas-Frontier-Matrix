@@ -57,6 +57,7 @@ This file is printed from `app/field-lab/every-dataset.mjs`. Change that file, t
 | [The shape of the ground](https://kansasfrontiermatrix.com/labs/terrain) | The Drill, for its ground | Hills don’t change from year to year. | `public/data/terrain`, `/labs/terrain`, atlas record `neon-terrain` |
 | [The Light Table](https://kansasfrontiermatrix.com/light-table) | The Drill, for its map | The same rivers, wells and ground, packed for drawing. | `public/data/light-table` |
 | [The Field Lab’s own files](https://kansasfrontiermatrix.com/field-lab) | Every tool | The records above, packed small. | `public/data/field-lab` |
+| [Kansas post offices](https://kansasfrontiermatrix.com/labs/post-offices) | Not used | Opening and closing years, 1850 to 2000. The years are played on its own map. | `public/data/kansas-post-offices`, `/labs/post-offices` |
 | [Paper towns](https://kansasfrontiermatrix.com/labs/paper-towns) | Not used | Towns planned but never built. There is nothing to measure. | `public/data/kansas-paper-towns`, `/labs/paper-towns` |
 | [Air routes and airspace](https://kansasfrontiermatrix.com/) | Not used | A map of today and a few recorded flights. | `public/data/aviation` |
 | [Railroads and bridges](https://kansasfrontiermatrix.com/labs) | Not used | Lines on old maps, and a list of bridges as they stand now. | atlas record `iron-horse`, atlas record `built-kansas` |

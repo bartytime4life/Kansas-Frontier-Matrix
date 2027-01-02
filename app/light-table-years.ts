@@ -1,5 +1,6 @@
-// Kansas through the years on the Light Table: 1910 to LAST_YEAR in about half a minute. Every year shows only what was counted,
-// measured or recorded that year. A gap stays dark, and nothing is carried over from another year.
+// Kansas through the years on the Light Table: 1910 to LAST_YEAR in about a minute. Every year shows only what was counted,
+// measured or recorded that year. A gap stays dark, and nothing is carried over from another year. The play slows down at
+// the years of the site's own history stories, so each can be read and its place seen.
 import type { Quake } from "./light-table-model";
 
 export type TownYears = Readonly<{ format: string; years: readonly number[]; places: readonly (readonly [lon: number, lat: number, name: string, counts: readonly (number | null)[]])[] }>;
@@ -10,15 +11,33 @@ export type Years = Readonly<{ towns: TownYears; wells: WellYears }>;
 export const FIRST_YEAR = 1910, LAST_YEAR = 2025;
 /** Small earthquakes were often missed before more instruments arrived in 2014, so only these are compared over time. */
 export const FAIR_MAGNITUDE = 2.5;
-/** Seconds into the play, and the year it has reached. The end of 2025 is 2025.99. */
+/** The history stories since 1910 (app/kansas-stories.ts), by the year each happened. */
+export const STORY_YEARS = [1935, 1951, 1954, 1958, 2007] as const;
+/** How long the play stays in a story's year. */
+export const STORY_SECONDS = 4.4;
+/** Seconds into the play without its stories, and the year it has reached. The end of 2025 is 2025.99. */
 const PACE: readonly (readonly [number, number])[] = [[1, 1910], [9, 1960], [11.4, 1961], [18.6, 2012], [20, 2014], [27, 2019], [30, LAST_YEAR + 0.99]];
-export const PLAY_SECONDS = 34;
-const along = (from: 0 | 1, value: number) => {
-  const to = 1 - from as 0 | 1; if (value <= PACE[0][from]) return PACE[0][to]; const i = PACE.findIndex(stop => stop[from] >= value); if (i < 0) return PACE.at(-1)![to];
-  const a = PACE[i - 1], b = PACE[i]; return a[to] + ((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to]);
+const PLAIN_SECONDS = 34;
+const along = (path: readonly (readonly [number, number])[], from: 0 | 1, value: number) => {
+  const to = 1 - from as 0 | 1; if (value <= path[0][from]) return path[0][to]; const i = path.findIndex(stop => stop[from] >= value); if (i < 0) return path.at(-1)![to];
+  const a = path[i - 1], b = path[i]; return a[to] + ((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to]);
 };
-export const yearAt = (seconds: number) => along(0, seconds);
-export const secondsAt = (year: number) => along(1, year);
+/** Seconds into the play, and into the play without its stories. */
+const SLOWED: readonly (readonly [number, number])[] = (() => {
+  const stops: [number, number][] = [[0, 0]];
+  for (const year of STORY_YEARS) { const from = along(PACE, 1, year), to = along(PACE, 1, year + 0.99), [played, plain] = stops.at(-1)!, starts = played + from - plain; stops.push([starts, from], [starts + STORY_SECONDS, to]); }
+  const [played, plain] = stops.at(-1)!; return [...stops, [played + PLAIN_SECONDS - plain, PLAIN_SECONDS]];
+})();
+export const PLAY_SECONDS = SLOWED.at(-1)![0];
+/** The same moment counted without the time spent on stories, and back. */
+export const plainAt = (seconds: number) => along(SLOWED, 0, seconds);
+export const playedAt = (plain: number) => along(SLOWED, 1, plain);
+export const yearAt = (seconds: number) => along(PACE, 0, plainAt(seconds));
+export const secondsAt = (year: number) => playedAt(along(PACE, 1, year));
+/** When the play is in a story's year: where it starts and ends, in seconds. */
+export const storySpan = (year: number): readonly [number, number] => { const from = secondsAt(year); return [from, from + STORY_SECONDS]; };
+
+export type TableStory = Readonly<{ id: string; year: number; when: string; title: string; towns: readonly string[]; fips: readonly string[] }>;
 
 export const censusOf = (towns: TownYears, year: number) => towns.years.findLastIndex(value => value <= year);
 /** A well's depth in feet in one winter, or null when nobody measured it. */

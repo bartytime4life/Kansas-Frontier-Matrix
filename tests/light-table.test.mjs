@@ -104,6 +104,23 @@ test('every year shows only what was counted, measured or recorded then', async 
   near(time.momentOf(['', '', '', '', '2016-07-01']), 2016.5, 0.01);
 });
 
+test('the play stops at every story the site tells since 1910, and nothing else slows it', async () => {
+  const stories = [...(await readFile('app/kansas-stories.ts', 'utf8')).matchAll(/id: "([\w-]+)", when: "([^"]+)", title/g)].map(([, id, when]) => [id, Number(/\b(1[89]|20)\d\d\b/.exec(when)[0])]).filter(([, year]) => year >= time.FIRST_YEAR);
+  assert.deepEqual([...time.STORY_YEARS], stories.map(story => story[1]).sort((a, b) => a - b));
+  for (const year of time.STORY_YEARS) { const [from, to] = time.storySpan(year); near(to - from, time.STORY_SECONDS, 1e-9); for (let s = from + 0.01; s < to; s += 0.2) assert.equal(Math.floor(time.yearAt(s)), year); assert.ok(time.secondsAt(year + 0.7) < to && time.secondsAt(year + 0.7) > from, 'a year chosen by hand lands in its story'); }
+  for (let plain = 0; plain <= 34; plain += 0.5) near(time.plainAt(time.playedAt(plain)), plain, 1e-9);
+  assert.equal(time.yearAt(time.PLAY_SECONDS), time.LAST_YEAR + 0.99); assert.ok(time.PLAY_SECONDS < 60);
+});
+
+test('a sent link opens the same view, and a broken one opens the usual page', async () => {
+  const { readView, viewAddress, USUAL } = await load('app/light-table-address.ts'), slugs = new Set(map.counties.map(item => item.slug)), view = { open: 0, layer: null, place: null, year: null, angle: USUAL };
+  assert.equal(viewAddress(view), ''); assert.equal(readView('', slugs), null);
+  for (const change of [{ open: 1, layer: 'water' }, { place: { county: 'riley' }, angle: { yaw: 35, tilt: 12, near: 0.8 } }, { open: 0.6, place: { lon: -100.87, lat: 37.97 } }, { year: 1951 }, { angle: { yaw: -170, tilt: 0, near: 1 } }]) { const sent = { ...view, ...change }; assert.deepEqual(readView(viewAddress(sent), slugs), sent); }
+  assert.deepEqual(readView(viewAddress({ ...view, angle: { ...USUAL, yaw: 730 } }), slugs).angle.yaw, 10, 'whole turns are left out');
+  for (const broken of ['?year=1850', '?year=', '?county=nowhere', '?at=1', '?at=,', '?layer=gold', '?open=', '?open=x', '?view=1,2', '?utm_source=mail']) assert.equal(readView(broken, slugs), null, broken);
+  assert.equal(readView('?open=9', slugs).open, 1); assert.deepEqual(readView('?view=999,-999,0', slugs).angle, { yaw: 180, tilt: -70, near: 0.25 });
+});
+
 test('the rivers are the saved USGS lines', async () => {
   for (const line of (await readFile('data/lab-sources/light-table-paths/sha256sums.txt', 'utf8')).trim().split('\n')) { const [hash, name] = line.split(/\s+/); assert.equal(createHash('sha256').update(await readFile(`data/lab-sources/light-table-paths/${name}`)).digest('hex'), hash, name); }
   assert.ok(rivers.rivers.length >= 30); for (const name of ['Arkansas River', 'Kansas River', 'Missouri River']) assert.ok(rivers.rivers.some(item => item.name === name), name);

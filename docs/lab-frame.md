@@ -60,6 +60,8 @@ Latest Kansas numbers, the Surveyors' field notes and Historic places followed i
 - Treaty lands has its map with a line of dates below it, each at its real place in time. The arrow keys move from date to date.
 - Kansans in Congress draws one row for each seat. Populist bars are striped, so color is not the only sign.
 - Boom and ghost towns draws one line for each post office, from its opening to its closing. A dotted line has no closing year in the record.
+- Kansas post offices has its map with the number open each year below it. A dot is an office with a known place; gold ones closed in the last
+  five years. The sentence counts every office, with or without a dot.
 - `crop-colors.mjs` holds one color for each crop, from [chart-style.md](chart-style.md). Wheat is always gold.
 - No bar in a lab uses a logarithm. When a count is too small to see, its number is printed beside it.
 - With no day in the address, the picture, the detail, the links and the report all start on the same standout day. Soil profile does the
