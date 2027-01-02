@@ -29,7 +29,7 @@ export type AskedAbout = Readonly<{ place: Readonly<{ kind: "town" | "county"; n
 /** Words that ask for the most, the newest or a change. Any other leftover word means the question is about something else. */
 const ASKS = new Set("big biggest large larger largest small smallest strong strongest deadliest deadly worst bad longest severe severest oldest newest hottest warmest coldest coolest driest wettest record recent recently previous peak highest lowest best top changed changing gone going risen rising rise fallen falling fall dropped dropping drop shrinking shrunk declined declining decline increased increasing increase decreased decreasing decrease better worse still current currently moment week right path paths track tracks state statehood become became becoming join joined union admitted happen happening hit hits struck strike usually average normally ever past decade decades century touched see mapped run running low dry wet high bridge longest occur occurred come came end ended start started begin began flood flooded flooding flow flows river capita produced produces producing pump pumped barrel barrels natural gas oil petroleum crude wells well drilled hole holes dust produce up down over time times along usual deep built see".split(" "));
 const has = (t: string, pattern: RegExp) => pattern.test(t);
-const WORST = / (?:worst|biggest|largest|strongest|deadliest|longest|most severe|severest|hardest) /, LAST = / (?:last|most recent|previous|recent) /, NOW = / (?:now|right now|today|currently|current|this week|still|at the moment) /;
+const STRONGEST = / (?:strongest|biggest|largest|most powerful|most severe|severest) /, WORST = / (?:worst|biggest|largest|strongest|deadliest|longest|most severe|severest|hardest) /, LAST = / (?:last|most recent|previous|recent) /, NOW = / (?:now|right now|today|currently|current|this week|still|at the moment) /;
 const CHANGE = / (?:chang(?:e|ed|ing)|gone (?:up|down)|going (?:up|down)|go (?:up|down)|went (?:up|down)|risen|rising|rise|fallen|falling|fall|dropp(?:ed|ing)|drop|grow|growing|grown|grew|shrinking|shrunk|declin(?:e|ed|ing)|increas(?:e|ed|ing)|decreas(?:e|ed|ing)|over time|over the years|better|worse) /;
 const DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 const dayOf = (compact: number) => DAY.format(Date.UTC(Math.floor(compact / 1e4), Math.floor(compact / 100) % 100 - 1, compact % 100));
@@ -57,6 +57,8 @@ const DROUGHT_LINKS: readonly SearchLink[] = [{ href: "/kansas?topic=water&show=
 const RULE = "“Big” here means at least half of Kansas was in severe drought or worse. A break of three months or less does not end it.";
 function droughtAnswer(t: string, place: AskedAbout["place"], now: number): SearchAnswer | null {
   const newest = drought.weeks.at(-1)!, through = dayOf(newest[0]);
+  // How long one lasted and whom it hurt are other questions than how dry it was.
+  if (has(t, / (?:longest|deadliest) /)) return null;
   if (has(t, WORST)) {
     const years = climateYears(), index = place ? countyClimate(place.county.fips)!.pdsi : years.map((_, i) => mean(COUNTY_PAGES.map(({ fips }) => countyClimate(fips)!.pdsi[i])));
     const at = index.indexOf(Math.min(...index)), where = place?.county.name ?? "Kansas", deep = bigDroughts().reduce((a, b) => b.most > a.most ? b : a), worst = drought.weeks.reduce((a, b) => b[2] > a[2] ? b : a);
@@ -80,10 +82,24 @@ function droughtAnswer(t: string, place: AskedAbout["place"], now: number): Sear
 const KANSAS_CLIMATE_SOURCE_NAME = "NOAA county climate estimates (nClimDiv)", TORNADO_MAP: SearchLink = { href: "/kansas?topic=weather&show=tornadoes", label: "See the paths on the map" }, SEASON: SearchLink = { href: "/labs/tornado-season", label: "When tornadoes come" };
 function tornadoAnswer(t: string, place: AskedAbout["place"], year: number | null): SearchAnswer | null {
   const table = figures().tables.tornadoes, look = LOOKS.tornadoes, years = table.years, state = table.state as number[], newest = years.length - 1, county = place?.county;
+  if (has(t, / (?:paths?|tracks?|mapped|map) /) && year !== null) {
+    const at = years.indexOf(year); if (at < 0) return null;
+    return figure(`Tornado paths of ${year}`, null, `${number(state[at])} recorded in Kansas`, "The map draws where each reported tornado touched down and lifted that year.", look.source, [{ href: `/kansas?topic=weather&show=tornadoes&year=${year}${county ? `&place=${county.slug}` : ""}`, label: county ? `See the paths around ${county.name}` : `See ${year} on the map` }, SEASON]);
+  }
   if (has(t, / (?:paths?|tracks?|mapped|map) /)) return figure("Tornado paths, year by year", null, `${years[0]} to ${years[newest]}`, `The map draws where each reported tornado touched down and lifted. ${state[newest]} were recorded in ${years[newest]}. Slide back to see any year.`, look.source, [county ? { href: `/kansas?topic=weather&show=tornadoes&place=${county.slug}`, label: `See the paths around ${county.name}` } : TORNADO_MAP, SEASON]);
   if (!county && / year /.test(t) && has(t, / (?:worst|most|biggest|record|highest) /)) {
     const top = state.indexOf(Math.max(...state)), after = state.indexOf(Math.max(...state.filter((_, i) => i !== top)));
     return figure("The year with the most tornadoes in Kansas", String(years[top]), `${number(state[top])} tornadoes`, `Next comes ${years[after]}, with ${number(state[after])}. The record runs from ${years[0]} to ${years[newest]}, and early years missed many small ones.`, look.source, [{ href: `/kansas?topic=weather&show=tornadoes&year=${years[top]}`, label: `See ${years[top]} on the map` }, SEASON]);
+  }
+  // A year's own worst tornado is not in these tables, and neither is the length of a path.
+  if (has(t, / longest /) || year !== null && has(t, WORST)) return null;
+  if (has(t, STRONGEST)) {
+    const rated = (county ? [county] : COUNTY_PAGES).flatMap(item => { const top = countyStorms(item.fips)?.strongestTornado; return top ? [{ item, ...top, level: Number(top.rating.replace(/\D/g, "")) }] : []; }), level = Math.max(...rated.map(({ level }) => level)), top = rated.filter(row => row.level === level);
+    if (!top.length) return null;
+    const from = "The record starts in 1950. The ratings run from 0 to 5, and F became EF in 2007.";
+    if (county) return figure(`The strongest tornado on record in ${county.name}`, top[0].rating, historyDate(top[0].date), `It is the highest rating on file for the county. ${from}`, "NOAA Storm Events", [own(county, "county-storms", `Storms in ${county.name}`), { ...TORNADO_MAP, href: `${TORNADO_MAP.href}&year=${top[0].date.slice(0, 4)}`, label: `The tornadoes of ${top[0].date.slice(0, 4)} on the map` }]);
+    const days = [...new Set(top.map(({ date }) => date))].sort().map(date => `${historyDate(date)} (${top.filter(row => row.date === date).map(({ item }) => item.name.replace(/ County$/, "")).join(", ")})`);
+    return figure("The strongest tornadoes on record in Kansas", [...new Set(top.map(({ rating }) => rating))].join(" or "), "The highest rating there is", `The records can’t rank these against each other. The days, with the counties that list one as their strongest: ${days.join("; ")}. ${from}`, "NOAA Storm Events", [TORNADO_MAP, SEASON]);
   }
   if (has(t, WORST)) {
     const all = (county ? [county] : COUNTY_PAGES).flatMap(({ fips }) => (countyStorms(fips)?.notable ?? []).filter(row => row.type === "Tornado").map(row => ({ row, fips })));
@@ -115,7 +131,7 @@ function quakeAnswer(t: string, place: AskedAbout["place"]): SearchAnswer | null
     const all = place && countyQuakes(place.county.fips)!, strongest = all && all.strongest[0];
     return figure(`The last earthquake on file in ${where}`, historyDate(last.date), `${magnitude(last.size)}, ${last.spot}${place ? "" : `, in ${nameOf(last.fips)}`}`, `${all ? `${number(all.earthquakes)} ${all.earthquakes === 1 ? "has" : "have"} been located in the county since ${from}${strongest && all.earthquakes > 1 ? `; the strongest was ${magnitude(strongest.magnitude)} on ${historyDate(strongest.date)}` : ""}. ` : ""}The record ends with ${to}, so newer ones may be missing.`, source, links);
   }
-  if (!has(t, WORST)) return null;
+  if (!has(t, WORST) || has(t, / (?:longest|deadliest) /)) return null;
   const all = (place ? [place.county] : COUNTY_PAGES).flatMap(({ fips }) => (countyQuakes(fips)?.strongest ?? []).map(quake => ({ quake, fips }))), top = all.sort((a, b) => b.quake.magnitude - a.quake.magnitude)[0] as { quake: Quake; fips: string } | undefined;
   const [first, last] = KANSAS_QUAKES_SOURCE.years, where = place?.county.name ?? "Kansas";
   if (!top) return figure(`The strongest earthquake in ${where}`, "None located", `${first} to ${last}`, "No earthquake in this record was located in the county. Small ones could be missed before 2014.", "U.S. Geological Survey earthquake catalog", [{ href: "/labs/earthquakes", label: "See the earthquakes" }]);
@@ -201,6 +217,7 @@ function riverAnswer(t: string): SearchAnswer | null {
   const river = / (?:the |in )*((?:\w+ ){1,3})river /.exec(t)?.[1].replace(/^.*\b(?:the|in|does|down) /, "").trim(); if (!river || !/ (?:how much|flow|flows|carry|carries) /.test(t)) return null;
   const gauges = COUNTY_PAGES.flatMap(county => countyFlowGauges(county.fips).map(gauge => ({ county, site: gauge.site, name: readableStation(gauge.name) }))).filter(({ name }) => words(name).join(" ").startsWith(`${river} river `)).map(item => ({ ...item, flow: flowGauge(item.site)! })).filter(({ flow }) => flow.median !== null).sort((a, b) => b.flow.median! - a.flow.median!);
   const [top] = gauges; if (!top) return null;
+  if (has(t, NOW)) return { kind: "page", title: "The rivers right now", lead: null, unit: null, text: `The map shows the newest readings at the river gauges, the ${river[0].toUpperCase()}${river.slice(1)} River among them. The county page has its usual flow.`, source: "U.S. Geological Survey river gauges", links: [{ href: "/kansas?topic=water&show=now", label: "See the rivers right now" }, { href: `/counties/${top.county.slug}#county-rivers`, label: `Rivers in ${top.county.name}` }] };
   const years = flowYears(), at = top.flow.flow.findLastIndex(value => value !== null);
   return figure(top.name, cfs(top.flow.median!), "Usual yearly flow, the middle of 1991 to 2020", `${at >= 0 ? `In ${years[at]} it averaged ${cfs(top.flow.flow[at]!)}. ` : ""}It is the gauge with the most water of the ${gauges.length === 1 ? "one" : gauges.length} on this river with enough years to say.`.replace("It is the gauge with the most water of the one on this river with enough years to say.", "It is the only gauge on this river with enough years to say."), "U.S. Geological Survey river gauges",
     [{ href: `/counties/${top.county.slug}#county-rivers`, label: `Rivers in ${top.county.name}` }, { href: "/kansas?topic=water&show=now", label: "The rivers right now" }]);
@@ -263,10 +280,12 @@ export function questionAnswer(term: string, { place, places, subject, year, lef
   const rest = left.filter(word => !ASKS.has(word)), plain = !rest.length;
   if (!place && / (?:become|became|becoming|join|joined|admitted|statehood) /.test(t) && / (?:state|statehood|union) /.test(t) && rest.length === 0) return figure("When Kansas became a state", "January 29, 1861", null, "Kansas joined the Union as a free state after years of fighting over slavery.", "National Park Service; Kansas Historical Society", [{ href: "/kansas-through-time#story-bleeding-kansas", label: "Read Bleeding Kansas" }, { href: "/kansas?topic=history&show=borders&year=1861", label: "The counties in 1861" }]);
   if (place && year !== null && / (?:what|happened|happen|tornado|flood|storm) /.test(t) && plain) { const story = storyAnswer(place.name, year); if (story) return story; }
-  if (!place && !subject && / (?:which|what|who|whose) /.test(t) && / (?:tribes?|indians?|native (?:american )?(?:nations?|people|peoples|tribes?)) /.test(t)) return / (?:today|now|still|currently) /.test(t) ? nationsToday() : / (?:how many|population) /.test(t) ? null : nationsAnswer();
+  if (!place && !subject && year === null && / (?:which|what|who|whose) /.test(t) && / (?:tribes?|indians?|native (?:american )?(?:nations?|people|peoples|tribes?)) /.test(t)) return / (?:today|now|still|currently) /.test(t) ? nationsToday() : / (?:how many|population) /.test(t) ? null : nationsAnswer();
   const river = !place && year === null ? riverAnswer(t) : null; if (river) return river;
-  if (!place && / river /.test(t) && / (?:flood|flooded|flooding) /.test(t) && / (?:when|last|worst|biggest) /.test(t) && / kansas river /.test(t)) return storyAnswer("flood", 1951);
+  if (!place && / river /.test(t) && / (?:flood|flooded|flooding) /.test(t) && / (?:when|last|worst|biggest) /.test(t) && / kansas river /.test(t) && (year === null || year === 1951)) return storyAnswer("flood", 1951);
   if (!plain) return null;
+  // These records name one year, one day or the newest count. A year of the visitor's own choice is not in them.
+  if (year !== null && (subject === "drought" || subject === "earthquakes" || / bridges? /.test(t))) return null;
   if (!place && !subject && left.some(word => /^bridges?$/.test(word))) return bridgeAnswer(t);
   if (subject === "drought") return droughtAnswer(t, place, now);
   if (/ tornado(?:es|s)? /.test(t)) return tornadoAnswer(t, place, year);
@@ -274,7 +293,7 @@ export function questionAnswer(term: string, { place, places, subject, year, lef
   const early = place ? null : earlyHarvest(subject, year); if (early) return early;
   const extreme = year === null ? climateAnswer(t, place) : null; if (extreme) return extreme;
   const oil = oilAnswer(t, place, year); if (oil) return oil;
-  if (!place) { const town = largestTown(t); if (town) return town; }
+  if (!place) { const town = year === null || year === 2020 ? largestTown(t) : null; if (town) return town; }
   if (subject === "groundwater" && year === null) return wellsAnswer(t, place);
   if (place?.kind === "town" && (subject === "people" || !subject && has(t, CHANGE))) return townAnswer(t, place, year);
   if (year !== null) return null;

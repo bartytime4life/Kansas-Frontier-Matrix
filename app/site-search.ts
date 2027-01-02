@@ -38,7 +38,7 @@ const SUBJECTS: readonly Subject[] = [
   { words: "population people resident", section: "county-population", name: "people", map: ["people", "people"] },
   { words: "job employment employer work", beside: "farm farming", section: "county-jobs", name: "jobs", map: ["people", "jobs"] },
   { words: "housing home house construction", beside: "built build", section: "county-housing", name: "new homes", map: ["people", "homes"] },
-  { words: "age older elderly senior 65", beside: "over under than", section: "county-age", name: "ages" },
+  { words: "age older elderly senior 65", beside: "over than", section: "county-age", name: "ages" },
   { words: "income poverty earning wage poor earn", section: "county-income", name: "income" },
   { words: "insurance uninsured", section: "county-insurance", name: "health insurance" },
   { words: "rain rainfall precipitation", section: "county-climate", name: "rain", map: ["weather", "rain"] },

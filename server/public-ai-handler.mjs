@@ -27,7 +27,11 @@ const sensitiveScope=value=>isSensitiveQwenQuestion(value)||/\b(?:dna|living per
 // must not reject a harmless story. Protected subjects/precision remain held.
 const protectedContext=value=>/\b(?:dna|living person|rare species|archaeological site|critical infrastructure)\b/i.test(value)||localQwenAnswerHasOverPreciseLocation(value);
 /** A reply that opens by saying there is no data, such as "There is no available data on wells in Thomas County." */
-export const saysNoData=value=>/\b(?:(?:there (?:is|are)|i have|we have|has|have|with) no|(?:do(?:es)? not|don['’]t|doesn['’]t|cannot|can['’]t|unable to) (?:currently |directly )?(?:have|contain|include|provide|access|specify|show)|no)\b[^.]{0,60}\b(?:data|figures?|records?|information|measurements?|statistics)\b|\b(?:data|figures?|records?|information)\b[^.]{0,60}\b(?:(?:is|are) (?:not|un)\s?(?:available|provided|included|recorded|specified)|unavailable)\b/i.test(value.slice(0,240));
+const NO_DATA=(()=>{
+ const data='(?:data|figures?|records?|information|measurements?|statistics)\\b',near='(?:(?!(?:in|that|which|who|from|of|about|because|but)\\b)[\\w’\'-]+ ){0,5}',missing='(?:(?:is|are|was|were) (?:not |un)(?:currently )?(?:available|provided|included|recorded|specified)|(?:is|are) unavailable)';
+ return new RegExp(`\\b(?:there (?:is|are)|i have|we have|has|have|with) no ${near}${data}|\\b(?:(?:do|does) not|don[’']t|doesn[’']t|cannot|can[’']t|unable to) (?:currently |directly )?(?:have|contain|include|provide|access|specify|show) ${near}${data}|^no ${near}${data}[^.,;]{0,60}\\b(?:available|provided|included|recorded|specified|found)\\b|\\b${data}[^.,;]{0,60}\\b${missing}\\b`,'i');
+})();
+export const saysNoData=value=>NO_DATA.test(value.trim().slice(0,240));
 async function body(request){
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')??''))throw new Error('INVALID_REQUEST');
  const reader=request.body?.getReader();if(!reader)throw new Error('INVALID_REQUEST');

@@ -75,6 +75,17 @@ test('a question it does not fully understand gets no figure', () => {
   for (const { url } of siteReply('why are the wells dropping?').pages) assert.match(url, /show=levels/);
 });
 
+test('a year, a strength, an age or “right now” in the question is never passed over', () => {
+  // The record has no such answer for a year of the visitor's choice, so no other year is offered as one.
+  for (const question of ['What was the worst drought in Kansas in 2012?', 'What was the smallest city in Kansas in 1900?', 'What was the strongest tornado in Kansas in 1991?', 'What was the biggest earthquake in Kansas in 2015?', 'When did the Kansas River flood in 1993?', 'What was the oldest bridge in Kansas in 1900?', 'What was the longest drought in Kansas?', 'What was the longest tornado in Kansas?', 'What percentage of people under 65 live in Sedgwick County?', 'How many people younger than 65 live in Sedgwick County?']) assert.equal(settled(question), null, question);
+  assert.match(ask('What was the largest city in Kansas in 2020?'), /Wichita/);
+  assert.equal(siteReply('Where were the tornado paths in 2007?').answer.references[0].url, '/kansas?topic=weather&show=tornadoes&year=2007');
+  assert.match(ask('What percentage of people over 65 live in Sedgwick County?'), /65 or older/);
+  assert.match(ask('What was the strongest tornado in Butler County?'), /F5\. April 26, 1991\./); assert.match(ask('What was the deadliest tornado in Butler County?'), /June 10, 1958\. Butler County, rated F4/);
+  assert.match(ask('What was the strongest tornado in Kansas?'), /F5 or EF5[^]*May 25, 1955 \(Cowley, Sumner\)[^]*May 4, 2007 \(Kiowa\)/);
+  for (const question of ['How much water flows in the Kansas River right now?', 'What is the current flow of the Kansas River?']) { assert.doesNotMatch(ask(question), /cubic feet/, question); assert.equal(siteReply(question).answer.references[0].url, '/kansas?topic=water&show=now', question); }
+});
+
 test('every link that Search or the chat can show passes the browser’s own check', () => {
   const reply = (url, role) => validateAIResponse('jobs/a', { id: 'a', state: 'completed', deadline: 1, result: { outcome: 'ABSTAIN', reasonCode: 'SITE_ANSWER', answer: null, sourceSummary: 'Looked up.' }, context: { label: 'x', boundary: 'x', references: [{ label: 'A page', url, role }] } }, origin);
   const spot = { name: 'Hays', county: 'Ellis County', slug: 'ellis', at: [-99.3, 38.9] };
@@ -110,7 +121,7 @@ test('the AI never has the last word with “no data” where the site has a pag
     const job = await chat(async () => ({ text: reply }), true, siteReply).ask('why are the wells dropping?'); assert.equal(job.result.reasonCode, 'SITE_PAGES_ONLY', reply); assert.equal(job.result.interpretation, null); assert.match(job.pages[0].url, /show=levels/);
     assert.equal((await chat(async () => ({ text: reply }), true, siteReply).ask('what is a quasar?')).result.reasonCode, 'UNVERIFIED_AI_DISCUSSION', 'with no page to show, the reply stands');
   }
-  for (const reply of ['Farmers pump more water than the rain puts back.', 'Nobody had a better year. Data from the wells show a steady fall.']) assert.equal(saysNoData(reply), false, reply);
+  for (const reply of ['No single measurement explains groundwater decline; data from many wells help reveal the pattern.', 'There is no single cause; data from many wells point to pumping.', 'No, the data show a slow fall.', 'Wells do not have one shared level. Records show the west falls fastest.', 'There is no clear trend in the data before 1950, but it falls after that.', 'Farmers pump more water than the rain puts back.', 'Nobody had a better year. Data from the wells show a steady fall.']) assert.equal(saysNoData(reply), false, reply);
 });
 
 test('blocked topics and the hourly limit are as they were', async () => {

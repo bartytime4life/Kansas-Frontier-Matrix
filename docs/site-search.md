@@ -16,7 +16,7 @@ The page is drawn on the server, so it works without scripts, and Back, Reload a
 `app/site-search.ts` takes them apart in this order:
 
 - **Places**: the 105 counties and every place the census counted. A shared name means the one with the most people, unless "county" follows it.
-- **A year**, from 1850 on.
+- **A year**, from 1850 on. An answer about the worst, the last or the largest is for the whole record, so a question that also names a year only gets one where the tables have that year.
 - **A subject**, from the `SUBJECTS` list: the words people use, the section of the county page, and the topic on the map.
 - **An everyday topic**, from `app/search-topics.ts`: "salt mine", "flood zone", "property tax". Its words can come in any order. It answers
   before a subject does when it says more than the subject's name, so "wheat prices" is not the wheat harvest. A town's own name is never a topic.
