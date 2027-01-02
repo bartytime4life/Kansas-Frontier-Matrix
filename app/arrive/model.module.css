@@ -129,6 +129,8 @@
   .flat, .model[data-picked=true] .flat { left: 70%; top: 46%; width: 54vw; }
 }
 @media (max-height: 560px) and (min-width: 540px) and (max-width: 700px) { .topics button { padding: 0 9px; font-size: 13px; } .topics svg { display: none; } }
+/* A phone this small, held sideways, has room for the two buttons or for the line that names them. */
+@media (max-height: 340px) and (min-width: 540px) { .model[data-topic=none]:not([data-tour], [data-role], [data-picked=true]) .words p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-width: 760px) and (min-height: 561px) {
   .roles { padding: 12px 8px 0; } .roles > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 100%; } .roles button { padding: 0; border-radius: 12px; font-size: 12.5px; } .roles button span { display: none; } .roles button span + span { display: inline; }
   .kit { max-height: 52svh; } .model[data-picked=true] .work { display: none; }

@@ -230,7 +230,7 @@
 
 /* The county page opens on the arrival (arrival.module.css), edge to edge, with the way back lying over it. */
 .countyPage { position: relative; padding-top: 0; }
-.over { position: absolute; z-index: 6; inset: 10px clamp(16px, 4vw, 72px) auto; max-width: none; }
+.over { display: flex; align-items: flex-start; gap: 10px; pointer-events: none; position: absolute; z-index: 6; inset: 10px clamp(16px, 4vw, 72px) auto; max-width: none; }
 
 /* The figures at a glance sit two across on a phone. */
 @media (max-width: 520px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .facts li { padding: 10px; } }

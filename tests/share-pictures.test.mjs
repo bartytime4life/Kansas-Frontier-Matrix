@@ -16,10 +16,10 @@ const load = async (path, modules = {}) => {
 };
 const poster = await load("app/county-poster.ts", { "./climate-scales": await load("app/climate-scales.ts") });
 const share = await load("app/share-pictures.ts", { "./county-poster": poster, "./county-arrival.generated.json": { default: arrivals }, "./county-pages": { COUNTY_PAGES: counties.counties }, "./public-site-origin": { PUBLIC_SITE_ORIGIN: "https://example.test" }, "./share-pictures.generated.json": { default: list } });
-const PAGES = ["journey", "kansas-guess", "older-map"], lines = svg => [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-family="[^"]+" font-size="([^"]+)"[^>]*text-anchor="([^"]+)"[^>]*>([^<]*)</g)].map(([, x, y, size, anchor, words]) => ({ x: +x, y: +y, size: +size, anchor, words }));
+const PAGES = ["journey", "kansas-guess", "older-map", ...Object.keys(poster.PAGE_CARDS)], lines = svg => [...svg.matchAll(/<text x="([^"]+)" y="([^"]+)" font-family="[^"]+" font-size="([^"]+)"[^>]*text-anchor="([^"]+)"[^>]*>([^<]*)</g)].map(([, x, y, size, anchor, words]) => ({ x: +x, y: +y, size: +size, anchor, words }));
 const words = svg => lines(svg).map(line => line.words).join(" ");
 const cards = [
-  ...counties.counties.map(({ fips, slug }) => [slug, poster.countyCard(arrivals.facts[fips], "data:,")]), ["journey", poster.journeyCard("data:,")], ["guess", poster.guessCard(map)], ["older", poster.olderMapCard("data:,a", "data:,b")],
+  ...counties.counties.map(({ fips, slug }) => [slug, poster.countyCard(arrivals.facts[fips], "data:,")]), ["journey", poster.journeyCard("data:,")], ["guess", poster.guessCard(map)], ["older", poster.olderMapCard("data:,a", "data:,b")], ...Object.entries(poster.PAGE_CARDS).map(([name, make]) => [name, make("data:,")]),
   ["solved", poster.guessResultCard(12, [45, 180, null], 6)], ["missed", poster.guessResultCard(4120, [0, 45, 90, 135, 180, 225], 6)], ["score", poster.olderMapScoreCard([true, false, true], 40)],
 ];
 
@@ -39,7 +39,7 @@ test("every county, the journey and both games have a tall and a wide picture, n
 test("the pictures were drawn from today's facts and words", async () => {
   for (const [name, files] of Object.entries(list)) for (const { id } of poster.SHARE_SIZES) {
     const bytes = await readFile(`public/share/${files[id]}`), county = counties.counties.find(item => item.slug === name);
-    const card = county ? poster.countyCard(arrivals.facts[county.fips], "photo") : name === "journey" ? poster.journeyCard("photo") : name === "kansas-guess" ? poster.guessCard(map) : poster.olderMapCard("a", "b");
+    const card = county ? poster.countyCard(arrivals.facts[county.fips], "photo") : poster.PAGE_CARDS[name]?.("photo") ?? (name === "journey" ? poster.journeyCard("photo") : name === "kansas-guess" ? poster.guessCard(map) : poster.olderMapCard("a", "b"));
     // The script writes a check of the drawing into the file, so a changed fact can't leave an old picture behind.
     const check = createHash("sha256").update(poster.shareSvg(card, id)).digest("hex").slice(0, 16);
     assert.ok(bytes.includes(`drawing ${check}`), `${files[id]} is out of date: run node scripts/prepare-share-pictures.mjs <running site> ${name}`);
@@ -97,4 +97,11 @@ test("a link's tags name the county's own picture, and an unknown county gets no
     assert.ok(tags.openGraph.images[0].alt.includes(arrivals.facts[fips].sentence));
   }
   for (const slug of [undefined, "nope", ["riley", "ford"], "toString"]) assert.equal(share.countyPreview(slug, "x"), null);
+});
+
+test("no page falls back to the old drawing, and a page without its own picture shows Kansas", async () => {
+  const general = share.generalPreview({ title: "T", description: "D", url: "https://example.test/x" }), image = `https://example.test/share/${list.kansas.wide}`;
+  assert.equal(general.openGraph.images[0].url, image); assert.equal(general.twitter.images[0].url, image); assert.equal(general.twitter.title, "T");
+  const files = (await readdir("app", { recursive: true })).filter(name => /(?:page|layout)\.tsx$/.test(name));
+  for (const name of files) assert.doesNotMatch(await readFile(`app/${name}`, "utf8"), /og-guided/, name);
 });

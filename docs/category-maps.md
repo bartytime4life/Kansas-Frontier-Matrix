@@ -500,7 +500,7 @@ or a maturity prediction for the crop classified by USDA.
   `var=max_temp_f,min_temp_f,precip_in`, `format=csv`, and `na=M`.
   Responses must identify the requested station/network/dates. Duplicate or
   invalid dates, malformed rows and identity mismatches fail closed.
-- **Station discovery:** the [Kansas network GeoJSON](https://mesonet.agron.iastate.edu/geojson/network/KS_ASOS.geojson)
+- **Station discovery:** the [Kansas network GeoJSON](https://iem.weather.im/geojson/network/KS_ASOS.geojson)
   supplies `sid`, `sname`, point coordinates, `tzname`, `archive_begin` and
   `archive_end`. Selection is within 150 km among archives overlapping the
   requested interval. Closed stations remain eligible for historical years.

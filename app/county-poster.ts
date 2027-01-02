@@ -265,3 +265,18 @@ export const journeyCard = (photo?: string): ShareCard => ({
   title: "Kansas journey", under: "The whole story, in 3D", sentence: "Pick your county and follow it through history.", glow: LAMP, photo,
   source: "Taller columns had more people in 1930. Source: U.S. Census, tabulated in the Kansas Statistical Abstract. County lines: " + ATLAS + ".",
 });
+
+const LAND_CREDIT = `Picture: land heights from USGS, town lights from the 2020 census, outline from the ${ATLAS}.`;
+/** The front page's card, and the one for every page without a picture of its own. */
+export const kansasCard = (photo?: string): ShareCard => ({
+  title: "Kansas", under: "Frontier Matrix", sentence: "Find your county, then see its weather, water, farms and history.", glow: LAMP, photo, source: LAND_CREDIT,
+});
+export const lightTableCard = (photo?: string): ShareCard => ({
+  title: "Light Table", under: "Kansas comes apart in 3D", sentence: "Lift the land to see the wells and earthquakes underneath.", glow: LAMP, photo, source: LAND_CREDIT,
+});
+export const throughTimeCard = (photo?: string): ShareCard => ({
+  title: "Through time", under: "Kansas since 1855", sentence: "Drag the years and watch all 105 counties change.", glow: LAMP, photo,
+  source: `Taller means warmer: 2012 against each county’s own 1901–2000 average. Source: NOAA nClimDiv. Land heights from USGS, outline from the ${ATLAS}.`,
+});
+/** The pages drawn from their own 3D view, by the name of their picture. */
+export const PAGE_CARDS = { kansas: kansasCard, "light-table": lightTableCard, "kansas-through-time": throughTimeCard } as const;

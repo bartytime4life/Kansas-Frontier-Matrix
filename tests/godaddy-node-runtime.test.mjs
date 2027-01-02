@@ -132,7 +132,7 @@ test("public crawler files are served with their text and XML media types", asyn
 });
 test("public metadata identifies the GoDaddy domain without changing the Sites snapshot", async () => {
   const home = await (await fetch(origin)).text();
-  assert.match(home, /https:\/\/kansasfrontiermatrix\.com\/og-guided\.png/);
+  assert.match(home, /https:\/\/kansasfrontiermatrix\.com\/share\/kansas-wide-[0-9a-f]{16}\.jpg/);
   const about = await (await fetch(origin + "/about")).text();
   assert.match(about, /<link rel="canonical" href="https:\/\/kansasfrontiermatrix\.com\/about"/);
 });

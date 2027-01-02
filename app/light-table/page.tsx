@@ -9,12 +9,13 @@ import { LightTable } from "./light-table";
 import type { GroundFiles } from "./scene";
 import records from "./records.generated.json";
 import { FIRST_YEAR, type TableStory } from "../light-table-years";
+import { linkPreview } from "../share-pictures";
 
 const title = "The Light Table", description = "Pull Kansas apart in 3D: its towns, its land, the depth to water in its wells and the earthquakes beneath, each light a real record. Choose a county and watch it rise.";
 const url = `${PUBLIC_SITE_ORIGIN}/light-table`;
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...linkPreview({ title, description, url, picture: "light-table", alt: "Kansas in 3D on a dark table, its towns as gold lights and its rivers in blue." }),
 };
 const { hrefs } = records;
 

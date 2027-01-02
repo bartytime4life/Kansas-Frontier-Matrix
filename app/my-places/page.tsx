@@ -5,11 +5,12 @@ import { KANSAS_MAP, mapCounty } from "../kansas-county-map";
 import { countyWater, readableStation } from "../kansas-watersheds";
 import explore from "../explore/explore.module.css";
 import { PlacesBoard, type KeepableCounty, type KeepableRiver } from "./places-board";
+import { generalPreview } from "../share-pictures";
 
 const title = "My places", description = "Keep a few Kansas counties and rivers and see their weather alerts, weather, drought and river flow together. Your list stays in your browser.";
 export const metadata: Metadata = {
   title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/my-places` },
-  openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/my-places`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+  ...generalPreview({ title, description, url: `${PUBLIC_SITE_ORIGIN}/my-places` }),
 };
 
 const COUNTIES: readonly KeepableCounty[] = COUNTY_PAGES.map(({ slug, name, fips, center }) => ({ slug, name, fips, center, path: mapCounty(fips)?.path ?? "" }));
