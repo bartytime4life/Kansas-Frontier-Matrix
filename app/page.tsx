@@ -4010,7 +4010,8 @@ export default function Home() {
       setOfficialStates((current) => ({ ...current, [feed]: payload.state }));
       const map = mapRef.current;
       if (map && styleGenerationReadyRef.current) applyOfficialContextState(map, runtimeOfficialVisibility(officialVisibilityRef.current, temporalQueryRef.current.frame, noaaRadarReadyRef.current, noaaRadarFrameTimeRef.current), officialOpacityRef.current, officialPayloadsRef.current);
-      announce(payload.featureCount === 0
+      // The county outlines load on every opening so that a place can be found. Nobody asked to hear about them.
+      if (officialVisibilityRef.current[feed]) announce(payload.featureCount === 0
         ? `${source.shortTitle}: zero mapped features at ${new Date(payload.retrievedAt).toLocaleTimeString()}—not an all-clear`
         : `${source.shortTitle}: ${payload.featureCount} ${feed === "deflock-alpr" ? "community report areas" : "official context features"} refreshed`);
     } catch (error) {

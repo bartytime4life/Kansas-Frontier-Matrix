@@ -2,7 +2,7 @@
 
 // What is happening in this county now: the nearest airport's temperature on the first screen's "Today" line, and any weather
 // alert that names the county in a button beside the menu, where it shows from the start and while the opening plays.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { airport } from "../arrive-model";
 import type { MetarObservation } from "../aviation-weather";
@@ -19,7 +19,14 @@ export const CountyWarningPlace = () => <div id={PLACE} className={styles.warnin
 function Warning({ alerts, fips, now, old }: { alerts: readonly CountyAlert[]; fips: string; now: number; old: boolean }) {
   const [first] = alerts, others = new Set(alerts.map(alert => alert.event)).size - 1, { starts, until } = alertTimes(first, fips, now, shortTime);
   const when = old ? "when last checked" : starts ? `starts ${starts}` : until ? `until ${until}` : "no end time given";
-  return <a className={styles.warning} href="#county-today" data-severe={first.severity === "Extreme" || first.severity === "Severe"}>
+  // On a phone the county's name stands under the button. With large or wide letters the button grows, and the name moves down.
+  const button = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const link = button.current, page = document.getElementById("county-arrival"); if (!link || !page) return;
+    const watch = new ResizeObserver(() => page.style.setProperty("--warning-end", `${Math.ceil(link.getBoundingClientRect().bottom - page.getBoundingClientRect().top)}px`));
+    watch.observe(link); return () => { watch.disconnect(); page.style.removeProperty("--warning-end"); };
+  }, []);
+  return <a ref={button} className={styles.warning} href="#county-today" data-severe={first.severity === "Extreme" || first.severity === "Severe"}>
     <strong>{first.event}</strong>
     <span>{others > 0 && `+${others} more, `}{when}</span>
   </a>;

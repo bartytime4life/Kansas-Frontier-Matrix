@@ -5,6 +5,10 @@ on:
     branches: [a0-hosted-ai-web-20261017]
 permissions:
   contents: read
+# A newer commit on a pull request replaces the older one's runs. A push to the live branch has a group of its own, so it is never canceled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   unconfigured-water:
     runs-on: ubuntu-latest
