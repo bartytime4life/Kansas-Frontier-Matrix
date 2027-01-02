@@ -3,18 +3,19 @@
 // https://doi.org/10.7910/DVN/NUKCNA). A town is matched only by its own name or the office's other listed name, inside
 // the same county. No match means no year: none is guessed. A year says when an office of that name opened, which can
 // be later than the town itself (Leavenworth's first office was named "Leavenworth City").
-// No network. Run with the Kansas rows as a CSV: node scripts/prepare-town-posts.mjs path/to/kansas-rows.csv
+// No network. Run with the Kansas rows (State = KS) of the published CSV: node scripts/prepare-town-posts.mjs path/to/kansas-rows.csv
 import { readFile, writeFile } from 'node:fs/promises';
 
 const path = process.argv[2]; if (!path) throw new Error('Give the CSV of Kansas rows.');
 const cells = line => { const out = []; let cell = '', quoted = false; for (let i = 0; i < line.length; i++) { const c = line[i]; if (quoted) { if (c === '"' && line[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; } else if (c === '"') quoted = true; else if (c === ',') { out.push(cell); cell = ''; } else cell += c; } out.push(cell); return out; };
-const [head, ...lines] = (await readFile(path, 'utf8')).split(/\r?\n/).filter(Boolean), names = cells(head), rows = lines.map(line => Object.fromEntries(cells(line).map((value, i) => [names[i], value])));
+const [head, ...lines] = (await readFile(path, 'utf8')).split(/\r?\n/).filter(Boolean), /* The published file names its columns "Name", "AltName", "County1"; a cut of it may say "name", "alt_name". Both are read. */ names = cells(head).map(name => name.trim().toLowerCase().replace(/[^a-z0-9]/g, '')), rows = lines.map(line => Object.fromEntries(cells(line).map((value, i) => [names[i], value])));
 const plain = text => text.toUpperCase().replace(/\bSAINT\b/g, 'ST').replace(/\bMOUNT\b/g, 'MT').replace(/\bFORT\b/g, 'FT').replace(/[^A-Z]/g, '');
+for (const column of ['name', 'altname', 'state', 'county1', 'county2', 'county3', 'established']) if (!names.includes(column)) throw new Error(`The CSV has no ${column} column.`);
 const opened = new Map(); let undated = 0;
 for (const row of rows) {
   if (row.state !== 'KS') throw new Error(`Not a Kansas row: ${row.name}`);
   if (!/^\d{4}$/.test(row.established)) { undated++; continue; }
-  for (const name of new Set([row.name, row.alt_name].filter(Boolean))) for (const county of [row.county1, row.county2, row.county3].filter(Boolean)) { const key = `${plain(name)}|${plain(county)}`; opened.set(key, Math.min(opened.get(key) ?? Infinity, Number(row.established))); }
+  for (const name of new Set([row.name, row.altname].filter(Boolean))) for (const county of [row.county1, row.county2, row.county3].filter(Boolean)) { const key = `${plain(name)}|${plain(county)}`; opened.set(key, Math.min(opened.get(key) ?? Infinity, Number(row.established))); }
 }
 // Only places that are towns today: cities and the Census Bureau's named places. Old forts and vanished towns are left out.
 const towns = JSON.parse(await readFile('app/kansas-place-search.generated.json', 'utf8')).filter(([, kind]) => kind === 'city' || kind === 'CDP'), years = {};
