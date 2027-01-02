@@ -15,7 +15,7 @@ import { SiteMenu } from "../site-menu";
 import { SURFACE_OBS_API_PATH, validSurfaceEnvelope } from "../surface-obs";
 import { labSearch, placeState } from "../field-lab/lab-state.mjs";
 import { useFeed } from "../today/use-feed";
-import { answerFor, type Era, type Facts, historyYears, type Standout, standoutFor, type Story, WELL_LOGS } from "./answers";
+import { answerFor, type Era, type Facts, historyYears, type Standout, standoutFor, standoutPair, type Story, WELL_LOGS } from "./answers";
 import { FIRST_LINE, KINDS, LINES, lineAt, lineY, logAt, logWords, madeOf, NO_LOG, UNCLEAR, WATER } from "./cuts";
 import { Card, type CardPanel } from "./card";
 import { HoldButtons } from "./hold-buttons";
@@ -333,7 +333,7 @@ export function Model({ standout: early, startedAt, first, loaded, edition, grou
   // With no temperature to compare, each stands for what sets it apart.
   const apart = ({ fips, slug }: { fips: string; slug: string }) => { const fact = topic ? undefined : standouts?.[fips]; return fact ? standoutFor(fact, slug, factsOf(fips)) : null; };
   let main = county && (second ? null : apart(county)) || (county ? answer(county.fips) : null), beside = second ? answer(second.fips) : null;
-  if (county && second && !topic && (main?.lead === "No reading" || beside?.lead === "No reading")) { const [a, b] = [apart(county), apart(second)]; if (a && b) { main = a.source === b.source ? a : { ...a, source: `${a.source}; ${b.source}`, href: "/datasets" }; beside = { ...b, text: `${county.name}: ${a.text} ${second.name}: ${b.text}` }; } }
+  if (county && second && !topic && (main?.lead === "No reading" || beside?.lead === "No reading")) { const [a, b] = [apart(county), apart(second)]; if (a && b) [main, beside] = standoutPair({ name: county.name, answer: a, warnings: factsOf(county.fips).warnings }, { name: second.name, answer: b, warnings: factsOf(second.fips).warnings }); }
   // With a county chosen, the way to the Drill is on its card and opens at the county's middle.
   const middle = !picked ? null : cutting ? logs && map ? deepestIn(logs, map, picked) : null : shown === "deep" ? spot(picked) : null, pointed = onCut && cutting ? logAt(logs, onCut.place) : null, drill = middle ? `/field-lab${labSearch(placeState(middle.lon, middle.lat))}` : null;
   const over = hover && hover.fips !== picked && counties.find(item => item.fips === hover.fips), overValue = over ? live ? live.values[over.fips] ?? null : table ? table.by[over.fips][at] ?? null : undefined : undefined;

@@ -27,7 +27,7 @@ const { ROLES, roleTables } = await load('app/arrive/roles.ts');
 const { DATASET_GROUPS } = await load('app/dataset-downloads.ts');
 const { SITE_PAGES } = await load('app/site-pages.ts');
 const { OFFICIAL_CONTEXT_SOURCES } = await load('app/live-context.ts');
-const { answerFor, standoutFor, against, yearsRedrawn, historyYears } = await load('app/arrive/answers.ts');
+const { answerFor, standoutFor, standoutPair, against, yearsRedrawn, historyYears } = await load('app/arrive/answers.ts');
 const { droughtMap, smokeMap } = await load('app/arrive/live.ts');
 const { paceOf, QUICKEST } = await load('app/arrive/pace.ts');
 const { turnedEye, zoomedAt, keptIn, stepped, isStraight, STRAIGHT, NEAREST, filling } = await load('app/arrive/hold.ts');
@@ -107,6 +107,13 @@ test('before a topic is chosen the card opens on the fact that sets the county a
   const riley = list['20161'], open = standoutFor(riley, 'riley', facts({ ...now, near, warnings: ['Dense Fog Advisory'] }));
   assert.match(open.also, /^In force: Dense Fog Advisory\. Now 41° at the Manhattan airport, /, 'an alert comes first'); assert.match(open.href, /^\/counties\/riley/);
   assert.match(standoutFor(riley, 'riley', facts({ ...now, near, stale: true })).also, /^At the last report 41°/); assert.equal(standoutFor(riley, 'riley', facts({ ...now, waiting: true })).also, '');
+});
+
+test('two counties with no temperature keep every alert in force in either of them', async () => {
+  const list = JSON.parse(await readFile('app/county-arrival.generated.json', 'utf8')).facts, side = (fips, name, warnings) => ({ name, warnings, answer: standoutFor(list[fips], name, facts({ topic: null, shown: 'now', warnings })) });
+  const [one, two] = standoutPair(side('20161', 'Riley County', ['Dense Fog Advisory']), side('20057', 'Ford County', ['High Wind Warning']));
+  assert.equal(one.also, 'In force in Riley County: Dense Fog Advisory. In force in Ford County: High Wind Warning.'); assert.match(two.text, /^Riley County: .+ Ford County: ./); assert.match(one.source, /; /);
+  assert.equal(standoutPair(side('20161', 'Riley County', []), side('20057', 'Ford County', []))[0].also, '');
 });
 
 test('two counties are compared only where a ratio means something', () => {

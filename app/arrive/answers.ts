@@ -100,3 +100,10 @@ export function against(first: { name: string; answer: Answer }, second: { name:
   const [more, less, times] = a > b ? [first.name, second.name, a / b] : [second.name, first.name, b / a];
   return times < 1.05 ? "The two are nearly the same." : `${more}’s figure is ${times < 10 ? times.toFixed(1).replace(/\.0$/, "") : whole.format(times)} times ${less}’s.`;
 }
+
+/** Two counties with no temperature to compare: what sets each apart, and under it every alert in force in either. */
+export function standoutPair(one: { name: string; answer: Answer; warnings: readonly string[] }, two: typeof one): [Answer, Answer] {
+  const a = one.answer, b = two.answer, source = a.source === b.source ? {} : { source: `${a.source}; ${b.source}`, href: "/datasets" };
+  const also = [one, two].filter(({ warnings }) => warnings.length).map(({ name, warnings }) => `In force in ${name}: ${warnings.join(", ")}.`).join(" ");
+  return [{ ...a, ...source, also }, { ...b, text: `${one.name}: ${a.text} ${two.name}: ${b.text}`, also: "" }];
+}
